@@ -6,6 +6,7 @@ tasks/
 PLAN.md
 FEATURES.md
 do_an.txt
+note/
 
 # --- Secrets ---
 .env

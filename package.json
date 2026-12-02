@@ -5,8 +5,8 @@
   "description": "EchoLingo — AI English speaking partner for Vietnamese learners (microservices monorepo)",
   "license": "AGPL-3.0-or-later",
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "engines": {
     "node": ">=24 <25"
