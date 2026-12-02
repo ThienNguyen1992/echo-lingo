@@ -19,12 +19,17 @@ build/
 .next/
 coverage/
 *.tsbuildinfo
-.pnpm-store/
+*.log
+playwright-report/
+test-results/
+packages/contracts/schemas/
 
 # --- Python ---
 __pycache__/
 *.py[cod]
 .venv/
+venv/
+*.egg-info/
 .pytest_cache/
 .ruff_cache/
 
