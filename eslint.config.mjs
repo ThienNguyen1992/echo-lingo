@@ -52,6 +52,8 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // NestJS modules are decorated classes with no members (`@Module({...}) class X {}`).
+      '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       'import-x/order': [
         'error',
         {

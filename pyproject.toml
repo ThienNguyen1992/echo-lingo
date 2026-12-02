@@ -1,6 +1,6 @@
 # uv workspace root for the Python side of EchoLingo (research R2).
 # Virtual root: no [project] table, it only groups the members below.
-# Members are created in Phase 2 (T015, T020, T021); `uv sync` is first run there.
+# Install everything: `uv sync --all-packages --all-extras` (pip fallback: see README).
 
 [tool.uv.workspace]
 members = [
@@ -21,6 +21,9 @@ select = ["E", "F", "I", "B", "UP", "N", "S", "C90"]
 # internal Docker network; only web and api-gateway are published to the host.
 ignore = ["S104"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["py_common", "speech_svc", "pronunciation_svc"]
+
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
@@ -29,5 +32,6 @@ max-complexity = 10
 
 [tool.pytest.ini_options]
 testpaths = ["apps/speech-svc/tests", "apps/pronunciation-svc/tests", "packages/py-common/tests"]
-addopts = "-ra --strict-markers"
+# importlib mode: several services have tests/test_health.py without __init__.py files
+addopts = "-ra --strict-markers --import-mode=importlib"
 markers = ["slow: tests that load ML models"]
