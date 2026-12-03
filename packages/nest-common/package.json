@@ -1,0 +1,61 @@
+{
+  "name": "@echo-lingo/nest-common",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-cutting NestJS building blocks shared by every EchoLingo Node service",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@echo-lingo/contracts": "^0.1.0",
+    "amqplib": "^2.4.3",
+    "ioredis": "^6.1.1",
+    "nestjs-cls": "^7.1.0",
+    "nestjs-pino": "^5.3.2",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
+    "@nestjs/testing": "^11.2.12",
+    "@swc/core": "^1.16.22",
+    "@types/amqplib": "^0.10.8",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "supertest": "^7.3.2",
+    "tsup": "^9.0.0"
+  }
+}
