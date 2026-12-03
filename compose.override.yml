@@ -1,0 +1,104 @@
+# Development overrides, applied automatically by `docker compose up` (skip them with
+# `docker compose -f compose.yml up`). Source folders are mounted and every app reloads on save:
+#   Nest services → `nest start --watch`   web → `next dev`   Python → `uvicorn --reload`
+# Changes in packages/* (contracts, nest-common, py-common) need an image rebuild:
+#   docker compose up -d --build --wait
+# File events from Windows bind mounts do not reach containers reliably, so watchers poll.
+
+x-nest-dev: &nest-dev
+  build:
+    # The `build` stage has dev dependencies (Nest CLI, TypeScript) and the built packages.
+    target: build
+  environment:
+    NODE_ENV: development
+    TSC_WATCHFILE: DynamicPriorityPolling
+    TSC_WATCHDIRECTORY: DynamicPriorityPolling
+  healthcheck:
+    start_period: 120s
+
+x-python-dev: &python-dev
+  environment:
+    # Mounted sources come before the installed (non-editable) packages in site-packages.
+    PYTHONPATH: /src/app:/src/common
+    WATCHFILES_FORCE_POLLING: 'true'
+  healthcheck:
+    start_period: 60s
+
+services:
+  api-gateway:
+    <<: *nest-dev
+    command: ['npm', 'run', 'dev', '--workspace=apps/api-gateway']
+    volumes:
+      - ./apps/api-gateway/src:/repo/apps/api-gateway/src
+
+  user-svc:
+    <<: *nest-dev
+    command: ['npm', 'run', 'dev', '--workspace=apps/user-svc']
+    volumes:
+      - ./apps/user-svc/src:/repo/apps/user-svc/src
+
+  conversation-svc:
+    <<: *nest-dev
+    command: ['npm', 'run', 'dev', '--workspace=apps/conversation-svc']
+    volumes:
+      - ./apps/conversation-svc/src:/repo/apps/conversation-svc/src
+
+  media-svc:
+    <<: *nest-dev
+    command: ['npm', 'run', 'dev', '--workspace=apps/media-svc']
+    volumes:
+      - ./apps/media-svc/src:/repo/apps/media-svc/src
+
+  speech-svc:
+    <<: *python-dev
+    command:
+      [
+        'uvicorn',
+        'speech_svc.main:app',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '8001',
+        '--reload',
+        '--reload-dir',
+        '/src/app',
+        '--reload-dir',
+        '/src/common',
+        '--no-access-log',
+      ]
+    volumes:
+      - ./apps/speech-svc/src:/src/app:ro
+      - ./packages/py-common/src:/src/common:ro
+
+  pronunciation-svc:
+    <<: *python-dev
+    command:
+      [
+        'uvicorn',
+        'pronunciation_svc.main:app',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '8002',
+        '--reload',
+        '--reload-dir',
+        '/src/app',
+        '--reload-dir',
+        '/src/common',
+        '--no-access-log',
+      ]
+    volumes:
+      - ./apps/pronunciation-svc/src:/src/app:ro
+      - ./packages/py-common/src:/src/common:ro
+
+  web:
+    build:
+      target: build
+    command: ['npm', 'run', 'dev', '--workspace=apps/web']
+    environment:
+      NODE_ENV: development
+      WATCHPACK_POLLING: 'true'
+    volumes:
+      - ./apps/web/src:/repo/apps/web/src
+    healthcheck:
+      start_period: 120s
