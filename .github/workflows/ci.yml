@@ -1,0 +1,162 @@
+# Quality gates on every push and pull request (US6, FR-015, research R10). Five jobs:
+#   node       lint, types, unit/e2e tests, hook test, web smoke test (Playwright)
+#   python     ruff + pytest
+#   contracts  generated schemas/types up to date; the same fixtures pass in TS and Python
+#   docker     build every image, start the stack, smoke tests, RabbitMQ dead-letter round trip
+#   secrets    gitleaks over the whole git history
+name: ci
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+  UV_VERSION: '0.11.14'
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The web client refuses to build without it (FR-010); CI has no .env.
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Coverage of nest-common ≥ 70 % (T114)
+        run: npm run test:coverage --workspace=@echo-lingo/nest-common
+      - name: Web smoke test (Playwright, gateway mocked)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e --workspace=web
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --all-packages --all-extras --frozen
+      - run: uvx ruff check .
+      - run: uvx ruff format --check .
+      - run: uv run pytest
+      - name: Coverage of py-common ≥ 70 % (T114)
+        run: uv run pytest packages/py-common --cov=py_common --cov-report=term --cov-fail-under=70
+
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: npm ci
+      - run: uv sync --all-packages --all-extras --frozen
+      - name: Generate JSON Schemas and OpenAPI types
+        run: npm run contracts:gen
+      - name: Committed OpenAPI types are up to date
+        run: git diff --exit-code -- packages/contracts/generated
+      - name: Fixtures in TypeScript
+        run: npm test --workspace=@echo-lingo/contracts
+      - name: Same fixtures in Python (pydantic + generated JSON Schema, nothing skipped)
+        run: |
+          uv run pytest packages/py-common/tests/test_contract_fixtures.py -rs | tee pytest.log
+          ! grep -q -i skipped pytest.log
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Settings for the stack (placeholders + a throw-away JWT key pair)
+        # user-svc refuses to start with the placeholder keys of .env.example (T013).
+        run: |
+          cp .env.example .env
+          sed -i '/^JWT_PRIVATE_KEY=/d;/^JWT_PUBLIC_KEY=/d' .env
+          node apps/user-svc/scripts/gen-jwt-keys.mjs >> .env
+      - name: Build every image (no push)
+        run: docker compose -f compose.yml build
+      - name: Start the platform
+        run: docker compose -f compose.yml up -d --wait
+      - name: Only web and gateway are published, everything healthy
+        run: node scripts/smoke-compose.mjs
+      - name: A bad setting stops its service with exit code 1
+        run: node scripts/smoke-config.mjs
+      - name: Publish → reject → dead-letter queue (RabbitMQ round trip)
+        timeout-minutes: 6
+        run: |
+          npm ci
+          npm run build --workspace=@echo-lingo/contracts --workspace=@echo-lingo/nest-common
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e CI=true -e RABBITMQ_TEST_URL=amqp://echo:change-me-rabbitmq@rabbitmq:5672 \
+            node:24-trixie-slim npm run test:int --workspace=@echo-lingo/nest-common 2>&1 \
+            | tee int-test.log; then
+            # Logs need a GitHub login, annotations are public: show why it failed.
+            msg=$(tail -n 25 int-test.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=RabbitMQ round trip::${msg}"
+            exit 1
+          fi
+      - name: user_db migrates as role user_svc (second run is a no-op)
+        timeout-minutes: 4
+        run: |
+          set -o pipefail
+          # Placeholder password of .env.example, CI only.
+          # secretlint-disable-next-line
+          db_url=postgresql://user_svc:change-me-user-db@postgres:5432/user_db
+          for run in 1 2; do
+            docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo/apps/user-svc \
+              -e USER_DB_URL="$db_url" \
+              node:24-trixie-slim npx prisma migrate deploy 2>&1 | tee migrate.log
+          done
+          grep -q "No pending migrations to apply" migrate.log
+          docker compose -f compose.yml exec -T postgres \
+            psql -U postgres -d user_db -At -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1" \
+            | tee tables.txt
+          printf '%s\n' _prisma_migrations auth_identities profiles refresh_tokens users | sort | diff - <(sort tables.txt)
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f compose.yml logs --no-color --tail=100
+      - name: Stop
+        if: always()
+        run: docker compose -f compose.yml down -v
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
