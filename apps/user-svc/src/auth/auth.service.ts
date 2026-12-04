@@ -1,0 +1,98 @@
+import { AUTH_ERROR_CODES } from '@echo-lingo/contracts';
+import type { AuthResponse, LoginRequest, RegisterRequest } from '@echo-lingo/contracts';
+import { ApiException } from '@echo-lingo/nest-common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+
+import { Email } from '../domain/email';
+import type { UserWithProfile } from '../persistence/records';
+import { EmailAlreadyUsedError, UserRepository } from '../persistence/user.repository';
+import { toMe } from '../users/me.mapper';
+
+import { PasswordHasher } from './password-hasher';
+import { SessionService } from './session.service';
+import type { IssuedRefreshToken } from './session.service';
+import { TokenService } from './token.service';
+
+/** Body for the client + the refresh token the controller puts in the `el_rt` cookie. */
+export interface SignInResult {
+  body: AuthResponse;
+  refreshToken: IssuedRefreshToken;
+}
+
+export const emailTaken = () =>
+  new ApiException(
+    HttpStatus.CONFLICT,
+    AUTH_ERROR_CODES.EMAIL_TAKEN,
+    'An account with this email already exists',
+  );
+
+/** One answer for every sign-in failure, so it does not reveal which emails exist (FR-004). */
+export const invalidCredentials = () =>
+  new ApiException(
+    HttpStatus.UNAUTHORIZED,
+    AUTH_ERROR_CODES.INVALID_CREDENTIALS,
+    'Email or password is incorrect',
+  );
+
+/** Email + password accounts (User Story 1). */
+@Injectable()
+export class AuthService {
+  /** Hash of a random password, verified when the account is missing so timing stays similar. */
+  private decoyHash?: Promise<string>;
+
+  constructor(
+    private readonly users: UserRepository,
+    private readonly hasher: PasswordHasher,
+    private readonly tokens: TokenService,
+    private readonly sessions: SessionService,
+  ) {}
+
+  async register(request: RegisterRequest): Promise<SignInResult> {
+    const email = Email.parse(request.email);
+    if (await this.users.findByEmail(email)) throw emailTaken();
+    const passwordHash = await this.hasher.hash(request.password);
+    try {
+      const user = await this.users.create({
+        email,
+        passwordHash,
+        emailVerified: false,
+        displayName: request.displayName ?? defaultDisplayName(email),
+      });
+      return await this.signIn(user);
+    } catch (error) {
+      // Two sign-ups with the same email at once: the unique index decides.
+      if (error instanceof EmailAlreadyUsedError) throw emailTaken();
+      throw error;
+    }
+  }
+
+  async login(request: LoginRequest): Promise<SignInResult> {
+    const email = Email.parse(request.email);
+    const user = await this.users.findByEmail(email);
+    // Google-only accounts (passwordHash null) fail exactly like unknown emails.
+    const hash = user?.passwordHash ?? (await this.decoy());
+    const valid = await this.hasher.verify(hash, request.password);
+    if (!user?.passwordHash || !valid) throw invalidCredentials();
+    return this.signIn(user);
+  }
+
+  /** Access token + a new refresh-token family (one per sign-in). */
+  async signIn(user: UserWithProfile): Promise<SignInResult> {
+    const { token } = await this.tokens.sign({
+      userId: user.id,
+      onboardingCompleted: user.profile.onboardingCompleted,
+    });
+    const refreshToken = await this.sessions.start(user.id);
+    return { body: { accessToken: token, user: toMe(user) }, refreshToken };
+  }
+
+  private decoy(): Promise<string> {
+    this.decoyHash ??= this.hasher.hash(crypto.randomUUID());
+    return this.decoyHash;
+  }
+}
+
+/** data-model.md Profile.displayName default for a password sign-up: the email local part. */
+function defaultDisplayName(email: Email): string {
+  return email.localPart.slice(0, 50) || 'Learner';
+}

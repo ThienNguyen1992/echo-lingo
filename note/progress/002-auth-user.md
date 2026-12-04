@@ -1,0 +1,102 @@
+# 002 · auth-user
+
+> Spec: `specs/002-auth-user/` · Backlog: `tasks/03-auth-user.md`
+> Mục tiêu: đăng ký, đăng nhập (email + mật khẩu và Google), giữ phiên đăng nhập an toàn, hồ sơ
+> học viên (trình độ CEFR, mục tiêu), gateway bảo vệ mọi API.
+> Phụ thuộc: feature 001.
+> Xong khi: đăng ký → onboarding → vào dashboard; đăng nhập Google vào đúng tài khoản cùng email;
+> gọi API khi chưa đăng nhập bị chặn; token hết hạn tự làm mới.
+> Trạng thái: 🟡 2/9 phase, 15/71 task. Phase tiếp theo: **3 (US1)**. Cập nhật 2026-12-04.
+
+## Các phase
+
+| Phase | Nội dung | Task | Branch | Commit | Trạng thái |
+|---|---|---:|---|---|---|
+| 1 | Setup | 4 | `feature-02-auth-user-phase-01-setup` | `583da57` | ✅ pushed, CI xanh |
+| 2 | Foundational: schema, contracts, ký token | 11 | `feature-02-auth-user-phase-02-foundational` | `4c1bf6e` | ✅ pushed, CI xanh |
+| 3 | US1: đăng ký + đăng nhập email/mật khẩu (MVP) | 8 | — | — | ⚪ tiếp theo |
+| 4 | US2: giữ phiên 7 ngày, xoay token, đăng xuất | 9 | — | — | ⚪ |
+| 5 | US5: chỉ thấy dữ liệu của mình | 8 | — | — | ⚪ |
+| 6 | US3: chọn trình độ + mục tiêu lần đầu | 6 | — | — | ⚪ |
+| 7 | US4: sửa hồ sơ, tuỳ chọn | 7 | — | — | ⚪ |
+| 8 | US6: đăng nhập Google | 11 | — | — | ⚪ |
+| 9 | Polish | 7 | — | — | ⚪ |
+
+## Phase 1 — Setup ✅
+
+**Đã làm:**
+- Thêm thư viện cho tài khoản: `argon2` (băm mật khẩu), `jose` 5 (JWT EdDSA, có bản CommonJS cho
+  Jest), `openid-client` 6 (Google), Prisma 7.10.1, `cookie-parser`; `oauth2-mock-server` để test.
+- `npm run keys:jwt --workspace=user-svc` in một cặp khoá Ed25519 (2 dòng dán vào `.env`).
+- `.env.example` có thêm `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `OIDC_COOKIE_SECRET`, `GOOGLE_*`,
+  `DEMO_EMAIL`, `DEMO_PASSWORD`; `compose.yml` truyền chúng cho user-svc (và `JWT_PUBLIC_KEY` cho gateway).
+
+**Chuẩn bị:** chạy `npm.cmd install`, rồi `npm.cmd run keys:jwt --workspace=user-svc` và dán 2 dòng
+vào `.env` (thay `change-me-run-npm-run-keys-jwt`). Chưa bắt buộc ở phase này — từ phase 2 user-svc
+sẽ không khởi động nếu thiếu.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 1.1 | Sinh khoá ký/xác minh được JWT EdDSA (T002) | `npm.cmd test --workspace=user-svc` | 5 passed (3 test khoá + 2 test health) |
+| 1.2 | Khoá in ra đúng dạng `.env` | `npm.cmd run keys:jwt --workspace=user-svc` | 2 dòng `JWT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n…"` và `JWT_PUBLIC_KEY="…"` |
+| 1.3 | `.env.example` khớp compose + schema (T003) | `npm.cmd run test:scripts` | 18 pass |
+| 1.4 | Compose nhận đủ biến, PEM thành nhiều dòng (T004) | `docker compose -f compose.yml --env-file .env.example config --quiet` (không cần Docker chạy) | không lỗi |
+| 1.5 | Không phá gì của feature 001 | CI https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47342170595 | 5 job xanh |
+
+**Checkpoint:** (phase Setup không có checkpoint riêng). Đã chạy ngày 2026-12-04: 1.1–1.5 pass.
+
+## Phase 2 — Foundational ✅
+
+**Đã làm:**
+- `@echo-lingo/contracts` có thêm `auth.ts`: luật email, mật khẩu (≥ 8), tên hiển thị (1–50),
+  mục tiêu (1–6, không trùng), các request (đăng ký, đăng nhập, sửa hồ sơ, đặt mật khẩu), shape `Me`,
+  mã lỗi auth và hằng số token (15 phút, 7 ngày, cookie `el_rt`/`el_oidc`). Web và user-svc dùng chung.
+- Prisma 7: `apps/user-svc/prisma/schema.prisma` với 4 bảng `users`, `profiles`, `refresh_tokens`,
+  `auth_identities` và các unique index; migration `prisma/migrations/0001_init/migration.sql`.
+  Client Prisma được sinh tự động trước `build`/`test`/`typecheck` (không commit).
+- Value object `Email` (chuẩn hoá chữ thường, bỏ khoảng trắng) và `CefrLevel` (có thứ tự A1 < … < C2);
+  4 repository (interface + bản Prisma) gắn qua `PersistenceModule`.
+- `TokenService` ký access token EdDSA 15 phút với claim `sub/iss/aud/iat/exp/onb`.
+- user-svc giờ **bắt buộc** `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` (phải là khoá Ed25519),
+  `OIDC_COOKIE_SECRET` (≥ 32 ký tự), `GOOGLE_*`, `WEB_ORIGIN`; thiếu/sai thì không khởi động và
+  báo đúng tên biến, không in giá trị khoá.
+
+**Chuẩn bị:** `.env` của bạn phải có khoá thật — chạy `npm.cmd run keys:jwt --workspace=user-svc`
+và thay 2 dòng `JWT_PRIVATE_KEY=change-me…`/`JWT_PUBLIC_KEY=change-me…` bằng 2 dòng in ra.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 2.1 | Luật request dùng chung: email, mật khẩu < 8, goals 0/1/7, tên 0/1/51 ký tự (T005–T006) | `npm.cmd test --workspace=@echo-lingo/contracts` | `Tests 49 passed` |
+| 2.2 | Value object `Email`, `CefrLevel` (T009–T011) | `npm.cmd test --workspace=user-svc -- domain` | 16 passed |
+| 2.3 | Token: đủ claim, hết hạn đúng 15 phút, sai khoá/sửa payload/sai `aud`/`iss` bị từ chối (T014–T015) | `npm.cmd test --workspace=user-svc -- token` | 6 passed |
+| 2.4 | Khoá JWT không phải Ed25519, secret ngắn → user-svc không chạy, không lộ khoá (T013) | `npm.cmd test --workspace=user-svc -- health` | 3 passed |
+| 2.5 | Schema Prisma hợp lệ, client sinh được (T007) | `cd apps/user-svc; npx prisma validate; npx prisma generate` | `The schema … is valid`, `Generated Prisma Client (7.10.1)` |
+| 2.6 | Migration `0001_init` đúng bằng SQL sinh từ schema, đủ 4 bảng + unique index (T008) | `npm.cmd test --workspace=user-svc -- migration` | 2 passed (không cần DB) |
+| 2.7 | Migration chạy thật trên Postgres bằng role `user_svc`, chạy lần 2 không đổi gì (checkpoint) | CI job `docker`, bước "user_db migrates as role user_svc" | đủ 5 bảng `_prisma_migrations`, `auth_identities`, `profiles`, `refresh_tokens`, `users`; lần 2 "No pending migrations" |
+| 2.8 | Toàn repo vẫn xanh | `npm.cmd run lint; npm.cmd run typecheck; npm.cmd test` | không lỗi; user-svc 30 passed |
+
+Khi có Docker (WSL), test 2.7 tại máy: `docker compose up -d postgres`, rồi
+`npm.cmd run db:migrate --workspace=user-svc` (dùng `USER_DB_URL` trong `.env`).
+
+**Checkpoint:** "Đã migrate schema; contract và ký token sẵn sàng". Đã chạy ngày 2026-12-04:
+2.1–2.6 và 2.8 pass tại máy; 2.7 chạy trong CI — pass, https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47373119197 (5 job xanh).
+
+**Chưa làm / chưa kiểm tra:** user-svc chưa tự chạy migration khi stack khởi động (làm ở phase 3,
+khi có API đăng ký đầu tiên); repository chưa có test với DB thật (phase 3 có test tích hợp).
+
+---
+
+## Sẽ test gì
+
+| Phase | Test độc lập (quickstart) | Checkpoint |
+|---|---|---|
+| 3 · US1 | bước 1–2 (chưa có onboarding) | Người học đăng ký và đăng nhập được |
+| 4 · US2 | bước 3 | Tải lại trang vẫn còn phiên; đăng xuất thì phiên chết |
+| 5 · US5 | bước 4 | Route không công khai đều bắt đăng nhập; danh tính chỉ lấy từ token |
+| 6 · US3 | bước 1 (phần onboarding) | Người học mới luôn phải chọn level + mục tiêu trước |
+| 7 · US4 | bước 5 | Mọi tuỳ chọn hồ sơ sửa được và được lưu |
+| 8 · US6 | bước 6 (+ e2e với provider giả trong CI) | Google sign-in chạy; gộp tài khoản an toàn có test |
