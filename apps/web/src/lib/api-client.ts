@@ -1,0 +1,48 @@
+import { ErrorResponse, REQUEST_ID_HEADER } from '@echo-lingo/contracts';
+import type { ZodType } from 'zod';
+
+/** Gateway base URL; the browser only ever talks to the api-gateway (FR-003). */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+/** A failed call: `status` 0 means the gateway could not be reached at all. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly body?: ErrorResponse,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/**
+ * GET a gateway path and validate the JSON with the shared contract schema. Every call carries a
+ * fresh `x-request-id` so it can be traced in the logs (US3); non-2xx bodies are parsed as the
+ * uniform ErrorResponse when possible.
+ */
+export async function apiGet<T>(
+  path: string,
+  schema: ZodType<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(new URL(path, API_URL), {
+      headers: { [REQUEST_ID_HEADER]: crypto.randomUUID(), accept: 'application/json' },
+      signal,
+    });
+  } catch {
+    throw new ApiError('Không kết nối được tới máy chủ', 0);
+  }
+  const json: unknown = await res.json().catch(() => undefined);
+  if (!res.ok) {
+    const error = ErrorResponse.safeParse(json);
+    throw new ApiError(
+      error.success ? error.data.message : `HTTP ${res.status}`,
+      res.status,
+      error.success ? error.data : undefined,
+    );
+  }
+  return schema.parse(json);
+}
