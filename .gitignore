@@ -6,6 +6,8 @@ tasks/
 PLAN.md
 FEATURES.md
 do_an.txt
+note/*
+!note/progress/
 
 # --- Secrets ---
 .env
@@ -18,13 +20,19 @@ dist/
 build/
 .next/
 coverage/
+.coverage
 *.tsbuildinfo
-.pnpm-store/
+*.log
+playwright-report/
+test-results/
+packages/contracts/schemas/
 
 # --- Python ---
 __pycache__/
 *.py[cod]
 .venv/
+venv/
+*.egg-info/
 .pytest_cache/
 .ruff_cache/
 
@@ -41,3 +49,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# --- Next.js generated ---
+next-env.d.ts
