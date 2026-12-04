@@ -1,0 +1,15 @@
+{
+  "eventId": "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f",
+  "type": "pronunciation.assessed",
+  "version": 1,
+  "occurredAt": "2026-12-03T15:06:00.000+07:00",
+  "requestId": "9f8e7d6c-5b4a-4321-8fed-cba987654321",
+  "payload": {
+    "userId": "7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10",
+    "category": "final-consonants",
+    "overall": 101,
+    "accuracy": 68,
+    "fluency": 80,
+    "prosody": 70
+  }
+}
