@@ -1,0 +1,53 @@
+# Tiến độ EchoLingo
+
+> Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
+> phase** (quy trình ở cuối file).
+> Cập nhật lần cuối: **2026-12-05**, sau khi push phase 10 của feature 002.
+
+## Tổng quan
+
+| Feature | Spec Kit | Phase xong | Task xong | Trạng thái |
+|---|---|---|---:|---|
+| [001 platform-foundation](001-platform-foundation.md) | specify ✅ plan ✅ tasks ✅ | 1–10 / 10 (phase 9 còn 3 task Docker) | 117 / 120 | 🟡 còn T113, T115, T116 — tạm hoãn tới khi có Docker trong WSL |
+| [002 auth-user](002-auth-user.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 73 / 76 | 🟡 code xong; còn T052, T069, T070 (cần spike Kokoro, Google thật, Docker WSL) |
+| [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 0 / 9 | 0 / 86 | 🟡 tiếp theo: phase 1 (Setup) |
+| [004 voice-conversation](004-voice-conversation.md) | ❌ | — | — | ⚪ |
+| [005 topic-modes](005-topic-modes.md) | ❌ | — | — | ⚪ |
+| [006 youtube-suggestion](006-youtube-suggestion.md) | ❌ | — | — | ⚪ |
+| [007 image-discussion](007-image-discussion.md) | ❌ | — | — | ⚪ |
+| [008 pronunciation-practice](008-pronunciation-practice.md) | ❌ | — | — | ⚪ |
+| [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |
+| [010 session-feedback](010-session-feedback.md) | ❌ | — | — | ⚪ |
+| [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | ❌ | — | — | ⚪ |
+
+Ký hiệu: ✅ xong và đã push · 🟡 đang làm · ⚪ chưa làm.
+
+Thứ tự làm theo đường găng SD-34: `001` → `002` → `003` → `004` → `008` → `006` → `005` → `007`
+→ `009` → `010`.
+
+## Quy ước branch
+
+Theo skill `commit-task`, mỗi phase có một branch `feature-<NN>-<feature>-phase-<PP>-<slug>`.
+Branch đó gồm **đúng 1 commit** (đã squash) nằm trên `main` và chứa mọi việc từ phase 1 đến
+phase đó. Vì vậy, muốn test phase N chỉ cần checkout branch của phase N; các phase trước đã có sẵn.
+
+```powershell
+git fetch origin
+git switch <branch của phase>
+npm ci
+```
+
+## Quy trình cập nhật (sau mỗi lần commit + push một phase)
+
+1. File `README.md` này: cập nhật dòng của feature trong bảng **Tổng quan** (phase xong, task
+   xong, trạng thái, phase tiếp theo) và ngày cập nhật.
+2. File của feature, bảng **Các phase**: điền branch, commit (`git log -1 --format=%h`) và đổi
+   trạng thái sang ✅ pushed.
+3. File của feature: thêm mục `## Phase N — … ✅` gồm:
+   - **Đã làm**: 3–6 dòng về những gì người dùng hoặc dev thấy được.
+   - **Test những gì → cách test → kết quả mong đợi**: một bảng; mỗi dòng ghi yêu cầu (FR/SC/task),
+     lệnh PowerShell chạy được ngay và kết quả cụ thể (con số, chuỗi phải thấy).
+   - **Checkpoint**: lấy từ `tasks.md`, ghi ngày đã chạy thật và kết quả (pass hay lỗi gì).
+4. Bỏ phase vừa xong khỏi bảng "Sẽ test gì".
+5. Ghi rõ những gì **chưa** kiểm tra được (ví dụ: chưa có PR, CI chưa chạy).
+6. Feature mới vừa chạy `/speckit-tasks`: điền bảng **Các phase** từ `specs/<feature>/tasks.md`.

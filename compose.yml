@@ -1,0 +1,320 @@
+# EchoLingo — the whole platform with one command (US1, FR-002/FR-003/FR-018).
+#
+#   npm run doctor                 # environment check
+#   Copy-Item .env.example .env    # then replace the change-me-… values
+#   docker compose up -d --wait    # start (also applies compose.override.yml = dev hot reload)
+#   docker compose down            # stop (data volumes are kept; add -v to wipe them)
+#
+# Production-like start without the dev override:  docker compose -f compose.yml up -d --wait
+#
+# Only web (3000) and api-gateway (4000) are published to the host (data-model.md
+# Component.public). Everything else is reachable only on the internal `backend` network.
+
+name: echo-lingo
+
+x-restart: &restart
+  restart: unless-stopped
+  networks: [backend]
+
+x-healthcheck-timing: &healthcheck-timing
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 30s
+  start_interval: 2s
+
+x-node-app: &node-app
+  <<: *restart
+  # Runs an init process as PID 1 so SIGTERM reaches Node and Nest shutdown hooks run.
+  init: true
+
+# Built from .env, so no password is ever committed (see infra/rabbitmq/rabbitmq.conf).
+configs:
+  rabbitmq-users:
+    content: |
+      {
+        "users": [{ "name": "${RABBITMQ_USER:-echo}", "password": "${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env}", "tags": ["management"] }],
+        "permissions": [{ "user": "${RABBITMQ_USER:-echo}", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*" }]
+      }
+
+services:
+  # ---------------------------------------------------------------- infrastructure ----------
+  postgres:
+    <<: *restart
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Read by infra/postgres/init.sql (\getenv) on the first start of an empty volume.
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?set USER_DB_PASSWORD in .env}
+      CONVERSATION_DB_PASSWORD: ${CONVERSATION_DB_PASSWORD:?set CONVERSATION_DB_PASSWORD in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      # TCP check: the temporary server used while init.sql runs listens on the socket only.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d postgres']
+      <<: *healthcheck-timing
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    # Only rate-limit counters and caches: nothing worth persisting.
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      <<: *healthcheck-timing
+
+  rabbitmq:
+    <<: *restart
+    image: rabbitmq:4.4-management-alpine
+    # Fixed hostname: RabbitMQ keeps its data under the node name (rabbit@<hostname>).
+    hostname: rabbitmq
+    # Run as the image's rabbitmq user directly: with read-only config mounts the root entrypoint
+    # cannot chown them and the node fails to read its Erlang cookie.
+    user: rabbitmq
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+      - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-echo.conf:ro
+      - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/definitions/10-topology.json:ro
+    configs:
+      - source: rabbitmq-users
+        target: /etc/rabbitmq/definitions/20-users.json
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+      <<: *healthcheck-timing
+
+  minio:
+    <<: *restart
+    # Community build of MinIO: the upstream project stopped publishing images in 2025.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:9000/minio/health/live']
+      <<: *healthcheck-timing
+
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
+    entrypoint: ['/bin/sh', '/init.sh']
+    restart: 'no'
+    networks: [backend]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: voice-recordings
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?set MINIO_ACCESS_KEY in .env}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?set MINIO_SECRET_KEY in .env}
+    volumes:
+      - ./infra/minio/init.sh:/init.sh:ro
+    depends_on:
+      minio: { condition: service_healthy }
+
+  # ---------------------------------------------------------------- services ----------------
+  api-gateway:
+    <<: *node-app
+    build:
+      context: .
+      dockerfile: infra/docker/node.Dockerfile
+      args: { APP: api-gateway }
+    ports: ['4000:4000']
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      GATEWAY_PORT: 4000
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-100}
+      # Feature 003: chat messages per minute per learner on the conversation socket.
+      CHAT_RATE_LIMIT_PER_MINUTE: ${CHAT_RATE_LIMIT_PER_MINUTE:-30}
+      HEALTH_TIMEOUT_MS: ${HEALTH_TIMEOUT_MS:-3000}
+      USER_SVC_URL: http://user-svc:4001
+      CONVERSATION_SVC_URL: http://conversation-svc:4002
+      MEDIA_SVC_URL: http://media-svc:4003
+      SPEECH_SVC_URL: http://speech-svc:8001
+      PRONUNCIATION_SVC_URL: http://pronunciation-svc:8002
+      REDIS_URL: redis://redis:6379
+      # Feature 002: verifies access tokens signed by user-svc.
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+    healthcheck:
+      test:
+        &node-health [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:' + (process.env.GATEWAY_PORT || process.env.PORT) + '/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      <<: *healthcheck-timing
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # One-shot: applies user-svc's Prisma migrations to user_db, then exits. Uses the `build` stage
+  # of the user-svc image (it has the Prisma CLI; the runtime stage only has production deps).
+  user-db-migrate:
+    build:
+      context: .
+      dockerfile: infra/docker/node.Dockerfile
+      target: build
+      args: { APP: user-svc }
+    working_dir: /repo/apps/user-svc
+    command: ['npx', '--no-install', 'prisma', 'migrate', 'deploy']
+    restart: 'no'
+    networks: [backend]
+    environment:
+      USER_DB_URL: postgresql://user_svc:${USER_DB_PASSWORD}@postgres:5432/user_db
+      PRISMA_HIDE_UPDATE_MESSAGE: '1'
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  user-svc:
+    <<: *node-app
+    build:
+      context: .
+      dockerfile: infra/docker/node.Dockerfile
+      args: { APP: user-svc }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 4001
+      USER_DB_URL: postgresql://user_svc:${USER_DB_PASSWORD}@postgres:5432/user_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-echo}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      # Feature 002 (accounts): tokens, Google sign-in, demo learner (contracts/auth-api.md).
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      OIDC_COOKIE_SECRET: ${OIDC_COOKIE_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:4000/api/auth/google/callback}
+      GOOGLE_ISSUER: ${GOOGLE_ISSUER:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    healthcheck:
+      test: *node-health
+      <<: *healthcheck-timing
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      user-db-migrate: { condition: service_completed_successfully }
+
+  conversation-svc:
+    <<: *node-app
+    build:
+      context: .
+      dockerfile: infra/docker/node.Dockerfile
+      args: { APP: conversation-svc }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 4002
+      CONVERSATION_DB_URL: postgresql://conversation_svc:${CONVERSATION_DB_PASSWORD}@postgres:5432/conversation_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-echo}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET: voice-recordings
+      # Feature 003: the AI partner (fake by default, no key needed) and the learner's level.
+      USER_SVC_URL: http://user-svc:4001
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LLM_MODEL_CHAT: ${LLM_MODEL_CHAT:-}
+      LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-256}
+      LLM_HISTORY_TURNS: ${LLM_HISTORY_TURNS:-30}
+    healthcheck:
+      test: *node-health
+      <<: *healthcheck-timing
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+
+  media-svc:
+    <<: *node-app
+    build:
+      context: .
+      dockerfile: infra/docker/node.Dockerfile
+      args: { APP: media-svc }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 4003
+      REDIS_URL: redis://redis:6379
+    healthcheck:
+      test: *node-health
+      <<: *healthcheck-timing
+    depends_on:
+      redis: { condition: service_healthy }
+
+  speech-svc:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: infra/docker/python.Dockerfile
+      args: { APP: speech-svc }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 8001
+      MODEL_CACHE_DIR: /models
+    volumes:
+      # Downloaded models survive restarts and rebuilds (FR-018).
+      - model-cache:/models
+    healthcheck:
+      test:
+        &python-health [
+          'CMD',
+          'python',
+          '-c',
+          "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['PORT'] + '/health', timeout=4)",
+        ]
+      <<: *healthcheck-timing
+
+  pronunciation-svc:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: infra/docker/python.Dockerfile
+      args: { APP: pronunciation-svc }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 8002
+      MODEL_CACHE_DIR: /models
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-echo}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+    volumes:
+      - model-cache:/models
+    healthcheck:
+      test: *python-health
+      <<: *healthcheck-timing
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
+  # ---------------------------------------------------------------- web client --------------
+  web:
+    <<: *node-app
+    build:
+      context: .
+      dockerfile: infra/docker/node.Dockerfile
+      args:
+        APP: web
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    ports: ['3000:3000']
+    environment:
+      PORT: 3000
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      <<: *healthcheck-timing
+    depends_on:
+      api-gateway: { condition: service_healthy }
+
+networks:
+  backend:
+    name: echo-lingo-backend
+
+volumes:
+  pg-data:
+  rabbit-data:
+  minio-data:
+  model-cache:
