@@ -19,7 +19,7 @@
     "infra:up": "node scripts/infra.mjs up",
     "infra:down": "node scripts/infra.mjs down",
     "infra:ps": "node scripts/infra.mjs ps",
-    "db:migrate:local": "npm run db:migrate:local --workspace=user-svc",
+    "db:migrate:local": "npm run db:migrate:local --workspace=user-svc && npm run db:migrate:local --workspace=conversation-svc",
     "build": "npm run build --workspaces --if-present",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix && prettier --write .",

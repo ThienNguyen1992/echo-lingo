@@ -5,6 +5,11 @@ import { Module } from '@nestjs/common';
 
 import { conversationEnvSchema } from './config/env.schema';
 import { healthIndicators } from './health/health.config';
+import { LearnersModule } from './learners/learners.module';
+import { LlmModule } from './llm/llm.module';
+import { ModesModule } from './modes/modes.module';
+import { PersistenceModule } from './persistence/persistence.module';
+import { PromptsModule } from './prompts/prompts.module';
 
 export const SERVICE_NAME = 'conversation-svc';
 export const DEFAULT_PORT = 4002;
@@ -17,6 +22,11 @@ export const DEFAULT_PORT = 4002;
       envSchema: conversationEnvSchema,
       healthIndicators,
     }),
+    PersistenceModule,
+    LlmModule,
+    LearnersModule,
+    ModesModule,
+    PromptsModule,
   ],
 })
 export class AppModule {}

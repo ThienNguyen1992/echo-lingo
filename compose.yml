@@ -197,6 +197,23 @@ services:
       rabbitmq: { condition: service_healthy }
       user-db-migrate: { condition: service_completed_successfully }
 
+  # One-shot: applies conversation-svc's Prisma migrations to conversation_db (as user-db-migrate).
+  conversation-db-migrate:
+    build:
+      context: .
+      dockerfile: infra/docker/node.Dockerfile
+      target: build
+      args: { APP: conversation-svc }
+    working_dir: /repo/apps/conversation-svc
+    command: ['npx', '--no-install', 'prisma', 'migrate', 'deploy']
+    restart: 'no'
+    networks: [backend]
+    environment:
+      CONVERSATION_DB_URL: postgresql://conversation_svc:${CONVERSATION_DB_PASSWORD}@postgres:5432/conversation_db
+      PRISMA_HIDE_UPDATE_MESSAGE: '1'
+    depends_on:
+      postgres: { condition: service_healthy }
+
   conversation-svc:
     <<: *node-app
     build:
@@ -226,6 +243,7 @@ services:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       minio-init: { condition: service_completed_successfully }
+      conversation-db-migrate: { condition: service_completed_successfully }
 
   media-svc:
     <<: *node-app

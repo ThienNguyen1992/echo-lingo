@@ -4,12 +4,20 @@
   "private": true,
   "description": "EchoLingo conversation-svc: Conversations, modes, virtual MC and AI orchestration",
   "scripts": {
+    "prebuild": "prisma generate",
     "build": "nest build",
     "start": "node dist/main.js",
+    "predev": "prisma generate",
     "dev": "nest start --watch",
+    "pretypecheck": "prisma generate",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "pretest": "prisma generate",
     "test": "jest",
-    "test:coverage": "jest --coverage --coverageReporters=text-summary"
+    "pretest:coverage": "prisma generate",
+    "test:coverage": "jest --coverage --coverageReporters=text-summary",
+    "db:migrate:local": "node --env-file=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
+    "prisma:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
     "@echo-lingo/contracts": "^0.1.0",

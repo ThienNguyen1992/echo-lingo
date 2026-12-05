@@ -1,0 +1,95 @@
+// conversation-svc owns conversation_db only (Principle I). Tables follow
+// specs/003-text-conversation/data-model.md; topics, attachments and reports come with their
+// features (YAGNI). The client is generated into src/generated/prisma (gitignored).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ConversationMode {
+  free
+  topic
+  custom
+  image
+}
+
+enum SessionStatus {
+  open
+  ended
+}
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum MessageAuthor {
+  learner
+  partner
+}
+
+enum MessageState {
+  complete
+  stopped
+  failed
+}
+
+/// data-model.md Session — one practice conversation of one learner.
+model Session {
+  id            String           @id @default(uuid()) @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  mode          ConversationMode
+  status        SessionStatus    @default(open)
+  /// Learner level when the session started; never changes (FR-009).
+  cefrLevel     CefrLevel        @map("cefr_level")
+  /// Persona instructions bundle, e.g. `free-talk@1` (FR-013).
+  promptVersion String           @map("prompt_version")
+  startedAt     DateTime         @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt       DateTime?        @map("ended_at") @db.Timestamptz(3)
+  durationSec   Int?             @map("duration_sec")
+  /// Learner messages answered with a complete or stopped reply.
+  turnCount     Int              @default(0) @map("turn_count")
+  messages      Message[]
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@map("sessions")
+}
+
+/// data-model.md Message — one entry of a conversation, ordered by `seq`.
+model Message {
+  id        String        @id @default(uuid()) @db.Uuid
+  sessionId String        @map("session_id") @db.Uuid
+  seq       Int
+  author    MessageAuthor
+  content   String
+  state     MessageState  @default(complete)
+  /// Why a partner message stopped or failed: CANCELLED, LLM_UNAVAILABLE, LLM_RATE_LIMITED, LLM_BLOCKED.
+  errorCode String?       @map("error_code")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  session   Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, seq])
+  @@map("messages")
+}
+
+/// data-model.md OutboxEvent — events written with the change that causes them (R10).
+model OutboxEvent {
+  eventId     String    @id @map("event_id") @db.Uuid
+  type        String
+  envelope    Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}

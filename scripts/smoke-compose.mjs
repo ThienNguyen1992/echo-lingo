@@ -30,7 +30,7 @@ const HEALTHY_SERVICES = [
   'web',
 ];
 /** One-shot containers that must have exited successfully. */
-const ONE_SHOT_SERVICES = ['minio-init', 'user-db-migrate'];
+const ONE_SHOT_SERVICES = ['minio-init', 'user-db-migrate', 'conversation-db-migrate'];
 
 /** Host ports that must be open (Component.public = true): port → service. */
 const PUBLIC_PORTS = { 3000: 'web', 4000: 'api-gateway' };

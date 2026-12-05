@@ -4,7 +4,7 @@
 > Mục tiêu: Lõi hội thoại: tạo phiên, chat với AI đóng vai bạn bản xứ, câu trả lời hiện dần (streaming), lưu lịch sử. Mọi tính năng sau (giọng nói, chủ đề, video, ảnh, MC) đều gắn vào lõi này.
 > Phụ thuộc: feature 002.
 > Xong khi: Tạo phiên Free talk → gửi tin → chữ hiện dần → reload trang vẫn thấy lịch sử → kết thúc phiên phát event `session.ended`.
-> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 0/9 phase, 0/86 task. Phase tiếp theo: **1 (Setup)**.
+> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 1/9 phase, 4/86 task. Phase tiếp theo: **2 (Foundational)**.
 
 ## Spec tóm tắt (2026-12-05)
 
@@ -33,8 +33,8 @@ Từ `specs/003-text-conversation/tasks.md` (2026-12-05). Mỗi phase một nhá
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 1 | Setup (thư viện, env, compose migrate) | 5 | — | — | ⚪ tiếp theo |
-| 2 | Foundational (contracts, schema, repo, LLM giả, mode, prompt) | 17 | — | — | ⚪ |
+| 1 | Setup (thư viện, env, compose) | 5 (4 xong; T005 dời sang T010) | `feature-03-text-conversation-phase-01-setup` | `3bb128f` | ✅ pushed, CI xanh |
+| 2 | Foundational (contracts, schema, repo, LLM giả, mode, prompt) | 17 | — | — | ⚪ tiếp theo |
 | 3 | US1 — Bắt đầu Free talk và chat (P1) 🎯 MVP | 20 | — | — | ⚪ |
 | 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | — | — | ⚪ |
 | 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | — | — | ⚪ |
@@ -42,3 +42,37 @@ Từ `specs/003-text-conversation/tasks.md` (2026-12-05). Mỗi phase một nhá
 | 7 | US5 — Lịch sử (P2) | 5 | — | — | ⚪ |
 | 8 | US6 — Mất kết nối, tự nối lại (P3) | 6 | — | — | ⚪ |
 | 9 | Polish (ADR-0010, patterns, metrics, smoke, converge) | 9 | — | — | ⚪ |
+
+---
+
+## Phase 1 — Setup ✅ (4/5 task; T005 dời sang T010)
+
+**Đã làm:**
+- Thêm thư viện: conversation-svc có `@google/genai` (Gemini), `opossum` (circuit breaker), Prisma 7
+  (`@prisma/client`, `@prisma/adapter-pg`, `pg`, `prisma`); gateway có `@nestjs/websockets`,
+  `@nestjs/platform-socket.io`, `socket.io` (+ `socket.io-client` để test); web có `socket.io-client`.
+  conversation-svc có thêm lệnh `npm run test:coverage`.
+- `.env.example` thêm `LLM_PROVIDER=fake` (mặc định: đối tác AI giả, không cần key), `GEMINI_API_KEY`,
+  `LLM_MODEL_CHAT`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_HISTORY_TURNS`, `CHAT_RATE_LIMIT_PER_MINUTE`.
+- `compose.yml` truyền các biến này cho conversation-svc và gateway (`LLM_PROVIDER` mặc định `fake`,
+  30 tin/phút; conversation-svc có `USER_SVC_URL` để đọc trình độ người học).
+- **Dời việc**: service `conversation-db-migrate` trong compose, lệnh `db:migrate:local` ở gốc và các
+  lệnh Prisma của conversation-svc chuyển sang T010 (Phase 2) — chúng cần schema và migration đầu
+  tiên, làm bây giờ thì `npm test`/`npm run build` sẽ lỗi.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 1.1 | Cài được thư viện mới | `npm.cmd ci` | không lỗi |
+| 1.2 | Mọi biến trong `.env.example` đều có người đọc và ngược lại | `npm.cmd run test:scripts` | 18 passed |
+| 1.3 | Compose nhận biến mới | `docker compose config` (khi có Docker) → mục `conversation-svc` có `LLM_PROVIDER: fake` | như mô tả |
+| 1.4 | Toàn repo vẫn xanh | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test` | không lỗi |
+| 1.5 | CI | job `node` + `docker` | xanh |
+
+**Checkpoint:** đã chạy ngày 2026-12-05: 1.1 (qua `npm install`), 1.2, 1.4 pass tại máy; 1.3 chưa
+chạy (chưa có quyền Docker trong WSL); 1.5 CI: [run 47491889284](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47491889284) xanh.
+
+**Việc của bạn trước Phase 2–4 (không bắt buộc ngay):** chưa cần gì. Chỉ khi muốn thử Gemini thật
+(Phase 4 trở đi): tạo key ở Google AI Studio, điền `GEMINI_API_KEY` và `LLM_MODEL_CHAT` vào `.env`
+(spike SU-15 chọn model) rồi đặt `LLM_PROVIDER=gemini`.
