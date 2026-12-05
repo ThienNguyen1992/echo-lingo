@@ -1,4 +1,8 @@
-/** Vietnamese texts of the conversation screens (the gateway sends codes, the web picks words). */
+/**
+ * T051: Vietnamese texts of the conversation screens. The gateway and conversation-svc send
+ * codes (CONVERSATION_ERROR_CODES, RATE_LIMITED…); the web picks the words. No imports, so
+ * `node --test` can load it directly.
+ */
 const ERROR_TEXT: Record<string, string> = {
   UNAUTHENTICATED: 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.',
   NOT_FOUND: 'Không tìm thấy cuộc trò chuyện này.',
@@ -18,3 +22,9 @@ export function conversationErrorText(code: string): string {
 }
 
 export const PARTNER_NAME = 'Sam';
+
+/** Shown on a reply that was stopped (by the learner or by a failure). */
+export const STOPPED_LABEL = 'Đã dừng';
+
+/** While the partner writes. */
+export const REPLYING_LABEL = `${PARTNER_NAME} đang trả lời…`;

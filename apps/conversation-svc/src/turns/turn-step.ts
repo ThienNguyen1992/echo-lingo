@@ -23,6 +23,8 @@ export interface TurnContext {
   emit: TurnEmitter;
   learnerMessage?: MessageRecord;
   replyText: string;
+  /** The model failed after writing some text; that text is kept as a stopped reply. */
+  failure?: unknown;
   partnerMessage?: MessageRecord;
   turnCount: number;
 }

@@ -4,7 +4,7 @@
 > Mục tiêu: Lõi hội thoại: tạo phiên, chat với AI đóng vai bạn bản xứ, câu trả lời hiện dần (streaming), lưu lịch sử. Mọi tính năng sau (giọng nói, chủ đề, video, ảnh, MC) đều gắn vào lõi này.
 > Phụ thuộc: feature 002.
 > Xong khi: Tạo phiên Free talk → gửi tin → chữ hiện dần → reload trang vẫn thấy lịch sử → kết thúc phiên phát event `session.ended`.
-> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 2/9 phase, 22/86 task. Phase tiếp theo: **3 (US1 — Free talk, MVP)**.
+> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 3/9 phase, 42/86 task. Phase tiếp theo: **4 (US2 — chữ hiện dần, bấm Dừng)**.
 
 ## Spec tóm tắt (2026-12-05)
 
@@ -35,8 +35,8 @@ Từ `specs/003-text-conversation/tasks.md` (2026-12-05). Mỗi phase một nhá
 |---|---|---:|---|---|---|
 | 1 | Setup (thư viện, env, compose) | 5 (4 xong; T005 làm ở phase 2) | `feature-03-text-conversation-phase-01-setup` | `3bb128f` | ✅ pushed, CI xanh |
 | 2 | Foundational (contracts, schema, repo, LLM giả, mode, prompt) | 17 (+T005) | `feature-03-text-conversation-phase-02-foundational` | `eb82ff9` | ✅ pushed, CI xanh |
-| 3 | US1 — Bắt đầu Free talk và chat (P1) 🎯 MVP | 20 | — | — | ⚪ tiếp theo |
-| 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | — | — | ⚪ |
+| 3 | US1 — Bắt đầu Free talk và chat (P1) 🎯 MVP | 20 | `feature-03-text-conversation-phase-03-us1-free-talk` | `1f6f5d7` | ✅ pushed, CI xanh |
+| 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | — | — | ⚪ tiếp theo |
 | 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | — | — | ⚪ |
 | 6 | US4 — Kết thúc phiên + `session.ended` (P2) | 8 | — | — | ⚪ |
 | 7 | US5 — Lịch sử (P2) | 5 | — | — | ⚪ |
@@ -128,3 +128,52 @@ local chưa có `conversation_db` cho role `conversation_svc`, chưa có quyền
 **Việc của bạn:** chưa có gì bắt buộc. Muốn thử 2.3 trên máy: tạo role `conversation_svc` và
 database `conversation_db` trong Postgres local (như đã làm cho `user_db`), điền `CONVERSATION_DB_URL`
 trong `.env`, rồi chạy lệnh ở dòng 2.3.
+
+---
+
+## Phase 3 — US1: Bắt đầu Free talk và chat ✅ (T023–T042) 🎯 MVP
+
+**Đã làm:**
+- **conversation-svc**:
+  - `POST /sessions` tạo phiên Free talk. Trình độ CEFR lấy từ user-svc rồi giữ cố định trong
+    phiên, kèm phiên bản prompt. Bạn AI viết câu chào (tin số 1); nếu AI lỗi, phiên vẫn được tạo
+    và trả về `openerError`.
+  - `GET /sessions/:id` trả phiên kèm toàn bộ tin nhắn. Phiên của người khác trả 404, giống như
+    phiên không tồn tại.
+  - `POST /sessions/:id/turns` (nội bộ, chỉ gateway gọi) trả SSE: `accepted` → `delta`… → `done`.
+    Mỗi lượt chạy qua chuỗi bước (Chain of Responsibility): kiểm tra chữ → lấy lịch sử → lưu tin
+    người học → AI trả lời → lưu câu trả lời và tăng `turnCount`.
+  - Mỗi phiên chỉ chạy một câu trả lời một lúc (409 `REPLY_IN_PROGRESS`); phiên đã kết thúc trả
+    409 `SESSION_ENDED`. Nếu AI lỗi giữa chừng, luồng kết thúc bằng `error` và tin người học vẫn
+    được giữ.
+- **api-gateway**:
+  - Socket.IO `/conversation`: kết nối phải có access token hợp lệ.
+  - `session:join` kiểm tra chủ phiên. `turn:text` chuyển tiếp lượt sang conversation-svc và đẩy
+    `turn:accepted`, `reply:delta`, `reply:done` tới mọi tab của phiên.
+  - Giới hạn 30 tin/phút/người (`CHAT_RATE_LIMIT_PER_MINUTE`).
+  - `POST /api/sessions/:id/turns` từ ngoài trả 404.
+- **web**:
+  - `/talk` có thẻ "Trò chuyện tự do" và nút **Bắt đầu**.
+  - `/talk/<id>` là phòng chat: avatar Sam, tin nhắn hai phía kèm giờ, chữ AI hiện dần, ô nhập
+    1–1.000 ký tự (Enter gửi, Shift+Enter xuống dòng; khoá khi AI đang trả lời), lỗi hiện bằng
+    tiếng Việt.
+- **Lệch so với tasks.md**:
+  - Token sai khi kết nối socket → bị từ chối bằng `connect_error` (mã `UNAUTHENTICATED`), không
+    phải sự kiện `error`; contract đã cập nhật.
+  - Câu chào được 15 s nhưng proxy gateway chỉ chờ 10 s. Với AI giả không sao; xử lý ở Phase 4
+    khi dùng Gemini.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| 3.1 | conversation-svc: tạo phiên, câu chào, lỗi câu chào, 400/401/404/503; lượt chat SSE, 400/404/409, lỗi AI; thứ tự chuỗi bước | `npm.cmd test --workspace=conversation-svc` | 9 suite, 39 test pass |
+| 3.2 | gateway: token sai bị từ chối, không vào được phiên người khác, chuyển tiếp tới mọi tab, tin thứ 31 trong phút → `RATE_LIMITED`, đường `/turns` công khai → 404; đọc SSE bị cắt khúc | `npm.cmd test --workspace=api-gateway` | 39 test pass |
+| 3.3 | web: reducer của phòng chat | `npm.cmd test --workspace=web` | pass (7 test mới) |
+| 3.4 | web end-to-end (gateway giả): Bắt đầu → thấy câu chào → gửi → thấy câu trả lời; ô nhập chặn > 1.000 ký tự | `npm.cmd run test:e2e --workspace=web` | 19 passed |
+| 3.5 | Chạy thật trên máy (quickstart bước 1) | Postgres local có `conversation_db`, `.env` có `LLM_PROVIDER=fake`; `npm.cmd run db:migrate:local`, rồi `npm.cmd run dev:local`; đăng nhập → **Luyện nói** → **Bắt đầu** → gõ "Yesterday I go to the market" | Thấy câu chào của Sam; câu trả lời hiện dần và có "went"; reload trang vẫn còn tin nhắn |
+| 3.6 | Toàn repo | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test; npm.cmd run test:scripts` | không lỗi |
+| 3.7 | CI | job `node` (gồm Playwright), `contracts`, `docker` | xanh |
+
+**Checkpoint:** đã chạy ngày 2026-12-05: 3.1–3.4 và 3.6 pass tại máy. 3.5 chưa chạy (Postgres local
+chưa có `conversation_db`, xem "Việc của bạn" ở Phase 2). 3.7 CI: [run 47519500468](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47519500468) xanh.

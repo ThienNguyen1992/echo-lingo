@@ -7,7 +7,7 @@ import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 
 import { createConversationStore } from './conversation-store';
-import type { ConversationState } from './conversation-store';
+import type { ConversationState, ConversationStore } from './conversation-store';
 
 import { API_URL } from '@/lib/api-client';
 import { authStore, refreshSession } from '@/lib/auth-store';
@@ -18,6 +18,8 @@ export interface ConversationSocket {
   state: ConversationState;
   /** Sends a learner message (already trimmed and checked by the composer). */
   send(text: string): void;
+  /** Dừng: stops the reply being written (FR-007). */
+  stop(): void;
   dismissError(): void;
 }
 
@@ -60,19 +62,7 @@ export function useConversationSocket(
       }
     });
     client.on('disconnect', () => store.dispatch({ type: 'disconnected' }));
-    client.on(SERVER_EVENTS.TURN_ACCEPTED, (p: ServerPayload<typeof SERVER_EVENTS.TURN_ACCEPTED>) =>
-      store.dispatch({ type: 'accepted', message: p.message }),
-    );
-    client.on(SERVER_EVENTS.REPLY_DELTA, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_DELTA>) => {
-      if (p.sessionId === sessionId) store.dispatch({ type: 'delta', text: p.text });
-    });
-    client.on(SERVER_EVENTS.REPLY_DONE, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_DONE>) => {
-      if (p.sessionId === sessionId) store.dispatch({ type: 'done', message: p.message });
-    });
-    client.on(SERVER_EVENTS.ERROR, (p: ServerPayload<typeof SERVER_EVENTS.ERROR>) => {
-      if (!p.sessionId || p.sessionId === sessionId)
-        store.dispatch({ type: 'error', code: p.code });
-    });
+    bindServerEvents(client, sessionId, store);
     setSocket(client);
     return () => {
       client.disconnect();
@@ -84,6 +74,28 @@ export function useConversationSocket(
     (text: string) => socket?.emit(CLIENT_EVENTS.TURN_TEXT, { sessionId, text }),
     [socket, sessionId],
   );
+  const stop = useCallback(() => {
+    store.dispatch({ type: 'stopRequested' });
+    socket?.emit(CLIENT_EVENTS.TURN_CANCEL, { sessionId });
+  }, [socket, sessionId, store]);
   const dismissError = useCallback(() => store.dispatch({ type: 'dismissError' }), [store]);
-  return { state, send, dismissError };
+  return { state, send, stop, dismissError };
+}
+
+/** Server events of the session → store actions (events of other sessions are ignored). */
+function bindServerEvents(client: Socket, sessionId: string, store: ConversationStore): void {
+  client.on(SERVER_EVENTS.TURN_ACCEPTED, (p: ServerPayload<typeof SERVER_EVENTS.TURN_ACCEPTED>) =>
+    store.dispatch({ type: 'accepted', message: p.message }),
+  );
+  client.on(SERVER_EVENTS.REPLY_DELTA, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_DELTA>) => {
+    if (p.sessionId === sessionId) store.dispatch({ type: 'delta', text: p.text });
+  });
+  client.on(SERVER_EVENTS.REPLY_DONE, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_DONE>) => {
+    if (p.sessionId !== sessionId) return;
+    const at = new Date().toISOString();
+    store.dispatch({ type: 'done', message: p.message, state: p.state, at });
+  });
+  client.on(SERVER_EVENTS.ERROR, (p: ServerPayload<typeof SERVER_EVENTS.ERROR>) => {
+    if (!p.sessionId || p.sessionId === sessionId) store.dispatch({ type: 'error', code: p.code });
+  });
 }

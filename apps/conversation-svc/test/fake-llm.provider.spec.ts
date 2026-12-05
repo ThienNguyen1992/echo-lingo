@@ -2,6 +2,7 @@ import { FAKE_OPENER, FAKE_TRIGGERS, FakeLlmProvider } from '../src/llm/fake-llm
 import { collectText, LlmError } from '../src/llm/llm-provider';
 import type { LlmEvent, LlmRequest } from '../src/llm/llm-provider';
 import { createLlmProvider } from '../src/llm/llm.module';
+import { ResilientLlmProvider } from '../src/llm/resilient-llm.provider';
 
 // T016-T017 (feature 003): the LlmProvider port and its scripted fake.
 
@@ -83,11 +84,27 @@ describe('FakeLlmProvider', () => {
 
 describe('createLlmProvider', () => {
   it('gives the fake by default', () => {
-    expect(createLlmProvider({ LLM_PROVIDER: 'fake' })).toBeInstanceOf(FakeLlmProvider);
+    expect(createLlmProvider({ LLM_PROVIDER: 'fake', LLM_MAX_OUTPUT_TOKENS: 256 })).toBeInstanceOf(
+      FakeLlmProvider,
+    );
   });
 
   it('names the missing Gemini settings', () => {
-    expect(() => createLlmProvider({ LLM_PROVIDER: 'gemini' })).toThrow(/GEMINI_API_KEY/);
-    expect(() => createLlmProvider({ LLM_PROVIDER: 'gemini' })).toThrow(/LLM_MODEL_CHAT/);
+    expect(() => createLlmProvider({ LLM_PROVIDER: 'gemini', LLM_MAX_OUTPUT_TOKENS: 256 })).toThrow(
+      /GEMINI_API_KEY/,
+    );
+    expect(() => createLlmProvider({ LLM_PROVIDER: 'gemini', LLM_MAX_OUTPUT_TOKENS: 256 })).toThrow(
+      /LLM_MODEL_CHAT/,
+    );
+  });
+
+  it('wraps Gemini in the resilience decorator (T049)', () => {
+    const provider = createLlmProvider({
+      LLM_PROVIDER: 'gemini',
+      GEMINI_API_KEY: 'test-key-not-real',
+      LLM_MODEL_CHAT: 'gemini-test-flash',
+      LLM_MAX_OUTPUT_TOKENS: 256,
+    });
+    expect(provider).toBeInstanceOf(ResilientLlmProvider);
   });
 });

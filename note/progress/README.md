@@ -2,7 +2,7 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-05**, sau khi push phase 2 của feature 003.
+> Cập nhật lần cuối: **2026-12-05**, sau khi push phase 3 của feature 003.
 
 ## Tổng quan
 
@@ -10,7 +10,7 @@
 |---|---|---|---:|---|
 | [001 platform-foundation](001-platform-foundation.md) | specify ✅ plan ✅ tasks ✅ | 1–10 / 10 (phase 9 còn 3 task Docker) | 117 / 120 | 🟡 còn T113, T115, T116 — tạm hoãn tới khi có Docker trong WSL |
 | [002 auth-user](002-auth-user.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 73 / 76 | 🟡 code xong; còn T052, T069, T070 (cần spike Kokoro, Google thật, Docker WSL) |
-| [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 2 / 9 | 22 / 86 | 🟡 đang làm, tiếp theo: phase 3 (US1 — Free talk, MVP) |
+| [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 3 / 9 | 42 / 86 | 🟡 đang làm, MVP chat chữ xong; tiếp theo: phase 4 (US2 — chữ hiện dần, Dừng) |
 | [004 voice-conversation](004-voice-conversation.md) | ❌ | — | — | ⚪ |
 | [005 topic-modes](005-topic-modes.md) | ❌ | — | — | ⚪ |
 | [006 youtube-suggestion](006-youtube-suggestion.md) | ❌ | — | — | ⚪ |

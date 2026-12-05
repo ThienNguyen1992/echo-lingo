@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
   ERROR_CODES,
   ErrorResponse,
   REQUEST_ID_HEADER,
   SERVER_EVENTS,
+  SessionDetail,
   USER_ID_HEADER,
 } from '@echo-lingo/contracts';
 import type { ServerEvent, ServerPayload } from '@echo-lingo/contracts';
@@ -18,6 +20,19 @@ import { readTurnStream } from './sse-reader';
 
 /** Longest a reply may take end to end before the room is told it timed out. */
 export const TURN_TIMEOUT_MS = 120_000;
+/** After a Stop: how often and how many times to look for the stored stopped reply. */
+const STOP_POLL_MS = 100;
+const STOP_POLLS = 4;
+
+type ReplyDone = ServerPayload<typeof SERVER_EVENTS.REPLY_DONE>;
+
+interface RunningTurn {
+  controller: AbortController;
+  /** `seq` of the learner message, once conversation-svc stored it. */
+  learnerSeq?: number;
+  /** Settles when the relay of this turn is over. */
+  ended: Promise<void>;
+}
 
 /** Sends a server event to the room of the session or to the sender alone. */
 export type Emit = <E extends ServerEvent>(event: E, payload: ServerPayload<E>) => void;
@@ -40,7 +55,7 @@ export interface TurnTarget {
 @Injectable()
 export class TurnRelay {
   private readonly logger = new Logger(TurnRelay.name);
-  private readonly running = new Map<string, AbortController>();
+  private readonly running = new Map<string, RunningTurn>();
 
   constructor(
     @Inject(APP_CONFIG) private readonly config: Pick<GatewayConfig, 'CONVERSATION_SVC_URL'>,
@@ -66,24 +81,35 @@ export class TurnRelay {
     return this.running.has(sessionId);
   }
 
-  /** Aborts the running call of a session (Stop); false when none runs. */
-  cancel(sessionId: string): boolean {
-    const controller = this.running.get(sessionId);
-    controller?.abort();
-    return controller !== undefined;
+  /**
+   * Stop (research R2): aborts the running call, then reads the session once conversation-svc
+   * has stored the partial reply, so the room's `reply:done { state: 'stopped' }` carries the
+   * stored message (null when the reply had no text yet). Undefined when no reply runs.
+   */
+  async cancel(userId: string, sessionId: string): Promise<ReplyDone | undefined> {
+    const turn = this.running.get(sessionId);
+    if (!turn) return undefined;
+    turn.controller.abort();
+    await turn.ended;
+    return this.stoppedReply(userId, sessionId, turn.learnerSeq);
   }
 
   async relay(target: TurnTarget): Promise<void> {
     const { sessionId, toRoom, toSender } = target;
     const controller = new AbortController();
-    this.running.set(sessionId, controller);
+    let markEnded: () => void = () => undefined;
+    const turn: RunningTurn = {
+      controller,
+      ended: new Promise<void>((resolve) => (markEnded = resolve)),
+    };
+    this.running.set(sessionId, turn);
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(TURN_TIMEOUT_MS)]);
     let streaming = false;
     try {
       const body = await this.open(target, signal);
       if (!body) return;
       streaming = true;
-      const finished = await this.forward(sessionId, body, toRoom);
+      const finished = await this.forward(turn, sessionId, body, toRoom);
       if (!finished && !controller.signal.aborted) {
         sendError(toRoom, sessionId, ERROR_CODES.UPSTREAM_UNAVAILABLE, 'The reply was interrupted');
       }
@@ -97,7 +123,8 @@ export class TurnRelay {
         sendError(emit, sessionId, ERROR_CODES.UPSTREAM_UNAVAILABLE, 'The service is unavailable');
       }
     } finally {
-      if (this.running.get(sessionId) === controller) this.running.delete(sessionId);
+      if (this.running.get(sessionId) === turn) this.running.delete(sessionId);
+      markEnded();
     }
   }
 
@@ -130,15 +157,21 @@ export class TurnRelay {
     return undefined;
   }
 
-  /** Pushes the stream's events to the room; true when it ended with `done` or `error`. */
+  /**
+   * Pushes the stream's events to the room; true when it ended with `done` and/or `error` (a
+   * reply cut by a model failure sends both: the stopped message, then the error).
+   */
   private async forward(
+    turn: RunningTurn,
     sessionId: string,
     body: ReadableStream<Uint8Array>,
     toRoom: Emit,
   ): Promise<boolean> {
+    let finished = false;
     for await (const event of readTurnStream(body)) {
       switch (event.event) {
         case 'accepted':
+          turn.learnerSeq = event.data.learnerMessage.seq;
           toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: event.data.learnerMessage });
           break;
         case 'delta':
@@ -148,14 +181,51 @@ export class TurnRelay {
           const { message, turnCount } = event.data;
           const state = message.state === 'stopped' ? 'stopped' : 'complete';
           toRoom(SERVER_EVENTS.REPLY_DONE, { sessionId, message, state, turnCount });
-          return true;
+          finished = true;
+          break;
         }
         case 'error':
           sendError(toRoom, sessionId, event.data.code, event.data.message);
           return true;
       }
     }
-    return false;
+    return finished;
+  }
+
+  /** The reply stored after a Stop, looked up a few times while conversation-svc saves it. */
+  private async stoppedReply(
+    userId: string,
+    sessionId: string,
+    learnerSeq: number | undefined,
+  ): Promise<ReplyDone> {
+    let turnCount = 0;
+    for (let poll = 0; poll < STOP_POLLS; poll++) {
+      await sleep(STOP_POLL_MS);
+      const session = await this.detail(userId, sessionId);
+      if (!session) break;
+      turnCount = session.turnCount;
+      if (learnerSeq === undefined) break;
+      const reply = session.messages.find((m) => m.author === 'partner' && m.seq > learnerSeq);
+      if (reply) {
+        const state = reply.state === 'complete' ? 'complete' : 'stopped';
+        return { sessionId, message: reply, state, turnCount };
+      }
+    }
+    return { sessionId, message: null, state: 'stopped', turnCount };
+  }
+
+  private async detail(userId: string, sessionId: string): Promise<SessionDetail | undefined> {
+    try {
+      const res = await this.http.send({
+        method: 'GET',
+        url: this.url(`/sessions/${sessionId}`),
+        headers: { [USER_ID_HEADER]: userId },
+      });
+      const parsed = SessionDetail.safeParse(res.ok ? await res.json() : undefined);
+      return parsed.success ? parsed.data : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   private url(path: string): URL {

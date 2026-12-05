@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 import { Composer } from '@/components/conversation/composer';
 import { MessageBubble } from '@/components/conversation/message-bubble';
 import { apiAuthed, ApiError } from '@/lib/api-client';
-import { conversationErrorText, PARTNER_NAME } from '@/lib/conversation/conversation-copy';
+import { conversationErrorText, PARTNER_NAME, REPLYING_LABEL } from '@/lib/conversation/messages';
 import { useConversationSocket } from '@/lib/conversation/use-conversation-socket';
 
 /** T041: the conversation screen — loads the stored messages, then chats over the socket. */
@@ -38,7 +38,7 @@ export function ConversationView({ sessionId }: { sessionId: string }) {
 }
 
 function Chat({ sessionId, session }: { sessionId: string; session: SessionDetail }) {
-  const { state, send, dismissError } = useConversationSocket(sessionId, session.messages);
+  const { state, send, stop, dismissError } = useConversationSocket(sessionId, session.messages);
   const bottom = useRef<HTMLLIElement>(null);
   const ended = session.status === 'ended';
 
@@ -50,7 +50,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
     state.status === 'connecting'
       ? 'Đang kết nối…'
       : state.status === 'replying'
-        ? `${PARTNER_NAME} đang trả lời…`
+        ? REPLYING_LABEL
         : undefined;
 
   return (
@@ -69,6 +69,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
             author={message.author}
             content={message.content}
             createdAt={message.createdAt}
+            state={message.state}
           />
         ))}
         {state.live !== null && <MessageBubble author="partner" content={state.live} live />}
@@ -90,7 +91,13 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
       {ended ? (
         <p className="border-t pt-3 text-sm text-muted-foreground">Cuộc trò chuyện đã kết thúc.</p>
       ) : (
-        <Composer disabled={state.status !== 'ready'} disabledHint={hint} onSend={send} />
+        <Composer
+          disabled={state.status !== 'ready'}
+          disabledHint={hint}
+          onSend={send}
+          onStop={state.status === 'replying' ? stop : undefined}
+          stopping={state.stopping}
+        />
       )}
     </section>
   );

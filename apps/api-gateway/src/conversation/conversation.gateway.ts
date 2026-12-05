@@ -1,5 +1,6 @@
 import {
   CLIENT_EVENTS,
+  CONVERSATION_ERROR_CODES,
   ClientPayloads,
   ERROR_CODES,
   SERVER_EVENTS,
@@ -95,6 +96,15 @@ export class ConversationGateway implements OnGatewayInit {
     if (!socket.rooms.has(roomOf(sessionId))) {
       return sendError(toSender, ERROR_CODES.NOT_FOUND, 'Join the conversation first', sessionId);
     }
+    // FR-005: one reply at a time; the second message is refused before anything is stored.
+    if (this.relay.isRunning(sessionId)) {
+      return sendError(
+        toSender,
+        CONVERSATION_ERROR_CODES.REPLY_IN_PROGRESS,
+        'The partner is still answering',
+        sessionId,
+      );
+    }
     if (!(await this.chatLimit.allow(userId))) {
       return sendError(
         toSender,
@@ -108,6 +118,18 @@ export class ConversationGateway implements OnGatewayInit {
     void this.relay
       .relay({ userId, sessionId, text, toRoom, toSender })
       .catch((error: unknown) => this.logger.error(`relay crashed: ${String(error)}`));
+  }
+
+  /** Stop (FR-007): aborts the running reply; the room gets `reply:done { state: 'stopped' }`. */
+  @SubscribeMessage(CLIENT_EVENTS.TURN_CANCEL)
+  async turnCancel(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const userId = (socket.data as SocketData).userId;
+    const payload = ClientPayloads[CLIENT_EVENTS.TURN_CANCEL].safeParse(body);
+    if (!userId || !payload.success) return;
+    const { sessionId } = payload.data;
+    if (!socket.rooms.has(roomOf(sessionId))) return;
+    const done = await this.relay.cancel(userId, sessionId);
+    if (done) this.emitToRoom(sessionId, SERVER_EVENTS.REPLY_DONE, done);
   }
 
   private emitToRoom<E extends ServerEvent>(

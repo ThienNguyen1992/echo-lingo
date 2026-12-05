@@ -1,6 +1,7 @@
-// T042: a stand-in for the gateway's Socket.IO namespace `/conversation` in the Playwright
+// T042/T053: a stand-in for the gateway's Socket.IO namespace `/conversation` in the Playwright
 // smoke tests (the REST routes are mocked with page.route). Any token is accepted, every
 // session can be joined, and each learner message gets a short scripted reply in pieces.
+// "long story" → a slow reply that `turn:cancel` stops; "trigger:blocked" → LLM_BLOCKED.
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -9,6 +10,9 @@ import { Server } from 'socket.io';
 
 const PORT = Number(process.env.MOCK_GATEWAY_PORT ?? 3101);
 export const MOCK_REPLY = 'Nice to meet you! What do you like to do on weekends?';
+export const MOCK_LONG_REPLY =
+  'Once upon a time, a young traveller arrived in a small town by the sea. ' +
+  'Every morning she walked to the market and talked to the fishermen. What would you do next?';
 
 const httpServer = createServer((req, res) => {
   if (req.url === '/health') return res.writeHead(200).end('ok');
@@ -32,25 +36,53 @@ const message = (sessionId, author, content) => {
   };
 };
 
+const running = new Map();
+
+async function streamReply(room, sessionId, text, delayMs, stopped) {
+  for (const word of text.split(/(?<= )/)) {
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    if (stopped()) return;
+    room.emit('reply:delta', { sessionId, text: word });
+  }
+  room.emit('reply:done', {
+    sessionId,
+    message: message(sessionId, 'partner', text),
+    state: 'complete',
+    turnCount: 1,
+  });
+}
+
 io.of('/conversation').on('connection', (socket) => {
   socket.on('session:join', ({ sessionId }, ack) => {
     socket.join(`session:${sessionId}`);
     ack?.({ ok: true });
   });
   socket.on('turn:text', async ({ sessionId, text }) => {
-    const room = io.of('/conversation').to(`session:${sessionId}`);
+    // Only the sending socket: parallel tests share one session id.
+    const room = socket;
     room.emit('turn:accepted', { message: message(sessionId, 'learner', text) });
-    const words = MOCK_REPLY.split(/(?<= )/);
-    for (const word of words) {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-      room.emit('reply:delta', { sessionId, text: word });
+    if (text.includes('trigger:blocked')) {
+      room.emit('error', { code: 'LLM_BLOCKED', message: 'blocked', sessionId });
+      return;
     }
-    room.emit('reply:done', {
+    const turn = { stopped: false };
+    running.set(socket.id, turn);
+    const slow = text.toLowerCase().includes('long story');
+    await streamReply(
+      room,
       sessionId,
-      message: message(sessionId, 'partner', MOCK_REPLY),
-      state: 'complete',
-      turnCount: 1,
-    });
+      slow ? MOCK_LONG_REPLY : MOCK_REPLY,
+      slow ? 250 : 30,
+      () => turn.stopped,
+    );
+    running.delete(socket.id);
+  });
+  socket.on('turn:cancel', ({ sessionId }) => {
+    const turn = running.get(socket.id);
+    if (!turn) return;
+    turn.stopped = true;
+    running.delete(socket.id);
+    socket.emit('reply:done', { sessionId, message: null, state: 'stopped', turnCount: 0 });
   });
 });
 

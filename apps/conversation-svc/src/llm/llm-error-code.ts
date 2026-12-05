@@ -1,17 +1,20 @@
 import { CONVERSATION_ERROR_CODES } from '@echo-lingo/contracts';
-import type { ConversationErrorCode } from '@echo-lingo/contracts';
+import type { ConversationErrorCode, MessageErrorCode } from '@echo-lingo/contracts';
 
 import { LlmError } from './llm-provider';
 import type { LlmErrorKind } from './llm-provider';
 
-const CODE_OF_KIND: Record<LlmErrorKind, ConversationErrorCode> = {
+/** The model failure codes (also stored as Message.error_code). */
+export type LlmErrorCode = Exclude<MessageErrorCode, 'CANCELLED'>;
+
+const CODE_OF_KIND: Record<LlmErrorKind, LlmErrorCode> = {
   unavailable: CONVERSATION_ERROR_CODES.LLM_UNAVAILABLE,
   rate_limited: CONVERSATION_ERROR_CODES.LLM_RATE_LIMITED,
   blocked: CONVERSATION_ERROR_CODES.LLM_BLOCKED,
 };
 
 /** The learner-facing code of a model failure; anything unexpected counts as unavailable. */
-export function llmErrorCode(error: unknown): ConversationErrorCode {
+export function llmErrorCode(error: unknown): LlmErrorCode {
   return error instanceof LlmError
     ? CODE_OF_KIND[error.kind]
     : CONVERSATION_ERROR_CODES.LLM_UNAVAILABLE;

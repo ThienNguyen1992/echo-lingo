@@ -9,13 +9,16 @@ interface ComposerProps {
   disabled: boolean;
   disabledHint?: string;
   onSend(text: string): void;
+  /** While a reply runs: the Dừng button (FR-007); `stopping` once it was pressed. */
+  onStop?: () => void;
+  stopping?: boolean;
 }
 
 /**
  * T039: the learner's message box. 1–1,000 characters after trimming (FR-003); Enter sends,
  * Shift+Enter adds a line. Disabled while the partner answers (FR-005).
  */
-export function Composer({ disabled, disabledHint, onSend }: ComposerProps) {
+export function Composer({ disabled, disabledHint, onSend, onStop, stopping }: ComposerProps) {
   const [text, setText] = useState('');
   const trimmed = text.trim();
   const tooLong = trimmed.length > TURN_TEXT_MAX;
@@ -49,13 +52,24 @@ export function Composer({ disabled, disabledHint, onSend }: ComposerProps) {
           aria-describedby="composer-hint"
           className="min-h-[3rem] flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm"
         />
-        <button
-          type="submit"
-          disabled={!canSend}
-          className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
-        >
-          Gửi
-        </button>
+        {onStop ? (
+          <button
+            type="button"
+            onClick={onStop}
+            disabled={stopping}
+            className="h-10 rounded-md border px-4 text-sm font-medium hover:bg-accent disabled:opacity-50"
+          >
+            {stopping ? 'Đang dừng…' : 'Dừng'}
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={!canSend}
+            className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            Gửi
+          </button>
+        )}
       </div>
       <p id="composer-hint" className="text-xs text-muted-foreground" aria-live="polite">
         {tooLong

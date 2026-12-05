@@ -69,7 +69,7 @@ describe('api-gateway proxy (contracts/routing-and-logging.md)', () => {
     );
     const moduleRef = await withMemoryRateLimit(Test.createTestingModule({ imports: [AppModule] }))
       .overrideProvider(PROXY_OPTIONS)
-      .useValue({ timeoutMs: 500 })
+      .useValue({ timeoutMs: 500, sessionStartTimeoutMs: 500 })
       .compile();
     app = moduleRef.createNestApplication({ bodyParser: false });
     configureApp(app);

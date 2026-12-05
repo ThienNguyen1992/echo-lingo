@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { apiAuthed, ApiError } from '@/lib/api-client';
-import { conversationErrorText } from '@/lib/conversation/conversation-copy';
+import { conversationErrorText } from '@/lib/conversation/messages';
 
 /** T040: the modes a learner can start; Free talk only in this release. */
 export function StartTalk() {

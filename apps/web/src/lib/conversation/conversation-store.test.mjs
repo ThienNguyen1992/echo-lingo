@@ -48,7 +48,10 @@ describe('reduceConversation', () => {
       state,
     );
     assert.equal(state.live, 'Hi there!');
-    state = run([{ type: 'done', message: message(3, 'partner', 'Hi there!') }], state);
+    state = run(
+      [{ type: 'done', message: message(3, 'partner', 'Hi there!'), state: 'complete', at: 'now' }],
+      state,
+    );
     assert.equal(state.status, 'ready');
     assert.equal(state.live, null);
     assert.deepEqual(
@@ -71,6 +74,39 @@ describe('reduceConversation', () => {
 });
 
 describe('reduceConversation — stops and errors', () => {
+  it('Dừng: the text shown so far stays as a stopped reply (US2)', () => {
+    let state = run([
+      { type: 'joined' },
+      { type: 'accepted', message: message(2, 'learner', 'tell me a story') },
+      { type: 'delta', text: 'Once upon ' },
+      { type: 'stopRequested' },
+    ]);
+    assert.equal(state.stopping, true);
+    state = run(
+      [{ type: 'done', message: null, state: 'stopped', at: '2026-12-05T08:01:00.000Z' }],
+      state,
+    );
+    const last = state.messages.at(-1);
+    assert.equal(last.content, 'Once upon');
+    assert.equal(last.state, 'stopped');
+    assert.equal(last.seq, 3);
+    assert.equal(state.status, 'ready');
+  });
+
+  it('the stored stopped reply wins over the text shown', () => {
+    const stored = message(3, 'partner', 'Once upon a', 'stopped');
+    const state = run([
+      { type: 'accepted', message: message(2, 'learner', 'x') },
+      { type: 'delta', text: 'Once' },
+      { type: 'done', message: stored, state: 'stopped', at: 'now' },
+    ]);
+    assert.deepEqual(state.messages.at(-1), stored);
+  });
+
+  it('Dừng outside a reply is ignored', () => {
+    assert.equal(run([{ type: 'joined' }, { type: 'stopRequested' }]).stopping, false);
+  });
+
   it('a reply stopped before any text adds no message', () => {
     const state = run([
       { type: 'accepted', message: message(2, 'learner', 'x') },

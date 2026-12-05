@@ -14,6 +14,8 @@ export interface ConversationState {
   live: string | null;
   /** Code of the last error (Vietnamese text chosen by the screen); null when none. */
   error: string | null;
+  /** The learner pressed Dừng and the stop is on its way. */
+  stopping: boolean;
 }
 
 export type ConversationAction =
@@ -22,7 +24,12 @@ export type ConversationAction =
   | { type: 'disconnected' }
   | { type: 'accepted'; message: Message }
   | { type: 'delta'; text: string }
-  | { type: 'done'; message: Message | null }
+  /**
+   * The reply ended. `message` is the stored reply, or null when the gateway stopped it before
+   * it could read it; then the text shown so far stays as a stopped message dated `at`.
+   */
+  | { type: 'done'; message: Message | null; state: 'complete' | 'stopped'; at: string }
+  | { type: 'stopRequested' }
   | { type: 'error'; code: string }
   | { type: 'dismissError' };
 
@@ -31,6 +38,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   messages: [],
   live: null,
   error: null,
+  stopping: false,
 };
 
 /** Adds or replaces messages by id and keeps them ordered by `seq`. */
@@ -38,6 +46,27 @@ function merge(messages: Message[], added: Message[]): Message[] {
   const byId = new Map(messages.map((m) => [m.id, m]));
   for (const message of added) byId.set(message.id, message);
   return [...byId.values()].sort((a, b) => a.seq - b.seq);
+}
+
+/** The reply to keep when a reply ends: the stored one, or the shown text as a stopped one. */
+function finalReply(
+  state: ConversationState,
+  { message, state: ended, at }: Extract<ConversationAction, { type: 'done' }>,
+): Message[] {
+  if (message) return [message];
+  const text = state.live?.trim();
+  if (ended !== 'stopped' || !text) return [];
+  const seq = (state.messages.at(-1)?.seq ?? 0) + 1;
+  return [
+    {
+      id: `local-stopped-${seq}`,
+      seq,
+      author: 'partner',
+      content: text,
+      state: 'stopped',
+      createdAt: at,
+    },
+  ];
 }
 
 type Handlers = {
@@ -55,7 +84,7 @@ const HANDLERS: Handlers = {
     status: state.live === null ? 'ready' : 'replying',
     error: null,
   }),
-  disconnected: (state) => ({ ...state, status: 'connecting', live: null }),
+  disconnected: (state) => ({ ...state, status: 'connecting', live: null, stopping: false }),
   accepted: (state, { message }) => ({
     ...state,
     status: 'replying',
@@ -64,16 +93,19 @@ const HANDLERS: Handlers = {
     error: null,
   }),
   delta: (state, { text }) => ({ ...state, status: 'replying', live: (state.live ?? '') + text }),
-  done: (state, { message }) => ({
+  done: (state, action) => ({
     ...state,
     status: 'ready',
     live: null,
-    messages: message ? merge(state.messages, [message]) : state.messages,
+    stopping: false,
+    messages: merge(state.messages, finalReply(state, action)),
   }),
+  stopRequested: (state) => (state.status === 'replying' ? { ...state, stopping: true } : state),
   error: (state, { code }) => ({
     ...state,
     status: state.status === 'connecting' ? 'error' : 'ready',
     live: null,
+    stopping: false,
     error: code,
   }),
   dismissError: (state) => ({ ...state, error: null }),

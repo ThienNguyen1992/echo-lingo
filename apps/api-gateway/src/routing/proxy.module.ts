@@ -16,6 +16,11 @@ import { buildRoutingTable, matchRoute } from './routes';
 export interface ProxyOptions {
   /** Max idle time waiting for the upstream before answering 504 (default 10 s). */
   timeoutMs: number;
+  /**
+   * Feature 003: `POST /api/sessions` waits for the partner's opener (up to 15 s in
+   * conversation-svc), so it gets a longer budget than other routes.
+   */
+  sessionStartTimeoutMs: number;
 }
 
 export const PROXY_OPTIONS = Symbol('PROXY_OPTIONS');
@@ -62,7 +67,7 @@ export class ProxyMiddleware implements NestMiddleware {
   }
 
   private createProxy(target: string): RequestHandler {
-    const { timeoutMs } = this.options;
+    const { timeoutMs: defaultTimeoutMs, sessionStartTimeoutMs } = this.options;
     return createProxyMiddleware<ProxiedRequest, ServerResponse>({
       target,
       changeOrigin: true,
@@ -70,6 +75,9 @@ export class ProxyMiddleware implements NestMiddleware {
         proxyReq: (proxyReq: ClientRequest, req: ProxiedRequest) => {
           forwardUserId(proxyReq, req);
           proxyReq.setHeader(REQUEST_ID_HEADER, ensureRequestId(req));
+          const timeoutMs = isSessionStart(req.method, req.originalUrl ?? '')
+            ? sessionStartTimeoutMs
+            : defaultTimeoutMs;
           proxyReq.setTimeout(timeoutMs, () => {
             req[TIMED_OUT] = true;
             proxyReq.destroy(new Error(`upstream timed out after ${timeoutMs} ms`));
@@ -103,12 +111,22 @@ export class ProxyMiddleware implements NestMiddleware {
 /** `POST /api/sessions/:id/turns` (feature 003): reachable from the gateway's relay only. */
 const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/turns\/?(\?.*)?$/;
 
+function isSessionStart(method: string | undefined, url: string): boolean {
+  return method === 'POST' && /^\/api\/sessions\/?(\?.*)?$/.test(url);
+}
+
 export function isInternalOnly(method: string | undefined, url: string): boolean {
   return method === 'POST' && INTERNAL_ONLY.test(url);
 }
 
 @Module({
-  providers: [ProxyMiddleware, { provide: PROXY_OPTIONS, useValue: { timeoutMs: 10_000 } }],
+  providers: [
+    ProxyMiddleware,
+    {
+      provide: PROXY_OPTIONS,
+      useValue: { timeoutMs: 10_000, sessionStartTimeoutMs: 20_000 },
+    },
+  ],
   exports: [ProxyMiddleware, PROXY_OPTIONS],
 })
 export class ProxyModule {}

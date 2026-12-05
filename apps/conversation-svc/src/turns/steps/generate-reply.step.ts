@@ -9,8 +9,9 @@ import type { TurnContext } from '../turn-step';
 
 /**
  * Asks the partner for its reply with the session's frozen level and the mode's instructions,
- * passing each piece of text on as a `delta`. A model failure is thrown (`LlmError`); an abort
- * ends the stream early and the next step stores what was written.
+ * passing each piece of text on as a `delta`. A failure before any text is thrown (the stream
+ * ends with `error`); after some text it is kept in `context.failure` so the next step stores the
+ * text as `stopped`. An abort ends the stream early the same way (FR-007, FR-008).
  */
 @Injectable()
 export class GenerateReplyStep extends TurnStep {
@@ -39,10 +40,15 @@ export class GenerateReplyStep extends TurnStep {
       },
       context.signal,
     );
-    for await (const event of stream) {
-      if (event.type !== 'text' || context.signal.aborted) continue;
-      context.replyText += event.text;
-      context.emit.delta(event.text);
+    try {
+      for await (const event of stream) {
+        if (event.type !== 'text' || context.signal.aborted) continue;
+        context.replyText += event.text;
+        context.emit.delta(event.text);
+      }
+    } catch (error) {
+      if (!context.replyText.trim()) throw error;
+      context.failure = error;
     }
     await next();
   }

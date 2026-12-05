@@ -124,3 +124,39 @@ test('the composer refuses more than 1,000 characters', async ({ page, context }
   await expect(page.getByText(/dài quá 1\.000 ký tự/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Gửi' })).toBeDisabled();
 });
+
+test('Stop keeps the partial reply, marked "Đã dừng" (T053, US2)', async ({ page, context }) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${SESSION.id}`);
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('Tell me a long story');
+  await box.press('Enter');
+
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  await expect(messages.locator('[data-author="partner"]').last()).toContainText('Once upon');
+  await page.getByRole('button', { name: 'Dừng' }).click();
+
+  const stopped = messages.locator('[data-author="partner"]').last();
+  await expect(stopped.getByTestId('stopped-badge')).toHaveText('Đã dừng');
+  await expect(stopped).not.toContainText('What would you do next?');
+  await expect(page.getByRole('button', { name: 'Gửi' })).toBeVisible();
+  await expect(box).toBeEnabled();
+});
+
+test('a failed reply shows a notice and keeps the learner message (T053)', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${SESSION.id}`);
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('hi trigger:blocked');
+  await box.press('Enter');
+
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  await expect(messages.locator('[data-author="learner"]')).toHaveText(/hi trigger:blocked/);
+  await expect(page.getByText(/không thể trả lời tin nhắn này/)).toBeVisible();
+  await expect(box).toBeEnabled();
+});

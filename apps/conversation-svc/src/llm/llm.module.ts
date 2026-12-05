@@ -4,13 +4,19 @@ import { Global, Module } from '@nestjs/common';
 import type { ConversationConfig } from '../config/env.schema';
 
 import { FakeLlmProvider } from './fake-llm.provider';
+import { GeminiProvider } from './gemini.provider';
 import { LlmProvider } from './llm-provider';
+import { ResilientLlmProvider } from './resilient-llm.provider';
 
-type LlmConfig = Pick<ConversationConfig, 'LLM_PROVIDER' | 'GEMINI_API_KEY' | 'LLM_MODEL_CHAT'>;
+type LlmConfig = Pick<
+  ConversationConfig,
+  'LLM_PROVIDER' | 'GEMINI_API_KEY' | 'LLM_MODEL_CHAT' | 'LLM_MAX_OUTPUT_TOKENS'
+>;
 
 /**
  * Picks the `LlmProvider` from `LLM_PROVIDER` (factory provider; research R4). `gemini` needs
- * `GEMINI_API_KEY` and `LLM_MODEL_CHAT`; the Gemini adapter itself is added by T048 (phase 4).
+ * `GEMINI_API_KEY` and `LLM_MODEL_CHAT` and is wrapped in ResilientLlmProvider (timeouts,
+ * retries, circuit breaker). The fake stays unwrapped so tests and CI are fast and repeatable.
  */
 export function createLlmProvider(config: LlmConfig): LlmProvider {
   if (config.LLM_PROVIDER === 'fake') return new FakeLlmProvider();
@@ -21,9 +27,11 @@ export function createLlmProvider(config: LlmConfig): LlmProvider {
       missing.map((key) => ({ key, problem: 'is required when LLM_PROVIDER=gemini' })),
     );
   }
-  throw new ConfigError('conversation-svc', [
-    { key: 'LLM_PROVIDER', problem: 'gemini is not available yet (feature 003 phase 4); use fake' },
-  ]);
+  const gemini = GeminiProvider.create(config.GEMINI_API_KEY as string, {
+    model: config.LLM_MODEL_CHAT as string,
+    maxOutputTokens: config.LLM_MAX_OUTPUT_TOKENS,
+  });
+  return new ResilientLlmProvider(gemini);
 }
 
 @Global()
