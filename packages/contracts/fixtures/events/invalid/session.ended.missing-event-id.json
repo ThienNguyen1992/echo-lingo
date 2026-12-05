@@ -1,0 +1,13 @@
+{
+  "type": "session.ended",
+  "version": 1,
+  "occurredAt": "2026-12-03T15:04:05.123Z",
+  "requestId": "demo-trace-0001",
+  "payload": {
+    "userId": "7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10",
+    "sessionId": "2b6f1f63-1e8a-4f5d-8c8e-6b0e4f1f2a77",
+    "mode": "topic",
+    "durationSec": 754,
+    "turnCount": 21
+  }
+}

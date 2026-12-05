@@ -1,0 +1,49 @@
+'use client';
+
+import { LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+
+import { PasswordForm } from '@/components/settings/password-form';
+import { PreferencesForm } from '@/components/settings/preferences-form';
+import { useAuth } from '@/lib/auth/auth-provider';
+
+/** T053: the learner's settings — preferences, password and sign-out. */
+export function SettingsView() {
+  const { user, signOut } = useAuth();
+  const router = useRouter();
+  // RequireSession renders this only once signed in.
+  if (!user) return null;
+
+  return (
+    <div className="flex flex-col gap-10">
+      <section aria-labelledby="preferences" className="flex flex-col gap-4">
+        <h2 id="preferences" className="text-lg font-semibold">
+          Hồ sơ và tuỳ chọn
+        </h2>
+        {/* key: a profile saved elsewhere (another tab) resets the draft. */}
+        <PreferencesForm key={user.id} me={user} />
+      </section>
+      <section aria-labelledby="password" className="flex flex-col gap-4 border-t pt-6">
+        <h2 id="password" className="text-lg font-semibold">
+          Mật khẩu
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {user.hasPassword
+            ? 'Đổi mật khẩu đăng nhập bằng email. Thiết bị này vẫn đăng nhập.'
+            : 'Tài khoản của bạn chưa có mật khẩu. Tạo một mật khẩu để đăng nhập bằng email.'}
+        </p>
+        <PasswordForm hasPassword={user.hasPassword} />
+      </section>
+      <section className="border-t pt-6">
+        <button
+          type="button"
+          onClick={() => void signOut().then(() => router.push('/login'))}
+          className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
+        >
+          <LogOut aria-hidden className="size-4" />
+          Đăng xuất
+        </button>
+      </section>
+    </div>
+  );
+}
