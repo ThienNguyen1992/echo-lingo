@@ -17,6 +17,8 @@ export const gatewayEnvSchema = z.object({
   MEDIA_SVC_URL: env.url(http),
   SPEECH_SVC_URL: env.url(http),
   PRONUNCIATION_SVC_URL: env.url(http),
+  /** Feature 003 (FR-006): chat messages per learner per minute on the conversation socket. */
+  CHAT_RATE_LIMIT_PER_MINUTE: env.int({ min: 1, default: 30 }),
   /** Rate-limit counters. */
   REDIS_URL: env.url({ protocols: ['redis', 'rediss'] }),
   /** Feature 002: verifies the access tokens signed by user-svc (the private key stays there). */

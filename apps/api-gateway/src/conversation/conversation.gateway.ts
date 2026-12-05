@@ -1,0 +1,124 @@
+import {
+  CLIENT_EVENTS,
+  ClientPayloads,
+  ERROR_CODES,
+  SERVER_EVENTS,
+  SOCKET_NAMESPACE,
+} from '@echo-lingo/contracts';
+import type { ClientPayload, ServerEvent, ServerPayload } from '@echo-lingo/contracts';
+import { Logger } from '@nestjs/common';
+import type { OnGatewayInit } from '@nestjs/websockets';
+import {
+  ConnectedSocket,
+  MessageBody,
+  SubscribeMessage,
+  WebSocketGateway,
+} from '@nestjs/websockets';
+import type { Namespace, Socket } from 'socket.io';
+
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+import { ChatLimit } from './chat-limit';
+import { authenticateSocket } from './socket-auth';
+import type { HandshakeAuth } from './socket-auth';
+import { TurnRelay } from './turn-relay';
+import type { Emit } from './turn-relay';
+
+export type JoinAck = { ok: true } | { ok: false; code: string };
+
+interface SocketData {
+  userId?: string;
+}
+
+const roomOf = (sessionId: string) => `session:${sessionId}`;
+
+/**
+ * Socket.IO namespace `/conversation` (SD-09, SD-10, contracts/conversation-api.md): the browser
+ * joins its session and sends text; the gateway relays each turn to conversation-svc and pushes
+ * the events to every socket of the session. The handshake needs a valid access token.
+ */
+@WebSocketGateway({ namespace: SOCKET_NAMESPACE })
+export class ConversationGateway implements OnGatewayInit {
+  private readonly logger = new Logger(ConversationGateway.name);
+  private namespace?: Namespace;
+
+  constructor(
+    private readonly tokens: JwtAuthGuard,
+    private readonly relay: TurnRelay,
+    private readonly chatLimit: ChatLimit,
+  ) {}
+
+  /**
+   * Checks the token before the connection completes: a refused handshake reaches the client as
+   * `connect_error` with `data.code = UNAUTHENTICATED`, and no handler ever runs unauthenticated.
+   */
+  afterInit(namespace: Namespace): void {
+    this.namespace = namespace;
+    namespace.use((socket, next) => {
+      authenticateSocket(this.tokens, socket.handshake.auth as HandshakeAuth)
+        .then((userId) => {
+          if (!userId) {
+            const error = new Error('Sign in to continue') as Error & { data?: unknown };
+            error.data = { code: ERROR_CODES.UNAUTHENTICATED };
+            next(error);
+            return;
+          }
+          (socket.data as SocketData).userId = userId;
+          next();
+        })
+        .catch((error: unknown) => next(error as Error));
+    });
+  }
+
+  @SubscribeMessage(CLIENT_EVENTS.SESSION_JOIN)
+  async join(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<JoinAck> {
+    const userId = (socket.data as SocketData).userId;
+    const payload = ClientPayloads[CLIENT_EVENTS.SESSION_JOIN].safeParse(body);
+    if (!userId) return { ok: false, code: ERROR_CODES.UNAUTHENTICATED };
+    if (!payload.success) return { ok: false, code: ERROR_CODES.VALIDATION_FAILED };
+    const refused = await this.relay.refuseJoin(userId, payload.data.sessionId);
+    if (refused) return { ok: false, code: refused };
+    await socket.join(roomOf(payload.data.sessionId));
+    return { ok: true };
+  }
+
+  @SubscribeMessage(CLIENT_EVENTS.TURN_TEXT)
+  async turnText(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const userId = (socket.data as SocketData).userId;
+    const toSender: Emit = (event, payload) => socket.emit(event, payload);
+    const payload = ClientPayloads[CLIENT_EVENTS.TURN_TEXT].safeParse(body);
+    if (!userId) return;
+    if (!payload.success) {
+      return sendError(toSender, ERROR_CODES.VALIDATION_FAILED, 'Write 1 to 1,000 characters');
+    }
+    const { sessionId, text } = payload.data as ClientPayload<typeof CLIENT_EVENTS.TURN_TEXT>;
+    if (!socket.rooms.has(roomOf(sessionId))) {
+      return sendError(toSender, ERROR_CODES.NOT_FOUND, 'Join the conversation first', sessionId);
+    }
+    if (!(await this.chatLimit.allow(userId))) {
+      return sendError(
+        toSender,
+        ERROR_CODES.RATE_LIMITED,
+        'Too many messages, wait a moment',
+        sessionId,
+      );
+    }
+    const toRoom: Emit = (event, data) => this.emitToRoom(sessionId, event, data);
+    // Not awaited: the socket keeps receiving (e.g. Stop) while the reply streams.
+    void this.relay
+      .relay({ userId, sessionId, text, toRoom, toSender })
+      .catch((error: unknown) => this.logger.error(`relay crashed: ${String(error)}`));
+  }
+
+  private emitToRoom<E extends ServerEvent>(
+    sessionId: string,
+    event: E,
+    payload: ServerPayload<E>,
+  ): void {
+    this.namespace?.to(roomOf(sessionId)).emit(event, payload);
+  }
+}
+
+function sendError(emit: Emit, code: string, message: string, sessionId?: string): void {
+  emit(SERVER_EVENTS.ERROR, sessionId ? { code, message, sessionId } : { code, message });
+}

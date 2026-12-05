@@ -6,6 +6,7 @@ import { Module, RequestMethod } from '@nestjs/common';
 
 import { AuthModule, JwtAuthGuard } from './auth/jwt-auth.guard';
 import { gatewayEnvSchema } from './config/env.schema';
+import { ConversationModule } from './conversation/conversation.module';
 import { AggregatedHealthModule } from './health/aggregated-health.module';
 import { RateLimitMiddleware, RateLimitModule } from './rate-limit/rate-limit.module';
 import { ProxyMiddleware, ProxyModule } from './routing/proxy.module';
@@ -24,6 +25,7 @@ export const DEFAULT_PORT = 4000;
     RateLimitModule,
     AuthModule,
     ProxyModule,
+    ConversationModule,
   ],
 })
 export class AppModule implements NestModule {

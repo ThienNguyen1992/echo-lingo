@@ -4,7 +4,7 @@
 > Mục tiêu: Lõi hội thoại: tạo phiên, chat với AI đóng vai bạn bản xứ, câu trả lời hiện dần (streaming), lưu lịch sử. Mọi tính năng sau (giọng nói, chủ đề, video, ảnh, MC) đều gắn vào lõi này.
 > Phụ thuộc: feature 002.
 > Xong khi: Tạo phiên Free talk → gửi tin → chữ hiện dần → reload trang vẫn thấy lịch sử → kết thúc phiên phát event `session.ended`.
-> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 1/9 phase, 4/86 task. Phase tiếp theo: **2 (Foundational)**.
+> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 2/9 phase, 22/86 task. Phase tiếp theo: **3 (US1 — Free talk, MVP)**.
 
 ## Spec tóm tắt (2026-12-05)
 
@@ -33,9 +33,9 @@ Từ `specs/003-text-conversation/tasks.md` (2026-12-05). Mỗi phase một nhá
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 1 | Setup (thư viện, env, compose) | 5 (4 xong; T005 dời sang T010) | `feature-03-text-conversation-phase-01-setup` | `3bb128f` | ✅ pushed, CI xanh |
-| 2 | Foundational (contracts, schema, repo, LLM giả, mode, prompt) | 17 | — | — | ⚪ tiếp theo |
-| 3 | US1 — Bắt đầu Free talk và chat (P1) 🎯 MVP | 20 | — | — | ⚪ |
+| 1 | Setup (thư viện, env, compose) | 5 (4 xong; T005 làm ở phase 2) | `feature-03-text-conversation-phase-01-setup` | `3bb128f` | ✅ pushed, CI xanh |
+| 2 | Foundational (contracts, schema, repo, LLM giả, mode, prompt) | 17 (+T005) | `feature-03-text-conversation-phase-02-foundational` | `eb82ff9` | ✅ pushed, CI xanh |
+| 3 | US1 — Bắt đầu Free talk và chat (P1) 🎯 MVP | 20 | — | — | ⚪ tiếp theo |
 | 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | — | — | ⚪ |
 | 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | — | — | ⚪ |
 | 6 | US4 — Kết thúc phiên + `session.ended` (P2) | 8 | — | — | ⚪ |
@@ -76,3 +76,55 @@ chạy (chưa có quyền Docker trong WSL); 1.5 CI: [run 47491889284](https://g
 **Việc của bạn trước Phase 2–4 (không bắt buộc ngay):** chưa cần gì. Chỉ khi muốn thử Gemini thật
 (Phase 4 trở đi): tạo key ở Google AI Studio, điền `GEMINI_API_KEY` và `LLM_MODEL_CHAT` vào `.env`
 (spike SU-15 chọn model) rồi đặt `LLM_PROVIDER=gemini`.
+
+---
+
+## Phase 2 — Foundational ✅ (T005–T022)
+
+**Đã làm:**
+- **contracts**: `packages/contracts/src/conversation.ts` — dạng dữ liệu của phiên (`SessionSummary`,
+  `SessionDetail`, `SessionPage` 20 dòng/trang), tin nhắn (`Message`, 3 trạng thái `complete`,
+  `stopped`, `failed`), tin người học 1–1.000 ký tự sau khi bỏ khoảng trắng, mã lỗi mới
+  (`SESSION_ENDED`, `REPLY_IN_PROGRESS`, `LLM_UNAVAILABLE`, `LLM_RATE_LIMITED`, `LLM_BLOCKED`) và các
+  event SSE nội bộ. `socket.ts` thêm `turn:accepted`, mở rộng `reply:done`, `error`, `session:ended`.
+- **Cơ sở dữ liệu**: Prisma schema + migration `0001_init` cho `sessions`, `messages`,
+  `outbox_events` trong `conversation_db`. Compose có service một-lần `conversation-db-migrate`
+  (conversation-svc chờ nó xong); `npm run db:migrate:local` ở gốc chạy migration của cả user-svc và
+  conversation-svc; CI kiểm tra đủ 4 bảng.
+- **conversation-svc**:
+  - Settings mới: `USER_SVC_URL`, `LLM_PROVIDER` (mặc định `fake`), `GEMINI_API_KEY`,
+    `LLM_MODEL_CHAT`, `LLM_MAX_OUTPUT_TOKENS` (256), `LLM_HISTORY_TURNS` (30).
+  - Repository cho phiên, tin nhắn, outbox. Mọi lần đọc đều lọc theo chủ phiên; số thứ tự tin
+    (`seq`) được cấp trong transaction.
+  - `LlmProvider` và `FakeLlmProvider`. Bản giả có câu chào, câu "nói lại cho đúng" khi gặp
+    "Yesterday I go…", truyện dài chạy chậm để thử nút Dừng, và các từ khoá `trigger:unavailable`,
+    `trigger:rate_limited`, `trigger:blocked`, `trigger:fail_after_text` để giả lỗi.
+  - `LearnerProfileClient` hỏi user-svc trình độ CEFR, mặc định A2 nếu chưa onboarding, trả 503 khi
+    user-svc không trả lời.
+  - Mode Free talk (Strategy + registry), các file prompt `prompts/*.v1.md` và `PromptBuilder`
+    (thứ tự: persona → trình độ → cách sửa lỗi → độ dài → an toàn → mode).
+  - Test support: repository trong bộ nhớ và `createTestApp()`.
+- **Lệch so với tasks.md**:
+  - Lỗi của model được **ném ra** (`LlmError`), không phát thành event; data-model.md và research
+    đã cập nhật.
+  - `MessagingModule` (RabbitMQ) chưa đăng ký; sẽ đăng ký cùng outbox relay ở T063 (phase 6).
+  - `test:int` chưa thêm vì chưa có test tích hợp.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 2.1 | Contracts hội thoại (độ dài tin, trạng thái, trang 20, payload socket) | `npm.cmd test --workspace=@echo-lingo/contracts` | 4 file test pass |
+| 2.2 | conversation-svc: LLM giả, client hồ sơ, mode + prompt, app khởi động với repo trong bộ nhớ, migration khớp schema | `npm.cmd test --workspace=conversation-svc` | 6 suite, 26 test pass |
+| 2.3 | Migration chạy trên Postgres local | `npm.cmd run db:migrate:local` (cần `.env` có `CONVERSATION_DB_URL` và DB `conversation_db`) | user-svc rồi conversation-svc báo đã áp dụng / "No pending migrations" |
+| 2.4 | Compose tạo bảng | `docker compose up -d --wait`, rồi `docker compose exec postgres psql -U postgres -d conversation_db -c "\dt"` (khi có Docker) | có `sessions`, `messages`, `outbox_events`, `_prisma_migrations` |
+| 2.5 | Toàn repo | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test; npm.cmd run test:scripts` | không lỗi |
+| 2.6 | CI | job `node`, `contracts`, `docker` (bước "conversation-db-migrate applied the schema") | xanh |
+
+**Checkpoint:** đã chạy ngày 2026-12-05: 2.1, 2.2, 2.5 pass tại máy; 2.3 và 2.4 chưa chạy (Postgres
+local chưa có `conversation_db` cho role `conversation_svc`, chưa có quyền Docker trong WSL);
+2.6 CI: [run 47494180014](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47494180014) xanh.
+
+**Việc của bạn:** chưa có gì bắt buộc. Muốn thử 2.3 trên máy: tạo role `conversation_svc` và
+database `conversation_db` trong Postgres local (như đã làm cho `user_db`), điền `CONVERSATION_DB_URL`
+trong `.env`, rồi chạy lệnh ở dòng 2.3.

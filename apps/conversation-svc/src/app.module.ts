@@ -10,6 +10,8 @@ import { LlmModule } from './llm/llm.module';
 import { ModesModule } from './modes/modes.module';
 import { PersistenceModule } from './persistence/persistence.module';
 import { PromptsModule } from './prompts/prompts.module';
+import { SessionsModule } from './sessions/sessions.module';
+import { TurnsModule } from './turns/turns.module';
 
 export const SERVICE_NAME = 'conversation-svc';
 export const DEFAULT_PORT = 4002;
@@ -27,6 +29,8 @@ export const DEFAULT_PORT = 4002;
     LearnersModule,
     ModesModule,
     PromptsModule,
+    SessionsModule,
+    TurnsModule,
   ],
 })
 export class AppModule {}

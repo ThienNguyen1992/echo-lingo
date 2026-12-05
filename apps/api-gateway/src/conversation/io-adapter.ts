@@ -1,0 +1,32 @@
+import type { IncomingMessage } from 'node:http';
+
+import type { INestApplicationContext } from '@nestjs/common';
+import { IoAdapter } from '@nestjs/platform-socket.io';
+import type { ServerOptions } from 'socket.io';
+
+/**
+ * Socket.IO server settings of the gateway: CORS for the web client only (`WEB_ORIGIN`), and a
+ * browser connecting from any other origin is refused at the handshake.
+ */
+export class GatewayIoAdapter extends IoAdapter {
+  constructor(
+    app: INestApplicationContext,
+    private readonly webOrigin: string,
+  ) {
+    super(app);
+  }
+
+  override createIOServer(port: number, options?: ServerOptions): unknown {
+    return super.createIOServer(port, {
+      ...options,
+      cors: { origin: this.webOrigin, credentials: true },
+      allowRequest: (
+        req: IncomingMessage,
+        callback: (error: string | null | undefined, allowed: boolean) => void,
+      ) => {
+        const origin = req.headers.origin;
+        callback(null, origin === undefined || origin === this.webOrigin);
+      },
+    });
+  }
+}

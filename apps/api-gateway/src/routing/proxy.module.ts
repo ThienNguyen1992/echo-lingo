@@ -45,6 +45,11 @@ export class ProxyMiddleware implements NestMiddleware {
   }
 
   use(req: ProxiedRequest, res: ServerResponse, next: (error?: unknown) => void): void {
+    // Turns go through the socket only (research R12); the internal SSE route is not public.
+    if (isInternalOnly(req.method, req.originalUrl ?? req.url ?? '')) {
+      sendErrorResponse(req, res, 404, ERROR_CODES.NOT_FOUND, 'Not found');
+      return;
+    }
     const match = matchRoute(req.originalUrl ?? req.url ?? '');
     const proxy = match && this.proxies.get(match.route.service);
     if (!match || !proxy) {
@@ -93,6 +98,13 @@ export class ProxyMiddleware implements NestMiddleware {
       },
     });
   }
+}
+
+/** `POST /api/sessions/:id/turns` (feature 003): reachable from the gateway's relay only. */
+const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/turns\/?(\?.*)?$/;
+
+export function isInternalOnly(method: string | undefined, url: string): boolean {
+  return method === 'POST' && INTERNAL_ONLY.test(url);
 }
 
 @Module({
