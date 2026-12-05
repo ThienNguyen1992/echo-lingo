@@ -1,0 +1,63 @@
+import type { INestApplication, Type } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import pino from 'pino';
+
+import type { InMemoryStore } from './in-memory-repositories';
+import { inMemoryRepositories } from './in-memory-repositories';
+import { TEST_ENV } from './test-env';
+
+export interface TestApp {
+  app: INestApplication;
+  store: InMemoryStore;
+  /** Every JSON log line written by the app. */
+  logLines: string[];
+  close(): Promise<void>;
+}
+
+/**
+ * The real user-svc HTTP stack (validation, error filter, logger, cookies) with in-memory
+ * repositories, so it runs without PostgreSQL. Call once per test file, in `beforeAll`; `env`
+ * overrides TEST_ENV (e.g. GOOGLE_ISSUER of a mock provider).
+ */
+export async function createTestApp(env: Record<string, string> = {}): Promise<TestApp> {
+  const savedEnv = { ...process.env };
+  Object.assign(process.env, TEST_ENV, env);
+  const logLines: string[] = [];
+  // The logger writes to pino.destination(1); capture it instead. AppModule is loaded after the
+  // spy because the logger module is created when AppModule is evaluated.
+  const spy = jest
+    .spyOn(pino, 'destination')
+    .mockReturnValue({ write: (line: string) => logLines.push(line) } as never);
+  const { AppModule } = jest.requireActual<{ AppModule: Type<unknown> }>('../../src/app.module');
+
+  const fakes = inMemoryRepositories();
+  let builder = Test.createTestingModule({ imports: [AppModule] });
+  for (const [token, fake] of fakes.providers) {
+    builder = builder.overrideProvider(token).useValue(fake);
+  }
+  const app = (await builder.compile()).createNestApplication();
+  await app.init();
+
+  return {
+    app,
+    store: fakes.store,
+    logLines,
+    async close() {
+      await app.close();
+      spy.mockRestore();
+      process.env = savedEnv;
+    },
+  };
+}
+
+/** The `el_rt=…` Set-Cookie line of a response, if any. */
+export function refreshCookieOf(headers: Record<string, unknown>): string | undefined {
+  return ([] as string[])
+    .concat((headers['set-cookie'] as string[] | string | undefined) ?? [])
+    .find((c) => c.startsWith('el_rt='));
+}
+
+/** `el_rt=<value>` for a Cookie request header. */
+export function cookiePair(setCookie: string | undefined): string {
+  return setCookie?.split(';')[0] ?? '';
+}

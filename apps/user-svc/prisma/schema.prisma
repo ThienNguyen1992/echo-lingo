@@ -1,0 +1,111 @@
+// user-svc owns user_db only (Principle I). Tables follow specs/002-auth-user/data-model.md.
+// The client is generated into src/generated/prisma (gitignored): `npm run prisma:generate`.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum LearningGoal {
+  everyday_conversation
+  travel
+  job_interview
+  work_communication
+  ielts_speaking
+  study_abroad
+}
+
+enum SpeechRate {
+  slow
+  normal
+}
+
+enum AuthProvider {
+  google
+}
+
+/// data-model.md User
+model User {
+  id                String    @id @default(uuid()) @db.Uuid
+  /// Trimmed + lower-cased before storage (domain/email.ts).
+  email             String    @unique @db.VarChar(254)
+  /// Argon2id; null for Google-only accounts and after a safe-merge link.
+  passwordHash      String?   @map("password_hash")
+  emailVerified     Boolean   @default(false) @map("email_verified")
+  passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  profile       Profile?
+  refreshTokens RefreshToken[]
+  identities    AuthIdentity[]
+
+  @@map("users")
+}
+
+/// data-model.md Profile (1:1 with User)
+model Profile {
+  userId              String         @id @map("user_id") @db.Uuid
+  displayName         String         @map("display_name") @db.VarChar(50)
+  cefrLevel           CefrLevel?     @map("cefr_level")
+  goals               LearningGoal[] @default([])
+  /// One of VOICE_IDS in @echo-lingo/contracts; the first entry is the default.
+  preferredVoice      String         @default("af_heart") @map("preferred_voice") @db.VarChar(32)
+  speechRate          SpeechRate     @default(normal) @map("speech_rate")
+  saveRecordings      Boolean        @default(true) @map("save_recordings")
+  nativeLanguage      String         @default("vi") @map("native_language") @db.VarChar(8)
+  avatarUrl           String?        @map("avatar_url")
+  onboardingCompleted Boolean        @default(false) @map("onboarding_completed")
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+/// data-model.md RefreshToken — only the SHA-256 of the raw token is stored.
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  familyId     String    @map("family_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash") @db.Char(64)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+/// data-model.md AuthIdentity — at most one Google identity per account.
+model AuthIdentity {
+  id              String       @id @default(uuid()) @db.Uuid
+  userId          String       @map("user_id") @db.Uuid
+  provider        AuthProvider
+  providerSubject String       @map("provider_subject") @db.VarChar(255)
+  emailAtLink     String       @map("email_at_link") @db.VarChar(254)
+  linkedAt        DateTime     @default(now()) @map("linked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerSubject])
+  @@unique([userId, provider])
+  @@map("auth_identities")
+}
