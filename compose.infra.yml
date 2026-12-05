@@ -1,0 +1,16 @@
+# Infrastructure only, for `npm run dev:local` (ADR-0001): Redis, RabbitMQ and MinIO run in
+# Docker (Docker Engine in WSL is enough, no Docker Desktop) and publish their ports, so the
+# apps started on the host reach them on localhost. PostgreSQL is the one installed on the host.
+#   npm run infra:up      # = docker compose -f compose.yml -f compose.infra.yml up … (via WSL on Windows)
+#   npm run infra:down
+# The full stack (`docker compose up`) does not use this file: there only web and gateway are public.
+
+services:
+  redis:
+    ports: ['6379:6379']
+  rabbitmq:
+    # 15672: management UI (http://localhost:15672, user RABBITMQ_USER).
+    ports: ['5672:5672', '15672:15672']
+  minio:
+    # 9001: MinIO console (http://localhost:9001, user MINIO_ROOT_USER).
+    ports: ['9000:9000', '9001:9001']
