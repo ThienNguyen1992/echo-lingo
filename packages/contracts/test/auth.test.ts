@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  DisplayName,
+  Email,
+  Goals,
+  LoginRequest,
+  Me,
+  RegisterRequest,
+  SetPasswordRequest,
+  UpdateProfileRequest,
+  VOICE_IDS,
+} from '../src/index.js';
+
+// T006 (feature 002): the request rules shared by user-svc, the gateway and the web client.
+
+describe('Email', () => {
+  it('trims and lower-cases before validating', () => {
+    expect(Email.parse('  An.Nguyen@Example.COM ')).toBe('an.nguyen@example.com');
+  });
+
+  it.each(['not-an-email', 'a@', '@example.com', `${'x'.repeat(250)}@ex.com`])(
+    'rejects %s',
+    (email) => {
+      expect(Email.safeParse(email).success).toBe(false);
+    },
+  );
+});
+
+describe('RegisterRequest', () => {
+  const valid = { email: 'an@example.com', password: '12345678' };
+
+  it('accepts an email and an 8-character password; the display name is optional', () => {
+    expect(RegisterRequest.parse(valid)).toEqual(valid);
+    expect(RegisterRequest.parse({ ...valid, displayName: 'Nguyễn An 😀' }).displayName).toBe(
+      'Nguyễn An 😀',
+    );
+  });
+
+  it('rejects a password shorter than 8 characters (FR-003)', () => {
+    expect(RegisterRequest.safeParse({ ...valid, password: '1234567' }).success).toBe(false);
+  });
+
+  it('rejects unknown fields', () => {
+    expect(RegisterRequest.safeParse({ ...valid, isAdmin: true }).success).toBe(false);
+  });
+});
+
+describe('DisplayName', () => {
+  it.each([
+    ['empty', '', false],
+    ['only spaces', '   ', false],
+    ['1 character', 'A', true],
+    ['50 characters', 'a'.repeat(50), true],
+    ['51 characters', 'a'.repeat(51), false],
+  ])('%s → %s', (_label, value, ok) => {
+    expect(DisplayName.safeParse(value).success).toBe(ok);
+  });
+});
+
+describe('Goals', () => {
+  it('needs at least one goal', () => {
+    expect(Goals.safeParse([]).success).toBe(false);
+  });
+
+  it('accepts one goal', () => {
+    expect(Goals.safeParse(['travel']).success).toBe(true);
+  });
+
+  it('rejects 7 goals (there are only 6 distinct ones)', () => {
+    const seven = [
+      'everyday_conversation',
+      'travel',
+      'job_interview',
+      'work_communication',
+      'ielts_speaking',
+      'study_abroad',
+      'travel',
+    ];
+    expect(Goals.safeParse(seven).success).toBe(false);
+  });
+
+  it('rejects duplicates and unknown goals', () => {
+    expect(Goals.safeParse(['travel', 'travel']).success).toBe(false);
+    expect(Goals.safeParse(['karaoke']).success).toBe(false);
+  });
+});
+
+describe('UpdateProfileRequest', () => {
+  it('accepts any subset of the editable fields', () => {
+    expect(UpdateProfileRequest.parse({})).toEqual({});
+    expect(UpdateProfileRequest.parse({ cefrLevel: 'B1', speechRate: 'slow' })).toEqual({
+      cefrLevel: 'B1',
+      speechRate: 'slow',
+    });
+  });
+
+  it('rejects an unknown level, voice or field', () => {
+    expect(UpdateProfileRequest.safeParse({ cefrLevel: 'D1' }).success).toBe(false);
+    expect(UpdateProfileRequest.safeParse({ preferredVoice: 'robot' }).success).toBe(false);
+    expect(UpdateProfileRequest.safeParse({ email: 'x@example.com' }).success).toBe(false);
+  });
+});
+
+describe('SetPasswordRequest', () => {
+  it('requires both passwords to match', () => {
+    expect(
+      SetPasswordRequest.safeParse({ newPassword: 'long-enough', confirmPassword: 'long-enough' })
+        .success,
+    ).toBe(true);
+    const mismatch = SetPasswordRequest.safeParse({
+      newPassword: 'long-enough',
+      confirmPassword: 'different',
+    });
+    expect(mismatch.success).toBe(false);
+    expect(mismatch.error?.issues[0]?.path).toEqual(['confirmPassword']);
+  });
+});
+
+describe('LoginRequest', () => {
+  it('does not apply the 8-character rule (every failure is INVALID_CREDENTIALS)', () => {
+    expect(LoginRequest.safeParse({ email: 'an@example.com', password: 'short' }).success).toBe(
+      true,
+    );
+  });
+});
+
+describe('Me', () => {
+  it('describes a learner who has not finished onboarding yet', () => {
+    const me = {
+      id: '7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10',
+      email: 'an@example.com',
+      emailVerified: false,
+      hasPassword: true,
+      linkedProviders: [],
+      profile: {
+        displayName: 'an',
+        cefrLevel: null,
+        goals: [],
+        preferredVoice: VOICE_IDS[0],
+        speechRate: 'normal',
+        saveRecordings: true,
+        nativeLanguage: 'vi',
+        avatarUrl: null,
+        onboardingCompleted: false,
+      },
+    };
+    expect(Me.parse(me)).toEqual(me);
+  });
+});

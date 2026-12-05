@@ -1,0 +1,70 @@
+{
+  "name": "echo-lingo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EchoLingo — AI English speaking partner for Vietnamese learners (microservices monorepo)",
+  "license": "AGPL-3.0-or-later",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "docker compose up",
+    "dev:local": "node scripts/dev-local.mjs",
+    "env:local": "node scripts/env-local.mjs",
+    "infra:up": "node scripts/infra.mjs up",
+    "infra:down": "node scripts/infra.mjs down",
+    "infra:ps": "node scripts/infra.mjs ps",
+    "db:migrate:local": "npm run db:migrate:local --workspace=user-svc",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint . && prettier --check .",
+    "lint:fix": "eslint . --fix && prettier --write .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present && npm run test:scripts",
+    "test:scripts": "node --test scripts/*.test.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "smoke:compose": "node scripts/smoke-compose.mjs",
+    "smoke:auth": "node scripts/smoke-auth.mjs",
+    "contracts:gen": "npm run gen --workspace=@echo-lingo/contracts",
+    "smoke:config": "node scripts/smoke-config.mjs",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-import-x": "^4.18.1",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "jest": "^30.5.2",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.1",
+    "secretlint": "^14.1.0",
+    "ts-jest": "^29.4.15",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*": "secretlint",
+    "*.{ts,tsx,mts,cts,js,mjs,cjs}": [
+      "eslint --fix --no-warn-ignored",
+      "prettier --write --ignore-unknown"
+    ],
+    "*.{json,yml,yaml,css}": "prettier --write --ignore-unknown",
+    "*.py": [
+      "uvx ruff check --fix",
+      "uvx ruff format"
+    ]
+  }
+}

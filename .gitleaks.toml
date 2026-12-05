@@ -1,0 +1,14 @@
+# gitleaks (CI job `secrets`, full history): default rules, plus files that hold fake
+# credentials on purpose — placeholders in .env.example and test fixtures that check secrets
+# are never printed.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders and test fixtures"
+paths = [
+  '''^\.env\.example$''',
+  '''(^|/)test/''',
+  '''(^|/)tests/''',
+  '''\.(spec|e2e-spec|int-spec|test)\.(ts|mjs)$''',
+]
