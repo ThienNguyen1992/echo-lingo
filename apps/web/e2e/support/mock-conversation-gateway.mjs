@@ -1,7 +1,8 @@
 // T042/T053: a stand-in for the gateway's Socket.IO namespace `/conversation` in the Playwright
 // smoke tests (the REST routes are mocked with page.route). Any token is accepted, every
 // session can be joined, and each learner message gets a short scripted reply in pieces.
-// "long story" → a slow reply that `turn:cancel` stops; "trigger:blocked" → LLM_BLOCKED.
+// "long story" → a slow reply that `turn:cancel` stops; "trigger:blocked" → LLM_BLOCKED;
+// `session:end` → `session:ended` (42 s, 1 turn).
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -76,6 +77,12 @@ io.of('/conversation').on('connection', (socket) => {
       () => turn.stopped,
     );
     running.delete(socket.id);
+  });
+  socket.on('session:end', ({ sessionId }) => {
+    const turn = running.get(socket.id);
+    if (turn) turn.stopped = true;
+    running.delete(socket.id);
+    socket.emit('session:ended', { sessionId, durationSec: 42, turnCount: 1 });
   });
   socket.on('turn:cancel', ({ sessionId }) => {
     const turn = running.get(socket.id);

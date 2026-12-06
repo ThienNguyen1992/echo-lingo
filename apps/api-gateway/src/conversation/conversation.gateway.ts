@@ -132,6 +132,34 @@ export class ConversationGateway implements OnGatewayInit {
     if (done) this.emitToRoom(sessionId, SERVER_EVENTS.REPLY_DONE, done);
   }
 
+  /**
+   * End (FR-018): stops a running reply, ends the session in conversation-svc and tells every tab
+   * with `session:ended { durationSec, turnCount }`. Ending twice gives the same values.
+   */
+  @SubscribeMessage(CLIENT_EVENTS.SESSION_END)
+  async sessionEnd(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const userId = (socket.data as SocketData).userId;
+    const toSender: Emit = (event, payload) => socket.emit(event, payload);
+    const payload = ClientPayloads[CLIENT_EVENTS.SESSION_END].safeParse(body);
+    if (!userId) return;
+    if (!payload.success) return sendError(toSender, ERROR_CODES.VALIDATION_FAILED, 'Bad request');
+    const { sessionId } = payload.data;
+    if (!socket.rooms.has(roomOf(sessionId))) {
+      return sendError(toSender, ERROR_CODES.NOT_FOUND, 'Join the conversation first', sessionId);
+    }
+    const toRoom: Emit = (event, data) => this.emitToRoom(sessionId, event, data);
+    const result = await this.relay.endSession(userId, sessionId, toRoom);
+    if ('code' in result) {
+      return sendError(toSender, result.code, 'The conversation could not be ended', sessionId);
+    }
+    const { durationSec, turnCount } = result;
+    this.emitToRoom(sessionId, SERVER_EVENTS.SESSION_ENDED, {
+      sessionId,
+      durationSec: durationSec ?? 0,
+      turnCount,
+    });
+  }
+
   private emitToRoom<E extends ServerEvent>(
     sessionId: string,
     event: E,

@@ -59,6 +59,22 @@ function fakeConversationSvc(log: { aborted: number }) {
       );
       return;
     }
+    if (req.url?.endsWith('/end')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          id: SESSION,
+          mode: 'free',
+          status: 'ended',
+          cefrLevel: 'B1',
+          startedAt: new Date().toISOString(),
+          endedAt: new Date().toISOString(),
+          durationSec: 12,
+          turnCount: 1,
+        }),
+      );
+      return;
+    }
     let body = '';
     req.on('data', (chunk: Buffer) => (body += chunk.toString()));
     req.on('end', () => {
@@ -172,5 +188,22 @@ describe('Socket.IO /conversation — Stop and failures', () => {
     socket.emit('turn:cancel', { sessionId: SESSION });
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(done).toBe(false);
+  });
+
+  it('session:end while a reply runs stops it first, then ends (T064)', async () => {
+    const socket = await joined();
+    const firstDelta = next(socket, 'reply:delta');
+    socket.emit('turn:text', { sessionId: SESSION, text: 'another story' });
+    await firstDelta;
+
+    const order: string[] = [];
+    socket.on('reply:done', () => order.push('reply:done'));
+    const ended = next<{ durationSec: number }>(socket, 'session:ended');
+    socket.on('session:ended', () => order.push('session:ended'));
+    const aborted = log.aborted;
+    socket.emit('session:end', { sessionId: SESSION });
+    expect(await ended).toMatchObject({ sessionId: SESSION, durationSec: 12, turnCount: 1 });
+    expect(log.aborted).toBe(aborted + 1);
+    expect(order).toEqual(['reply:done', 'session:ended']);
   });
 });

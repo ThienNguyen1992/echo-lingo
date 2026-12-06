@@ -1,7 +1,7 @@
-import { CreateSessionRequest } from '@echo-lingo/contracts';
-import type { SessionDetail } from '@echo-lingo/contracts';
+import { CreateSessionRequest, REQUEST_ID_HEADER, RequestId } from '@echo-lingo/contracts';
+import type { SessionDetail, SessionSummary } from '@echo-lingo/contracts';
 import { CurrentUserId } from '@echo-lingo/nest-common';
-import { Body, Controller, Get, Header, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, HttpCode, Param, Post } from '@nestjs/common';
 
 import { ZodBodyPipe } from '../common/zod-body.pipe';
 
@@ -26,5 +26,18 @@ export class SessionsController {
   @Header('cache-control', 'no-store')
   get(@CurrentUserId() userId: string, @Param('id') id: string): Promise<SessionDetail> {
     return this.sessions.get(userId, id);
+  }
+
+  /** 200 SessionSummary; idempotent (a second call returns the same values). */
+  @Post(':id/end')
+  @HttpCode(200)
+  @Header('cache-control', 'no-store')
+  end(
+    @CurrentUserId() userId: string,
+    @Param('id') id: string,
+    @Headers(REQUEST_ID_HEADER) requestId?: string,
+  ): Promise<SessionSummary> {
+    const valid = RequestId.safeParse(requestId);
+    return this.sessions.end(userId, id, valid.success ? valid.data : undefined);
   }
 }

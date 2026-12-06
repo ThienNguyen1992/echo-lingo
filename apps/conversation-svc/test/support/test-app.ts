@@ -1,8 +1,10 @@
 import type { CefrLevel } from '@echo-lingo/contracts';
+import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pino from 'pino';
 
+import { OutboxPublisher } from '../../src/events/outbox-publisher';
 import { LearnerProfileClient } from '../../src/learners/learner-profile.client';
 
 import type { InMemoryStore } from './in-memory-repositories';
@@ -18,10 +20,23 @@ export class FakeLearnerProfileClient {
   }
 }
 
+/** OutboxPublisher without RabbitMQ: records what the relay sent; set `failing` to refuse. */
+export class RecordingOutboxPublisher extends OutboxPublisher {
+  published: unknown[] = [];
+  failing = false;
+
+  publish(envelope: unknown): Promise<void> {
+    if (this.failing) return Promise.reject(new Error('broker down'));
+    this.published.push(envelope);
+    return Promise.resolve();
+  }
+}
+
 export interface TestApp {
   app: INestApplication;
   store: InMemoryStore;
   learners: FakeLearnerProfileClient;
+  events: RecordingOutboxPublisher;
   /** Every JSON log line written by the app. */
   logLines: string[];
   close(): Promise<void>;
@@ -45,9 +60,15 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
 
   const fakes = inMemoryRepositories();
   const learners = new FakeLearnerProfileClient();
+  const events = new RecordingOutboxPublisher();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LearnerProfileClient)
-    .useValue(learners);
+    .useValue(learners)
+    .overrideProvider(OutboxPublisher)
+    .useValue(events)
+    // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
+    .overrideProvider(AmqpConnectionManager)
+    .useValue(new AmqpConnectionManager());
   for (const [token, fake] of fakes.providers) {
     builder = builder.overrideProvider(token).useValue(fake);
   }
@@ -58,6 +79,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     app,
     store: fakes.store,
     learners,
+    events,
     logLines,
     async close() {
       await app.close();

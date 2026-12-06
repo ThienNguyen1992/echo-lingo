@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { conversationErrorText, STOPPED_LABEL } from './messages.ts';
+import { conversationErrorText, endedSummary, formatDuration, STOPPED_LABEL } from './messages.ts';
 
 const CODES = [
   'SESSION_ENDED',
@@ -35,5 +35,20 @@ describe('conversationErrorText', () => {
 
   it('labels a stopped reply', () => {
     assert.equal(STOPPED_LABEL, 'Đã dừng');
+  });
+});
+
+describe('formatDuration and endedSummary (T065)', () => {
+  it('says the length in Vietnamese', () => {
+    assert.equal(formatDuration(0), '0 giây');
+    assert.equal(formatDuration(42), '42 giây');
+    assert.equal(formatDuration(120), '2 phút');
+    assert.equal(formatDuration(342), '5 phút 42 giây');
+    assert.equal(formatDuration(3600), '1 giờ');
+    assert.equal(formatDuration(3_780), '1 giờ 3 phút');
+  });
+
+  it('sums up an ended conversation', () => {
+    assert.equal(endedSummary(342, 3), 'Cuộc trò chuyện đã kết thúc · 5 phút 42 giây · 3 lượt');
   });
 });

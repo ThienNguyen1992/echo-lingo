@@ -16,6 +16,15 @@ export interface ConversationState {
   error: string | null;
   /** The learner pressed Dừng and the stop is on its way. */
   stopping: boolean;
+  /** The learner confirmed Kết thúc and the end is on its way. */
+  ending: boolean;
+  /** Set once the conversation is over (FR-018): read-only from then on. */
+  ended: SessionEndSummary | null;
+}
+
+export interface SessionEndSummary {
+  durationSec: number;
+  turnCount: number;
 }
 
 export type ConversationAction =
@@ -30,6 +39,8 @@ export type ConversationAction =
    */
   | { type: 'done'; message: Message | null; state: 'complete' | 'stopped'; at: string }
   | { type: 'stopRequested' }
+  | { type: 'endRequested' }
+  | ({ type: 'ended' } & SessionEndSummary)
   | { type: 'error'; code: string }
   | { type: 'dismissError' };
 
@@ -39,6 +50,8 @@ export const INITIAL_CONVERSATION: ConversationState = {
   live: null,
   error: null,
   stopping: false,
+  ending: false,
+  ended: null,
 };
 
 /** Adds or replaces messages by id and keeps them ordered by `seq`. */
@@ -101,11 +114,22 @@ const HANDLERS: Handlers = {
     messages: merge(state.messages, finalReply(state, action)),
   }),
   stopRequested: (state) => (state.status === 'replying' ? { ...state, stopping: true } : state),
+  endRequested: (state) => (state.ended ? state : { ...state, ending: true, error: null }),
+  // A reply still on screen stays as stopped (the gateway stops it before ending).
+  ended: (state, { durationSec, turnCount }) => ({
+    ...state,
+    status: 'ready',
+    live: null,
+    stopping: false,
+    ending: false,
+    ended: { durationSec, turnCount },
+  }),
   error: (state, { code }) => ({
     ...state,
     status: state.status === 'connecting' ? 'error' : 'ready',
     live: null,
     stopping: false,
+    ending: false,
     error: code,
   }),
   dismissError: (state) => ({ ...state, error: null }),

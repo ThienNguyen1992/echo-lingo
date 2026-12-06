@@ -4,7 +4,7 @@
 > Mục tiêu: Lõi hội thoại: tạo phiên, chat với AI đóng vai bạn bản xứ, câu trả lời hiện dần (streaming), lưu lịch sử. Mọi tính năng sau (giọng nói, chủ đề, video, ảnh, MC) đều gắn vào lõi này.
 > Phụ thuộc: feature 002.
 > Xong khi: Tạo phiên Free talk → gửi tin → chữ hiện dần → reload trang vẫn thấy lịch sử → kết thúc phiên phát event `session.ended`.
-> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 4/9 phase, 53/86 task. Phase tiếp theo: **5 (US3 — theo trình độ, sửa lỗi nhẹ nhàng)**.
+> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 5/9 phase, 58/86 task. Phase tiếp theo: **6 (US4 — kết thúc phiên + `session.ended`)**.
 
 ## Spec tóm tắt (2026-12-05)
 
@@ -37,8 +37,8 @@ Từ `specs/003-text-conversation/tasks.md` (2026-12-05). Mỗi phase một nhá
 | 2 | Foundational (contracts, schema, repo, LLM giả, mode, prompt) | 17 (+T005) | `feature-03-text-conversation-phase-02-foundational` | `eb82ff9` | ✅ pushed, CI xanh |
 | 3 | US1 — Bắt đầu Free talk và chat (P1) 🎯 MVP | 20 | `feature-03-text-conversation-phase-03-us1-free-talk` | `1f6f5d7` | ✅ pushed, CI xanh |
 | 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | `feature-03-text-conversation-phase-04-us2-streaming-stop` | `02b6ec5` | ✅ pushed, CI xanh |
-| 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | — | — | ⚪ tiếp theo |
-| 6 | US4 — Kết thúc phiên + `session.ended` (P2) | 8 | — | — | ⚪ |
+| 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | `feature-03-text-conversation-phase-05-us3-level-recast` | `a636e21` | ✅ pushed, CI xanh |
+| 6 | US4 — Kết thúc phiên + `session.ended` (P2) | 8 | — | — | ⚪ tiếp theo |
 | 7 | US5 — Lịch sử (P2) | 5 | — | — | ⚪ |
 | 8 | US6 — Mất kết nối, tự nối lại (P3) | 6 | — | — | ⚪ |
 | 9 | Polish (ADR-0010, patterns, metrics, smoke, converge) | 9 | — | — | ⚪ |
@@ -218,3 +218,36 @@ chưa có `conversation_db`, xem "Việc của bạn" ở Phase 2). 3.7 CI: [run
 
 **Checkpoint:** đã chạy ngày 2026-12-05: 4.1–4.4 và 4.7 pass tại máy. 4.5–4.6 chưa chạy (cần
 `conversation_db` local; 4.6 cần key Gemini). 4.8 CI: [run 47521077754](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47521077754) xanh.
+
+## Phase 5 — US3: Theo trình độ, sửa lỗi nhẹ nhàng ✅ (T054–T058)
+
+**Đã làm:**
+- **Prompt mới** (`apps/conversation-svc/prompts/`):
+  - `levels.v1.md`: mỗi trình độ A1–C2 có quy tắc riêng về từ vựng, độ dài câu, thành ngữ, kiểu
+    câu hỏi. Bạn AI chỉ nhận phần của đúng trình độ người học.
+  - `correction.v1.md`: khi người học sai, Sam nói lại câu đúng một cách tự nhiên trong câu trả lời
+    (recast), không giảng ngữ pháp, không dùng "mistake / wrong / incorrect", không bịa lỗi khi câu
+    đã đúng; có ví dụ.
+- **Phiên bản prompt** lên 2: phiên mới lưu `free@2`. Mỗi phần lấy file mới nhất không vượt quá
+  phiên bản bộ prompt.
+- Trình độ được giữ cố định trong phiên: người học đổi trình độ ở hồ sơ thì phiên cũ vẫn dùng
+  trình độ cũ, phiên mới dùng trình độ mới.
+- `docs/metrics.md`: 20 câu mẫu (10 câu có một lỗi, 10 câu để so A2 với C1) và bảng chấm tay cho
+  SC-004–SC-006 khi chạy Gemini thật (làm ở Phase 9, T083).
+- **Lệch so với tasks.md**: file prompt mới vẫn tên `.v1.md`; số phiên bản nằm ở bộ prompt. Chi
+  tiết ở "Phase 5 notes" trong tasks.md.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| 5.1 | Prompt cho từng trình độ A1–C2 (snapshot): chỉ có phần của đúng trình độ, luôn có quy tắc sửa lỗi, độ dài, an toàn, chỉ tiếng Anh; chọn đúng file theo phiên bản | `npm.cmd test --workspace=conversation-svc -- prompt-builder` | 10 test pass, 6 snapshot pass |
+| 5.2 | Trình độ cố định trong phiên; phiên mới theo trình độ mới; câu "Yesterday I go…" được trả lời có "went", không có "mistake/wrong/incorrect" | `npm.cmd test --workspace=conversation-svc -- level-and-recast` | 2 test pass |
+| 5.3 | Toàn bộ conversation-svc | `npm.cmd test --workspace=conversation-svc` | 14 suite, 72 test pass |
+| 5.4 | Chạy thật với AI giả | `npm.cmd run dev:local`; trình độ A2 → bắt đầu Free talk → gõ "Yesterday I go to the market with my mom"; đổi trình độ sang C1 ở Cài đặt, gõ thêm một câu trong phiên cũ rồi mở phiên mới | Câu trả lời có "went"; phiên cũ vẫn ghi A2, phiên mới ghi C1 |
+| 5.5 | Chấm chất lượng với Gemini thật (SC-004–SC-006) | làm theo `docs/metrics.md` | để Phase 9 (T083) |
+| 5.6 | Toàn repo | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test; npm.cmd run test:scripts` | không lỗi |
+| 5.7 | CI | job `node`, `contracts`, `docker` | xanh |
+
+**Checkpoint:** đã chạy ngày 2026-12-06: 5.1–5.3 và 5.6 pass tại máy. 5.4 chưa chạy (cần
+`conversation_db` local). 5.7 CI: [run 47621326774](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47621326774) xanh.

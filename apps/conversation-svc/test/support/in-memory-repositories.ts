@@ -4,8 +4,13 @@ import type { NewMessage } from '../../src/persistence/message.repository';
 import { MessageRepository } from '../../src/persistence/message.repository';
 import { OutboxRepository } from '../../src/persistence/outbox.repository';
 import type { MessageRecord, OutboxRecord, SessionRecord } from '../../src/persistence/records';
-import type { NewSession, SessionPageRequest } from '../../src/persistence/session.repository';
-import { SessionRepository } from '../../src/persistence/session.repository';
+import type {
+  EndResult,
+  NewOutboxEvent,
+  NewSession,
+  SessionPageRequest,
+} from '../../src/persistence/session.repository';
+import { durationSec, SessionRepository } from '../../src/persistence/session.repository';
 
 /**
  * In-memory adapters of the repository ports, with the same rules as the database (owner filter,
@@ -73,6 +78,26 @@ export class InMemorySessionRepository extends SessionRepository {
     session.turnCount += 1;
     return Promise.resolve(session.turnCount);
   }
+
+  end(
+    id: string,
+    userId: string,
+    endedAt: Date,
+    event: (session: SessionRecord) => NewOutboxEvent,
+  ): Promise<EndResult | null> {
+    const session = this.store.sessions.get(id);
+    if (!session || session.userId !== userId) return Promise.resolve(null);
+    if (session.status === 'ended')
+      return Promise.resolve({ session: { ...session }, ended: false });
+    Object.assign(session, {
+      status: 'ended',
+      endedAt,
+      durationSec: durationSec(session.startedAt, endedAt),
+    });
+    const { eventId, type, envelope } = event({ ...session });
+    this.store.outbox.push({ eventId, type, envelope, createdAt: this.now(), publishedAt: null });
+    return Promise.resolve({ session: { ...session }, ended: true });
+  }
 }
 
 export class InMemoryMessageRepository extends MessageRepository {
@@ -118,7 +143,12 @@ export class InMemoryOutboxRepository extends OutboxRepository {
   }
 
   pending(limit: number): Promise<OutboxRecord[]> {
-    return Promise.resolve(this.store.outbox.filter((e) => !e.publishedAt).slice(0, limit));
+    return Promise.resolve(
+      this.store.outbox
+        .filter((e) => !e.publishedAt)
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        .slice(0, limit),
+    );
   }
 
   markPublished(eventId: string, at: Date): Promise<void> {

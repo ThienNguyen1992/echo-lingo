@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { parseEvent, ROUTING_KEYS } from '@echo-lingo/contracts';
+import { createEnvelope, parseEvent, ROUTING_KEYS } from '@echo-lingo/contracts';
 import type { EventEnvelope } from '@echo-lingo/contracts';
 import type { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { RABBIT_HANDLER } from '@golevelup/nestjs-rabbitmq';
@@ -48,6 +48,22 @@ describe('EventPublisher', () => {
       events.publish(ROUTING_KEYS.SESSION_ENDED, { ...PAYLOAD, turnCount: -1 }),
     ).rejects.toThrow();
     expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('publishes a stored envelope as it is, keeping its eventId (outbox)', async () => {
+    const stored = createEnvelope(ROUTING_KEYS.SESSION_ENDED, PAYLOAD, { requestId: 'end-0001' });
+    const { publisher: events, publish } = publisher();
+    await events.publishEnvelope(JSON.parse(JSON.stringify(stored)));
+
+    expect(publish).toHaveBeenCalledWith('english.events', 'session.ended', stored, {
+      messageId: stored.eventId,
+      type: 'session.ended',
+      contentType: 'application/json',
+      persistent: true,
+      headers: { 'x-request-id': 'end-0001' },
+    });
+    await expect(events.publishEnvelope({ ...stored, version: 0 })).rejects.toThrow();
+    expect(publish).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -134,6 +134,49 @@ describe('reduceConversation — stops and errors', () => {
   });
 });
 
+describe('reduceConversation — ending (T065, US4)', () => {
+  it('Kết thúc → ending, then session:ended makes it read-only with the summary', () => {
+    let state = run([{ type: 'joined' }, { type: 'endRequested' }]);
+    assert.equal(state.ending, true);
+    state = run([{ type: 'ended', durationSec: 342, turnCount: 3 }], state);
+    assert.equal(state.ending, false);
+    assert.deepEqual(state.ended, { durationSec: 342, turnCount: 3 });
+  });
+
+  it('ending during a reply clears the live text', () => {
+    const state = run([
+      { type: 'joined' },
+      { type: 'accepted', message: message(2, 'learner', 'x') },
+      { type: 'delta', text: 'Once' },
+      {
+        type: 'done',
+        message: message(3, 'partner', 'Once', 'stopped'),
+        state: 'stopped',
+        at: 'now',
+      },
+      { type: 'ended', durationSec: 10, turnCount: 1 },
+    ]);
+    assert.equal(state.live, null);
+    assert.equal(state.messages.at(-1).state, 'stopped');
+  });
+
+  it('a failed end lets the learner try again', () => {
+    const state = run([
+      { type: 'joined' },
+      { type: 'endRequested' },
+      { type: 'error', code: 'UPSTREAM_UNAVAILABLE' },
+    ]);
+    assert.equal(state.ending, false);
+    assert.equal(state.ended, null);
+    assert.equal(state.error, 'UPSTREAM_UNAVAILABLE');
+  });
+
+  it('Kết thúc again after the end changes nothing', () => {
+    const ended = run([{ type: 'ended', durationSec: 5, turnCount: 0 }]);
+    assert.equal(run([{ type: 'endRequested' }], ended), ended);
+  });
+});
+
 describe('createConversationStore', () => {
   it('notifies subscribers on every change until they unsubscribe', () => {
     const store = createConversationStore();

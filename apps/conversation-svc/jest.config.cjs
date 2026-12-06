@@ -5,8 +5,13 @@ module.exports = {
   testRegex: '.*\\.(spec|e2e-spec)\\.ts$',
   transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.json' }] },
   // The generated Prisma client imports its siblings as `./x.js` (NodeNext style).
-  moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
-  moduleFileExtensions: ['ts', 'js', 'json'],
+  // promise-breaker (amqp-connection-manager → @golevelup/nestjs-rabbitmq) is ESM-only and Jest
+  // runs CommonJS: a tiny CommonJS stand-in (copied from nest-common).
+  moduleNameMapper: {
+    '^(\\.{1,2}/.*)\\.js$': '$1',
+    '^promise-breaker$': '<rootDir>/test/shims/promise-breaker.cjs',
+  },
+  moduleFileExtensions: ['ts', 'js', 'json', 'cjs'],
   // T073 (constitution VI): `npm run test:coverage` fails below 70 % on the domain and service
   // layers. Persistence adapters are covered by `test:int` on PostgreSQL instead.
   collectCoverageFrom: ['src/{domain,auth,profile,users}/**/*.ts'],

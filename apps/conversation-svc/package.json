@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "pretest": "prisma generate",
     "test": "jest",
+    "pretest:int": "prisma generate",
+    "test:int": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js -c jest.int.config.cjs --runInBand",
     "pretest:coverage": "prisma generate",
     "test:coverage": "jest --coverage --coverageReporters=text-summary",
     "db:migrate:local": "node --env-file=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
@@ -35,6 +37,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@golevelup/nestjs-rabbitmq": "^9.1.2",
     "@nestjs/cli": "^11.0.24",
     "@nestjs/testing": "^11.2.12",
     "@types/opossum": "^8.1.9",

@@ -7,6 +7,7 @@ import {
   REQUEST_ID_HEADER,
   SERVER_EVENTS,
   SessionDetail,
+  SessionSummary,
   USER_ID_HEADER,
 } from '@echo-lingo/contracts';
 import type { ServerEvent, ServerPayload } from '@echo-lingo/contracts';
@@ -92,6 +93,33 @@ export class TurnRelay {
     turn.controller.abort();
     await turn.ended;
     return this.stoppedReply(userId, sessionId, turn.learnerSeq);
+  }
+
+  /**
+   * End (FR-018): stops a running reply first (its `reply:done` goes to the room through
+   * `toRoom`), then asks conversation-svc to end the session. The summary, or the error code.
+   */
+  async endSession(
+    userId: string,
+    sessionId: string,
+    toRoom: Emit,
+  ): Promise<SessionSummary | { code: string }> {
+    const stopped = await this.cancel(userId, sessionId);
+    if (stopped) toRoom(SERVER_EVENTS.REPLY_DONE, stopped);
+    try {
+      const res = await this.http.send({
+        method: 'POST',
+        url: this.url(`/sessions/${sessionId}/end`),
+        headers: { [USER_ID_HEADER]: userId, [REQUEST_ID_HEADER]: randomUUID() },
+      });
+      const body: unknown = await res.json().catch(() => undefined);
+      const summary = SessionSummary.safeParse(res.ok ? body : undefined);
+      if (summary.success) return summary.data;
+      const error = ErrorResponse.safeParse(body);
+      return { code: error.success ? error.data.code : ERROR_CODES.UPSTREAM_UNAVAILABLE };
+    } catch {
+      return { code: ERROR_CODES.UPSTREAM_UNAVAILABLE };
+    }
   }
 
   async relay(target: TurnTarget): Promise<void> {

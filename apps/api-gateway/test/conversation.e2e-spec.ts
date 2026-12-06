@@ -30,11 +30,23 @@ const message = (seq: number, author: 'learner' | 'partner', content: string) =>
   createdAt: new Date().toISOString(),
 });
 
+const ENDED = {
+  id: SESSION,
+  mode: 'free',
+  status: 'ended',
+  cefrLevel: 'B1',
+  startedAt: '2026-12-06T08:00:00.000Z',
+  endedAt: '2026-12-06T08:05:42.000Z',
+  durationSec: 342,
+  turnCount: 3,
+};
+
 describe('Socket.IO /conversation (contracts/conversation-api.md)', () => {
   let app: INestApplication;
   let upstream: Server;
   let gatewayUrl: string;
   const turnCalls: { url?: string; headers: IncomingHttpHeaders; body: string }[] = [];
+  const endCalls: { url?: string; headers: IncomingHttpHeaders }[] = [];
   const sockets: Socket[] = [];
   const savedEnv = { ...process.env };
 
@@ -49,6 +61,12 @@ describe('Socket.IO /conversation (contracts/conversation-api.md)', () => {
             ? '{}'
             : JSON.stringify({ code: 'NOT_FOUND', message: 'no', requestId: 'r-1234567' }),
         );
+        return;
+      }
+      if (req.url?.endsWith('/end')) {
+        endCalls.push({ url: req.url, headers: req.headers });
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(ENDED));
         return;
       }
       let body = '';
@@ -195,5 +213,31 @@ describe('Socket.IO /conversation (contracts/conversation-api.md)', () => {
       .expect(404);
     expect(ErrorResponse.parse(res.body).code).toBe('NOT_FOUND');
     expect(turnCalls).toHaveLength(calls);
+  });
+
+  it('session:end (T064): ends in conversation-svc and every tab gets session:ended', async () => {
+    const token = await signTestToken({ sub: OWNER });
+    const [tab1, tab2] = [await connected(token), await connected(token)];
+    await join(tab1, SESSION);
+    await join(tab2, SESSION);
+    const ended1 = next<unknown>(tab1, 'session:ended');
+    const ended2 = next<unknown>(tab2, 'session:ended');
+    tab1.emit('session:end', { sessionId: SESSION });
+
+    const expected = { sessionId: SESSION, durationSec: 342, turnCount: 3 };
+    expect(await ended1).toEqual(expected);
+    expect(await ended2).toEqual(expected);
+    const call = endCalls.at(-1);
+    expect(call?.url).toBe(`/sessions/${SESSION}/end`);
+    expect(call?.headers['x-user-id']).toBe(OWNER);
+  });
+
+  it('session:end on a session the socket did not join → error NOT_FOUND, nothing ended', async () => {
+    const socket = await connected(await signTestToken({ sub: OWNER }));
+    const calls = endCalls.length;
+    const error = next<{ code: string }>(socket, 'error');
+    socket.emit('session:end', { sessionId: randomUUID() });
+    expect((await error).code).toBe('NOT_FOUND');
+    expect(endCalls).toHaveLength(calls);
   });
 });

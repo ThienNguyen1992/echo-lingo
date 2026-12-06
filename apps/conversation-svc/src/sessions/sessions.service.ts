@@ -1,8 +1,9 @@
-import { ERROR_CODES, Uuid } from '@echo-lingo/contracts';
-import type { ConversationMode, SessionDetail } from '@echo-lingo/contracts';
+import { createEnvelope, ERROR_CODES, ROUTING_KEYS, Uuid } from '@echo-lingo/contracts';
+import type { ConversationMode, SessionDetail, SessionSummary } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
 import { Injectable, Logger } from '@nestjs/common';
 
+import { OutboxRelay } from '../events/outbox-relay';
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
@@ -13,7 +14,7 @@ import { SessionRepository } from '../persistence/session.repository';
 import { PromptBuilder } from '../prompts/prompt-builder';
 import { PromptBundle } from '../prompts/prompt-bundle';
 
-import { toDetail } from './session-view';
+import { toDetail, toSummary } from './session-view';
 
 /** FR-001: time the partner has to write the opener before the session starts without one. */
 export const OPENER_BUDGET_MS = 15_000;
@@ -30,6 +31,7 @@ export class SessionsService {
     private readonly learners: LearnerProfileClient,
     private readonly bundle: PromptBundle,
     private readonly llm: LlmProvider,
+    private readonly relay: OutboxRelay,
   ) {}
 
   /**
@@ -76,6 +78,33 @@ export class SessionsService {
   async get(userId: string, id: string): Promise<SessionDetail> {
     const session = await this.requireOwned(userId, id);
     return toDetail(session, await this.messages.listBySession(session.id));
+  }
+
+  /**
+   * Ends the learner's session once (FR-018): status, end time and duration are saved together
+   * with the `session.ended` event (Transactional Outbox, R10), then the relay is kicked. Ending
+   * an ended session returns the same summary and writes no second event.
+   */
+  async end(userId: string, id: string, requestId?: string): Promise<SessionSummary> {
+    await this.requireOwned(userId, id);
+    const endedAt = new Date();
+    const result = await this.sessions.end(id, userId, endedAt, (session) => {
+      const envelope = createEnvelope(
+        ROUTING_KEYS.SESSION_ENDED,
+        {
+          userId: session.userId,
+          sessionId: session.id,
+          mode: session.mode,
+          durationSec: session.durationSec ?? 0,
+          turnCount: session.turnCount,
+        },
+        { requestId, occurredAt: endedAt },
+      );
+      return { eventId: envelope.eventId, type: envelope.type, envelope };
+    });
+    if (!result) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Conversation not found');
+    if (result.ended) void this.relay.kick();
+    return toSummary(result.session);
   }
 
   /** The learner's own session; a missing, foreign or malformed id is the same 404 (FR-024). */

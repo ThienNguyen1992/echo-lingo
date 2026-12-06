@@ -20,6 +20,8 @@ export interface ConversationSocket {
   send(text: string): void;
   /** Dừng: stops the reply being written (FR-007). */
   stop(): void;
+  /** Kết thúc: ends the conversation for good (FR-018). */
+  end(): void;
   dismissError(): void;
 }
 
@@ -74,12 +76,16 @@ export function useConversationSocket(
     (text: string) => socket?.emit(CLIENT_EVENTS.TURN_TEXT, { sessionId, text }),
     [socket, sessionId],
   );
+  const end = useCallback(() => {
+    store.dispatch({ type: 'endRequested' });
+    socket?.emit(CLIENT_EVENTS.SESSION_END, { sessionId });
+  }, [socket, sessionId, store]);
   const stop = useCallback(() => {
     store.dispatch({ type: 'stopRequested' });
     socket?.emit(CLIENT_EVENTS.TURN_CANCEL, { sessionId });
   }, [socket, sessionId, store]);
   const dismissError = useCallback(() => store.dispatch({ type: 'dismissError' }), [store]);
-  return { state, send, stop, dismissError };
+  return { state, send, stop, end, dismissError };
 }
 
 /** Server events of the session → store actions (events of other sessions are ignored). */
@@ -94,6 +100,10 @@ function bindServerEvents(client: Socket, sessionId: string, store: Conversation
     if (p.sessionId !== sessionId) return;
     const at = new Date().toISOString();
     store.dispatch({ type: 'done', message: p.message, state: p.state, at });
+  });
+  client.on(SERVER_EVENTS.SESSION_ENDED, (p: ServerPayload<typeof SERVER_EVENTS.SESSION_ENDED>) => {
+    if (p.sessionId !== sessionId) return;
+    store.dispatch({ type: 'ended', durationSec: p.durationSec, turnCount: p.turnCount });
   });
   client.on(SERVER_EVENTS.ERROR, (p: ServerPayload<typeof SERVER_EVENTS.ERROR>) => {
     if (!p.sessionId || p.sessionId === sessionId) store.dispatch({ type: 'error', code: p.code });

@@ -3,12 +3,21 @@
 import { SessionDetail } from '@echo-lingo/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
 import { Composer } from '@/components/conversation/composer';
+import { EndConversationButton } from '@/components/conversation/end-dialog';
 import { MessageBubble } from '@/components/conversation/message-bubble';
 import { apiAuthed, ApiError } from '@/lib/api-client';
-import { conversationErrorText, PARTNER_NAME, REPLYING_LABEL } from '@/lib/conversation/messages';
+import type { ConversationState, SessionEndSummary } from '@/lib/conversation/conversation-store';
+import {
+  conversationErrorText,
+  endedSummary,
+  PARTNER_NAME,
+  REPLYING_LABEL,
+} from '@/lib/conversation/messages';
 import { useConversationSocket } from '@/lib/conversation/use-conversation-socket';
+import type { ConversationSocket } from '@/lib/conversation/use-conversation-socket';
 
 /** T041: the conversation screen — loads the stored messages, then chats over the socket. */
 export function ConversationView({ sessionId }: { sessionId: string }) {
@@ -38,14 +47,70 @@ export function ConversationView({ sessionId }: { sessionId: string }) {
 }
 
 function Chat({ sessionId, session }: { sessionId: string; session: SessionDetail }) {
-  const { state, send, stop, dismissError } = useConversationSocket(sessionId, session.messages);
+  const socket = useConversationSocket(sessionId, session.messages);
+  const { state, end } = socket;
+  const ended = endedOf(state, session);
+
+  return (
+    <section className="mx-auto flex h-[calc(100dvh-8rem)] max-w-2xl flex-col gap-3 py-4">
+      <PartnerHeader cefrLevel={session.cefrLevel}>
+        {!ended && (
+          <EndConversationButton
+            onConfirm={end}
+            ending={state.ending || state.status === 'connecting'}
+          />
+        )}
+      </PartnerHeader>
+      <MessageList state={state} />
+      <ChatFooter socket={socket} ended={ended} />
+    </section>
+  );
+}
+
+/** Ended on the server (loaded) or just now (session:ended): read-only (FR-018). */
+function endedOf(state: ConversationState, session: SessionDetail): SessionEndSummary | null {
+  if (state.ended) return state.ended;
+  if (session.status !== 'ended') return null;
+  return { durationSec: session.durationSec ?? 0, turnCount: session.turnCount };
+}
+
+function MessageList({ state }: { state: ConversationState }) {
   const bottom = useRef<HTMLLIElement>(null);
-  const ended = session.status === 'ended';
 
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: 'end' });
   }, [state.messages.length, state.live]);
 
+  return (
+    <ol aria-label="Tin nhắn" className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1">
+      {state.messages.length === 0 && state.live === null && (
+        <li className="text-sm text-muted-foreground">
+          {PARTNER_NAME} chưa kịp chào. Bạn hãy bắt đầu trước nhé!
+        </li>
+      )}
+      {state.messages.map((message) => (
+        <MessageBubble
+          key={message.id}
+          author={message.author}
+          content={message.content}
+          createdAt={message.createdAt}
+          state={message.state}
+        />
+      ))}
+      {state.live !== null && <MessageBubble author="partner" content={state.live} live />}
+      <li ref={bottom} aria-hidden />
+    </ol>
+  );
+}
+
+/** The error notice, then the composer — or the summary once the conversation has ended. */
+function ChatFooter({
+  socket: { state, send, stop, dismissError },
+  ended,
+}: {
+  socket: ConversationSocket;
+  ended: SessionEndSummary | null;
+}) {
   const hint =
     state.status === 'connecting'
       ? 'Đang kết nối…'
@@ -54,28 +119,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         : undefined;
 
   return (
-    <section className="mx-auto flex h-[calc(100dvh-8rem)] max-w-2xl flex-col gap-3 py-4">
-      <PartnerHeader cefrLevel={session.cefrLevel} />
-
-      <ol aria-label="Tin nhắn" className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1">
-        {state.messages.length === 0 && state.live === null && (
-          <li className="text-sm text-muted-foreground">
-            {PARTNER_NAME} chưa kịp chào. Bạn hãy bắt đầu trước nhé!
-          </li>
-        )}
-        {state.messages.map((message) => (
-          <MessageBubble
-            key={message.id}
-            author={message.author}
-            content={message.content}
-            createdAt={message.createdAt}
-            state={message.state}
-          />
-        ))}
-        {state.live !== null && <MessageBubble author="partner" content={state.live} live />}
-        <li ref={bottom} aria-hidden />
-      </ol>
-
+    <>
       {state.error && (
         <div
           role="alert"
@@ -87,23 +131,24 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
           </button>
         </div>
       )}
-
       {ended ? (
-        <p className="border-t pt-3 text-sm text-muted-foreground">Cuộc trò chuyện đã kết thúc.</p>
+        <p role="status" className="border-t pt-3 text-sm text-muted-foreground">
+          {endedSummary(ended.durationSec, ended.turnCount)}
+        </p>
       ) : (
         <Composer
-          disabled={state.status !== 'ready'}
+          disabled={state.status !== 'ready' || state.ending}
           disabledHint={hint}
           onSend={send}
           onStop={state.status === 'replying' ? stop : undefined}
           stopping={state.stopping}
         />
       )}
-    </section>
+    </>
   );
 }
 
-function PartnerHeader({ cefrLevel }: { cefrLevel: string }) {
+function PartnerHeader({ cefrLevel, children }: { cefrLevel: string; children?: ReactNode }) {
   return (
     <header className="flex items-center gap-3">
       <div
@@ -116,6 +161,7 @@ function PartnerHeader({ cefrLevel }: { cefrLevel: string }) {
         <h1 className="font-semibold">{PARTNER_NAME}</h1>
         <p className="text-xs text-muted-foreground">Trò chuyện tự do · trình độ {cefrLevel}</p>
       </div>
+      {children}
     </header>
   );
 }

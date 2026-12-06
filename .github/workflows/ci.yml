@@ -166,6 +166,20 @@ jobs:
             echo "::error title=user-svc integration tests::${msg}"
             exit 1
           fi
+      - name: conversation-svc repositories on PostgreSQL (integration tests, feature 003)
+        timeout-minutes: 6
+        run: |
+          set -o pipefail
+          # Placeholder password of .env.example, CI only.
+          # secretlint-disable-next-line
+          db_url=postgresql://conversation_svc:change-me-conversation-db@postgres:5432/conversation_db
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e CI=true -e CONVERSATION_DB_TEST_URL="$db_url" \
+            node:24-trixie-slim npm run test:int --workspace=conversation-svc 2>&1 | tee conversation-int.log; then
+            msg=$(tail -n 40 conversation-int.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=conversation-svc integration tests::${msg}"
+            exit 1
+          fi
       - name: Sign-in, sessions, privacy, onboarding, settings, Google start and login limit through the gateway (feature 002 US1-US6)
         run: |
           export DEMO_EMAIL=$(grep '^DEMO_EMAIL=' .env | cut -d= -f2-)

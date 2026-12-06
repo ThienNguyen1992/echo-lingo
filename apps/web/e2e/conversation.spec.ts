@@ -56,6 +56,15 @@ const SESSION: SessionDetail = {
   ],
 };
 
+const ENDED_SESSION: SessionDetail = {
+  ...SESSION,
+  id: '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f',
+  status: 'ended',
+  endedAt: '2026-12-05T08:05:42.000Z',
+  durationSec: 342,
+  turnCount: 3,
+};
+
 // Socket.IO long-polls stay open: drop them quietly when a test ends.
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -86,6 +95,9 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<{ c
     }
     if (pathname === `/api/sessions/${SESSION.id}`) {
       return route.fulfill({ status: 200, headers: CORS, json: SESSION });
+    }
+    if (pathname === `/api/sessions/${ENDED_SESSION.id}`) {
+      return route.fulfill({ status: 200, headers: CORS, json: ENDED_SESSION });
     }
     return route.fulfill({ status: 404, headers: CORS, json: {} });
   });
@@ -159,4 +171,41 @@ test('a failed reply shows a notice and keeps the learner message (T053)', async
   await expect(messages.locator('[data-author="learner"]')).toHaveText(/hi trigger:blocked/);
   await expect(page.getByText(/không thể trả lời tin nhắn này/)).toBeVisible();
   await expect(box).toBeEnabled();
+});
+
+test('Kết thúc asks first; cancel keeps talking, confirm ends it read-only (T066, US4)', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${SESSION.id}`);
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
+  const box = page.getByLabel('Tin nhắn của bạn');
+
+  await page.getByRole('button', { name: 'Kết thúc' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Kết thúc cuộc trò chuyện?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Tiếp tục nói' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(box).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Kết thúc' }).click();
+  await dialog.getByRole('button', { name: 'Kết thúc' }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    'Cuộc trò chuyện đã kết thúc · 42 giây · 1 lượt',
+  );
+  await expect(box).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Kết thúc' })).toBeHidden();
+  await expect(page.getByRole('list', { name: 'Tin nhắn' }).getByText(OPENER)).toBeVisible();
+});
+
+test('an ended conversation opens read-only with its summary (T066)', async ({ page, context }) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${ENDED_SESSION.id}`);
+  await expect(page.getByRole('list', { name: 'Tin nhắn' }).getByText(OPENER)).toBeVisible();
+  await expect(
+    page.getByText('Cuộc trò chuyện đã kết thúc · 5 phút 42 giây · 3 lượt'),
+  ).toBeVisible();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Kết thúc' })).toBeHidden();
 });

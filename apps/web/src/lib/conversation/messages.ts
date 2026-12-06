@@ -28,3 +28,19 @@ export const STOPPED_LABEL = 'Đã dừng';
 
 /** While the partner writes. */
 export const REPLYING_LABEL = `${PARTNER_NAME} đang trả lời…`;
+
+/** "5 phút 42 giây", "42 giây", "1 giờ 3 phút" — the length of an ended conversation. */
+export function formatDuration(totalSec: number): string {
+  const sec = Math.max(0, Math.floor(totalSec));
+  const hours = Math.floor(sec / 3600);
+  const minutes = Math.floor((sec % 3600) / 60);
+  const seconds = sec % 60;
+  if (hours > 0) return minutes > 0 ? `${hours} giờ ${minutes} phút` : `${hours} giờ`;
+  if (minutes > 0) return seconds > 0 ? `${minutes} phút ${seconds} giây` : `${minutes} phút`;
+  return `${seconds} giây`;
+}
+
+/** Summary line of an ended conversation (FR-018). */
+export function endedSummary(durationSec: number, turnCount: number): string {
+  return `Cuộc trò chuyện đã kết thúc · ${formatDuration(durationSec)} · ${turnCount} lượt`;
+}

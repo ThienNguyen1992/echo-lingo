@@ -4,6 +4,7 @@ import { CommonModule, readPackageVersion } from '@echo-lingo/nest-common';
 import { Module } from '@nestjs/common';
 
 import { conversationEnvSchema } from './config/env.schema';
+import { EventsModule } from './events/events.module';
 import { healthIndicators } from './health/health.config';
 import { LearnersModule } from './learners/learners.module';
 import { LlmModule } from './llm/llm.module';
@@ -25,6 +26,7 @@ export const DEFAULT_PORT = 4002;
       healthIndicators,
     }),
     PersistenceModule,
+    EventsModule,
     LlmModule,
     LearnersModule,
     ModesModule,

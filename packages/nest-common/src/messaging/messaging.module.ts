@@ -7,7 +7,7 @@ import {
 } from '@echo-lingo/contracts';
 import type { EventEnvelope, EventPayload, EventType } from '@echo-lingo/contracts';
 import { AmqpConnection, RabbitMQModule, RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
-import type { DynamicModule } from '@nestjs/common';
+import type { DynamicModule, InjectionToken } from '@nestjs/common';
 import { Injectable, Logger, Module } from '@nestjs/common';
 import type { Channel, ConsumeMessage } from 'amqplib';
 import { ClsService } from 'nestjs-cls';
@@ -38,14 +38,25 @@ export class EventPublisher {
   async publish<T extends EventType>(type: T, payload: EventPayload<T>): Promise<EventEnvelope<T>> {
     const requestId = this.cls.isActive() ? this.cls.getId() : undefined;
     const envelope = createEnvelope(type, payload, { requestId });
+    await this.publishEnvelope(envelope);
+    return envelope;
+  }
+
+  /**
+   * Publishes an envelope built earlier, e.g. a row of a Transactional Outbox: it keeps its
+   * eventId, so consumers can drop a second delivery. It is validated against the contract first.
+   */
+  async publishEnvelope(data: unknown): Promise<EventEnvelope> {
+    const envelope = parseEvent(data);
+    const { type, eventId, requestId } = envelope;
     await this.amqp.publish(EVENTS_EXCHANGE, type, envelope, {
-      messageId: envelope.eventId,
+      messageId: eventId,
       type,
       contentType: 'application/json',
       persistent: true,
       headers: requestId ? { [REQUEST_ID_HEADER]: requestId } : {},
     });
-    this.logger.log({ type, eventId: envelope.eventId }, 'event published');
+    this.logger.log({ type, eventId }, 'event published');
     return envelope;
   }
 }
@@ -95,20 +106,42 @@ export function EventSubscriber({ type, queue }: EventSubscriberOptions): Method
  */
 @Module({})
 export class MessagingModule {
-  static forRoot({ url, waitForConnection = false }: MessagingOptions): DynamicModule {
+  static forRoot(options: MessagingOptions): DynamicModule {
+    return MessagingModule.build(RabbitMQModule.forRoot(rabbitConfig(options)));
+  }
+
+  /** Same, with the options from other providers, e.g. the validated settings (`APP_CONFIG`). */
+  static forRootAsync({ inject = [], useFactory }: MessagingAsyncOptions): DynamicModule {
+    return MessagingModule.build(
+      RabbitMQModule.forRootAsync({
+        inject,
+        useFactory: async (...args: unknown[]) =>
+          rabbitConfig(await useFactory(...(args as never[]))),
+      }),
+    );
+  }
+
+  private static build(rabbit: DynamicModule): DynamicModule {
     return {
       module: MessagingModule,
       global: true,
-      imports: [
-        RabbitMQModule.forRoot({
-          uri: url,
-          exchanges: [{ name: EVENTS_EXCHANGE, type: 'topic', createExchangeIfNotExists: false }],
-          // By default do not block startup on the broker: /health reports it, it reconnects.
-          connectionInitOptions: { wait: waitForConnection, timeout: 15_000 },
-        }),
-      ],
+      imports: [rabbit],
       providers: [EventPublisher],
       exports: [EventPublisher, RabbitMQModule],
     };
   }
+}
+
+export interface MessagingAsyncOptions {
+  inject?: InjectionToken[];
+  useFactory: (...args: never[]) => MessagingOptions | Promise<MessagingOptions>;
+}
+
+function rabbitConfig({ url, waitForConnection = false }: MessagingOptions) {
+  return {
+    uri: url,
+    exchanges: [{ name: EVENTS_EXCHANGE, type: 'topic', createExchangeIfNotExists: false }],
+    // By default do not block startup on the broker: /health reports it, it reconnects.
+    connectionInitOptions: { wait: waitForConnection, timeout: 15_000 },
+  };
 }
