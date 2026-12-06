@@ -49,7 +49,7 @@ describe('PromptBundle and PromptBuilder', () => {
       expect(bundle.has(part)).toBe(true);
     }
     expect(bundle.versionFor('free')).toBe(`free@${PROMPT_VERSION}`);
-    expect(() => bundle.part('nope')).toThrow(/nope\.v1\.md/);
+    expect(() => bundle.part('nope')).toThrow(/"nope"/);
   });
 
   it('builds persona → level → length → safety → mode, in that order', () => {

@@ -31,16 +31,17 @@ export class PromptBuilder {
     return this.add(this.bundle.part('persona'));
   }
 
+  /**
+   * The learner's level (data-model.md Session.cefr_level, fixed for the session): the common
+   * introduction of `levels` plus only that level's section.
+   */
   level(level: CefrLevel): this {
-    return this.add(
-      `## The learner\n\nThe learner's English level is ${level} on the CEFR scale (A1 lowest, ` +
-        'C2 highest). Choose words and sentence length the learner can follow.',
-    );
+    return this.add(levelSection(this.bundle.part('levels'), level));
   }
 
-  /** Recast rules (US3); skipped while the bundle has no `correction` part. */
+  /** Recast rules (US3): show the correct form inside the reply, never lecture. */
   correction(): this {
-    return this.bundle.has('correction') ? this.add(this.bundle.part('correction')) : this;
+    return this.add(this.bundle.part('correction'));
   }
 
   length(): this {
@@ -64,4 +65,14 @@ export class PromptBuilder {
     this.sections.push(section);
     return this;
   }
+}
+
+/** `levels` = introduction (with `{{level}}`) + one `### <level>` section per CEFR level. */
+function levelSection(levels: string, level: CefrLevel): string {
+  const [intro = '', ...sections] = levels.split(/^### /m);
+  const own = sections.find((section) => section.startsWith(`${level}\n`));
+  if (!own) throw new Error(`Prompt part "levels" has no section for ${level}`);
+  const rules = own.slice(level.length).trim();
+  const heading = `### How to speak at ${level}`;
+  return [intro.replaceAll('{{level}}', level).trim(), heading, rules].join('\n\n');
 }

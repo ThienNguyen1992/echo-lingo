@@ -4,7 +4,7 @@
 > Mục tiêu: Lõi hội thoại: tạo phiên, chat với AI đóng vai bạn bản xứ, câu trả lời hiện dần (streaming), lưu lịch sử. Mọi tính năng sau (giọng nói, chủ đề, video, ảnh, MC) đều gắn vào lõi này.
 > Phụ thuộc: feature 002.
 > Xong khi: Tạo phiên Free talk → gửi tin → chữ hiện dần → reload trang vẫn thấy lịch sử → kết thúc phiên phát event `session.ended`.
-> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 3/9 phase, 42/86 task. Phase tiếp theo: **4 (US2 — chữ hiện dần, bấm Dừng)**.
+> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 4/9 phase, 53/86 task. Phase tiếp theo: **5 (US3 — theo trình độ, sửa lỗi nhẹ nhàng)**.
 
 ## Spec tóm tắt (2026-12-05)
 
@@ -36,8 +36,8 @@ Từ `specs/003-text-conversation/tasks.md` (2026-12-05). Mỗi phase một nhá
 | 1 | Setup (thư viện, env, compose) | 5 (4 xong; T005 làm ở phase 2) | `feature-03-text-conversation-phase-01-setup` | `3bb128f` | ✅ pushed, CI xanh |
 | 2 | Foundational (contracts, schema, repo, LLM giả, mode, prompt) | 17 (+T005) | `feature-03-text-conversation-phase-02-foundational` | `eb82ff9` | ✅ pushed, CI xanh |
 | 3 | US1 — Bắt đầu Free talk và chat (P1) 🎯 MVP | 20 | `feature-03-text-conversation-phase-03-us1-free-talk` | `1f6f5d7` | ✅ pushed, CI xanh |
-| 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | — | — | ⚪ tiếp theo |
-| 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | — | — | ⚪ |
+| 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | `feature-03-text-conversation-phase-04-us2-streaming-stop` | `02b6ec5` | ✅ pushed, CI xanh |
+| 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | — | — | ⚪ tiếp theo |
 | 6 | US4 — Kết thúc phiên + `session.ended` (P2) | 8 | — | — | ⚪ |
 | 7 | US5 — Lịch sử (P2) | 5 | — | — | ⚪ |
 | 8 | US6 — Mất kết nối, tự nối lại (P3) | 6 | — | — | ⚪ |
@@ -177,3 +177,44 @@ trong `.env`, rồi chạy lệnh ở dòng 2.3.
 
 **Checkpoint:** đã chạy ngày 2026-12-05: 3.1–3.4 và 3.6 pass tại máy. 3.5 chưa chạy (Postgres local
 chưa có `conversation_db`, xem "Việc của bạn" ở Phase 2). 3.7 CI: [run 47519500468](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47519500468) xanh.
+
+## Phase 4 — US2: Chữ hiện dần, bấm Dừng ✅ (T043–T053)
+
+**Đã làm:**
+- **conversation-svc**:
+  - `GeminiProvider`: gọi Gemini thật theo luồng (`generateContentStream`), dừng được bằng
+    `abortSignal`, giới hạn `LLM_MAX_OUTPUT_TOKENS`. Bị chặn vì an toàn → `LLM_BLOCKED`; 429 →
+    `LLM_RATE_LIMITED`; lỗi mạng / 5xx → `LLM_UNAVAILABLE`. Log chỉ ghi số token, không ghi chữ.
+  - `ResilientLlmProvider` (Decorator) bọc Gemini: chờ chữ đầu tiên tối đa 15 s, thử lại 2 lần
+    (chỉ trước chữ đầu tiên), tôn trọng `retry-after` ≤ 5 s, ngắt mạch (opossum) sau 5 lỗi.
+  - Bấm Dừng (request bị đóng) → phần chữ đã có được lưu với trạng thái `stopped`
+    (`CANCELLED`) trong vòng 1 s. AI lỗi trước khi có chữ → không lưu tin AI, gửi `error`; lỗi
+    sau khi đã có chữ → lưu `stopped`, gửi `done` rồi `error`.
+- **api-gateway**:
+  - `turn:cancel` huỷ lượt đang chạy rồi gửi `reply:done {state:'stopped'}` tới mọi tab (kèm
+    tin đã lưu nếu có).
+  - Gửi tin khi AI đang trả lời → `REPLY_IN_PROGRESS`.
+  - `POST /api/sessions` được chờ 20 s (câu chào được 15 s), xử lý ghi chú của Phase 3.
+- **web**:
+  - Khi AI đang trả lời, nút **Gửi** đổi thành **Dừng**. Bấm Dừng thì phần chữ đã hiện được giữ
+    lại với nhãn **Đã dừng** và ô nhập mở lại.
+  - Thông báo lỗi tiếng Việt cho từng mã lỗi (`messages.ts`, trước là `conversation-copy.ts`).
+- **Lệch so với tasks.md**: AI giả không bọc Decorator (để test không thử lại / ngắt mạch);
+  gateway đọc lại phiên để lấy tin đã dừng; chỉ tắt "thinking" với model flash. Chi tiết ở
+  "Phase 4 notes" trong tasks.md.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| 4.1 | conversation-svc: Dừng lưu `stopped` trong 1 s; lỗi trước/sau khi có chữ; map `LLM_BLOCKED`, `LLM_RATE_LIMITED`; Decorator (thử lại, retry-after, ngắt mạch); GeminiProvider với SDK giả | `npm.cmd test --workspace=conversation-svc` | 60 test pass |
+| 4.2 | gateway: đang trả lời mà gửi tiếp → `REPLY_IN_PROGRESS`; `turn:cancel` → `reply:done` stopped kèm tin đã lưu trong 1 s; lỗi từ conversation-svc được chuyển tiếp | `npm.cmd test --workspace=api-gateway` | 42 test pass |
+| 4.3 | web: reducer (Dừng, tin dừng tại chỗ), thông báo lỗi tiếng Việt | `npm.cmd test --workspace=web` | 29 pass |
+| 4.4 | web end-to-end (gateway giả): "Tell me a long story" → bấm **Dừng** → phần chữ còn lại, nhãn "Đã dừng", ô nhập mở; tin bị chặn → thông báo lỗi, tin người học vẫn còn | `npm.cmd run test:e2e --workspace=web` | 21 passed |
+| 4.5 | Chạy thật với AI giả (quickstart bước 2) | `npm.cmd run dev:local` (`LLM_PROVIDER=fake`); vào phòng chat, gõ "Tell me a long story", bấm **Dừng** giữa chừng; gõ "trigger:blocked" | Chữ dừng ngay, có nhãn "Đã dừng", reload vẫn còn; tin "trigger:blocked" hiện thông báo lỗi |
+| 4.6 | Chạy với Gemini thật (không bắt buộc) | `.env`: `LLM_PROVIDER=gemini`, `GEMINI_API_KEY`, `LLM_MODEL_CHAT`; chat như 4.5 | Câu trả lời hiện dần; Dừng được |
+| 4.7 | Toàn repo | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test; npm.cmd run test:scripts` | không lỗi |
+| 4.8 | CI | job `node` (gồm Playwright), `contracts`, `docker` | xanh |
+
+**Checkpoint:** đã chạy ngày 2026-12-05: 4.1–4.4 và 4.7 pass tại máy. 4.5–4.6 chưa chạy (cần
+`conversation_db` local; 4.6 cần key Gemini). 4.8 CI: [run 47521077754](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47521077754) xanh.

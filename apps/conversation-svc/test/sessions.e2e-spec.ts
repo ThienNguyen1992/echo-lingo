@@ -6,6 +6,7 @@ import request from 'supertest';
 
 import { FAKE_OPENER } from '../src/llm/fake-llm.provider';
 import { LlmError, LlmProvider } from '../src/llm/llm-provider';
+import { PROMPT_VERSION } from '../src/prompts/prompt-bundle';
 
 import { createTestApp } from './support/test-app';
 import type { TestApp } from './support/test-app';
@@ -48,7 +49,7 @@ describe('POST /sessions and GET /sessions/:id', () => {
       }),
     ]);
     expect(session.openerError).toBeUndefined();
-    expect(t.store.sessions.get(session.id)?.promptVersion).toBe('free@1');
+    expect(t.store.sessions.get(session.id)?.promptVersion).toBe(`free@${PROMPT_VERSION}`);
 
     const again = await request(t.app.getHttpServer())
       .get(`/sessions/${session.id}`)

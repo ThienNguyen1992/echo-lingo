@@ -4,16 +4,25 @@ import { join } from 'node:path';
 import type { ConversationMode } from '@echo-lingo/contracts';
 
 /**
- * Version of the partner instructions (FR-013). Bump it when a prompt file changes meaning and
- * add `<name>.v<new>.md` files; the version is stored on every session (data-model.md
- * Session.prompt_version), so a conversation can be traced to the instructions it used.
+ * Version of the partner instructions (FR-013). Bump it when the instructions change meaning; a
+ * part that changes gets a new `<name>.v<new>.md` file, the others keep their older file. The
+ * version is stored on every session (data-model.md Session.prompt_version), so a conversation can
+ * be traced to the instructions it used.
+ *
+ * - 1: persona, length, safety, free talk (feature 003, US1).
+ * - 2: + `levels.v1.md` per CEFR level and `correction.v1.md` recasts (US3).
  */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
+
+const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 
 /** `apps/conversation-svc/prompts`, both from `src/prompts` (tests) and `dist/prompts` (build). */
 export const PROMPTS_DIR = join(__dirname, '..', '..', 'prompts');
 
-/** The versioned prompt files, read once at startup; a missing part stops the service. */
+/**
+ * The versioned prompt files, read once at startup; a missing part stops the service. Each part
+ * uses its newest file whose version is not above the bundle version.
+ */
 export class PromptBundle {
   private constructor(
     private readonly parts: ReadonlyMap<string, string>,
@@ -21,12 +30,21 @@ export class PromptBundle {
   ) {}
 
   static load(dir = PROMPTS_DIR, version = PROMPT_VERSION): PromptBundle {
-    const suffix = `.v${version}.md`;
-    const parts = new Map<string, string>();
+    const chosen = new Map<string, { version: number; file: string }>();
     for (const file of readdirSync(dir)) {
-      if (file.endsWith(suffix)) {
-        parts.set(file.slice(0, -suffix.length), readFileSync(join(dir, file), 'utf8').trim());
+      const match = PART_FILE.exec(file);
+      const name = match?.[1];
+      if (!name) continue;
+      const partVersion = Number(match[2]);
+      const current = chosen.get(name);
+      if (partVersion <= version && (!current || partVersion > current.version)) {
+        chosen.set(name, { version: partVersion, file });
       }
+    }
+    const parts = new Map<string, string>();
+    for (const [name, { file }] of chosen) {
+      const text = readFileSync(join(dir, file), 'utf8').replace(/\r\n/g, '\n');
+      parts.set(name, text.trim());
     }
     return new PromptBundle(parts, version);
   }
@@ -37,7 +55,9 @@ export class PromptBundle {
 
   part(name: string): string {
     const text = this.parts.get(name);
-    if (text === undefined) throw new Error(`Prompt part "${name}.v${this.version}.md" is missing`);
+    if (text === undefined) {
+      throw new Error(`Prompt part "${name}" (bundle v${this.version}) is missing`);
+    }
     return text;
   }
 
