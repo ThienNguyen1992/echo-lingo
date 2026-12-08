@@ -29,6 +29,8 @@ type ReplyDone = ServerPayload<typeof SERVER_EVENTS.REPLY_DONE>;
 
 interface RunningTurn {
   controller: AbortController;
+  /** The socket that sent the message: when it goes away the reply is stopped. */
+  socketId: string;
   /** `seq` of the learner message, once conversation-svc stored it. */
   learnerSeq?: number;
   /** Settles when the relay of this turn is over. */
@@ -40,6 +42,7 @@ export type Emit = <E extends ServerEvent>(event: E, payload: ServerPayload<E>) 
 
 export interface TurnTarget {
   userId: string;
+  socketId: string;
   sessionId: string;
   text: string;
   /** Every socket that joined the session (all the learner's tabs). */
@@ -80,6 +83,12 @@ export class TurnRelay {
 
   isRunning(sessionId: string): boolean {
     return this.running.has(sessionId);
+  }
+
+  /** The session whose reply this socket started and is still running, if any. */
+  runningFor(socketId: string): string | undefined {
+    for (const [sessionId, turn] of this.running) if (turn.socketId === socketId) return sessionId;
+    return undefined;
   }
 
   /**
@@ -123,11 +132,12 @@ export class TurnRelay {
   }
 
   async relay(target: TurnTarget): Promise<void> {
-    const { sessionId, toRoom, toSender } = target;
+    const { sessionId, socketId, toRoom, toSender } = target;
     const controller = new AbortController();
     let markEnded: () => void = () => undefined;
     const turn: RunningTurn = {
       controller,
+      socketId,
       ended: new Promise<void>((resolve) => (markEnded = resolve)),
     };
     this.running.set(sessionId, turn);

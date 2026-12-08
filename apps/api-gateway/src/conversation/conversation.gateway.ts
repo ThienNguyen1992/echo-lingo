@@ -8,7 +8,7 @@ import {
 } from '@echo-lingo/contracts';
 import type { ClientPayload, ServerEvent, ServerPayload } from '@echo-lingo/contracts';
 import { Logger } from '@nestjs/common';
-import type { OnGatewayInit } from '@nestjs/websockets';
+import type { OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets';
 import {
   ConnectedSocket,
   MessageBody,
@@ -20,8 +20,8 @@ import type { Namespace, Socket } from 'socket.io';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 import { ChatLimit } from './chat-limit';
-import { authenticateSocket } from './socket-auth';
-import type { HandshakeAuth } from './socket-auth';
+import { authenticateSocket, tokenExpired } from './socket-auth';
+import type { HandshakeAuth, SocketIdentity } from './socket-auth';
 import { TurnRelay } from './turn-relay';
 import type { Emit } from './turn-relay';
 
@@ -29,6 +29,8 @@ export type JoinAck = { ok: true } | { ok: false; code: string };
 
 interface SocketData {
   userId?: string;
+  /** Epoch seconds when the handshake token stops being valid. */
+  expiresAt?: number;
 }
 
 const roomOf = (sessionId: string) => `session:${sessionId}`;
@@ -39,7 +41,7 @@ const roomOf = (sessionId: string) => `session:${sessionId}`;
  * the events to every socket of the session. The handshake needs a valid access token.
  */
 @WebSocketGateway({ namespace: SOCKET_NAMESPACE })
-export class ConversationGateway implements OnGatewayInit {
+export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
   private readonly logger = new Logger(ConversationGateway.name);
   private namespace?: Namespace;
 
@@ -57,23 +59,57 @@ export class ConversationGateway implements OnGatewayInit {
     this.namespace = namespace;
     namespace.use((socket, next) => {
       authenticateSocket(this.tokens, socket.handshake.auth as HandshakeAuth)
-        .then((userId) => {
-          if (!userId) {
+        .then((identity) => {
+          if (!identity) {
             const error = new Error('Sign in to continue') as Error & { data?: unknown };
             error.data = { code: ERROR_CODES.UNAUTHENTICATED };
             next(error);
             return;
           }
-          (socket.data as SocketData).userId = userId;
+          Object.assign(socket.data as SocketData, identity);
           next();
         })
         .catch((error: unknown) => next(error as Error));
     });
   }
 
+  /**
+   * The learner behind a socket, or undefined. An open socket outlives its 15-minute token, so
+   * the expiry is checked on every event: an expired one gets `error UNAUTHENTICATED` and is
+   * disconnected, and the browser refreshes its token and connects again (FR-026).
+   */
+  private activeUser(socket: Socket): string | undefined {
+    const { userId, expiresAt } = socket.data as SocketData;
+    if (!userId || expiresAt === undefined) return undefined;
+    const identity: SocketIdentity = { userId, expiresAt };
+    if (tokenExpired(identity)) {
+      sendError(
+        (event, payload) => socket.emit(event, payload),
+        ERROR_CODES.UNAUTHENTICATED,
+        'Sign in again to continue',
+      );
+      socket.disconnect(true);
+      return undefined;
+    }
+    return userId;
+  }
+
+  /**
+   * A socket that went away (closed tab, lost network) stops the reply it started: the call to
+   * conversation-svc is aborted, the partial text is stored as stopped, and the rest of the room
+   * is told (FR-026, scenario 3).
+   */
+  async handleDisconnect(socket: Socket): Promise<void> {
+    const userId = (socket.data as SocketData).userId;
+    const sessionId = this.relay.runningFor(socket.id);
+    if (!userId || !sessionId) return;
+    const done = await this.relay.cancel(userId, sessionId);
+    if (done) this.emitToRoom(sessionId, SERVER_EVENTS.REPLY_DONE, done);
+  }
+
   @SubscribeMessage(CLIENT_EVENTS.SESSION_JOIN)
   async join(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<JoinAck> {
-    const userId = (socket.data as SocketData).userId;
+    const userId = this.activeUser(socket);
     const payload = ClientPayloads[CLIENT_EVENTS.SESSION_JOIN].safeParse(body);
     if (!userId) return { ok: false, code: ERROR_CODES.UNAUTHENTICATED };
     if (!payload.success) return { ok: false, code: ERROR_CODES.VALIDATION_FAILED };
@@ -85,7 +121,7 @@ export class ConversationGateway implements OnGatewayInit {
 
   @SubscribeMessage(CLIENT_EVENTS.TURN_TEXT)
   async turnText(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
-    const userId = (socket.data as SocketData).userId;
+    const userId = this.activeUser(socket);
     const toSender: Emit = (event, payload) => socket.emit(event, payload);
     const payload = ClientPayloads[CLIENT_EVENTS.TURN_TEXT].safeParse(body);
     if (!userId) return;
@@ -116,14 +152,14 @@ export class ConversationGateway implements OnGatewayInit {
     const toRoom: Emit = (event, data) => this.emitToRoom(sessionId, event, data);
     // Not awaited: the socket keeps receiving (e.g. Stop) while the reply streams.
     void this.relay
-      .relay({ userId, sessionId, text, toRoom, toSender })
+      .relay({ userId, socketId: socket.id, sessionId, text, toRoom, toSender })
       .catch((error: unknown) => this.logger.error(`relay crashed: ${String(error)}`));
   }
 
   /** Stop (FR-007): aborts the running reply; the room gets `reply:done { state: 'stopped' }`. */
   @SubscribeMessage(CLIENT_EVENTS.TURN_CANCEL)
   async turnCancel(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
-    const userId = (socket.data as SocketData).userId;
+    const userId = this.activeUser(socket);
     const payload = ClientPayloads[CLIENT_EVENTS.TURN_CANCEL].safeParse(body);
     if (!userId || !payload.success) return;
     const { sessionId } = payload.data;
@@ -138,7 +174,7 @@ export class ConversationGateway implements OnGatewayInit {
    */
   @SubscribeMessage(CLIENT_EVENTS.SESSION_END)
   async sessionEnd(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
-    const userId = (socket.data as SocketData).userId;
+    const userId = this.activeUser(socket);
     const toSender: Emit = (event, payload) => socket.emit(event, payload);
     const payload = ClientPayloads[CLIENT_EVENTS.SESSION_END].safeParse(body);
     if (!userId) return;

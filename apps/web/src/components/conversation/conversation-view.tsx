@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { Composer } from '@/components/conversation/composer';
+import { ConnectionBanner } from '@/components/conversation/connection-banner';
 import { EndConversationButton } from '@/components/conversation/end-dialog';
 import { MessageBubble } from '@/components/conversation/message-bubble';
 import { apiAuthed, ApiError } from '@/lib/api-client';
@@ -73,6 +74,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
           />
         )}
       </PartnerHeader>
+      {state.reconnecting && !ended && <ConnectionBanner />}
       <MessageList state={state} />
       <ChatFooter socket={socket} ended={ended} />
     </section>

@@ -130,9 +130,9 @@ describe('Socket.IO /conversation — Stop and failures', () => {
     process.env = savedEnv;
   });
 
-  async function joined(): Promise<Socket> {
+  async function joined(expiresIn?: number): Promise<Socket> {
     const socket = io(`${gatewayUrl}${SOCKET_NAMESPACE}`, {
-      auth: { token: await signTestToken({ sub: OWNER }) },
+      auth: { token: await signTestToken({ sub: OWNER, expiresIn }) },
       transports: ['websocket'],
       reconnection: false,
       forceNew: true,
@@ -205,5 +205,36 @@ describe('Socket.IO /conversation — Stop and failures', () => {
     expect(await ended).toMatchObject({ sessionId: SESSION, durationSec: 12, turnCount: 1 });
     expect(log.aborted).toBe(aborted + 1);
     expect(order).toEqual(['reply:done', 'session:ended']);
+  });
+
+  it('an expired token on a live socket → error UNAUTHENTICATED and a disconnect (T073)', async () => {
+    const socket = await joined(2);
+    await new Promise((resolve) => setTimeout(resolve, 2_200));
+    expect(socket.connected).toBe(true);
+    const turns = log.aborted;
+    const error = next<{ code: string }>(socket, 'error');
+    const closed = next<string>(socket, 'disconnect');
+    socket.emit('turn:text', { sessionId: SESSION, text: 'too late' });
+    expect((await error).code).toBe('UNAUTHENTICATED');
+    expect(await closed).toBe('io server disconnect');
+    expect(log.aborted).toBe(turns);
+  });
+
+  it('a client that disconnects mid-reply aborts the call; the room is told (T073)', async () => {
+    const [sender, watcher] = [await joined(), await joined()];
+    const firstDelta = next(watcher, 'reply:delta');
+    sender.emit('turn:text', { sessionId: SESSION, text: 'a long story' });
+    await firstDelta;
+
+    const done = next<{ state: string; message: { content: string; state: string } | null }>(
+      watcher,
+      'reply:done',
+    );
+    const aborted = log.aborted;
+    sender.disconnect();
+    const result = await done;
+    expect(log.aborted).toBe(aborted + 1);
+    expect(result.state).toBe('stopped');
+    expect(result.message).toMatchObject({ content: STOPPED_TEXT, state: 'stopped' });
   });
 });

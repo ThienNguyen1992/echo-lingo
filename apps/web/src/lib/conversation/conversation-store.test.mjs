@@ -177,6 +177,85 @@ describe('reduceConversation — ending (T065, US4)', () => {
   });
 });
 
+const a = message(1, 'partner', 'Hi!');
+const b = message(2, 'learner', 'Hello');
+const c = message(3, 'partner', 'Nice to meet you');
+
+describe('reduceConversation — reconnecting (T072, US6)', () => {
+  it('a drop turns the banner on and sending off; joining again turns them back', () => {
+    let state = run([{ type: 'loaded', messages: [a] }, { type: 'joined' }]);
+    assert.equal(state.reconnecting, false);
+    state = run([{ type: 'disconnected' }], state);
+    assert.equal(state.reconnecting, true);
+    assert.equal(state.status, 'connecting');
+    state = run([{ type: 'joined' }], state);
+    assert.equal(state.reconnecting, false);
+    assert.equal(state.status, 'ready');
+  });
+
+  it('the snapshot replaces the list: nothing missing, nothing twice', () => {
+    const state = run([
+      { type: 'loaded', messages: [a, b] },
+      { type: 'joined' },
+      { type: 'disconnected' },
+      // A reply stored while the screen was away, and the learner message shown again.
+      { type: 'snapshot', messages: [c, a, b], ended: null },
+      { type: 'joined' },
+    ]);
+    assert.deepEqual(
+      state.messages.map((m) => m.id),
+      [a.id, b.id, c.id],
+    );
+  });
+});
+
+describe('reduceConversation — snapshot after a reconnection (T072, US6)', () => {
+  it('a live reply is dropped on disconnect and restored from the snapshot as stored', () => {
+    const stopped = message(3, 'partner', 'Once upon', 'stopped');
+    let state = run([
+      { type: 'loaded', messages: [a] },
+      { type: 'joined' },
+      { type: 'accepted', message: b },
+      { type: 'delta', text: 'Once upon' },
+    ]);
+    assert.equal(state.live, 'Once upon');
+    state = run([{ type: 'disconnected' }], state);
+    assert.equal(state.live, null);
+    state = run(
+      [{ type: 'snapshot', messages: [a, b, stopped], ended: null }, { type: 'joined' }],
+      state,
+    );
+    assert.deepEqual(
+      state.messages.map((m) => [m.seq, m.state]),
+      [
+        [1, 'complete'],
+        [2, 'complete'],
+        [3, 'stopped'],
+      ],
+    );
+    assert.equal(state.status, 'ready');
+  });
+
+  it('a local stopped reply is replaced by the stored one (no duplicate)', () => {
+    const local = { ...message(3, 'partner', 'Once', 'stopped'), id: 'local-stopped-3' };
+    const stored = message(3, 'partner', 'Once upon', 'stopped');
+    const state = run([
+      { type: 'loaded', messages: [a, b, local] },
+      { type: 'snapshot', messages: [a, b, stored], ended: null },
+    ]);
+    assert.equal(state.messages.length, 3);
+    assert.equal(state.messages.at(-1).content, 'Once upon');
+  });
+
+  it('a snapshot of an ended conversation makes the screen read-only', () => {
+    const state = run([
+      { type: 'joined' },
+      { type: 'snapshot', messages: [a], ended: { durationSec: 12, turnCount: 1 } },
+    ]);
+    assert.deepEqual(state.ended, { durationSec: 12, turnCount: 1 });
+  });
+});
+
 describe('createConversationStore', () => {
   it('notifies subscribers on every change until they unsubscribe', () => {
     const store = createConversationStore();

@@ -20,6 +20,8 @@ export interface ConversationState {
   ending: boolean;
   /** Set once the conversation is over (FR-018): read-only from then on. */
   ended: SessionEndSummary | null;
+  /** The connection dropped after the screen was ready (FR-026): banner on, sending off. */
+  reconnecting: boolean;
 }
 
 export interface SessionEndSummary {
@@ -30,6 +32,11 @@ export interface SessionEndSummary {
 export type ConversationAction =
   | { type: 'loaded'; messages: Message[] }
   | { type: 'joined' }
+  /**
+   * The stored conversation, read again after a reconnection: it replaces the list (so nothing
+   * is missing or shown twice) and drops any half-written reply, which the stored one stands for.
+   */
+  | { type: 'snapshot'; messages: Message[]; ended: SessionEndSummary | null }
   | { type: 'disconnected' }
   | { type: 'accepted'; message: Message }
   | { type: 'delta'; text: string }
@@ -52,6 +59,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   stopping: false,
   ending: false,
   ended: null,
+  reconnecting: false,
 };
 
 /** Adds or replaces messages by id and keeps them ordered by `seq`. */
@@ -95,9 +103,23 @@ const HANDLERS: Handlers = {
   joined: (state) => ({
     ...state,
     status: state.live === null ? 'ready' : 'replying',
+    reconnecting: false,
     error: null,
   }),
-  disconnected: (state) => ({ ...state, status: 'connecting', live: null, stopping: false }),
+  snapshot: (state, { messages, ended }) => ({
+    ...state,
+    messages: [...messages].sort((a, b) => a.seq - b.seq),
+    live: null,
+    stopping: false,
+    ended: ended ?? state.ended,
+  }),
+  disconnected: (state) => ({
+    ...state,
+    status: 'connecting',
+    live: null,
+    stopping: false,
+    reconnecting: true,
+  }),
   accepted: (state, { message }) => ({
     ...state,
     status: 'replying',

@@ -20,6 +20,10 @@ export class GatewayIoAdapter extends IoAdapter {
     return super.createIOServer(port, {
       ...options,
       cors: { origin: this.webOrigin, credentials: true },
+      // FR-026: a silent drop (Wi-Fi gone, laptop asleep) is noticed within pingInterval +
+      // pingTimeout = 5 s on both sides, so the banner shows in time.
+      pingInterval: 3_000,
+      pingTimeout: 2_000,
       allowRequest: (
         req: IncomingMessage,
         callback: (error: string | null | undefined, allowed: boolean) => void,

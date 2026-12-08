@@ -4,7 +4,7 @@
 > Mục tiêu: Lõi hội thoại: tạo phiên, chat với AI đóng vai bạn bản xứ, câu trả lời hiện dần (streaming), lưu lịch sử. Mọi tính năng sau (giọng nói, chủ đề, video, ảnh, MC) đều gắn vào lõi này.
 > Phụ thuộc: feature 002.
 > Xong khi: Tạo phiên Free talk → gửi tin → chữ hiện dần → reload trang vẫn thấy lịch sử → kết thúc phiên phát event `session.ended`.
-> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 6/9 phase, 66/86 task. Phase tiếp theo: **7 (US5 — xem lại lịch sử)**.
+> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 8/9 phase, 77/86 task. Phase tiếp theo: **9 (Polish, T078–T086)**.
 
 ## Spec tóm tắt (2026-12-05)
 
@@ -39,8 +39,8 @@ Từ `specs/003-text-conversation/tasks.md` (2026-12-05). Mỗi phase một nhá
 | 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | `feature-03-text-conversation-phase-04-us2-streaming-stop` | `02b6ec5` | ✅ pushed, CI xanh |
 | 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | `feature-03-text-conversation-phase-05-us3-level-recast` | `a636e21` | ✅ pushed, CI xanh |
 | 6 | US4 — Kết thúc phiên + `session.ended` (P2) | 8 | `feature-03-text-conversation-phase-06-us4-end-session` | `a9cfe28` | ✅ pushed, CI xanh |
-| 7 | US5 — Lịch sử (P2) | 5 | — | — | ⚪ tiếp theo |
-| 8 | US6 — Mất kết nối, tự nối lại (P3) | 6 | — | — | ⚪ |
+| 7 | US5 — Lịch sử (P2) | 5 | `feature-03-text-conversation-phase-07-us5-history` | `694095b` | ✅ pushed, CI xanh |
+| 8 | US6 — Mất kết nối, tự nối lại (P3) | 6 | — | — | ⚪ tiếp theo |
 | 9 | Polish (ADR-0010, patterns, metrics, smoke, converge) | 9 | — | — | ⚪ |
 
 ---
@@ -292,3 +292,65 @@ chưa có `conversation_db`, xem "Việc của bạn" ở Phase 2). 3.7 CI: [run
 
 **Checkpoint:** đã chạy ngày 2026-12-06: 6.1–6.3, 6.5–6.7 và 6.9 pass tại máy. 6.4 và 6.8 chưa
 chạy tại máy (chưa có `conversation_db` local). 6.10 CI: [run 47622984519](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47622984519) xanh (gồm test tích hợp trên PostgreSQL).
+
+## Phase 7 — US5: Xem lại các cuộc trò chuyện ✅ (T067–T071)
+
+**Đã làm:**
+- **conversation-svc**: `GET /sessions?page=` trả các cuộc trò chuyện của chính người học, mới nhất
+  trước, 20 mỗi trang, kèm `total`. `page` phải là số nguyên ≥ 1 (mặc định 1), sai → 400. Trang
+  vượt quá cuối trả danh sách rỗng. `GET /sessions/:id` trả đủ tin nhắn theo `seq`, kể cả tin đã
+  dừng; phiên của người khác → 404.
+- **web**:
+  - Trang **Lịch sử** (`/history`): mỗi dòng có chế độ, ngày giờ bắt đầu, thời lượng (khi đã kết
+    thúc), số lượt và nhãn "Đang mở" / "Đã kết thúc"; bấm vào để mở lại. Có nút Trang trước/sau.
+  - Chưa có cuộc trò chuyện nào → hiện lời nhắn và nút **Bắt đầu trò chuyện tự do**.
+  - Mở lại luôn tải lại tin nhắn mới nhất (không bị trùng); phiên đã kết thúc chỉ xem; phiên
+    không tồn tại hoặc của người khác → "Không tìm thấy cuộc trò chuyện này."
+  - Kết thúc một phiên thì danh sách được làm mới ngay.
+- **Lệch so với tasks.md**: xem "Phase 7 notes" trong tasks.md.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| 7.1 | Danh sách: chỉ của mình, mới nhất trước, 20/trang, `total`, rỗng, `page` sai → 400; mở lại đủ tin kể cả tin dừng; người khác → 404 | `npm.cmd test --workspace=conversation-svc -- history` | 7 test pass |
+| 7.2 | Toàn bộ conversation-svc | `npm.cmd test --workspace=conversation-svc` | 17 suite, 89 test pass |
+| 7.3 | web end-to-end: danh sách + phân trang (25 phiên → 20 + 5), trạng thái rỗng, mở từ danh sách rồi reload không trùng tin, phiên không có → thông báo | `npm.cmd run test:e2e --workspace=web` | 27 passed |
+| 7.4 | Chạy thật (quickstart bước 3) | `npm.cmd run dev:local`; tạo vài cuộc trò chuyện, kết thúc một cái; vào **Lịch sử** | Mới nhất ở trên; đúng nhãn và số lượt; bấm vào mở lại đủ tin nhắn; phiên đã kết thúc không gõ được |
+| 7.5 | Toàn repo | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test; npm.cmd run test:scripts` | không lỗi |
+| 7.6 | CI | job `node`, `contracts`, `docker` | xanh |
+
+**Checkpoint:** đã chạy ngày 2026-12-08: 7.1–7.3 và 7.5 pass tại máy (lần chạy Playwright đầu tiên
+ngay sau build có 2 test lỗi, chạy lại 3 lần liên tiếp đều 27/27 pass). 7.4 chưa chạy (chưa có
+`conversation_db` local). 7.6 CI: [run 48076962955](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/48076962955) xanh.
+
+## Phase 8 — US6: Mất kết nối vẫn trò chuyện tiếp ✅ (T072–T077)
+
+**Đã làm:**
+- **api-gateway**:
+  - Mỗi sự kiện trên socket đều kiểm tra hạn của token; hết hạn → `error UNAUTHENTICATED` rồi ngắt.
+  - Gateway nhớ socket nào đã bắt đầu lượt trả lời; socket đó mất kết nối giữa chừng thì huỷ lời
+    gọi lên conversation-svc (tin lưu là "đã dừng") và các tab khác của cùng phiên nhận `reply:done`.
+  - Socket.IO ping mỗi 3 giây, chờ tối đa 2 giây → mất mạng "im lặng" cũng được phát hiện trong 5 giây.
+- **web**:
+  - Mất kết nối (socket đứt hoặc trình duyệt báo `offline`) → hiện băng **"Mất kết nối. Đang thử kết
+    nối lại…"**, không gửi được tin (ô nhập vẫn gõ được), đang trả lời dở thì bỏ phần chữ dở.
+  - Tự nối lại; mỗi lần nối lại thì vào lại phòng, đọc lại cuộc trò chuyện đã lưu và thay danh sách
+    (không trùng, không mất tin). Token hết hạn → làm mới token rồi nối lại.
+  - Nối lại xong băng biến mất, gửi tin tiếp bình thường.
+- **Lệch so với tasks.md**: xem "Phase 8 notes" trong tasks.md.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| 8.1 | Store: nối lại, `snapshot` thay danh sách không trùng, bỏ phần chữ dở | `npm.cmd test --workspace=web` | 40 test pass |
+| 8.2 | Gateway: token hết hạn trên socket đang mở → `UNAUTHENTICATED` + ngắt; người gửi mất kết nối giữa lượt → huỷ, tab khác nhận `reply:done` stopped | `npm.cmd test --workspace=api-gateway -- conversation-stop` | 6 test pass; cả gateway 47 test |
+| 8.3 | web end-to-end: ngắt socket 6 giây → băng hiện, không gửi được, tự nối lại, băng tắt, danh sách không trùng, gửi tin tiếp được | `npm.cmd run test:e2e --workspace=web` | 28 passed |
+| 8.4 | Chạy thật (quickstart bước 4) | `npm.cmd run dev:local`; mở một cuộc trò chuyện, tắt mạng (DevTools → Offline) vài giây rồi bật lại | Băng hiện ngay; bật mạng lại thì băng tắt, tin nhắn đủ và không trùng, gửi tiếp được |
+| 8.5 | Toàn repo | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test; npm.cmd run test:scripts` | không lỗi |
+| 8.6 | CI | job `node`, `contracts`, `docker` | xanh |
+
+**Checkpoint:** đã chạy ngày 2026-12-08: 8.1–8.3 và 8.5 pass tại máy (lần chạy Playwright đầu tiên
+có 1 test cũ lỗi ngay sau build; chạy lại 2 lần đều 28/28 pass). 8.4 chưa chạy (chưa có
+`conversation_db` local). 8.6 CI: chờ kết quả.

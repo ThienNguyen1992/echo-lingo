@@ -65,6 +65,9 @@ const ENDED_SESSION: SessionDetail = {
   turnCount: 3,
 };
 
+// Its own session: the drop only cuts this one, the other tests share the mock gateway.
+const DROP_SESSION: SessionDetail = { ...SESSION, id: '3e8a1b2c-5d4f-4a7b-9c0d-1e2f3a4b5c6d' };
+
 // Socket.IO long-polls stay open: drop them quietly when a test ends.
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -95,6 +98,9 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<{ c
     }
     if (pathname === `/api/sessions/${SESSION.id}`) {
       return route.fulfill({ status: 200, headers: CORS, json: SESSION });
+    }
+    if (pathname === `/api/sessions/${DROP_SESSION.id}`) {
+      return route.fulfill({ status: 200, headers: CORS, json: DROP_SESSION });
     }
     if (pathname === `/api/sessions/${ENDED_SESSION.id}`) {
       return route.fulfill({ status: 200, headers: CORS, json: ENDED_SESSION });
@@ -208,4 +214,37 @@ test('an ended conversation opens read-only with its summary (T066)', async ({ p
   ).toBeVisible();
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Kết thúc' })).toBeHidden();
+});
+
+test('a dropped connection shows the banner, reconnects by itself and chat works (T077, US6)', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60_000);
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${DROP_SESSION.id}`);
+  const box = page.getByLabel('Tin nhắn của bạn');
+  const banner = page.getByTestId('connection-banner');
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  await expect(box).toBeEnabled(); // joined, so the drop below is a real disconnect
+  await expect(banner).toBeHidden();
+
+  // The network is gone for 6 s: the banner shows within 5 s and sending is off.
+  await fetch(`${MOCK_SOCKET}/__drop?session=${DROP_SESSION.id}&ms=6000`);
+  await expect(banner).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText('Đang kết nối…')).toBeVisible();
+  await box.fill('typed while offline');
+  await expect(page.getByRole('button', { name: 'Gửi' })).toBeDisabled();
+  await box.fill('');
+
+  // It comes back by itself, without a reload; the list is the stored one, nothing twice.
+  await expect(banner).toBeHidden({ timeout: 30_000 });
+  await expect(box).toBeEnabled();
+  await expect(messages.getByText(OPENER)).toHaveCount(1);
+
+  await box.fill('Hello again, Sam');
+  await box.press('Enter');
+  await expect(
+    messages.locator('[data-author="partner"]').getByText(/What do you like to do on weekends\?/),
+  ).toBeVisible();
 });

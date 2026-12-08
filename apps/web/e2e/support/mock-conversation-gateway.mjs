@@ -2,7 +2,8 @@
 // smoke tests (the REST routes are mocked with page.route). Any token is accepted, every
 // session can be joined, and each learner message gets a short scripted reply in pieces.
 // "long story" → a slow reply that `turn:cancel` stops; "trigger:blocked" → LLM_BLOCKED;
-// `session:end` → `session:ended` (42 s, 1 turn).
+// `session:end` → `session:ended` (42 s, 1 turn); `GET /__drop?session=ID&ms=N` → cuts that
+// session's sockets and refuses its joins for N ms (a lost network, T077).
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -15,8 +16,22 @@ export const MOCK_LONG_REPLY =
   'Once upon a time, a young traveller arrived in a small town by the sea. ' +
   'Every morning she walked to the market and talked to the fishermen. What would you do next?';
 
+/** Sessions whose network is "down" until the given time (parallel tests share this process). */
+const downUntil = new Map();
+const isDown = (sessionId) => Date.now() < (downUntil.get(sessionId) ?? 0);
+
 const httpServer = createServer((req, res) => {
   if (req.url === '/health') return res.writeHead(200).end('ok');
+  if (req.url?.startsWith('/__drop')) {
+    const params = new URL(req.url, 'http://x').searchParams;
+    const sessionId = params.get('session') ?? '';
+    downUntil.set(sessionId, Date.now() + Number(params.get('ms') ?? '5000'));
+    // A lost transport (not a server-side disconnect), so the client reconnects by itself.
+    for (const socket of io.of('/conversation').sockets.values()) {
+      if (socket.rooms.has(`session:${sessionId}`)) socket.conn.close();
+    }
+    return res.writeHead(200).end('dropped');
+  }
   res.writeHead(404).end();
 });
 const io = new Server(httpServer, {
@@ -55,6 +70,7 @@ async function streamReply(room, sessionId, text, delayMs, stopped) {
 
 io.of('/conversation').on('connection', (socket) => {
   socket.on('session:join', ({ sessionId }, ack) => {
+    if (isDown(sessionId)) return socket.conn.close();
     socket.join(`session:${sessionId}`);
     ack?.({ ok: true });
   });
