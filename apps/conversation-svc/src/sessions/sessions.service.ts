@@ -1,5 +1,16 @@
-import { createEnvelope, ERROR_CODES, ROUTING_KEYS, Uuid } from '@echo-lingo/contracts';
-import type { ConversationMode, SessionDetail, SessionSummary } from '@echo-lingo/contracts';
+import {
+  createEnvelope,
+  ERROR_CODES,
+  ROUTING_KEYS,
+  SESSION_PAGE_SIZE,
+  Uuid,
+} from '@echo-lingo/contracts';
+import type {
+  ConversationMode,
+  SessionDetail,
+  SessionPage,
+  SessionSummary,
+} from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
 import { Injectable, Logger } from '@nestjs/common';
 
@@ -73,6 +84,15 @@ export class SessionsService {
       this.logger.warn(`opener failed for session ${session.id}: ${code}`);
       return { ...toDetail(session, []), openerError: code };
     }
+  }
+
+  /** The learner's own conversations, newest first, 20 per page (FR-019). */
+  async list(userId: string, page: number): Promise<SessionPage> {
+    const { items, total } = await this.sessions.listOwned(userId, {
+      skip: (page - 1) * SESSION_PAGE_SIZE,
+      take: SESSION_PAGE_SIZE,
+    });
+    return { items: items.map(toSummary), page, pageSize: SESSION_PAGE_SIZE, total };
   }
 
   async get(userId: string, id: string): Promise<SessionDetail> {

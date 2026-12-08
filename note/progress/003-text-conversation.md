@@ -4,7 +4,7 @@
 > Mục tiêu: Lõi hội thoại: tạo phiên, chat với AI đóng vai bạn bản xứ, câu trả lời hiện dần (streaming), lưu lịch sử. Mọi tính năng sau (giọng nói, chủ đề, video, ảnh, MC) đều gắn vào lõi này.
 > Phụ thuộc: feature 002.
 > Xong khi: Tạo phiên Free talk → gửi tin → chữ hiện dần → reload trang vẫn thấy lịch sử → kết thúc phiên phát event `session.ended`.
-> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 5/9 phase, 58/86 task. Phase tiếp theo: **6 (US4 — kết thúc phiên + `session.ended`)**.
+> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 6/9 phase, 66/86 task. Phase tiếp theo: **7 (US5 — xem lại lịch sử)**.
 
 ## Spec tóm tắt (2026-12-05)
 
@@ -38,8 +38,8 @@ Từ `specs/003-text-conversation/tasks.md` (2026-12-05). Mỗi phase một nhá
 | 3 | US1 — Bắt đầu Free talk và chat (P1) 🎯 MVP | 20 | `feature-03-text-conversation-phase-03-us1-free-talk` | `1f6f5d7` | ✅ pushed, CI xanh |
 | 4 | US2 — Chữ hiện dần, bấm Dừng (P1) | 11 | `feature-03-text-conversation-phase-04-us2-streaming-stop` | `02b6ec5` | ✅ pushed, CI xanh |
 | 5 | US3 — Theo trình độ, sửa lỗi nhẹ nhàng (P1) | 5 | `feature-03-text-conversation-phase-05-us3-level-recast` | `a636e21` | ✅ pushed, CI xanh |
-| 6 | US4 — Kết thúc phiên + `session.ended` (P2) | 8 | — | — | ⚪ tiếp theo |
-| 7 | US5 — Lịch sử (P2) | 5 | — | — | ⚪ |
+| 6 | US4 — Kết thúc phiên + `session.ended` (P2) | 8 | `feature-03-text-conversation-phase-06-us4-end-session` | `a9cfe28` | ✅ pushed, CI xanh |
+| 7 | US5 — Lịch sử (P2) | 5 | — | — | ⚪ tiếp theo |
 | 8 | US6 — Mất kết nối, tự nối lại (P3) | 6 | — | — | ⚪ |
 | 9 | Polish (ADR-0010, patterns, metrics, smoke, converge) | 9 | — | — | ⚪ |
 
@@ -251,3 +251,44 @@ chưa có `conversation_db`, xem "Việc của bạn" ở Phase 2). 3.7 CI: [run
 
 **Checkpoint:** đã chạy ngày 2026-12-06: 5.1–5.3 và 5.6 pass tại máy. 5.4 chưa chạy (cần
 `conversation_db` local). 5.7 CI: [run 47621326774](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47621326774) xanh.
+
+## Phase 6 — US4: Kết thúc phiên + `session.ended` ✅ (T059–T066)
+
+**Đã làm:**
+- **conversation-svc**:
+  - `POST /sessions/:id/end` kết thúc phiên đúng một lần: đổi trạng thái sang `ended`, lưu giờ kết
+    thúc, thời lượng (giây) và số lượt. Gọi lần hai trả lại đúng các giá trị cũ. Phiên của người
+    khác → 404. Sau khi kết thúc, gửi tin → 409 `SESSION_ENDED`.
+  - Sự kiện `session.ended` được ghi vào bảng `outbox_events` **trong cùng transaction** với việc
+    kết thúc phiên (Transactional Outbox), nên không bao giờ mất sự kiện. Nhiều lệnh End cùng lúc
+    vẫn chỉ ra một sự kiện.
+  - `OutboxRelay` đọc các sự kiện chưa gửi (cũ trước), gửi lên RabbitMQ `english.events` rồi đánh
+    dấu đã gửi. Broker lỗi thì giữ nguyên và thử lại sau 5 s hoặc sau lần End kế tiếp.
+- **nest-common**: `EventPublisher.publishEnvelope` (gửi envelope đã lưu, giữ eventId) và
+  `MessagingModule.forRootAsync`.
+- **api-gateway**: `session:end` dừng câu trả lời đang chạy (nếu có), gọi End rồi báo
+  `session:ended { durationSec, turnCount }` cho mọi tab của phiên.
+- **web**: nút **Kết thúc** ở đầu phòng chat, hỏi lại bằng hộp thoại ("Tiếp tục nói" / "Kết
+  thúc"). Sau khi kết thúc: ô nhập biến mất, hiện "Cuộc trò chuyện đã kết thúc · 5 phút 42 giây ·
+  3 lượt"; mở lại phiên đã kết thúc cũng chỉ xem được.
+- **CI**: thêm bước chạy test tích hợp conversation-svc trên PostgreSQL thật (job `docker`).
+- **Lệch so với tasks.md**: xem "Phase 6 notes" trong tasks.md (cổng `OutboxPublisher`, sửa
+  nest-common, test thay connection manager của RabbitMQ).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| 6.1 | End: trạng thái, thời lượng, số lượt, một dòng outbox; gọi lại không đổi; gửi tin sau End → 409; phiên người khác → 404; relay gửi và đánh dấu | `npm.cmd test --workspace=conversation-svc -- end` | 5 test pass |
+| 6.2 | OutboxRelay: đúng thứ tự, giữ dòng khi broker lỗi rồi thử lại, chạy theo giờ | `npm.cmd test --workspace=conversation-svc -- outbox-relay` | 5 test pass |
+| 6.3 | Toàn bộ conversation-svc | `npm.cmd test --workspace=conversation-svc` | 16 suite, 82 test pass |
+| 6.4 | Trên PostgreSQL thật: End đồng thời → 1 sự kiện; seq đúng khi ghi đồng thời; lọc theo chủ | cần `conversation_db`: `$env:CONVERSATION_DB_TEST_URL="<URL conversation_db>"; npm.cmd run test:int --workspace=conversation-svc` | 4 test pass (CI chạy ở job `docker`) |
+| 6.5 | gateway: `session:end` tới mọi tab; End khi đang trả lời → `reply:done` stopped rồi `session:ended`; phiên chưa join → `NOT_FOUND` | `npm.cmd test --workspace=api-gateway` | 45 test pass |
+| 6.6 | web: reducer kết thúc, định dạng thời lượng | `npm.cmd test --workspace=web` | 35 pass |
+| 6.7 | web end-to-end: Kết thúc → Tiếp tục nói (vẫn chat được) → Kết thúc thật (chỉ xem); mở phiên đã kết thúc | `npm.cmd run test:e2e --workspace=web` | 23 passed |
+| 6.8 | Chạy thật (quickstart bước 5) | `npm.cmd run dev:local`; chat vài câu → **Kết thúc** → xác nhận; reload; xem bảng `outbox_events` | Hiện tóm tắt, không gửi được nữa; reload vẫn vậy; có 1 dòng `session.ended` đã có `published_at` (khi RabbitMQ chạy) |
+| 6.9 | Toàn repo | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test; npm.cmd run test:scripts` | không lỗi |
+| 6.10 | CI | job `node`, `contracts`, `docker` (bước "conversation-svc repositories on PostgreSQL") | xanh |
+
+**Checkpoint:** đã chạy ngày 2026-12-06: 6.1–6.3, 6.5–6.7 và 6.9 pass tại máy. 6.4 và 6.8 chưa
+chạy tại máy (chưa có `conversation_db` local). 6.10 CI: [run 47622984519](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47622984519) xanh (gồm test tích hợp trên PostgreSQL).

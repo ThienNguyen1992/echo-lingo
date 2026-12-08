@@ -1,7 +1,7 @@
 'use client';
 
 import { SessionDetail } from '@echo-lingo/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
@@ -25,7 +25,10 @@ export function ConversationView({ sessionId }: { sessionId: string }) {
     queryKey: ['session', sessionId],
     queryFn: () => apiAuthed(`/api/sessions/${sessionId}`, SessionDetail),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
+    // Never refetched while open (the socket keeps the screen current), but always on arrival:
+    // coming back from the history list must show what was said since.
     staleTime: Infinity,
+    refetchOnMount: 'always',
   });
 
   if (session.isPending) {
@@ -50,6 +53,15 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
   const socket = useConversationSocket(sessionId, session.messages);
   const { state, end } = socket;
   const ended = endedOf(state, session);
+  const queryClient = useQueryClient();
+
+  // The list and the stored session now say "ended" (the history page shows it at once).
+  const justEnded = state.ended !== null;
+  useEffect(() => {
+    if (!justEnded) return;
+    void queryClient.invalidateQueries({ queryKey: ['sessions'] });
+    void queryClient.invalidateQueries({ queryKey: ['session', sessionId] });
+  }, [justEnded, queryClient, sessionId]);
 
   return (
     <section className="mx-auto flex h-[calc(100dvh-8rem)] max-w-2xl flex-col gap-3 py-4">
