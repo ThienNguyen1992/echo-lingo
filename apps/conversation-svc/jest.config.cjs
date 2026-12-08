@@ -12,8 +12,13 @@ module.exports = {
     '^promise-breaker$': '<rootDir>/test/shims/promise-breaker.cjs',
   },
   moduleFileExtensions: ['ts', 'js', 'json', 'cjs'],
-  // T073 (constitution VI): `npm run test:coverage` fails below 70 % on the domain and service
-  // layers. Persistence adapters are covered by `test:int` on PostgreSQL instead.
-  collectCoverageFrom: ['src/{domain,auth,profile,users}/**/*.ts'],
+  // T081 (constitution VI): `npm run test:coverage` fails below 70 % on the domain and service
+  // layers. Persistence adapters are covered by `test:int` on PostgreSQL instead; Nest modules
+  // are wiring only.
+  collectCoverageFrom: [
+    'src/{sessions,turns,modes,prompts,llm}/**/*.ts',
+    '!src/**/*.module.ts',
+    '!src/**/index.ts',
+  ],
   coverageThreshold: { global: { statements: 70, branches: 70, functions: 70, lines: 70 } },
 };

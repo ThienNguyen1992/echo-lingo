@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { ROUTING_KEYS, createEnvelope, parseEvent } from '@echo-lingo/contracts';
+
 import { PrismaMessageRepository } from '../src/persistence/message.repository';
 import { PrismaOutboxRepository } from '../src/persistence/outbox.repository';
 import { PrismaService } from '../src/persistence/prisma.service';
@@ -19,13 +21,20 @@ describe('conversation-svc Prisma repositories on PostgreSQL', () => {
   const messages = new PrismaMessageRepository(prisma);
   const outbox = new PrismaOutboxRepository(prisma);
 
-  afterAll(() => prisma.$disconnect());
+  // The outbox relay publishes oldest first and stops at a row it cannot publish: the fake rows
+  // written here (no `type`) must not stay in a database that a running service also reads.
+  const written: string[] = [];
+  afterAll(async () => {
+    await prisma.outboxEvent.deleteMany({ where: { eventId: { in: written } } });
+    await prisma.$disconnect();
+  });
 
   const newSession = (userId = randomUUID()) =>
     sessions.create({ userId, mode: 'free', cefrLevel: 'B1', promptVersion: 'free@2' });
 
   const endedEvent = (session: SessionRecord) => {
     const eventId = randomUUID();
+    written.push(eventId);
     return { eventId, type: 'session.ended', envelope: { eventId, sessionId: session.id } };
   };
 
@@ -59,6 +68,28 @@ describe('conversation-svc Prisma repositories on PostgreSQL', () => {
     const again = await sessions.end(session.id, session.userId, new Date(), endedEvent);
     expect(again).toMatchObject({ ended: false, session: { endedAt, durationSec: 61 } });
     expect(await outboxRowsOf(session.id)).toHaveLength(1);
+  });
+
+  it('a stored session.ended envelope reads back valid, as the publisher checks it', async () => {
+    const session = await newSession();
+    const real = (ended: SessionRecord) => {
+      const envelope = createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
+        userId: ended.userId,
+        sessionId: ended.id,
+        mode: ended.mode,
+        durationSec: ended.durationSec ?? 0,
+        turnCount: ended.turnCount,
+      });
+      written.push(envelope.eventId);
+      return { eventId: envelope.eventId, type: envelope.type, envelope };
+    };
+    await sessions.end(session.id, session.userId, new Date(), real);
+
+    const rows = await prisma.outboxEvent.findMany({
+      where: { envelope: { path: ['payload', 'sessionId'], equals: session.id } },
+    });
+    expect(rows).toHaveLength(1);
+    expect(() => parseEvent(rows[0]?.envelope)).not.toThrow();
   });
 
   it('pending events come oldest first and leave once marked published', async () => {

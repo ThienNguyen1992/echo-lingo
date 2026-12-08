@@ -24,7 +24,7 @@
   ],
   "scripts": {
     "build": "tsup",
-    "dev": "tsup --watch",
+    "dev": "tsup --watch --no-clean",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "gen:schemas": "tsx scripts/gen-json-schema.ts",

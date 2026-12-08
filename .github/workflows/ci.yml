@@ -43,6 +43,8 @@ jobs:
         run: npm run test:coverage --workspace=@echo-lingo/nest-common
       - name: Coverage of user-svc domain and services ≥ 70 % (feature 002 T073)
         run: npm run test:coverage --workspace=user-svc
+      - name: Coverage of conversation-svc sessions, turns, modes, prompts and llm ≥ 70 % (feature 003 T081)
+        run: npm run test:coverage --workspace=conversation-svc
       - name: Web smoke test (Playwright, gateway mocked)
         run: |
           npx playwright install --with-deps chromium
@@ -178,6 +180,16 @@ jobs:
             node:24-trixie-slim npm run test:int --workspace=conversation-svc 2>&1 | tee conversation-int.log; then
             msg=$(tail -n 40 conversation-int.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=conversation-svc integration tests::${msg}"
+            exit 1
+          fi
+      - name: Conversation through the gateway (create, talk, Stop, end, History, session.ended; feature 003)
+        timeout-minutes: 5
+        run: |
+          set -o pipefail
+          export RABBITMQ_PASSWORD=$(grep '^RABBITMQ_PASSWORD=' .env | cut -d= -f2-)
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo             -e GATEWAY_URL=http://api-gateway:4000             -e RABBITMQ_URL=amqp://echo:${RABBITMQ_PASSWORD}@rabbitmq:5672             node:24-trixie-slim node scripts/smoke-conversation.mjs 2>&1 | tee smoke-conversation.log; then
+            msg=$(sed 's/%/%25/g' smoke-conversation.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Conversation smoke test::${msg}"
             exit 1
           fi
       - name: Sign-in, sessions, privacy, onboarding, settings, Google start and login limit through the gateway (feature 002 US1-US6)

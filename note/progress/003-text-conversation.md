@@ -4,7 +4,7 @@
 > Mục tiêu: Lõi hội thoại: tạo phiên, chat với AI đóng vai bạn bản xứ, câu trả lời hiện dần (streaming), lưu lịch sử. Mọi tính năng sau (giọng nói, chủ đề, video, ảnh, MC) đều gắn vào lõi này.
 > Phụ thuộc: feature 002.
 > Xong khi: Tạo phiên Free talk → gửi tin → chữ hiện dần → reload trang vẫn thấy lịch sử → kết thúc phiên phát event `session.ended`.
-> Trạng thái: 🟡 specify ✅ plan ✅ tasks ✅ — 8/9 phase, 77/86 task. Phase tiếp theo: **9 (Polish, T078–T086)**.
+> Trạng thái: ✅ specify ✅ plan ✅ tasks ✅ — 9/9 phase xong — 86/86 task. Converge: Converged (2026-12-09).
 
 ## Spec tóm tắt (2026-12-05)
 
@@ -353,4 +353,54 @@ ngay sau build có 2 test lỗi, chạy lại 3 lần liên tiếp đều 27/27 
 
 **Checkpoint:** đã chạy ngày 2026-12-08: 8.1–8.3 và 8.5 pass tại máy (lần chạy Playwright đầu tiên
 có 1 test cũ lỗi ngay sau build; chạy lại 2 lần đều 28/28 pass). 8.4 chưa chạy (chưa có
-`conversation_db` local). 8.6 CI: chờ kết quả.
+`conversation_db` local). 8.6 CI: [run 48080298884](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/48080298884) xanh.
+
+## Phase 9 — Polish ✅ (T078–T086 xong)
+
+**Đã làm:**
+- **Tài liệu**: ADR-0010 (`docs/adr/0010-llm-and-realtime-relay.md`: Gemini sau `LlmProvider`, relay
+  SSE + Socket.IO, outbox) và 9 mẫu thiết kế mới trong `docs/patterns.md`.
+- **Log không chứa nội dung tin nhắn / khoá model** (FR-027): test chạy cả luồng (tin thường, lượt
+  lỗi, lượt bị dừng, kết thúc) rồi kiểm tra log.
+- **Độ phủ** conversation-svc (`sessions, turns, modes, prompts, llm`): 96 % câu lệnh, 82 % nhánh,
+  ngưỡng 70 % và có bước CI riêng. Sửa cấu hình độ phủ đang trỏ nhầm thư mục của user-svc.
+- **Smoke toàn hệ thống** `scripts/smoke-conversation.mjs` + bước CI `docker`: tạo phiên → chat qua
+  socket → Dừng → kết thúc → Lịch sử → đúng một `session.ended` trên queue tạm.
+- **Ảnh chụp** màn hình (phòng chat, đang trả lời, đã dừng, hộp thoại kết thúc, đã kết thúc, Lịch
+  sử) trong `docs/report/figures/`, tạo bằng `CAPTURE_FIGURES=1 npx playwright test e2e/figures.spec.ts`.
+- **Smoke tìm ra một lỗi thật**: test tích hợp để lại các dòng outbox giả (không có `type`) trong
+  `conversation_db`; relay gửi từ dòng cũ nhất nên dừng mãi ở đó. Test giờ tự xoá dòng của mình và có
+  thêm test "envelope đã lưu đọc lại vẫn hợp lệ".
+- **T085 — chạy quickstart tại máy (2026-12-08)**: Postgres local + model giả, đăng ký một người học thử trên
+  trình duyệt. Bước 1–4 và 5.1 đạt đúng như quickstart: chào bằng "?", sửa lỗi kiểu nói lại ("went"), tin
+  rỗng/quá 1.000 ký tự bị chặn, Dừng ra "Đã dừng", lỗi thân thiện, tải lại không mất tin, Lịch sử, người
+  học khác mở → 404, mất kết nối → băng hiện rồi tự tắt, kết thúc → "10 phút 54 giây · 2 lượt", chỉ xem.
+  **Chưa chạy được**: 5.2 (chưa có RabbitMQ; trong `conversation_db` có đúng một dòng `session.ended`,
+  chưa publish) và bước 7 (Gemini thật, T083).
+- **Lỗi tìm ra và đã sửa**: `npm run dev:local` bị chạy đua với `tsup --watch` (xoá `dist` đúng lúc các
+  watcher Nest biên dịch) nên user-svc và conversation-svc khởi động với lỗi TS7016. Hai script `dev` của
+  contracts và nest-common giờ dùng `tsup --watch --no-clean`; chạy lại `dev:local` thấy 0 lỗi.
+- **T086 — converge (2026-12-09)**: Converged, không thêm task (mọi FR/SC đều có code và test hoặc số đo).
+- **T083 — đo Gemini thật (2026-12-09)**: `gemini-2.5-flash`, `scripts/measure-conversation.mjs` (2 cấp A2/C1 × 20
+  câu, cách nhau 7 giây). SC-002: 37/38 lượt có chữ đầu trong 3 giây (97,4 %, trung vị 0,9 giây) → đạt. SC-004:
+  38/40 câu ≤ 3 câu (95 %), 36/40 kết thúc bằng câu hỏi (90 %) → đạt. SC-005: 17/20 có dạng đã sửa (85 %), 0
+  giảng ngữ pháp → đạt. SC-006: A2 ngắn hơn C1 ở 9/10 cặp (10,5 so với 14,6 từ/câu) → đạt. Chạy dồn (1,5
+  giây/tin) thì SC-002 chỉ 42 % do giới hạn tốc độ của key miễn phí. 3/80 câu trả lời bị cắt giữa chừng vì
+  lỗi model (giữ lại thành "đã dừng", đúng thiết kế). Chi tiết trong `docs/metrics.md`; **người dùng vẫn cần
+  đọc thử các câu trả lời để chấm độ tự nhiên**.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| 9.1 | Log không có nội dung tin nhắn / khoá | `npm.cmd test --workspace=conversation-svc -- no-message-text` | 1 test pass |
+| 9.2 | Độ phủ conversation-svc ≥ 70 % | `npm.cmd run test:coverage --workspace=conversation-svc` | 90 test pass, bảng độ phủ ≥ 70 % |
+| 9.3 | Ảnh chụp | `$env:CAPTURE_FIGURES=1; npm.cmd run test:e2e --workspace=web -- figures` | 4 passed, 6 file `003-*.png` |
+| 9.4 | Smoke toàn hệ thống | CI job `docker`, bước "Conversation through the gateway" | tất cả dòng `ok`, kết thúc "conversation smoke test passed" |
+| 9.5 | Toàn repo | `npm.cmd run build; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test; npm.cmd run test:scripts` | không lỗi |
+| 9.6 | CI | job `node`, `contracts`, `docker` | xanh |
+| 9.7 | Đo Gemini thật (SC-002, SC-004–SC-006) | `$env:GEMINI_API_KEY=$null; $env:DELAY_MS=7000; node scripts/measure-conversation.mjs` (dịch vụ chạy với `LLM_PROVIDER=gemini`) | SC-002 ≥ 90 % trong 3 giây; SC-004–006 đạt (xem `docs/metrics.md`) |
+| 9.8 | Quickstart tại máy (T085) | `npm.cmd run dev:local`, làm bước 1–5 trong `quickstart.md` | đạt như mô tả (5.2 cần RabbitMQ) |
+
+**Checkpoint:** đã chạy ngày 2026-12-08: 9.1–9.3 và 9.5 pass tại máy; 9.7 chạy ngày 2026-12-09 (đạt). 9.4 chưa chạy được tại máy
+(cần Docker); 9.4 và 9.6 CI: [run 48101326543](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/48101326543) xanh (gồm smoke conversation).

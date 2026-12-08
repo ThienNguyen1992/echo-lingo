@@ -33,7 +33,7 @@
   ],
   "scripts": {
     "build": "tsup",
-    "dev": "tsup --watch",
+    "dev": "tsup --watch --no-clean",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest",
     "test:int": "jest --testRegex int-spec --forceExit",
