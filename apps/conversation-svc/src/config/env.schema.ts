@@ -2,8 +2,8 @@ import { env } from '@echo-lingo/nest-common';
 import type { AppConfig } from '@echo-lingo/nest-common';
 import { z } from 'zod';
 
-/** Which `LlmProvider` answers (specs/003 research R4): the real model or the scripted fake. */
-export const LLM_PROVIDERS = ['gemini', 'fake'] as const;
+/** Which `LlmProvider` answers (specs/003 research R4): Gemini, a local Ollama, or the scripted fake. */
+export const LLM_PROVIDERS = ['gemini', 'ollama', 'fake'] as const;
 
 /** conversation-svc settings (contracts/routing-and-logging.md), validated at startup (FR-010). */
 export const conversationEnvSchema = z.object({
@@ -24,8 +24,10 @@ export const conversationEnvSchema = z.object({
     .default('fake'),
   /** Required when LLM_PROVIDER=gemini (checked by LlmModule); a secret, never logged. */
   GEMINI_API_KEY: z.string().optional(),
-  /** Required when LLM_PROVIDER=gemini; chosen in spike SU-15. */
+  /** Required when LLM_PROVIDER=gemini or ollama (an Ollama tag such as `qwen2.5:7b`). */
   LLM_MODEL_CHAT: z.string().optional(),
+  /** Used when LLM_PROVIDER=ollama: the local Ollama server. */
+  OLLAMA_URL: env.url({ protocols: ['http', 'https'], default: 'http://localhost:11434' }),
   LLM_MAX_OUTPUT_TOKENS: env.int({ min: 16, max: 8192, default: 256 }),
   /** FR-004: recent turns sent to the model as context. */
   LLM_HISTORY_TURNS: env.int({ min: 1, max: 100, default: 30 }),

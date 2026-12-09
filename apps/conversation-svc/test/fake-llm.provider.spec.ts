@@ -98,6 +98,18 @@ describe('createLlmProvider', () => {
     );
   });
 
+  it('names the missing Ollama model, and needs no key', () => {
+    expect(() => createLlmProvider({ LLM_PROVIDER: 'ollama', LLM_MAX_OUTPUT_TOKENS: 256 })).toThrow(
+      /LLM_MODEL_CHAT/,
+    );
+    const provider = createLlmProvider({
+      LLM_PROVIDER: 'ollama',
+      LLM_MODEL_CHAT: 'qwen2.5:7b',
+      LLM_MAX_OUTPUT_TOKENS: 256,
+    });
+    expect(provider).toBeInstanceOf(ResilientLlmProvider);
+  });
+
   it('wraps Gemini in the resilience decorator (T049)', () => {
     const provider = createLlmProvider({
       LLM_PROVIDER: 'gemini',
