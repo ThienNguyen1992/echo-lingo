@@ -404,3 +404,15 @@ có 1 test cũ lỗi ngay sau build; chạy lại 2 lần đều 28/28 pass). 8.
 
 **Checkpoint:** đã chạy ngày 2026-12-08: 9.1–9.3 và 9.5 pass tại máy; 9.7 chạy ngày 2026-12-09 (đạt). 9.4 chưa chạy được tại máy
 (cần Docker); 9.4 và 9.6 CI: [run 48101326543](https://github.com/ThienNguyen1992/echo-lingo/actions/runs/48101326543) xanh (gồm smoke conversation).
+
+## Thêm sau Phase 9 — provider Ollama (model chạy local) ✅
+
+Branch `feature-03-text-conversation-ollama-provider` (1 commit, tách khỏi 9 phase của spec; **chưa push**).
+
+- `LLM_PROVIDER=ollama` + `LLM_MODEL_CHAT` (tag model đã pull) + `OLLAMA_URL` (mặc định `http://localhost:11434`);
+  `OllamaProvider` gọi `POST /api/chat` (stream), bọc `ResilientLlmProvider` với timeout chữ đầu 60 giây
+  vì lần gọi đầu phải load model.
+- Chạy thật 2026-12-09 với `qwen2.5:7b` (RTX 5050 8 GB): 40/40 câu xong, chữ đầu trung vị 0,17 giây;
+  ≤ 3 câu 62,5 %, có dạng đã sửa 55 % — kém Gemini (95 % / 85 %), nên dùng để dev offline, không thay Gemini khi demo.
+- Test: `npm.cmd test --workspace=conversation-svc -- ollama fake-llm` (pass); chạy tay: `ollama pull qwen2.5:7b`,
+  đặt `LLM_PROVIDER=ollama`, `LLM_MODEL_CHAT=qwen2.5:7b` trong `.env`, `npm.cmd run dev:local`.

@@ -236,6 +236,10 @@ services:
       LLM_MODEL_CHAT: ${LLM_MODEL_CHAT:-}
       LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-256}
       LLM_HISTORY_TURNS: ${LLM_HISTORY_TURNS:-30}
+      # Feature 004: speech-to-text and text-to-speech.
+      SPEECH_SVC_URL: http://speech-svc:8001
+      STT_MIN_CONFIDENCE: ${STT_MIN_CONFIDENCE:-0.35}
+      TTS_CONCURRENCY: ${TTS_CONCURRENCY:-2}
     healthcheck:
       test: *node-health
       <<: *healthcheck-timing
@@ -244,6 +248,7 @@ services:
       rabbitmq: { condition: service_healthy }
       minio-init: { condition: service_completed_successfully }
       conversation-db-migrate: { condition: service_completed_successfully }
+      speech-svc: { condition: service_healthy }
 
   media-svc:
     <<: *node-app
@@ -271,6 +276,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PORT: 8001
       MODEL_CACHE_DIR: /models
+      # Feature 004: engines (fake = no model, for CI) and their settings.
+      STT_ENGINE: ${STT_ENGINE:-faster-whisper}
+      STT_MODEL: ${STT_MODEL:-base.en}
+      TTS_ENGINE: ${TTS_ENGINE:-kokoro}
+      TTS_SLOW_SPEED: ${TTS_SLOW_SPEED:-0.8}
+      TTS_NORMAL_SPEED: ${TTS_NORMAL_SPEED:-1.0}
+      TTS_CACHE_ENTRIES: ${TTS_CACHE_ENTRIES:-256}
     volumes:
       # Downloaded models survive restarts and rebuilds (FR-018).
       - model-cache:/models
@@ -283,6 +295,8 @@ services:
           "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['PORT'] + '/health', timeout=4)",
         ]
       <<: *healthcheck-timing
+      # The first start downloads the speech models into the cache volume before it is ready.
+      start_period: 300s
 
   pronunciation-svc:
     <<: *restart
