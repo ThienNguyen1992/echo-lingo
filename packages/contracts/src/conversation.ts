@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CefrLevel, ConversationMode, Uuid } from './common.js';
+import { SttWord } from './speech.js';
 
 /**
  * Conversation contracts (feature 003, specs/003-text-conversation/contracts/conversation-api.md
@@ -36,6 +37,10 @@ export const CONVERSATION_ERROR_CODES = {
   LLM_UNAVAILABLE: 'LLM_UNAVAILABLE',
   LLM_RATE_LIMITED: 'LLM_RATE_LIMITED',
   LLM_BLOCKED: 'LLM_BLOCKED',
+  // Feature 004 (voice-api.md "Limits and codes").
+  STT_UNAVAILABLE: 'STT_UNAVAILABLE',
+  AUDIO_TOO_LARGE: 'AUDIO_TOO_LARGE',
+  AUDIO_INVALID: 'AUDIO_INVALID',
 } as const;
 export type ConversationErrorCode =
   (typeof CONVERSATION_ERROR_CODES)[keyof typeof CONVERSATION_ERROR_CODES];
@@ -64,6 +69,10 @@ export const Message = z.object({
   content: z.string().max(10_000),
   state: MessageState,
   createdAt: z.iso.datetime(),
+  /** Feature 004: the learner's own recording can still be played (data-model.md Message.audio_key). */
+  hasRecording: z.boolean().default(false),
+  /** Feature 004: length of the speech (data-model.md Message.audio_duration_ms); null for typed text. */
+  audioDurationMs: z.int().min(0).nullable().default(null),
 });
 export type Message = z.infer<typeof Message>;
 
@@ -102,27 +111,69 @@ export type SessionPage = z.infer<typeof SessionPage>;
 export const SessionPageQuery = z.object({ page: z.coerce.number().int().min(1).default(1) });
 
 /** Internal `POST /sessions/:id/turns` body (gateway → conversation-svc). */
-export const TurnRequest = z.strictObject({ text: TurnText });
+export const TurnRequest = z.strictObject({
+  text: TurnText,
+  /** Feature 004: false skips speech synthesis for this reply (default true). */
+  voice: z.boolean().optional(),
+});
 export type TurnRequest = z.infer<typeof TurnRequest>;
+
+/** Speech of one sentence; `audioBase64` is null when it could not be made (no audio for it). */
+export const SentenceAudio = z.object({
+  index: z.int().min(0),
+  audioBase64: z.base64().nullable(),
+  mime: z.string().regex(/^audio\//),
+});
+export type SentenceAudio = z.infer<typeof SentenceAudio>;
+
+/** One NDJSON line of `GET /sessions/:id/messages/:messageId/speech` (replay of a partner reply). */
+export const ReplaySentence = SentenceAudio.extend({ text: z.string() });
+export type ReplaySentence = z.infer<typeof ReplaySentence>;
+
+/** Not understood: a temporary "please say that again" notice (not stored, not a turn). */
+export const RepeatNotice = z.object({
+  text: z.string().min(1),
+  audioBase64: z.base64().nullable(),
+  mime: z.string().regex(/^audio\//),
+  /** Consecutive not-understood turns; at 3 the phrase asks the learner to move closer or type. */
+  attempts: z.int().min(1),
+});
+export type RepeatNotice = z.infer<typeof RepeatNotice>;
 
 /** Events of the internal turn stream (SSE `event:` name → `data:` schema). */
 export const TURN_STREAM_EVENTS = {
+  TRANSCRIPT: 'transcript',
   ACCEPTED: 'accepted',
   DELTA: 'delta',
+  SENTENCE: 'sentence',
+  AUDIO: 'audio',
+  REPEAT: 'repeat',
   DONE: 'done',
   ERROR: 'error',
 } as const;
 
 export const TurnStreamPayloads = {
+  [TURN_STREAM_EVENTS.TRANSCRIPT]: z.object({
+    text: z.string(),
+    durationMs: z.int().min(0),
+    words: z.array(SttWord).optional(),
+  }),
   [TURN_STREAM_EVENTS.ACCEPTED]: z.object({ learnerMessage: Message }),
   [TURN_STREAM_EVENTS.DELTA]: z.object({ text: z.string() }),
+  [TURN_STREAM_EVENTS.SENTENCE]: z.object({ index: z.int().min(0), text: z.string() }),
+  [TURN_STREAM_EVENTS.AUDIO]: SentenceAudio,
+  [TURN_STREAM_EVENTS.REPEAT]: RepeatNotice,
   [TURN_STREAM_EVENTS.DONE]: z.object({ message: Message, turnCount: z.int().min(0) }),
   [TURN_STREAM_EVENTS.ERROR]: z.object({ code: ConversationErrorCode, message: z.string() }),
 } as const;
 
 export const TurnStreamEvent = z.discriminatedUnion('event', [
+  z.object({ event: z.literal('transcript'), data: TurnStreamPayloads.transcript }),
   z.object({ event: z.literal('accepted'), data: TurnStreamPayloads.accepted }),
   z.object({ event: z.literal('delta'), data: TurnStreamPayloads.delta }),
+  z.object({ event: z.literal('sentence'), data: TurnStreamPayloads.sentence }),
+  z.object({ event: z.literal('audio'), data: TurnStreamPayloads.audio }),
+  z.object({ event: z.literal('repeat'), data: TurnStreamPayloads.repeat }),
   z.object({ event: z.literal('done'), data: TurnStreamPayloads.done }),
   z.object({ event: z.literal('error'), data: TurnStreamPayloads.error }),
 ]);

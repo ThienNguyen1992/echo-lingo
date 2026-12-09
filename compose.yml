@@ -240,6 +240,8 @@ services:
       SPEECH_SVC_URL: http://speech-svc:8001
       STT_MIN_CONFIDENCE: ${STT_MIN_CONFIDENCE:-0.35}
       TTS_CONCURRENCY: ${TTS_CONCURRENCY:-2}
+      STT_TIMEOUT_MS: ${STT_TIMEOUT_MS:-20000}
+      TTS_TIMEOUT_MS: ${TTS_TIMEOUT_MS:-10000}
     healthcheck:
       test: *node-health
       <<: *healthcheck-timing
@@ -283,6 +285,11 @@ services:
       TTS_SLOW_SPEED: ${TTS_SLOW_SPEED:-0.8}
       TTS_NORMAL_SPEED: ${TTS_NORMAL_SPEED:-1.0}
       TTS_CACHE_ENTRIES: ${TTS_CACHE_ENTRIES:-256}
+      AUDIO_MAX_BYTES: ${AUDIO_MAX_BYTES:-10485760}
+      AUDIO_MAX_SECONDS: ${AUDIO_MAX_SECONDS:-60}
+      STT_TIMEOUT_SEC: ${STT_TIMEOUT_SEC:-20}
+      TTS_TIMEOUT_SEC: ${TTS_TIMEOUT_SEC:-10}
+      STT_FAKE_TEXT: '${STT_FAKE_TEXT:-Hello, I would like to practise my English today.}'
     volumes:
       # Downloaded models survive restarts and rebuilds (FR-018).
       - model-cache:/models

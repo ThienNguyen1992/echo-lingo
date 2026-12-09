@@ -1,4 +1,4 @@
-"""speech-svc entrypoint. Only GET /health so far; STT/TTS arrive in feature 004.
+"""speech-svc entrypoint: GET /health, POST /stt, POST /tts, GET /voices (feature 004).
 
 Start with `speech-svc` (validates settings, then serves) or, for reload in development,
 `uvicorn speech_svc.main:create_app --factory --reload`.
@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
+from starlette.concurrency import run_in_threadpool
 
 from py_common import (
     configure_logging,
@@ -18,26 +19,58 @@ from py_common import (
 )
 from py_common.settings import load_settings
 from speech_svc import __version__
+from speech_svc.errors import install_speech_error_handlers
 from speech_svc.health import WarmUp
+from speech_svc.routes import stt as stt_routes
+from speech_svc.routes import tts as tts_routes
+from speech_svc.routes import voices as voices_routes
+from speech_svc.services import Services
 from speech_svc.settings import SpeechSettings
+from speech_svc.stt.engine import SttEngine
+from speech_svc.stt.factory import create_stt_engine
+from speech_svc.tts.cache import CachingTts
+from speech_svc.tts.engine import TtsEngine
+from speech_svc.tts.factory import create_tts_engine
 
 SERVICE = "speech-svc"
 
 
-def create_app(settings: SpeechSettings | None = None, warm_up: WarmUp | None = None) -> FastAPI:
+def create_app(
+    settings: SpeechSettings | None = None,
+    warm_up: WarmUp | None = None,
+    *,
+    stt: SttEngine | None = None,
+    tts: TtsEngine | None = None,
+) -> FastAPI:
+    """`stt` / `tts` replace the engines chosen by the settings (tests)."""
     settings = settings or load_settings(SpeechSettings, SERVICE)
     warm_up = warm_up or WarmUp()
     configure_logging(SERVICE, settings.LOG_LEVEL)
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        # Feature 004: load the speech models into settings.MODEL_CACHE_DIR, then mark ready.
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Load both models once (Singleton) into settings.MODEL_CACHE_DIR and warm them up; the
+        # service answers only when they are ready, so no request pays for the load.
+        stt_engine = stt or create_stt_engine(settings)
+        tts_engine = tts or create_tts_engine(settings)
+        await run_in_threadpool(stt_engine.warm_up)
+        await run_in_threadpool(tts_engine.warm_up)
+        app.state.services = Services(
+            settings=settings,
+            warm_up=warm_up,
+            stt=stt_engine,
+            tts=CachingTts(tts_engine, settings.TTS_CACHE_ENTRIES),
+        )
         warm_up.mark_ready()
         yield
 
     app = FastAPI(title=SERVICE, version=__version__, lifespan=lifespan)
     install_correlation(app)
     install_error_handlers(app)
+    install_speech_error_handlers(app)
+    app.include_router(stt_routes.router)
+    app.include_router(tts_routes.router)
+    app.include_router(voices_routes.router)
     app.include_router(
         create_health_router(SERVICE, __version__, [warm_up.models_check()], lambda: warm_up.ready)
     )

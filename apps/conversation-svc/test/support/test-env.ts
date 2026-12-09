@@ -6,5 +6,6 @@ export const TEST_ENV = {
   MINIO_ACCESS_KEY: 'conversation-svc',
   MINIO_SECRET_KEY: 'secret-for-tests',
   USER_SVC_URL: 'http://127.0.0.1:9',
+  SPEECH_SVC_URL: 'http://127.0.0.1:9',
   LLM_PROVIDER: 'fake',
 };

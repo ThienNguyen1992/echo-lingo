@@ -46,8 +46,13 @@ export class TurnsService {
       body,
       signal: controller.signal,
       emit: {
+        transcript: (text, durationMs) =>
+          sse.send(TURN_STREAM_EVENTS.TRANSCRIPT, { text, durationMs }),
         accepted: (learnerMessage) => sse.send(TURN_STREAM_EVENTS.ACCEPTED, { learnerMessage }),
         delta: (text) => sse.send(TURN_STREAM_EVENTS.DELTA, { text }),
+        sentence: (index, text) => sse.send(TURN_STREAM_EVENTS.SENTENCE, { index, text }),
+        audio: (speech) => sse.send(TURN_STREAM_EVENTS.AUDIO, speech),
+        repeat: (notice) => sse.send(TURN_STREAM_EVENTS.REPEAT, notice),
         done: (message, turnCount) => sse.send(TURN_STREAM_EVENTS.DONE, { message, turnCount }),
       },
     });
@@ -59,6 +64,11 @@ export class TurnsService {
       this.logger.warn(`turn failed in session ${session.id}: ${code} (${String(error)})`);
       sse.send(TURN_STREAM_EVENTS.ERROR, { code, message: LLM_ERROR_MESSAGES[code] });
     } finally {
+      // A spoken turn reports where its time went (counts and milliseconds only, FR-028, FR-029).
+      context.timer.mark('totalMs');
+      if (context.timer.has('sttMs') || context.timer.has('firstAudioMs')) {
+        this.logger.log(`turn timings ${context.timer.toLogLine()}`);
+      }
       this.active.finish(session.id, controller);
       sse.end();
     }

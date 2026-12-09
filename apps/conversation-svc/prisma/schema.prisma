@@ -67,16 +67,22 @@ model Session {
 
 /// data-model.md Message — one entry of a conversation, ordered by `seq`.
 model Message {
-  id        String        @id @default(uuid()) @db.Uuid
-  sessionId String        @map("session_id") @db.Uuid
-  seq       Int
-  author    MessageAuthor
-  content   String
-  state     MessageState  @default(complete)
+  id              String        @id @default(uuid()) @db.Uuid
+  sessionId       String        @map("session_id") @db.Uuid
+  seq             Int
+  author          MessageAuthor
+  content         String
+  state           MessageState  @default(complete)
   /// Why a partner message stopped or failed: CANCELLED, LLM_UNAVAILABLE, LLM_RATE_LIMITED, LLM_BLOCKED.
-  errorCode String?       @map("error_code")
-  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  session   Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  errorCode       String?       @map("error_code")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Feature 004: MinIO key `<userId>/<sessionId>/<messageId>` of the learner's recording, when kept.
+  audioKey        String?       @map("audio_key")
+  /// Feature 004: length of the speech in milliseconds, from the recogniser.
+  audioDurationMs Int?          @map("audio_duration_ms")
+  /// Feature 004: `[{ word, start, end }]` in seconds from the start of the recording.
+  words           Json?
+  session         Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, seq])
   @@map("messages")

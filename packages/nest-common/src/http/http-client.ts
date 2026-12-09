@@ -7,10 +7,13 @@ export interface HttpRequest {
   method: HttpMethod;
   url: string | URL;
   headers?: Record<string, string>;
-  body?: string;
+  /** Text, or raw bytes / form data for uploads (feature 004 sends audio to speech-svc). */
+  body?: string | Uint8Array | FormData;
   signal?: AbortSignal;
   /** Mark a POST/PATCH as safe to repeat (e.g. it carries an idempotency key). */
   idempotent?: boolean;
+  /** Deadline of this call in ms, instead of the client's default (e.g. speech recognition). */
+  timeoutMs?: number;
   /** `false` disables retries for this call (e.g. health checks with their own time budget). */
   retry?: boolean;
 }
@@ -36,6 +39,6 @@ export class HttpTimeoutError extends Error {
 /** The concrete component: plain `fetch`. */
 export class FetchHttpClient implements HttpClient {
   send({ method, url, headers, body, signal }: HttpRequest): Promise<Response> {
-    return fetch(url, { method, headers, body, signal });
+    return fetch(url, { method, headers, body: body as RequestInit['body'], signal });
   }
 }

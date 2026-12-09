@@ -31,6 +31,21 @@ export const conversationEnvSchema = z.object({
   LLM_MAX_OUTPUT_TOKENS: env.int({ min: 16, max: 8192, default: 256 }),
   /** FR-004: recent turns sent to the model as context. */
   LLM_HISTORY_TURNS: env.int({ min: 1, max: 100, default: 30 }),
+
+  // Feature 004 (specs/004-voice-conversation/contracts/speech-api.md "Settings").
+  /** speech-svc, used for speech-to-text and text-to-speech (internal only). */
+  SPEECH_SVC_URL: env.url({ protocols: ['http', 'https'] }),
+  /** A spoken turn is "not understood" when the text is empty or confidence is below this. */
+  STT_MIN_CONFIDENCE: z.coerce
+    .number({ error: 'must be a number between 0 and 1' })
+    .min(0, { error: 'must be a number between 0 and 1' })
+    .max(1, { error: 'must be a number between 0 and 1' })
+    .default(0.35),
+  /** Sentences synthesised at the same time; replies are still played in order. */
+  TTS_CONCURRENCY: env.int({ min: 1, max: 4, default: 2 }),
+  /** Per-call limits (research R5): recognition 20 s, one sentence of speech 10 s. */
+  STT_TIMEOUT_MS: env.int({ min: 1000, max: 60_000, default: 20_000 }),
+  TTS_TIMEOUT_MS: env.int({ min: 1000, max: 30_000, default: 10_000 }),
 });
 
 export type ConversationConfig = AppConfig<typeof conversationEnvSchema>;

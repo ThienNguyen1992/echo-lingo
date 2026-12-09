@@ -5,6 +5,7 @@ import type {
   MessageErrorCode,
   MessageState,
   SessionStatus,
+  SttWord,
 } from '@echo-lingo/contracts';
 
 /**
@@ -34,6 +35,12 @@ export interface MessageRecord {
   state: MessageState;
   errorCode: MessageErrorCode | null;
   createdAt: Date;
+  /** Feature 004 (data-model.md Message.audio_key): MinIO key of the learner's recording, when kept. */
+  audioKey: string | null;
+  /** Feature 004 (data-model.md Message.audio_duration_ms): length of the speech; null when typed. */
+  audioDurationMs: number | null;
+  /** Feature 004 (data-model.md Message.words): recognised words with times; null when typed. */
+  words: SttWord[] | null;
 }
 
 export interface OutboxRecord {

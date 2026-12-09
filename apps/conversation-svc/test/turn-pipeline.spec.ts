@@ -39,7 +39,15 @@ function context(): TurnContext {
     },
     body: { text: 'hi' },
     signal: new AbortController().signal,
-    emit: { accepted: jest.fn(), delta: jest.fn(), done: jest.fn() },
+    emit: {
+      transcript: jest.fn(),
+      accepted: jest.fn(),
+      delta: jest.fn(),
+      sentence: jest.fn(),
+      audio: jest.fn(),
+      repeat: jest.fn(),
+      done: jest.fn(),
+    },
   });
 }
 

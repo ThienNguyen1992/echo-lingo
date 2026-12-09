@@ -1,4 +1,4 @@
-import type { CefrLevel } from '@echo-lingo/contracts';
+import type { CefrLevel, SpeechRate, VoiceId } from '@echo-lingo/contracts';
 import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -6,6 +6,9 @@ import pino from 'pino';
 
 import { OutboxPublisher } from '../../src/events/outbox-publisher';
 import { LearnerProfileClient } from '../../src/learners/learner-profile.client';
+import type { LearnerProfile } from '../../src/learners/learner-profile.client';
+import { FakeSpeechClient } from '../../src/speech/fake-speech.client';
+import { SpeechClient } from '../../src/speech/speech-client';
 
 import type { InMemoryStore } from './in-memory-repositories';
 import { inMemoryRepositories } from './in-memory-repositories';
@@ -14,9 +17,22 @@ import { TEST_ENV } from './test-env';
 /** LearnerProfileClient without user-svc: every learner has `level` (change it per test). */
 export class FakeLearnerProfileClient {
   currentLevel: CefrLevel = 'B1';
+  /** Voice, speed and recording consent of every learner (change them per test). */
+  preferredVoice: VoiceId = 'af_heart';
+  speechRate: SpeechRate = 'normal';
+  saveRecordings = false;
 
   level(): Promise<CefrLevel> {
     return Promise.resolve(this.currentLevel);
+  }
+
+  profile(): Promise<LearnerProfile> {
+    return Promise.resolve({
+      cefrLevel: this.currentLevel,
+      preferredVoice: this.preferredVoice,
+      speechRate: this.speechRate,
+      saveRecordings: this.saveRecordings,
+    });
   }
 }
 
@@ -36,6 +52,8 @@ export interface TestApp {
   app: INestApplication;
   store: InMemoryStore;
   learners: FakeLearnerProfileClient;
+  /** Scripted speech-svc: set `failSynthesis`, read `synthesized`, … */
+  speech: FakeSpeechClient;
   events: RecordingOutboxPublisher;
   /** Every JSON log line written by the app. */
   logLines: string[];
@@ -60,10 +78,13 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
 
   const fakes = inMemoryRepositories();
   const learners = new FakeLearnerProfileClient();
+  const speech = new FakeSpeechClient();
   const events = new RecordingOutboxPublisher();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LearnerProfileClient)
     .useValue(learners)
+    .overrideProvider(SpeechClient)
+    .useValue(speech)
     .overrideProvider(OutboxPublisher)
     .useValue(events)
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
@@ -79,6 +100,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     app,
     store: fakes.store,
     learners,
+    speech,
     events,
     logLines,
     async close() {

@@ -59,6 +59,8 @@ const open: SessionDetail = {
       content: OPENER,
       state: 'complete',
       createdAt: '2026-12-08T08:00:01.000Z',
+      hasRecording: false,
+      audioDurationMs: null,
     },
   ],
 };

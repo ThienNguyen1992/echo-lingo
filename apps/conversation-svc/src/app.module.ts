@@ -12,6 +12,7 @@ import { ModesModule } from './modes/modes.module';
 import { PersistenceModule } from './persistence/persistence.module';
 import { PromptsModule } from './prompts/prompts.module';
 import { SessionsModule } from './sessions/sessions.module';
+import { SpeechModule } from './speech/speech.module';
 import { TurnsModule } from './turns/turns.module';
 
 export const SERVICE_NAME = 'conversation-svc';
@@ -28,6 +29,7 @@ export const DEFAULT_PORT = 4002;
     PersistenceModule,
     EventsModule,
     LlmModule,
+    SpeechModule,
     LearnersModule,
     ModesModule,
     PromptsModule,

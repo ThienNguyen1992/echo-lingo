@@ -118,6 +118,9 @@ export class InMemoryMessageRepository extends MessageRepository {
       state: message.state,
       errorCode: message.errorCode ?? null,
       createdAt: this.now(),
+      audioKey: null,
+      audioDurationMs: message.audioDurationMs ?? null,
+      words: message.words ?? null,
     };
     this.store.messages.push(record);
     return Promise.resolve({ ...record });
@@ -125,6 +128,12 @@ export class InMemoryMessageRepository extends MessageRepository {
 
   listBySession(sessionId: string): Promise<MessageRecord[]> {
     return Promise.resolve(this.store.messagesOf(sessionId).map((m) => ({ ...m })));
+  }
+
+  setAudioKey(messageId: string, audioKey: string | null): Promise<void> {
+    const message = this.store.messages.find((m) => m.id === messageId);
+    if (message) message.audioKey = audioKey;
+    return Promise.resolve();
   }
 
   recent(sessionId: string, limit: number): Promise<MessageRecord[]> {

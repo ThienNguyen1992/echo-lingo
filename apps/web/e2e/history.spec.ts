@@ -60,6 +60,8 @@ const message = (seq: number, author: 'learner' | 'partner', content: string) =>
   content,
   state: 'complete' as const,
   createdAt: '2026-12-05T08:00:01.000Z',
+  hasRecording: false,
+  audioDurationMs: null,
 });
 
 const newest = summary(1, { status: 'open', endedAt: null, durationSec: null, turnCount: 1 });

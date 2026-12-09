@@ -1,4 +1,4 @@
-import type { MessageAuthor, MessageErrorCode, MessageState } from '@echo-lingo/contracts';
+import type { MessageAuthor, MessageErrorCode, MessageState, SttWord } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from './prisma.service';
@@ -9,6 +9,9 @@ export interface NewMessage {
   content: string;
   state: MessageState;
   errorCode?: MessageErrorCode | null;
+  /** Spoken learner message (feature 004): length of the speech and the recognised words. */
+  audioDurationMs?: number | null;
+  words?: SttWord[] | null;
 }
 
 /** Tries before giving up when two writers take the same `seq` at once. */
@@ -22,6 +25,8 @@ export abstract class MessageRepository {
   abstract listBySession(sessionId: string): Promise<MessageRecord[]>;
   /** The last `limit` messages by `seq`, oldest first (context for the model, FR-004). */
   abstract recent(sessionId: string, limit: number): Promise<MessageRecord[]>;
+  /** Sets or clears (null) the recording key of a message (feature 004). */
+  abstract setAudioKey(messageId: string, audioKey: string | null): Promise<void>;
 }
 
 /** Adapter pattern: MessageRepository on the Prisma client. */
@@ -36,8 +41,14 @@ export class PrismaMessageRepository extends MessageRepository {
       try {
         return (await this.prisma.$transaction(async (tx) => {
           const last = await tx.message.aggregate({ where: { sessionId }, _max: { seq: true } });
+          const { words, ...rest } = message;
           return tx.message.create({
-            data: { ...message, sessionId, seq: (last._max.seq ?? 0) + 1 },
+            data: {
+              ...rest,
+              ...(words ? { words } : {}),
+              sessionId,
+              seq: (last._max.seq ?? 0) + 1,
+            },
           });
         })) as MessageRecord;
       } catch (error) {
@@ -61,6 +72,10 @@ export class PrismaMessageRepository extends MessageRepository {
       take: limit,
     });
     return rows.reverse() as MessageRecord[];
+  }
+
+  async setAudioKey(messageId: string, audioKey: string | null): Promise<void> {
+    await this.prisma.message.update({ where: { id: messageId }, data: { audioKey } });
   }
 }
 

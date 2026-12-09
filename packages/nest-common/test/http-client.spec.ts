@@ -33,6 +33,22 @@ describe('TimeoutHttpClient', () => {
     ).rejects.toBeInstanceOf(HttpTimeoutError);
   });
 
+  it('lets one call set its own deadline (speech recognition is slower than a profile read)', async () => {
+    const slow: HttpClient = {
+      send: (req) =>
+        new Promise((_resolve, reject) =>
+          req.signal?.addEventListener('abort', () => reject(req.signal?.reason)),
+        ),
+    };
+    const started = Date.now();
+    const error = await new TimeoutHttpClient(slow, 5000)
+      .send({ method: 'POST', url: 'http://x/a', timeoutMs: 30 })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HttpTimeoutError);
+    expect((error as HttpTimeoutError).timeoutMs).toBe(30);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
   it('passes a fast answer through', async () => {
     const { client } = scripted([200]);
     const res = await new TimeoutHttpClient(client, 1000).send({ method: 'GET', url: 'http://x' });

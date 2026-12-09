@@ -1,5 +1,5 @@
 import { ERROR_CODES, Me, USER_ID_HEADER } from '@echo-lingo/contracts';
-import type { CefrLevel } from '@echo-lingo/contracts';
+import type { CefrLevel, SpeechRate, VoiceId } from '@echo-lingo/contracts';
 import { APP_CONFIG, ApiException, HTTP_CLIENT } from '@echo-lingo/nest-common';
 import type { HttpClient } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -8,6 +8,16 @@ import type { ConversationConfig } from '../config/env.schema';
 
 /** Level used when a learner has not finished onboarding (the web sends them there first). */
 export const FALLBACK_LEVEL: CefrLevel = 'A2';
+
+/** What a turn needs to know about the learner (feature 004 reads it on every turn, uncached). */
+export interface LearnerProfile {
+  cefrLevel: CefrLevel;
+  /** Voice and speed of the partner's speech (feature 002 profile). */
+  preferredVoice: VoiceId;
+  speechRate: SpeechRate;
+  /** Opt-in: keep the learner's recordings for 30 days (data-model.md Message.audio_key). */
+  saveRecordings: boolean;
+}
 
 /**
  * Asks user-svc for the learner's CEFR level when a session starts (research R9). user-svc owns
@@ -24,6 +34,14 @@ export class LearnerProfileClient {
   ) {}
 
   async level(userId: string): Promise<CefrLevel> {
+    return (await this.profile(userId)).cefrLevel;
+  }
+
+  /**
+   * The learner's level, voice, speed and recording consent. Never cached: a change made in the
+   * profile applies to the very next turn (feature 004 FR-020, FR-022).
+   */
+  async profile(userId: string): Promise<LearnerProfile> {
     let response: Response;
     try {
       response = await this.http.send({
@@ -41,7 +59,8 @@ export class LearnerProfileClient {
     }
     const me = Me.safeParse(await response.json());
     if (!me.success) throw unavailable();
-    return me.data.profile.cefrLevel ?? FALLBACK_LEVEL;
+    const { cefrLevel, preferredVoice, speechRate, saveRecordings } = me.data.profile;
+    return { cefrLevel: cefrLevel ?? FALLBACK_LEVEL, preferredVoice, speechRate, saveRecordings };
   }
 }
 

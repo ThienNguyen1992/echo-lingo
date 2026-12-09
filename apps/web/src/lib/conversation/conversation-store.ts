@@ -86,6 +86,8 @@ function finalReply(
       content: text,
       state: 'stopped',
       createdAt: at,
+      hasRecording: false,
+      audioDurationMs: null,
     },
   ];
 }

@@ -1,13 +1,31 @@
-import type { Message } from '@echo-lingo/contracts';
+import type { Message, RepeatNotice, SentenceAudio, SttWord } from '@echo-lingo/contracts';
 
+import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
 import type { MessageRecord, SessionRecord } from '../persistence/records';
 
+import { StageTimer } from './timing';
+
 /** Where a turn's progress goes (the SSE stream to the gateway). */
 export interface TurnEmitter {
+  /** Spoken turn: what the learner said, before `accepted` (feature 004). */
+  transcript(text: string, durationMs: number): void;
   accepted(learnerMessage: Message): void;
   delta(text: string): void;
+  /** A complete sentence of the reply, before its audio (subtitle highlight). */
+  sentence(index: number, text: string): void;
+  /** Speech of sentence `index`, in order; `audioBase64: null` = no audio for it. */
+  audio(speech: SentenceAudio): void;
+  /** Not understood: a temporary "please say that again" notice, nothing is stored. */
+  repeat(notice: RepeatNotice): void;
   done(message: Message, turnCount: number): void;
+}
+
+/** A recording that came with the turn (feature 004). */
+export interface TurnAudio {
+  data: Uint8Array;
+  /** The browser's MIME type, e.g. `audio/webm;codecs=opus`. */
+  mime: string;
 }
 
 /** Everything one turn needs and produces, handed from step to step. */
@@ -16,6 +34,17 @@ export interface TurnContext {
   /** The request body as received; ValidateInputStep turns it into `input`. */
   body: unknown;
   input: string;
+  /** Feature 004: speak the reply (default true); false skips speech synthesis. */
+  voice: boolean;
+  /** Spoken turn: the recording; `input` then comes from recognition, not from `body`. */
+  audio?: TurnAudio;
+  /** Spoken turn: length of the speech and the recognised words (data-model.md Message). */
+  speechDurationMs?: number;
+  words?: SttWord[];
+  /** Learner level, voice, speed and recording consent, read at the start of the turn (uncached). */
+  profile?: LearnerProfile;
+  /** Stage timings of this turn (never audio or text). */
+  timer: StageTimer;
   /** Earlier messages, oldest first, without the current learner message. */
   history: ChatTurn[];
   /** Aborted when the gateway closes the call (Stop, disconnect). */
@@ -41,7 +70,16 @@ export abstract class TurnStep {
 
 /** A context with nothing filled in yet. */
 export function newTurnContext(
-  fields: Pick<TurnContext, 'session' | 'body' | 'signal' | 'emit'>,
+  fields: Pick<TurnContext, 'session' | 'body' | 'signal' | 'emit'> &
+    Partial<Pick<TurnContext, 'audio' | 'voice' | 'timer'>>,
 ): TurnContext {
-  return { ...fields, input: '', history: [], replyText: '', turnCount: fields.session.turnCount };
+  return {
+    ...fields,
+    voice: fields.voice ?? true,
+    timer: fields.timer ?? new StageTimer(),
+    input: '',
+    history: [],
+    replyText: '',
+    turnCount: fields.session.turnCount,
+  };
 }

@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
 import { Uuid } from './common.js';
-import { Message, TurnText } from './conversation.js';
+import { Message, RepeatNotice, SentenceAudio, TurnText } from './conversation.js';
 import { ImageResult, VideoResult } from './media.js';
+import { AUDIO_MAX_BYTES, AudioMime } from './speech.js';
 
 /** Socket.IO namespace of the conversation screen (SD-09, SD-10). */
 export const SOCKET_NAMESPACE = '/conversation';
@@ -22,6 +23,7 @@ export const SERVER_EVENTS = {
   /** Feature 003: the learner message was stored (shown in every tab of the session). */
   TURN_ACCEPTED: 'turn:accepted',
   TURN_TRANSCRIPT: 'turn:transcript',
+  TURN_REPEAT: 'turn:repeat',
   REPLY_DELTA: 'reply:delta',
   REPLY_SENTENCE: 'reply:sentence',
   REPLY_AUDIO: 'reply:audio',
@@ -40,10 +42,16 @@ const SessionRef = z.object({ sessionId: Uuid });
 /** Payload schema of each client → server event. */
 export const ClientPayloads = {
   [CLIENT_EVENTS.SESSION_JOIN]: SessionRef,
-  [CLIENT_EVENTS.TURN_TEXT]: SessionRef.extend({ text: TurnText }),
+  /** `voice: false` skips speech synthesis for this reply (default true). */
+  [CLIENT_EVENTS.TURN_TEXT]: SessionRef.extend({ text: TurnText, voice: z.boolean().optional() }),
   [CLIENT_EVENTS.TURN_AUDIO]: SessionRef.extend({
-    audio: z.instanceof(ArrayBuffer),
-    mime: z.string().regex(/^audio\//),
+    audio: z
+      .instanceof(ArrayBuffer)
+      .refine((a) => a.byteLength >= 1 && a.byteLength <= AUDIO_MAX_BYTES, {
+        error: 'audio must be 1 byte to 10 MB',
+      }),
+    mime: AudioMime,
+    voice: z.boolean().optional(),
   }),
   [CLIENT_EVENTS.TURN_CANCEL]: SessionRef,
   [CLIENT_EVENTS.MC_ADVANCE]: SessionRef,
@@ -55,12 +63,11 @@ export const ServerPayloads = {
   [SERVER_EVENTS.TURN_ACCEPTED]: z.object({ message: Message }),
   [SERVER_EVENTS.TURN_TRANSCRIPT]: z.object({ text: z.string() }),
   [SERVER_EVENTS.REPLY_DELTA]: SessionRef.extend({ text: z.string() }),
+  [SERVER_EVENTS.TURN_REPEAT]: RepeatNotice,
+  /** A complete sentence of the reply, sent before its audio (drives the subtitle highlight). */
   [SERVER_EVENTS.REPLY_SENTENCE]: z.object({ index: z.int().min(0), text: z.string() }),
-  [SERVER_EVENTS.REPLY_AUDIO]: z.object({
-    index: z.int().min(0),
-    audioBase64: z.base64(),
-    mime: z.string().regex(/^audio\//),
-  }),
+  /** Speech of sentence `index`, in order; `audioBase64` null = no audio for that sentence. */
+  [SERVER_EVENTS.REPLY_AUDIO]: SentenceAudio,
   /** Feature 003: `message` is null when the reply was stopped before any text. */
   [SERVER_EVENTS.REPLY_DONE]: SessionRef.extend({
     message: Message.nullable(),

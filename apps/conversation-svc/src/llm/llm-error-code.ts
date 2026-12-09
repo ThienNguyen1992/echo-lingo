@@ -27,4 +27,7 @@ export const LLM_ERROR_MESSAGES: Record<ConversationErrorCode, string> = {
   LLM_UNAVAILABLE: 'The partner could not answer, please try again',
   LLM_RATE_LIMITED: 'The partner is busy, please try again in a moment',
   LLM_BLOCKED: 'The partner could not answer that message',
+  STT_UNAVAILABLE: 'Speech recognition is not available, please type your message',
+  AUDIO_TOO_LARGE: 'The recording is too long, please keep it under a minute',
+  AUDIO_INVALID: 'The recording could not be read, please try again',
 };

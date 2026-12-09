@@ -7,7 +7,10 @@ import { FALLBACK_LEVEL, LearnerProfileClient } from '../src/learners/learner-pr
 
 const USER_ID = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c11';
 
-function me(cefrLevel: string | null) {
+function me(
+  cefrLevel: string | null,
+  extra: { preferredVoice?: string; speechRate?: string; saveRecordings?: boolean } = {},
+) {
   return {
     id: USER_ID,
     email: 'learner@example.test',
@@ -21,6 +24,7 @@ function me(cefrLevel: string | null) {
       preferredVoice: 'af_heart',
       speechRate: 'normal',
       saveRecordings: false,
+      ...extra,
       nativeLanguage: 'vi',
       avatarUrl: null,
       onboardingCompleted: cefrLevel !== null,
@@ -63,5 +67,50 @@ describe('LearnerProfileClient', () => {
     expect(failure).toBeInstanceOf(ApiException);
     expect(failure).toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' });
     expect((failure as ApiException).getStatus()).toBe(503);
+  });
+});
+
+describe('LearnerProfileClient.profile (feature 004)', () => {
+  it('returns level, voice, speed and recording consent from the same call', async () => {
+    const { client, requests } = clientAnswering(() =>
+      Promise.resolve(
+        Response.json(
+          me('B1', { preferredVoice: 'am_michael', speechRate: 'slow', saveRecordings: true }),
+        ),
+      ),
+    );
+    await expect(client.profile(USER_ID)).resolves.toEqual({
+      cefrLevel: 'B1',
+      preferredVoice: 'am_michael',
+      speechRate: 'slow',
+      saveRecordings: true,
+    });
+    expect(requests).toHaveLength(1);
+  });
+
+  it('does not cache: a profile change applies to the next turn', async () => {
+    let answer = me('B1', { speechRate: 'normal' });
+    const { client, requests } = clientAnswering(() => Promise.resolve(Response.json(answer)));
+    await expect(client.profile(USER_ID)).resolves.toMatchObject({ speechRate: 'normal' });
+    answer = me('B1', { speechRate: 'slow', saveRecordings: true });
+    await expect(client.profile(USER_ID)).resolves.toMatchObject({
+      speechRate: 'slow',
+      saveRecordings: true,
+    });
+    expect(requests).toHaveLength(2);
+  });
+
+  it('uses the fallback level before onboarding and keeps the other settings', async () => {
+    const { client } = clientAnswering(() => Promise.resolve(Response.json(me(null))));
+    await expect(client.profile(USER_ID)).resolves.toMatchObject({
+      cefrLevel: FALLBACK_LEVEL,
+      preferredVoice: 'af_heart',
+      saveRecordings: false,
+    });
+  });
+
+  it('answers 503 UPSTREAM_UNAVAILABLE when user-svc is down', async () => {
+    const { client } = clientAnswering(() => Promise.reject(new Error('ECONNREFUSED')));
+    await expect(client.profile(USER_ID)).rejects.toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' });
   });
 });

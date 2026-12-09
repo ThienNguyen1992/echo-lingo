@@ -12,12 +12,13 @@ export class TimeoutHttpClient implements HttpClient {
   ) {}
 
   async send(request: HttpRequest): Promise<Response> {
-    const deadline = AbortSignal.timeout(this.timeoutMs);
+    const timeoutMs = request.timeoutMs ?? this.timeoutMs;
+    const deadline = AbortSignal.timeout(timeoutMs);
     const signal = request.signal ? AbortSignal.any([request.signal, deadline]) : deadline;
     try {
       return await this.inner.send({ ...request, signal });
     } catch (error) {
-      if (deadline.aborted) throw new HttpTimeoutError(this.timeoutMs);
+      if (deadline.aborted) throw new HttpTimeoutError(timeoutMs);
       throw error;
     }
   }
