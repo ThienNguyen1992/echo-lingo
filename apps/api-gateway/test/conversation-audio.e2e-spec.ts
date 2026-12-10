@@ -60,6 +60,16 @@ describe('Socket.IO /conversation: turn:audio (contracts/voice-api.md)', () => {
         res.writeHead(200, { 'content-type': 'text/event-stream' });
         const send = (event: string, data: unknown) =>
           res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+        if (req.url?.endsWith('/audio') && Buffer.concat(chunks).includes('unclear')) {
+          send('repeat', {
+            text: 'Could you say that again?',
+            audioBase64: null,
+            mime: 'audio/ogg',
+            attempts: 2,
+          });
+          res.end();
+          return;
+        }
         if (req.url?.endsWith('/audio')) {
           send('transcript', { text: 'I like football', durationMs: 1200 });
         }
@@ -157,6 +167,26 @@ describe('Socket.IO /conversation: turn:audio (contracts/voice-api.md)', () => {
     expect(form).toMatch(/name="voice"\r\n\r\nfalse/);
     // The recording itself, byte for byte, is in the body.
     expect(call?.body.includes(Buffer.alloc(2048, 7))).toBe(true);
+  });
+
+  it('relays a not-understood recording as turn:repeat only, nothing else follows', async () => {
+    const socket = await joined();
+    const events: string[] = [];
+    socket.onAny((event: string) => events.push(event));
+    const repeat = next<{ text: string; attempts: number }>(socket, 'turn:repeat');
+    socket.emit('turn:audio', {
+      sessionId: SESSION,
+      audio: new TextEncoder().encode('unclear noise').buffer,
+      mime: 'audio/webm',
+    });
+    expect(await repeat).toEqual({
+      text: 'Could you say that again?',
+      audioBase64: null,
+      mime: 'audio/ogg',
+      attempts: 2,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(events).toEqual(['turn:repeat']); // no turn:accepted, no reply:*, no error
   });
 
   it('refuses audio over 10 MB with AUDIO_TOO_LARGE and sends nothing upstream', async () => {

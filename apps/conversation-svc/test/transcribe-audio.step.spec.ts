@@ -1,5 +1,7 @@
 import type { LearnerProfileClient } from '../src/learners/learner-profile.client';
 import { FakeSpeechClient } from '../src/speech/fake-speech.client';
+import { RepeatCounter } from '../src/speech/repeat-counter';
+import { MOVE_CLOSER_PHRASE, REPEAT_PHRASES } from '../src/speech/repeat-phrases';
 import { TranscribeAudioStep } from '../src/turns/steps/transcribe-audio.step';
 import { newTurnContext } from '../src/turns/turn-step';
 import type { TurnContext } from '../src/turns/turn-step';
@@ -44,10 +46,17 @@ function context(recording: string): TurnContext {
 
 describe('TranscribeAudioStep', () => {
   const learners = { profile: jest.fn() };
+  const repeats = new RepeatCounter();
   const step = (speech = new FakeSpeechClient()) =>
-    new TranscribeAudioStep(speech, learners as unknown as LearnerProfileClient);
+    new TranscribeAudioStep(speech, learners as unknown as LearnerProfileClient, repeats, {
+      STT_MIN_CONFIDENCE: 0.35,
+    });
 
-  beforeEach(() => learners.profile.mockReset().mockResolvedValue(PROFILE));
+  beforeEach(() => {
+    learners.profile.mockReset().mockResolvedValue(PROFILE);
+    repeats.reset('s');
+    repeats.reset('another-session');
+  });
 
   it('sets input, duration, words and profile, emits the transcript, then hands on', async () => {
     const ctx = context('say:I like football');
@@ -100,12 +109,77 @@ describe('TranscribeAudioStep', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('stops before the stream when no speech was found', async () => {
-    const ctx = context('silence');
-    const next = jest.fn();
-    await expect(step().handle(ctx, next)).rejects.toMatchObject({ code: 'AUDIO_INVALID' });
-    expect(ctx.emit.transcript).not.toHaveBeenCalled();
-    expect(next).not.toHaveBeenCalled();
+  describe('not understood (US3)', () => {
+    it('asks to repeat, with its speech, and stops: nothing for the next steps', async () => {
+      const ctx = context('silence');
+      ctx.profile = undefined;
+      const next = jest.fn();
+      const speech = new FakeSpeechClient();
+      await step(speech).handle(ctx, next);
+      expect(next).not.toHaveBeenCalled();
+      expect(ctx.emit.transcript).not.toHaveBeenCalled();
+      expect(ctx.input).toBe('');
+      const [notice] = (ctx.emit.repeat as jest.Mock).mock.calls[0] as [
+        { text: string; audioBase64: string | null; attempts: number },
+      ];
+      expect(REPEAT_PHRASES).toContain(notice.text);
+      expect(notice.attempts).toBe(1);
+      expect(notice.audioBase64).toBe(Buffer.from(`audio:${notice.text}`).toString('base64'));
+      expect(speech.synthesized).toEqual([
+        { text: notice.text, voice: 'af_heart', speed: 'normal' },
+      ]);
+    });
+
+    it('does the same when the words are very uncertain', async () => {
+      const ctx = context('unclear:mumble mumble');
+      const next = jest.fn();
+      await step().handle(ctx, next);
+      expect(next).not.toHaveBeenCalled();
+      expect(ctx.emit.repeat).toHaveBeenCalledTimes(1);
+      expect(ctx.emit.transcript).not.toHaveBeenCalled();
+    });
+
+    it('sends no audio when the voice is off, or when speech fails', async () => {
+      const quiet = context('silence');
+      quiet.voice = false;
+      const speech = new FakeSpeechClient();
+      await step(speech).handle(quiet, jest.fn());
+      expect(speech.synthesized).toEqual([]);
+      expect(quiet.emit.repeat).toHaveBeenCalledWith(
+        expect.objectContaining({ audioBase64: null }),
+      );
+
+      const broken = new FakeSpeechClient();
+      broken.failSynthesis = true;
+      const ctx = context('silence');
+      await step(broken).handle(ctx, jest.fn());
+      expect(ctx.emit.repeat).toHaveBeenCalledWith(expect.objectContaining({ audioBase64: null }));
+    });
+
+    it('counts misses in a row and resets after an understood recording', async () => {
+      const attempts = async (recording: string) => {
+        const ctx = context(recording);
+        await step().handle(ctx, () => Promise.resolve());
+        return (ctx.emit.repeat as jest.Mock).mock.calls[0]?.[0] as
+          { text: string; attempts: number } | undefined;
+      };
+      const first = await attempts('silence');
+      const second = await attempts('silence');
+      const third = await attempts('silence');
+      expect([first?.attempts, second?.attempts, third?.attempts]).toEqual([1, 2, 3]);
+      expect(third?.text).toBe(MOVE_CLOSER_PHRASE);
+      expect(second?.text).not.toBe(first?.text);
+
+      expect(await attempts('say:now it works')).toBeUndefined();
+      expect((await attempts('silence'))?.attempts).toBe(1);
+    });
+
+    it('keeps the counts of different sessions apart', async () => {
+      const other = context('silence');
+      other.session = { ...other.session, id: 'another-session' };
+      await step().handle(other, () => Promise.resolve());
+      expect((other.emit.repeat as jest.Mock).mock.calls[0]?.[0]).toMatchObject({ attempts: 1 });
+    });
   });
 
   it('refuses a context without a recording', async () => {

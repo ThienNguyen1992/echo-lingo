@@ -72,6 +72,8 @@ const SESSIONS = {
   voiceOff: session('a1000000-0000-4000-8000-000000000008'),
   opener: session('a1000000-0000-4000-8000-000000000009'),
   noAudio: session('a1000000-0000-4000-8000-00000000000a'),
+  repeat: session('a1000000-0000-4000-8000-00000000000b'),
+  repeatThenOk: session('a1000000-0000-4000-8000-00000000000c'),
   // The mock gateway sends this session's turn events to every tab (ROOM_SESSIONS).
   room: session('a1000000-0000-4000-8000-0000000000f1'),
 };
@@ -374,4 +376,74 @@ test('with two tabs on one conversation only the tab that sent the turn speaks',
   await expect(heard(other)).toHaveCount(0);
   await other.unrouteAll({ behavior: 'ignoreErrors' });
   await other.close();
+});
+
+async function holdToSpeak(page: Page): Promise<void> {
+  const box = await page.getByRole('button', { name: 'Giữ để nói' }).boundingBox();
+  if (!box) throw new Error('no speak button');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+}
+
+test('not understood: a temporary notice is shown and spoken, nothing is stored, a reload clears it', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    // Counts the sounds that really start, so "spoken" can be checked.
+    const w = window as unknown as { __started: number };
+    w.__started = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      w.__started += 1;
+      return start.apply(this, args);
+    };
+  });
+  await openConversation(page, context, SESSIONS.repeat);
+  await fetch(`${MOCK_SOCKET}/__repeat?session=${SESSIONS.repeat.id}&count=3`);
+
+  await holdToSpeak(page);
+  const notice = page.getByTestId('repeat-notice');
+  await expect(notice).toContainText("Sorry, I didn't catch that");
+  await expect(notice).toContainText('không được lưu');
+  await expect(messagesOf(page).locator('[data-author="learner"]')).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __started: number }).__started))
+    .toBeGreaterThan(0);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled(); // free to try again
+
+  await holdToSpeak(page);
+  await expect(notice).toHaveAttribute('data-attempts', '2');
+  await holdToSpeak(page);
+  await expect(notice).toHaveAttribute('data-attempts', '3');
+  await expect(notice).toContainText('moving closer to the microphone');
+
+  await page.reload();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await expect(page.getByTestId('repeat-notice')).toHaveCount(0);
+  await expect(messagesOf(page).locator('[data-author]')).toHaveCount(1); // only the opener
+});
+
+test('speaking clearly after a request to repeat continues normally and removes the notice', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.repeatThenOk);
+  await fetch(`${MOCK_SOCKET}/__repeat?session=${SESSIONS.repeatThenOk.id}&count=1`);
+  await holdToSpeak(page);
+  await expect(page.getByTestId('repeat-notice')).toBeVisible();
+
+  await holdToSpeak(page);
+  await expect(messagesOf(page).locator('[data-author="learner"]')).toHaveText(
+    new RegExp(TRANSCRIPT),
+  );
+  await expect(page.getByTestId('repeat-notice')).toHaveCount(0);
+  await expect(
+    messagesOf(page)
+      .locator('[data-author="partner"]')
+      .getByText(/What do you like to do/),
+  ).toBeVisible();
 });

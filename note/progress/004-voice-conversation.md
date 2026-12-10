@@ -4,7 +4,7 @@
 > Mục tiêu: Người học nói (push-to-talk) → hệ thống nhận ra câu nói → AI trả lời bằng giọng đọc tự nhiên, có phụ đề, từng câu phát ngay khi sẵn sàng.
 > Phụ thuộc: feature 003.
 > Xong khi: Nói một câu → thấy transcript → nghe AI trả lời; tổng thời gian từ lúc thả nút đến lúc nghe tiếng đầu tiên ≤ 3 giây trên máy demo.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–4 xong (56/105 task), chưa push — tiếp theo phase 5 (US3: AI xin nói lại).
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–5 xong (65/105 task, MVP phase 1–5 hoàn tất), chưa push — tiếp theo phase 6 (US4: ngắt lời).
 
 ## Các phase
 
@@ -15,8 +15,8 @@
 | 01 | Setup | T001–T004 | `feature-04-voice-conversation-phase-01-setup` | `a4f4f65` | ✅ chưa push |
 | 02 | Nền: contracts, speech-svc (STT/TTS giả), SpeechClient, migration | T005–T022 | `feature-04-voice-conversation-phase-02-foundational` | `7e08aeb` | ✅ chưa push |
 | 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | `25414ba` | ✅ chưa push |
-| 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | (commit phase 4) | ✅ chưa push |
-| 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | — | ⚪ |
+| 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | `84ef36d` | ✅ chưa push |
+| 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | (commit phase 5) | ✅ chưa push |
 | 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | — | ⚪ |
 | 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | — | ⚪ |
 | 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | — | ⚪ |
@@ -118,3 +118,25 @@
 | 4.7 | Thử tay (cần model và ffmpeg, hoặc docker): `npm run dev:local`, vào /talk, gõ một câu | engine thật cho cả STT và TTS | nghe AI đọc từng câu, câu đang đọc được tô sáng; tắt "Giọng AI" thì chỉ còn chữ |
 
 **Lưu ý:** ffmpeg chưa cài trên máy dev nên bước mã hoá ogg/opus của Kokoro chưa chạy thật ở máy này (phần tạo âm thanh thô đã kiểm tra thật: giọng nào cũng ra tiếng, `slow` dài hơn `normal`); trong docker image đã có ffmpeg. Lần chạy đầu của speech-svc cần mạng để tải model Kokoro. Đo độ trễ "thả nút → nghe tiếng đầu" (SC-001) làm ở phase 10.
+
+---
+
+## Phase 5 — US3: AI xin nói lại khi không nghe rõ ✅ (T057–T065)
+
+**Đã làm:**
+- **conversation-svc**: bản ghi im lặng, chỉ có tiếng ồn hoặc độ tin cậy dưới `STT_MIN_CONFIDENCE` (mặc định 0,35; đúng bằng ngưỡng thì vẫn hiểu) không còn trả lỗi 422 mà trả sự kiện `repeat`: không lưu tin nhắn, không gọi model, không tính lượt. `TranscribeAudioStep` chọn một trong 6 câu cố định (tối đa 2 câu, không trách người học, không trùng câu trước), đọc bằng giọng và tốc độ của người học (bỏ qua nếu tắt giọng; lỗi TTS thì chỉ còn chữ). Lần thứ 3 liên tiếp đổi sang câu "đến gần micro hoặc gõ chữ". `RepeatCounter` đếm trong bộ nhớ theo từng cuộc trò chuyện, về 0 khi nghe được hoặc khi người học gõ chữ.
+- **Gateway**: `repeat` → `turn:repeat`, sau đó không có `turn:accepted` hay `reply:*`.
+- **Web**: ghi chú tạm "Bạn AI xin bạn nói lại" (viền nét đứt, ghi rõ không được lưu), được đọc qua player, biến mất khi gửi lượt tiếp theo hoặc tải lại trang; chỉ tab đã nói mới nhận và nghe. Nói rõ lại thì cuộc trò chuyện tiếp tục bình thường.
+- Tách `turn-relay` và mock gateway thành các hàm nhỏ hơn để qua giới hạn độ phức tạp của lint.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 5.1 | Luật "không hiểu", bộ đếm, câu xin nói lại | `npm.cmd test -w apps/conversation-svc` | 217 passed (`not-understood.spec`, `repeat.e2e-spec`, `transcribe-audio.step.spec`) |
+| 5.2 | Gateway chuyển `turn:repeat` | `npm.cmd test -w apps/api-gateway` | 61 passed |
+| 5.3 | Store | `npm.cmd test -w web` | 83 passed |
+| 5.4 | Trình duyệt thật: ghi chú hiện, được đọc, lần 3 đổi câu, tải lại là mất | `npm.cmd run test:e2e -w web` | 41 passed |
+| 5.5 | Thử tay: bật `npm run dev:local`, giữ nút "Giữ để nói" 2 giây mà không nói | cần model STT thật và ffmpeg | thấy ghi chú xin nói lại và nghe giọng đọc, không có tin nhắn của bạn |
+
+**Lưu ý:** đây là phase cuối của MVP (phase 1–5). Ngưỡng 0,35 sẽ được chỉnh theo bản ghi thật ở phase 10 (SC-005/SC-006: 10 bản ghi im lặng phải đều bị xin nói lại, câu rõ ràng không bị từ chối nhầm).

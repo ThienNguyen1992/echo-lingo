@@ -89,3 +89,6 @@ export const VOICE_UNAVAILABLE_NOTE =
 /** The control that unlocks sound after the browser blocked it (FR-017). */
 export const PLAY_REPLY_LABEL = 'Nhấn để nghe bạn AI nói';
 export const NO_AUDIO_LABEL = 'Không có âm thanh cho câu này';
+
+/** Label of the temporary "please say that again" notice. */
+export const REPEAT_NOTICE_LABEL = 'Bạn AI xin bạn nói lại';

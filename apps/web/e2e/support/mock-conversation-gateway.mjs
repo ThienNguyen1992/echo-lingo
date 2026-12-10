@@ -6,6 +6,8 @@
 // `voice !== false` adds `reply:sentence` / `reply:audio` (a silent WAV clip of 0.7 s per sentence,
 // feature 004 T056); a message containing "trigger:no-audio" gets `audioBase64: null` for its
 // second sentence; sessions in ROOM_SESSIONS send turn events to every tab of the session;
+// `GET /__repeat?session=ID&count=N` → the next N recordings of that session are "not understood":
+// `turn:repeat` (a spoken clip, `attempts` counting up) instead of a transcript and a reply;
 // `session:end` → `session:ended` (42 s, 1 turn); `GET /__drop?session=ID&ms=N` → cuts that
 // session's sockets and refuses its joins for N ms (a lost network, T077).
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
@@ -17,6 +19,9 @@ import { Server } from 'socket.io';
 const PORT = Number(process.env.MOCK_GATEWAY_PORT ?? 3101);
 export const MOCK_REPLY = 'Nice to meet you! What do you like to do on weekends?';
 export const MOCK_TRANSCRIPT = 'Hello Sam, I would like to practise speaking.';
+export const MOCK_REPEAT = "Sorry, I didn't catch that. Could you say it again?";
+export const MOCK_CLOSER =
+  "I'm having trouble hearing you. Try moving closer to the microphone, or type your message instead.";
 export const MOCK_LONG_REPLY =
   'Once upon a time, a young traveller arrived in a small town by the sea. ' +
   'Every morning she walked to the market and talked to the fishermen. What would you do next?';
@@ -52,19 +57,30 @@ const sentencesOf = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z])/);
 const downUntil = new Map();
 const isDown = (sessionId) => Date.now() < (downUntil.get(sessionId) ?? 0);
 
-const httpServer = createServer((req, res) => {
-  if (req.url === '/health') return res.writeHead(200).end('ok');
-  if (req.url?.startsWith('/__drop')) {
-    const params = new URL(req.url, 'http://x').searchParams;
+/** Test controls: `/__drop` cuts a session's network, `/__repeat` makes recordings "not understood". */
+const controls = {
+  '/__drop': (params) => {
     const sessionId = params.get('session') ?? '';
     downUntil.set(sessionId, Date.now() + Number(params.get('ms') ?? '5000'));
     // A lost transport (not a server-side disconnect), so the client reconnects by itself.
     for (const socket of io.of('/conversation').sockets.values()) {
       if (socket.rooms.has(`session:${sessionId}`)) socket.conn.close();
     }
-    return res.writeHead(200).end('dropped');
-  }
-  res.writeHead(404).end();
+    return 'dropped';
+  },
+  '/__repeat': (params) => {
+    repeatBudget.set(params.get('session') ?? '', Number(params.get('count') ?? '1'));
+    misses.set(params.get('session') ?? '', 0);
+    return 'ok';
+  },
+};
+
+const httpServer = createServer((req, res) => {
+  if (req.url === '/health') return res.writeHead(200).end('ok');
+  const url = new URL(req.url ?? '/', 'http://x');
+  const control = controls[url.pathname];
+  if (!control) return res.writeHead(404).end();
+  return res.writeHead(200).end(control(url.searchParams));
 });
 const io = new Server(httpServer, {
   cors: { origin: 'http://127.0.0.1:3100', credentials: true },
@@ -87,6 +103,25 @@ const message = (sessionId, author, content) => {
 };
 
 const running = new Map();
+
+/** A "not understood" recording (T060): a notice with a spoken clip, true when it was sent. */
+function askToRepeat(socket, sessionId, voice) {
+  const left = repeatBudget.get(sessionId) ?? 0;
+  if (left <= 0) return false;
+  repeatBudget.set(sessionId, left - 1);
+  const attempts = (misses.get(sessionId) ?? 0) + 1;
+  misses.set(sessionId, attempts);
+  socket.emit('turn:repeat', {
+    text: attempts >= 3 ? MOCK_CLOSER : MOCK_REPEAT,
+    audioBase64: voice === false ? null : CLIP,
+    mime: 'audio/wav',
+    attempts,
+  });
+  return true;
+}
+/** Sessions whose next recordings are "not understood" (T060), and the misses so far. */
+const repeatBudget = new Map();
+const misses = new Map();
 
 /**
  * Streams the reply word by word. With `speech`, each sentence is announced and its clip sent as
@@ -155,6 +190,8 @@ io.of('/conversation').on('connection', (socket) => {
       return socket.emit('error', { code: 'AUDIO_INVALID', message: 'empty', sessionId });
     }
     await new Promise((resolve) => setTimeout(resolve, 150));
+    if (askToRepeat(socket, sessionId, voice)) return;
+    misses.set(sessionId, 0);
     socket.emit('turn:transcript', { text: MOCK_TRANSCRIPT });
     await new Promise((resolve) => setTimeout(resolve, 150));
     socket.emit('turn:accepted', { message: message(sessionId, 'learner', MOCK_TRANSCRIPT) });

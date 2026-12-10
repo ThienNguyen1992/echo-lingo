@@ -1,4 +1,4 @@
-import type { Message } from '@echo-lingo/contracts';
+import type { Message, RepeatNotice } from '@echo-lingo/contracts';
 
 /**
  * T037: the state of one conversation screen, outside React (Observer: components subscribe with
@@ -31,6 +31,8 @@ export interface ConversationState {
   speech: SpeechState | null;
   /** The browser keeps sound locked until a click: a play control is shown (FR-017). */
   soundBlocked: boolean;
+  /** "Please say that again" (feature 004): temporary, never stored, gone with the next turn. */
+  repeat: RepeatNotice | null;
   /** The one-time "voice unavailable" note: `show` once a sentence could not be spoken. */
   voiceNote: 'idle' | 'show' | 'dismissed';
 }
@@ -94,6 +96,8 @@ export type ConversationAction =
   /** The sound was stopped by the learner (Stop, a new message): the highlight goes away. */
   | { type: 'speechCleared' }
   | { type: 'dismissVoiceNote' }
+  /** The recording was not understood: a notice instead of a message. */
+  | { type: 'repeat'; notice: RepeatNotice }
   | { type: 'stopRequested' }
   | { type: 'endRequested' }
   | ({ type: 'ended' } & SessionEndSummary)
@@ -110,6 +114,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   ending: false,
   ended: null,
   reconnecting: false,
+  repeat: null,
   speech: null,
   soundBlocked: false,
   voiceNote: 'idle',
@@ -195,6 +200,7 @@ const HANDLERS: Handlers = {
     stopping: false,
     ended: ended ?? state.ended,
     speech: null,
+    repeat: null,
   }),
   disconnected: (state) => ({
     ...state,
@@ -204,6 +210,7 @@ const HANDLERS: Handlers = {
     stopping: false,
     reconnecting: true,
     speech: null,
+    repeat: null,
     soundBlocked: false,
   }),
   audioSent: (state) => ({
@@ -212,6 +219,7 @@ const HANDLERS: Handlers = {
     pending: { text: null },
     error: null,
     speech: null,
+    repeat: null,
   }),
   transcript: (state, { text }) => ({ ...state, status: 'replying', pending: { text } }),
   accepted: (state, { message }) => ({
@@ -222,6 +230,7 @@ const HANDLERS: Handlers = {
     pending: null,
     error: null,
     speech: null,
+    repeat: null,
   }),
   delta: (state, { text }) => ({ ...state, status: 'replying', live: (state.live ?? '') + text }),
   done: (state, action) => ({
@@ -258,7 +267,15 @@ const HANDLERS: Handlers = {
     ...state,
     speech: state.speech ? finishSpeech(state.speech, null) : null,
   }),
-  speechCleared: (state) => ({ ...state, speech: null, soundBlocked: false }),
+  speechCleared: (state) => ({ ...state, speech: null, repeat: null, soundBlocked: false }),
+  repeat: (state, { notice }) => ({
+    ...state,
+    status: 'ready',
+    pending: null,
+    live: null,
+    error: null,
+    repeat: notice,
+  }),
   dismissVoiceNote: (state) => ({ ...state, voiceNote: 'dismissed' }),
   stopRequested: (state) => (state.status === 'replying' ? { ...state, stopping: true } : state),
   endRequested: (state) => (state.ended ? state : { ...state, ending: true, error: null }),

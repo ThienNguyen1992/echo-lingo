@@ -214,6 +214,12 @@ function bindServerEvents(
     (p: ServerPayload<typeof SERVER_EVENTS.TURN_TRANSCRIPT>) =>
       store.dispatch({ type: 'transcript', text: p.text }),
   );
+  client.on(SERVER_EVENTS.TURN_REPEAT, (p: ServerPayload<typeof SERVER_EVENTS.TURN_REPEAT>) => {
+    if (!ownTurn.current) return; // only the tab that spoke is told and hears it
+    ownTurn.current = false;
+    store.dispatch({ type: 'repeat', notice: p });
+    player.enqueue(0, p.audioBase64);
+  });
   client.on(SERVER_EVENTS.TURN_ACCEPTED, (p: ServerPayload<typeof SERVER_EVENTS.TURN_ACCEPTED>) =>
     store.dispatch({ type: 'accepted', message: p.message }),
   );

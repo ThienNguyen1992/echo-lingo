@@ -10,6 +10,7 @@ import { Composer } from '@/components/conversation/composer';
 import { ConnectionBanner } from '@/components/conversation/connection-banner';
 import { EndConversationButton } from '@/components/conversation/end-dialog';
 import { MessageBubble } from '@/components/conversation/message-bubble';
+import { RepeatNotice } from '@/components/conversation/repeat-notice';
 import { SpeakButton } from '@/components/conversation/speak-button';
 import { VoiceSwitch } from '@/components/conversation/voice-switch';
 import { apiAuthed, ApiError } from '@/lib/api-client';
@@ -113,7 +114,7 @@ function MessageList({ state }: { state: ConversationState }) {
 
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: 'end' });
-  }, [state.messages.length, state.live, state.pending]);
+  }, [state.messages.length, state.live, state.pending, state.repeat]);
 
   return (
     <ol aria-label="Tin nhắn" className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1">
@@ -149,6 +150,7 @@ function MessageList({ state }: { state: ConversationState }) {
           speaking={speech?.speaking}
         />
       )}
+      {state.repeat && <RepeatNotice notice={state.repeat} />}
       <li ref={bottom} aria-hidden />
     </ol>
   );

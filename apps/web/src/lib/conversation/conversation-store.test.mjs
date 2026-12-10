@@ -405,3 +405,31 @@ describe('spoken replies (feature 004, T055)', () => {
     assert.equal(state.soundBlocked, false);
   });
 });
+
+describe('request to repeat (feature 004, T065)', () => {
+  const notice = {
+    text: 'Could you say that again?',
+    audioBase64: null,
+    mime: 'audio/ogg',
+    attempts: 1,
+  };
+
+  it('shows a temporary notice and frees the screen: no message, no reply', () => {
+    const state = run([{ type: 'joined' }, { type: 'audioSent' }, { type: 'repeat', notice }]);
+    assert.deepEqual(state.repeat, notice);
+    assert.equal(state.status, 'ready');
+    assert.equal(state.pending, null);
+    assert.equal(state.messages.length, 0);
+  });
+
+  it('is cleared by the next recording, a typed turn, a snapshot or a lost connection', () => {
+    const shown = run([{ type: 'joined' }, { type: 'repeat', notice }]);
+    assert.equal(reduceConversation(shown, { type: 'audioSent' }).repeat, null);
+    assert.equal(reduceConversation(shown, { type: 'speechCleared' }).repeat, null);
+    assert.equal(
+      reduceConversation(shown, { type: 'snapshot', messages: [], ended: null }).repeat,
+      null,
+    );
+    assert.equal(reduceConversation(shown, { type: 'disconnected' }).repeat, null);
+  });
+});

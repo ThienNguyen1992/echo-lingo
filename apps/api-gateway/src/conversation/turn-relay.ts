@@ -10,7 +10,7 @@ import {
   SessionSummary,
   USER_ID_HEADER,
 } from '@echo-lingo/contracts';
-import type { ServerEvent, ServerPayload } from '@echo-lingo/contracts';
+import type { ServerEvent, ServerPayload, TurnStreamEvent } from '@echo-lingo/contracts';
 import { APP_CONFIG, HTTP_CLIENT } from '@echo-lingo/nest-common';
 import type { HttpClient } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -223,36 +223,51 @@ export class TurnRelay {
   ): Promise<boolean> {
     let finished = false;
     for await (const event of readTurnStream(body)) {
-      switch (event.event) {
-        case 'transcript':
-          toRoom(SERVER_EVENTS.TURN_TRANSCRIPT, { text: event.data.text });
-          break;
-        case 'accepted':
-          turn.learnerSeq = event.data.learnerMessage.seq;
-          toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: event.data.learnerMessage });
-          break;
-        case 'delta':
-          toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: event.data.text });
-          break;
-        case 'sentence':
-          toRoom(SERVER_EVENTS.REPLY_SENTENCE, event.data);
-          break;
-        case 'audio':
-          toRoom(SERVER_EVENTS.REPLY_AUDIO, event.data);
-          break;
-        case 'done': {
-          const { message, turnCount } = event.data;
-          const state = message.state === 'stopped' ? 'stopped' : 'complete';
-          toRoom(SERVER_EVENTS.REPLY_DONE, { sessionId, message, state, turnCount });
-          finished = true;
-          break;
-        }
-        case 'error':
-          sendError(toRoom, sessionId, event.data.code, event.data.message);
-          return true;
-      }
+      const outcome = this.relayEvent(turn, sessionId, event, toRoom);
+      if (outcome === 'error') return true;
+      if (outcome === 'finished') finished = true;
     }
     return finished;
+  }
+
+  /** One stream event → its socket event; says when the stream is over (`done`, `repeat`, `error`). */
+  private relayEvent(
+    turn: RunningTurn,
+    sessionId: string,
+    event: TurnStreamEvent,
+    toRoom: Emit,
+  ): 'finished' | 'error' | undefined {
+    switch (event.event) {
+      case 'transcript':
+        toRoom(SERVER_EVENTS.TURN_TRANSCRIPT, { text: event.data.text });
+        return undefined;
+      case 'accepted':
+        turn.learnerSeq = event.data.learnerMessage.seq;
+        toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: event.data.learnerMessage });
+        return undefined;
+      case 'delta':
+        toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: event.data.text });
+        return undefined;
+      case 'sentence':
+        toRoom(SERVER_EVENTS.REPLY_SENTENCE, event.data);
+        return undefined;
+      case 'audio':
+        toRoom(SERVER_EVENTS.REPLY_AUDIO, event.data);
+        return undefined;
+      case 'repeat':
+        // Not understood: a notice for the room, no message and no reply follow (FR-010).
+        toRoom(SERVER_EVENTS.TURN_REPEAT, event.data);
+        return 'finished';
+      case 'done': {
+        const { message, turnCount } = event.data;
+        const state = message.state === 'stopped' ? 'stopped' : 'complete';
+        toRoom(SERVER_EVENTS.REPLY_DONE, { sessionId, message, state, turnCount });
+        return 'finished';
+      }
+      case 'error':
+        sendError(toRoom, sessionId, event.data.code, event.data.message);
+        return 'error';
+    }
   }
 
   /** The reply stored after a Stop, looked up a few times while conversation-svc saves it. */

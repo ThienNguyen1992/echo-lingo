@@ -6,6 +6,7 @@ import type { Response } from 'express';
 import { LLM_ERROR_MESSAGES, llmErrorCode } from '../llm/llm-error-code';
 import type { SessionRecord } from '../persistence/records';
 import { SessionsService } from '../sessions/sessions.service';
+import { RepeatCounter } from '../speech/repeat-counter';
 
 import { ActiveTurns } from './active-turns';
 import { SseWriter } from './sse';
@@ -26,6 +27,7 @@ export class TurnsService {
   constructor(
     private readonly sessions: SessionsService,
     private readonly active: ActiveTurns,
+    private readonly repeats: RepeatCounter,
     @Inject(TURN_STEPS) private readonly pipeline: TurnPipeline,
     @Inject(AUDIO_TURN_STEPS) private readonly audioPipeline: TurnPipeline,
   ) {}
@@ -33,6 +35,7 @@ export class TurnsService {
   /** A typed turn: `POST /sessions/:id/turns`. */
   async run(userId: string, sessionId: string, body: unknown, res: Response): Promise<void> {
     const session = await this.openSession(userId, sessionId);
+    this.repeats.reset(session.id); // a typed message ends a run of misses
     await this.stream(session, this.pipeline, res, { body });
   }
 

@@ -132,14 +132,6 @@ describe('POST /sessions/:id/turns/audio', () => {
     expect(t.store.messagesOf(sessionId)[1]?.content).toBe(long);
   });
 
-  it('refuses a recording with no speech and stores nothing (the repeat reply comes in US3)', async () => {
-    const sessionId = await startSession();
-    const res = await postAudioTurn(baseUrl, userId, sessionId, 'silence');
-    expect(res.status).toBeGreaterThanOrEqual(400);
-    expect(res.status).toBeLessThan(500);
-    expect(t.store.messagesOf(sessionId)).toHaveLength(1);
-  });
-
   it('409 REPLY_IN_PROGRESS for a second turn while a reply runs', async () => {
     const sessionId = await startSession();
     const first = await postAudioTurn(baseUrl, userId, sessionId, 'say:' + FAKE_TRIGGERS.SLOW);

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { SessionsModule } from '../sessions/sessions.module';
+import { RepeatCounter } from '../speech/repeat-counter';
 
 import { ActiveTurns } from './active-turns';
 import { AudioTurnsController } from './audio-turns.controller';
@@ -44,6 +45,7 @@ const AUDIO_STEPS = [TranscribeAudioStep, ...STEPS];
       useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
     },
     ActiveTurns,
+    RepeatCounter,
     TurnsService,
   ],
   exports: [ActiveTurns],
