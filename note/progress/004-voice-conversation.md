@@ -4,7 +4,7 @@
 > Mục tiêu: Người học nói (push-to-talk) → hệ thống nhận ra câu nói → AI trả lời bằng giọng đọc tự nhiên, có phụ đề, từng câu phát ngay khi sẵn sàng.
 > Phụ thuộc: feature 003.
 > Xong khi: Nói một câu → thấy transcript → nghe AI trả lời; tổng thời gian từ lúc thả nút đến lúc nghe tiếng đầu tiên ≤ 3 giây trên máy demo.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (7 user story, 31 FR, 10 SC; checklist đạt, không còn [NEEDS CLARIFICATION]) — tiếp theo `/speckit-analyze` (tuỳ chọn) rồi `/speckit-implement` phase 1.
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–3 xong (37/105 task), chưa push — tiếp theo phase 4 (US2: nghe AI đọc).
 
 ## Các phase
 
@@ -12,9 +12,9 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Setup | T001–T004 | `feature-04-voice-conversation-phase-01-setup` | — | ⚪ |
-| 02 | Nền: contracts, speech-svc (STT/TTS giả), SpeechClient, migration | T005–T022 | `feature-04-voice-conversation-phase-02-foundational` | — | ⚪ |
-| 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | — | ⚪ |
+| 01 | Setup | T001–T004 | `feature-04-voice-conversation-phase-01-setup` | `a4f4f65` | ✅ chưa push |
+| 02 | Nền: contracts, speech-svc (STT/TTS giả), SpeechClient, migration | T005–T022 | `feature-04-voice-conversation-phase-02-foundational` | `7e08aeb` | ✅ chưa push |
+| 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | (commit phase 3) | ✅ chưa push |
 | 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | — | ⚪ |
 | 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | — | ⚪ |
 | 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | — | ⚪ |
@@ -22,3 +22,73 @@
 | 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | — | ⚪ |
 | 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | — | ⚪ |
 | 10 | Polish: ADR, độ phủ, smoke, đo SC-001…SC-006, converge | T095–T105 | `feature-04-voice-conversation-phase-10-polish` | — | ⚪ |
+
+---
+
+## Phase 1 — Setup ✅ (T001–T004)
+
+**Đã làm:**
+- `speech-svc` thêm `faster-whisper`, `kokoro-onnx`, `numpy`, `python-multipart` (+ `pytest-cov` cho test); `uv.lock` đã cập nhật.
+- `conversation-svc` thêm `minio` và `@types/multer`.
+- `.env.example` thêm `STT_ENGINE`, `STT_MODEL`, `TTS_ENGINE`, `TTS_SLOW_SPEED`, `TTS_NORMAL_SPEED`, `TTS_CACHE_ENTRIES` (speech-svc) và `STT_MIN_CONFIDENCE`, `TTS_CONCURRENCY` (conversation-svc).
+- `compose.yml`: truyền biến cho hai dịch vụ; conversation-svc đợi speech-svc khỏe; speech-svc có `start_period: 300s` vì lần chạy đầu phải tải model.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 1.1 | Cài được thư viện | `npm.cmd ci` rồi `uv sync --all-packages --all-extras --frozen` | không lỗi |
+| 1.2 | Lock còn khớp | `uv lock --check` | `Resolved … packages` |
+| 1.3 | Compose hợp lệ, speech-svc đợi lâu | `docker compose config --format json` → `speech-svc.healthcheck.start_period` | `5m0s` |
+| 1.4 | Biến env khớp giữa `.env.example` và code | `npm.cmd run test:scripts` | pass |
+
+---
+
+## Phase 2 — Foundational ✅ (T005–T022)
+
+**Đã làm:**
+- **Hợp đồng** (`packages/contracts`): `speech.ts` mới (giới hạn 10 MB / 60 s / 0,5 s, 5 MIME, `SttResult`, `Voice`, `TtsRequest`); `Message` có `hasRecording`, `audioDurationMs`; thêm mã lỗi `STT_UNAVAILABLE`, `AUDIO_TOO_LARGE`, `AUDIO_INVALID`; sự kiện SSE `transcript`, `sentence`, `audio`, `repeat`; socket có `turn:repeat`, cờ `voice`, audio ≤ 10 MB đúng MIME.
+- **Dữ liệu**: migration `0002_voice` thêm `audio_key`, `audio_duration_ms`, `words` vào `messages` (cả ba cho phép NULL).
+- **speech-svc**: `POST /stt`, `POST /tts`, `GET /voices`; giải mã audio (WAV đọc bằng Python, định dạng khác qua ffmpeg); engine giả cho STT/TTS (không cần model, TTS giả ra file ogg/opus im lặng hợp lệ); cache LRU; lỗi 413/422/503/504 theo hợp đồng. Engine thật (faster-whisper, kokoro) làm ở phase 3 và 4.
+- **conversation-svc**: cổng `SpeechClient` + `HttpSpeechClient` (breaker, timeout 20 s/10 s, không retry) + `FakeSpeechClient`; `LearnerProfileClient.profile()` trả cả giọng, tốc độ, đồng ý lưu ghi âm; bộ đo thời gian `StageTimer`; các sự kiện mới của luồng lượt.
+- **Gateway**: socket nhận tới 11 MB mỗi tin.
+- **nest-common**: `HttpRequest` nhận body nhị phân/FormData và `timeoutMs` riêng cho từng cuộc gọi.
+- **Types**: `speech-svc.openapi.json` + `speech-svc.ts` sinh từ OpenAPI; test Python so khớp để không bị lệch.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 2.1 | Hợp đồng mới | `npm.cmd test -w packages/contracts` | 75 passed |
+| 2.2 | speech-svc (route, audio, cache, ogg, snapshot) | `uv run pytest apps/speech-svc` | 52 passed, 1 skipped (chưa cài ffmpeg) |
+| 2.3 | Client gọi speech-svc, hồ sơ, timer, migration | `npm.cmd test -w apps/conversation-svc` | 135 passed |
+| 2.4 | Giới hạn socket | `npm.cmd test -w apps/api-gateway` | 50 passed (có `socket-buffer`) |
+| 2.5 | File ogg giả giải mã được trong trình duyệt thật | đã thử ở Chrome của app: `decodeAudioData` ra 1,194 s / 48 kHz | OK |
+| 2.6 | Toàn repo | `npm.cmd run lint; npm.cmd run typecheck; ruff check .` | không lỗi |
+
+**Lưu ý:** `docker compose up` với engine mặc định chưa chạy được cho tới khi có engine thật (phase 3 thêm `faster_whisper_engine.py`, phase 4 thêm `kokoro_engine.py`); CI job `docker` cần `STT_ENGINE=fake TTS_ENGINE=fake` (task T098). ffmpeg chưa cài trên máy dev này nên test giải mã webm/ogg được bỏ qua.
+
+---
+
+## Phase 3 — US1: nói thay vì gõ ✅ (T023–T037)
+
+**Đã làm:**
+- **speech-svc**: engine nhận dạng thật `FasterWhisperEngine` (model nạp một lần ở `lifespan` và chạy thử, `vad_filter`, thời điểm từng từ, độ tin cậy = trung bình nhân xác suất các từ). Đã thử thật với model `base.en` và câu mẫu `tests/fixtures/sentence.wav` (giọng Windows đọc "Yesterday I went to the market with my sister."): ra đúng câu, 9 từ, độ tin cậy 0,98.
+- **conversation-svc**: `POST /sessions/:id/turns/audio` (multipart, ≤ 10 MB, đọc vào bộ nhớ, không ghi đĩa). Chuỗi bước của lượt nói: `transcribe → validate → load-history → persist-learner → generate → persist-partner`. `TranscribeAudioStep` đọc hồ sơ người học song song với nhận dạng, gửi `transcript` trước `accepted`. Lỗi `STT_UNAVAILABLE`, `AUDIO_TOO_LARGE`, `AUDIO_INVALID` trả về trước khi mở luồng nên không lưu gì. Tin nhắn người học lưu thêm `audio_duration_ms` và `words`. Câu nói dài hơn 1.000 ký tự được nhận (giới hạn là 60 giây, không phải `TURN_TEXT_MAX`). Ghi thời gian `sttMs`, `firstTokenMs`, `totalMs`.
+- **Gateway**: handler `turn:audio` kiểm tra kích thước và loại file rồi chuyển tiếp dạng multipart; `turn:transcript` tới cả phòng; ghi âm và tin gõ dùng chung giới hạn 30 tin/phút; cờ `voice` được chuyển đi.
+- **Web**: nút "Giữ để nói" (giữ chuột/ngón tay hoặc phím Space khi không có ô nhập nào đang focus), chỉ báo ghi âm (thanh âm lượng và số giây), dưới 0,5 giây thì bỏ kèm gợi ý, 60 giây tự dừng, chỉ một bản ghi một lúc, trình duyệt không hỗ trợ thì ẩn nút và hiện ghi chú, micro bị chặn thì hiện hướng dẫn tiếng Việt, mất kết nối khi đang ghi thì bỏ bản ghi và báo. Câu nhận dạng hiện ngay như tin nhắn của bạn, gõ chữ vẫn dùng được bên cạnh.
+- **Sửa phase 2**: test `.env.example` báo thiếu 7 biến (`AUDIO_MAX_BYTES`, `AUDIO_MAX_SECONDS`, `STT_FAKE_TEXT`, `STT_TIMEOUT_MS/SEC`, `TTS_TIMEOUT_MS/SEC`); đã bổ sung vào `.env.example` và `compose.yml`, gộp vào commit phase 2 (chưa push nên được sửa lại commit).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 3.1 | Nhận dạng thật (cần tải model lần đầu ~140 MB) | `$env:REAL_SPEECH=1; uv run pytest apps/speech-svc/tests/test_stt_real.py` | 3 passed |
+| 3.2 | speech-svc với engine giả | `uv run pytest apps/speech-svc` | 54 passed, 4 skipped |
+| 3.3 | Lượt nói trong conversation-svc | `npm.cmd test -w apps/conversation-svc` | 152 passed (có `audio-turns.e2e-spec`, `transcribe-audio.step.spec`) |
+| 3.4 | Gateway chuyển tiếp audio | `npm.cmd test -w apps/api-gateway` | 57 passed (có `conversation-audio.e2e-spec`) |
+| 3.5 | Quy tắc ghi âm và phím Space | `npm.cmd test -w web` | 56 passed |
+| 3.6 | Trình duyệt thật với micro giả của Chrome | `npm.cmd run test:e2e -w web` | 34 passed (6 test mới trong `voice.spec.ts`) |
+| 3.7 | Thử tay: bật `npm run dev:local`, vào /talk, giữ nút "Giữ để nói" 2–3 giây | cần model `base.en` và engine giả cho TTS | thấy câu mình nói hiện thành tin nhắn rồi AI trả lời bằng chữ (tiếng nói của AI làm ở phase 4) |
+
+**Lưu ý:** ffmpeg chưa cài trên máy dev nên webm/ogg từ trình duyệt chưa giải mã được ở máy này (test WAV chạy được; trong docker image đã có ffmpeg). Muốn thử tay trên máy dev cần cài ffmpeg hoặc chạy qua docker. Không nghe rõ (văn bản rỗng) hiện trả lỗi 422 `AUDIO_INVALID`; câu "xin nói lại" tự nhiên làm ở phase 5.

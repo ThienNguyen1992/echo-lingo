@@ -15,6 +15,9 @@ const ERROR_TEXT: Record<string, string> = {
   LLM_BLOCKED: 'Bạn AI không thể trả lời tin nhắn này. Hãy thử nói cách khác.',
   UPSTREAM_TIMEOUT: 'Bạn AI trả lời quá lâu. Hãy gửi lại tin nhắn.',
   UPSTREAM_UNAVAILABLE: 'Không kết nối được tới máy chủ. Thử lại sau nhé.',
+  AUDIO_TOO_LARGE: 'Bản ghi quá lớn (tối đa 10 MB). Hãy nói ngắn hơn rồi thử lại.',
+  AUDIO_INVALID: 'Không đọc được bản ghi này. Hãy thử nói lại, hoặc gõ tin nhắn.',
+  STT_UNAVAILABLE: 'Chưa nhận dạng được giọng nói lúc này. Hãy thử lại, hoặc gõ tin nhắn.',
 };
 
 export function conversationErrorText(code: string): string {

@@ -3,12 +3,14 @@ import { Module } from '@nestjs/common';
 import { SessionsModule } from '../sessions/sessions.module';
 
 import { ActiveTurns } from './active-turns';
+import { AudioTurnsController } from './audio-turns.controller';
 import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
 import { PersistLearnerMessageStep } from './steps/persist-learner-message.step';
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
+import { TranscribeAudioStep } from './steps/transcribe-audio.step';
 import { ValidateInputStep } from './steps/validate-input.step';
-import { TURN_STEPS, TurnPipeline } from './turn-pipeline';
+import { AUDIO_TURN_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
 import type { TurnStep } from './turn-step';
 import { TurnsController } from './turns.controller';
 import { TurnsService } from './turns.service';
@@ -21,15 +23,22 @@ const STEPS = [
   GenerateReplyStep,
   PersistPartnerMessageStep,
 ];
+/** A spoken turn: the same chain behind recognition (feature 004 research R3). */
+const AUDIO_STEPS = [TranscribeAudioStep, ...STEPS];
 
 @Module({
   imports: [SessionsModule],
-  controllers: [TurnsController],
+  controllers: [TurnsController, AudioTurnsController],
   providers: [
-    ...STEPS,
+    ...new Set([...STEPS, ...AUDIO_STEPS]),
     {
       provide: TURN_STEPS,
       inject: STEPS,
+      useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
+    },
+    {
+      provide: AUDIO_TURN_STEPS,
+      inject: AUDIO_STEPS,
       useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
     },
     ActiveTurns,

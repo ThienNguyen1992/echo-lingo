@@ -9,7 +9,7 @@
     "start": "node scripts/start.mjs",
     "typecheck": "next typegen && tsc --noEmit -p tsconfig.json",
     "test:e2e": "playwright test",
-    "test": "node --test scripts/*.test.mjs src/lib/*.test.mjs src/lib/conversation/*.test.mjs"
+    "test": "node --test scripts/*.test.mjs src/lib/*.test.mjs src/lib/conversation/*.test.mjs src/lib/voice/*.test.mjs"
   },
   "dependencies": {
     "@echo-lingo/contracts": "^0.1.0",

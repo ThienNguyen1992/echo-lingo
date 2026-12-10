@@ -12,6 +12,11 @@ export interface ConversationState {
   messages: Message[];
   /** The partner's reply while it is being written; null when none runs. */
   live: string | null;
+  /**
+   * A spoken turn on its way (feature 004): `{ text: null }` while the recording is being
+   * recognised, then the recognised text until the stored learner message replaces it.
+   */
+  pending: PendingSpeech | null;
   /** Code of the last error (Vietnamese text chosen by the screen); null when none. */
   error: string | null;
   /** The learner pressed Dừng and the stop is on its way. */
@@ -22,6 +27,10 @@ export interface ConversationState {
   ended: SessionEndSummary | null;
   /** The connection dropped after the screen was ready (FR-026): banner on, sending off. */
   reconnecting: boolean;
+}
+
+export interface PendingSpeech {
+  text: string | null;
 }
 
 export interface SessionEndSummary {
@@ -38,6 +47,10 @@ export type ConversationAction =
    */
   | { type: 'snapshot'; messages: Message[]; ended: SessionEndSummary | null }
   | { type: 'disconnected' }
+  /** A recording was handed to the socket: it is being recognised. */
+  | { type: 'audioSent' }
+  /** What the learner said, recognised (shown at once as their message). */
+  | { type: 'transcript'; text: string }
   | { type: 'accepted'; message: Message }
   | { type: 'delta'; text: string }
   /**
@@ -55,6 +68,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   status: 'connecting',
   messages: [],
   live: null,
+  pending: null,
   error: null,
   stopping: false,
   ending: false,
@@ -112,6 +126,7 @@ const HANDLERS: Handlers = {
     ...state,
     messages: [...messages].sort((a, b) => a.seq - b.seq),
     live: null,
+    pending: null,
     stopping: false,
     ended: ended ?? state.ended,
   }),
@@ -119,14 +134,18 @@ const HANDLERS: Handlers = {
     ...state,
     status: 'connecting',
     live: null,
+    pending: null,
     stopping: false,
     reconnecting: true,
   }),
+  audioSent: (state) => ({ ...state, status: 'replying', pending: { text: null }, error: null }),
+  transcript: (state, { text }) => ({ ...state, status: 'replying', pending: { text } }),
   accepted: (state, { message }) => ({
     ...state,
     status: 'replying',
     messages: merge(state.messages, [message]),
     live: '',
+    pending: null,
     error: null,
   }),
   delta: (state, { text }) => ({ ...state, status: 'replying', live: (state.live ?? '') + text }),
@@ -134,6 +153,7 @@ const HANDLERS: Handlers = {
     ...state,
     status: 'ready',
     live: null,
+    pending: null,
     stopping: false,
     messages: merge(state.messages, finalReply(state, action)),
   }),
@@ -144,6 +164,7 @@ const HANDLERS: Handlers = {
     ...state,
     status: 'ready',
     live: null,
+    pending: null,
     stopping: false,
     ending: false,
     ended: { durationSec, turnCount },
@@ -152,6 +173,7 @@ const HANDLERS: Handlers = {
     ...state,
     status: state.status === 'connecting' ? 'error' : 'ready',
     live: null,
+    pending: null,
     stopping: false,
     ending: false,
     error: code,

@@ -23,6 +23,11 @@ export interface ConversationSocket {
   state: ConversationState;
   /** Sends a learner message (already trimmed and checked by the composer). */
   send(text: string): void;
+  /**
+   * Sends a recording of the learner's speech (feature 004). False when the socket is down: the
+   * recording is not kept and the screen says so.
+   */
+  sendAudio(audio: Blob, mime: string): boolean;
   /** Dừng: stops the reply being written (FR-007). */
   stop(): void;
   /** Kết thúc: ends the conversation for good (FR-018). */
@@ -60,6 +65,17 @@ export function useConversationSocket(
     (text: string) => socket?.emit(CLIENT_EVENTS.TURN_TEXT, { sessionId, text }),
     [socket, sessionId],
   );
+  const sendAudio = useCallback(
+    (audio: Blob, mime: string) => {
+      if (!socket?.connected) return false;
+      void audio.arrayBuffer().then((bytes) => {
+        socket.emit(CLIENT_EVENTS.TURN_AUDIO, { sessionId, audio: bytes, mime, voice: true });
+      });
+      store.dispatch({ type: 'audioSent' });
+      return true;
+    },
+    [socket, sessionId, store],
+  );
   const end = useCallback(() => {
     store.dispatch({ type: 'endRequested' });
     socket?.emit(CLIENT_EVENTS.SESSION_END, { sessionId });
@@ -69,7 +85,7 @@ export function useConversationSocket(
     socket?.emit(CLIENT_EVENTS.TURN_CANCEL, { sessionId });
   }, [socket, sessionId, store]);
   const dismissError = useCallback(() => store.dispatch({ type: 'dismissError' }), [store]);
-  return { state, send, stop, end, dismissError };
+  return { state, send, sendAudio, stop, end, dismissError };
 }
 
 /**
@@ -149,6 +165,11 @@ function bindServerEvents(
   store: ConversationStore,
   onUnauthenticated: () => void,
 ): void {
+  client.on(
+    SERVER_EVENTS.TURN_TRANSCRIPT,
+    (p: ServerPayload<typeof SERVER_EVENTS.TURN_TRANSCRIPT>) =>
+      store.dispatch({ type: 'transcript', text: p.text }),
+  );
   client.on(SERVER_EVENTS.TURN_ACCEPTED, (p: ServerPayload<typeof SERVER_EVENTS.TURN_ACCEPTED>) =>
     store.dispatch({ type: 'accepted', message: p.message }),
   );

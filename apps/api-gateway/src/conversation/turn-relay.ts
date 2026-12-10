@@ -17,6 +17,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type { GatewayConfig } from '../config/env.schema';
 
+import { audioForm } from './audio-turn';
+import type { AudioTurn } from './audio-turn';
 import { readTurnStream } from './sse-reader';
 
 /** Longest a reply may take end to end before the room is told it timed out. */
@@ -40,11 +42,16 @@ interface RunningTurn {
 /** Sends a server event to the room of the session or to the sender alone. */
 export type Emit = <E extends ServerEvent>(event: E, payload: ServerPayload<E>) => void;
 
+export type TurnInput =
+  | { kind: 'text'; text: string; voice?: boolean }
+  | { kind: 'audio'; audio: AudioTurn['audio']; mime: string; voice?: boolean };
+
 export interface TurnTarget {
   userId: string;
   socketId: string;
   sessionId: string;
-  text: string;
+  /** What the learner sent: typed text, or a recording (feature 004). */
+  input: TurnInput;
   /** Every socket that joined the session (all the learner's tabs). */
   toRoom: Emit;
   /** The socket that sent the message (refusals before anything was stored). */
@@ -52,7 +59,7 @@ export interface TurnTarget {
 }
 
 /**
- * Relays one learner turn to conversation-svc's internal SSE endpoint and its events to the
+ * Relays one learner turn (typed or spoken) to conversation-svc's internal SSE endpoint and its events to the
  * session room (research R1/R12): one call per session at a time, `x-user-id` from the verified
  * token, a fresh `x-request-id`, 120 s budget. Stopping a reply = aborting this call.
  */
@@ -168,20 +175,29 @@ export class TurnRelay {
 
   /** Starts the call; a refusal before the stream (400/404/409) goes to the sender only. */
   private async open(
-    { userId, sessionId, text, toSender }: TurnTarget,
+    { userId, sessionId, input, toSender }: TurnTarget,
     signal: AbortSignal,
   ): Promise<ReadableStream<Uint8Array> | undefined> {
-    const res = await fetch(this.url(`/sessions/${sessionId}/turns`), {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'text/event-stream',
-        [USER_ID_HEADER]: userId,
-        [REQUEST_ID_HEADER]: randomUUID(),
-      },
-      body: JSON.stringify({ text }),
-      signal,
-    });
+    const headers = {
+      accept: 'text/event-stream',
+      [USER_ID_HEADER]: userId,
+      [REQUEST_ID_HEADER]: randomUUID(),
+    };
+    // A recording goes as multipart (fetch sets the boundary); typed text as JSON.
+    const res =
+      input.kind === 'audio'
+        ? await fetch(this.url(`/sessions/${sessionId}/turns/audio`), {
+            method: 'POST',
+            headers,
+            body: audioForm(input),
+            signal,
+          })
+        : await fetch(this.url(`/sessions/${sessionId}/turns`), {
+            method: 'POST',
+            headers: { ...headers, 'content-type': 'application/json' },
+            body: JSON.stringify({ text: input.text, voice: input.voice }),
+            signal,
+          });
     if (res.ok && res.body) return res.body;
     const error = ErrorResponse.safeParse(await res.json().catch(() => undefined));
     if (error.success) sendError(toSender, sessionId, error.data.code, error.data.message);
@@ -208,6 +224,9 @@ export class TurnRelay {
     let finished = false;
     for await (const event of readTurnStream(body)) {
       switch (event.event) {
+        case 'transcript':
+          toRoom(SERVER_EVENTS.TURN_TRANSCRIPT, { text: event.data.text });
+          break;
         case 'accepted':
           turn.learnerSeq = event.data.learnerMessage.seq;
           toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: event.data.learnerMessage });

@@ -4,12 +4,15 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 
 import { LLM_ERROR_MESSAGES, llmErrorCode } from '../llm/llm-error-code';
+import type { SessionRecord } from '../persistence/records';
 import { SessionsService } from '../sessions/sessions.service';
 
 import { ActiveTurns } from './active-turns';
 import { SseWriter } from './sse';
-import { TURN_STEPS, TurnPipeline } from './turn-pipeline';
+import { StageTimer } from './timing';
+import { AUDIO_TURN_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
 import { newTurnContext } from './turn-step';
+import type { TurnAudio, TurnContext } from './turn-step';
 
 /**
  * One learner turn as an SSE stream (contracts/conversation-api.md "Internal"). Checks that come
@@ -24,9 +27,31 @@ export class TurnsService {
     private readonly sessions: SessionsService,
     private readonly active: ActiveTurns,
     @Inject(TURN_STEPS) private readonly pipeline: TurnPipeline,
+    @Inject(AUDIO_TURN_STEPS) private readonly audioPipeline: TurnPipeline,
   ) {}
 
+  /** A typed turn: `POST /sessions/:id/turns`. */
   async run(userId: string, sessionId: string, body: unknown, res: Response): Promise<void> {
+    const session = await this.openSession(userId, sessionId);
+    await this.stream(session, this.pipeline, res, { body });
+  }
+
+  /**
+   * A spoken turn: `POST /sessions/:id/turns/audio`. The recording is recognised first; the rest
+   * of the turn is the same as a typed one (research R3). Records `firstTokenMs` and `totalMs`.
+   */
+  async runAudio(
+    userId: string,
+    sessionId: string,
+    audio: TurnAudio,
+    voice: boolean,
+    res: Response,
+  ): Promise<void> {
+    const session = await this.openSession(userId, sessionId);
+    await this.stream(session, this.audioPipeline, res, { body: undefined, audio, voice });
+  }
+
+  private async openSession(userId: string, sessionId: string): Promise<SessionRecord> {
     const session = await this.sessions.requireOwned(userId, sessionId);
     if (session.status === 'ended') {
       throw new ApiException(
@@ -35,21 +60,35 @@ export class TurnsService {
         'This conversation has ended',
       );
     }
+    return session;
+  }
+
+  private async stream(
+    session: SessionRecord,
+    pipeline: TurnPipeline,
+    res: Response,
+    request: Pick<TurnContext, 'body'> & Partial<Pick<TurnContext, 'audio' | 'voice'>>,
+  ): Promise<void> {
     const controller = this.active.start(session.id);
     // The gateway closing the call (Stop, socket gone) stops the reply (FR-007).
     res.on('close', () => {
       if (!res.writableEnded) controller.abort();
     });
     const sse = new SseWriter(res);
+    const timer = new StageTimer();
     const context = newTurnContext({
       session,
-      body,
+      ...request,
+      timer,
       signal: controller.signal,
       emit: {
         transcript: (text, durationMs) =>
           sse.send(TURN_STREAM_EVENTS.TRANSCRIPT, { text, durationMs }),
         accepted: (learnerMessage) => sse.send(TURN_STREAM_EVENTS.ACCEPTED, { learnerMessage }),
-        delta: (text) => sse.send(TURN_STREAM_EVENTS.DELTA, { text }),
+        delta: (text) => {
+          timer.mark('firstTokenMs');
+          sse.send(TURN_STREAM_EVENTS.DELTA, { text });
+        },
         sentence: (index, text) => sse.send(TURN_STREAM_EVENTS.SENTENCE, { index, text }),
         audio: (speech) => sse.send(TURN_STREAM_EVENTS.AUDIO, speech),
         repeat: (notice) => sse.send(TURN_STREAM_EVENTS.REPEAT, notice),
@@ -57,7 +96,7 @@ export class TurnsService {
       },
     });
     try {
-      await this.pipeline.run(context);
+      await pipeline.run(context);
     } catch (error) {
       if (!sse.started) throw error;
       const code = llmErrorCode(error);
@@ -65,9 +104,9 @@ export class TurnsService {
       sse.send(TURN_STREAM_EVENTS.ERROR, { code, message: LLM_ERROR_MESSAGES[code] });
     } finally {
       // A spoken turn reports where its time went (counts and milliseconds only, FR-028, FR-029).
-      context.timer.mark('totalMs');
-      if (context.timer.has('sttMs') || context.timer.has('firstAudioMs')) {
-        this.logger.log(`turn timings ${context.timer.toLogLine()}`);
+      timer.mark('totalMs');
+      if (timer.has('sttMs') || timer.has('firstAudioMs')) {
+        this.logger.log(`turn timings ${timer.toLogLine()}`);
       }
       this.active.finish(session.id, controller);
       sse.end();

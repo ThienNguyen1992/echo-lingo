@@ -148,8 +148,10 @@ test('the composer refuses more than 1,000 characters', async ({ page, context }
 test('Stop keeps the partial reply, marked "Đã dừng" (T053, US2)', async ({ page, context }) => {
   await signedInLearner(page, context);
   await page.goto(`/talk/${SESSION.id}`);
-  await expect(page.getByText('Đang kết nối…')).toBeHidden();
   const box = page.getByLabel('Tin nhắn của bạn');
+  // The screen is open (the box exists) before "connecting" can be told apart from "not rendered yet".
+  await expect(box).toBeVisible();
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill('Tell me a long story');
   await box.press('Enter');
 
@@ -170,8 +172,10 @@ test('a failed reply shows a notice and keeps the learner message (T053)', async
 }) => {
   await signedInLearner(page, context);
   await page.goto(`/talk/${SESSION.id}`);
-  await expect(page.getByText('Đang kết nối…')).toBeHidden();
   const box = page.getByLabel('Tin nhắn của bạn');
+  // The screen is open (the box exists) before "connecting" can be told apart from "not rendered yet".
+  await expect(box).toBeVisible();
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill('hi trigger:blocked');
   await box.press('Enter');
 
@@ -187,8 +191,10 @@ test('Kết thúc asks first; cancel keeps talking, confirm ends it read-only (T
 }) => {
   await signedInLearner(page, context);
   await page.goto(`/talk/${SESSION.id}`);
-  await expect(page.getByText('Đang kết nối…')).toBeHidden();
   const box = page.getByLabel('Tin nhắn của bạn');
+  // The screen is open (the box exists) before "connecting" can be told apart from "not rendered yet".
+  await expect(box).toBeVisible();
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
 
   await page.getByRole('button', { name: 'Kết thúc' }).click();
   const dialog = page.getByRole('dialog', { name: 'Kết thúc cuộc trò chuyện?' });

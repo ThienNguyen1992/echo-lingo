@@ -268,3 +268,38 @@ describe('createConversationStore', () => {
     assert.equal(store.getSnapshot().live, 'x');
   });
 });
+
+describe('a spoken turn (feature 004, T036)', () => {
+  it('shows "recognising", then the transcript, then the stored learner message in its place', () => {
+    let state = run([{ type: 'joined' }, { type: 'audioSent' }]);
+    assert.equal(state.status, 'replying');
+    assert.deepEqual(state.pending, { text: null });
+
+    state = run([{ type: 'transcript', text: 'I like football' }], state);
+    assert.deepEqual(state.pending, { text: 'I like football' });
+    assert.equal(state.messages.length, 0);
+
+    state = run([{ type: 'accepted', message: message(2, 'learner', 'I like football') }], state);
+    assert.equal(state.pending, null);
+    assert.deepEqual(
+      state.messages.map((m) => m.content),
+      ['I like football'],
+    );
+    assert.equal(state.live, '');
+  });
+
+  it('forgets the recognised text when the connection drops, an error comes or the reply ends', () => {
+    const speaking = run([{ type: 'joined' }, { type: 'audioSent' }]);
+    for (const action of [
+      { type: 'disconnected' },
+      { type: 'error', code: 'STT_UNAVAILABLE' },
+      { type: 'done', message: null, state: 'stopped', at: '2026-12-10T08:00:00.000Z' },
+      { type: 'ended', durationSec: 5, turnCount: 1 },
+      { type: 'snapshot', messages: [], ended: null },
+    ]) {
+      assert.equal(run([action], speaking).pending, null, action.type);
+    }
+    // An error leaves the screen usable again (typing and speaking), not stuck on "replying".
+    assert.equal(run([{ type: 'error', code: 'STT_UNAVAILABLE' }], speaking).status, 'ready');
+  });
+});

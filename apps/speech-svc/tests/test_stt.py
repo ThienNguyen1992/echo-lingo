@@ -1,6 +1,7 @@
 """Speech-to-text port, the fake engine and the factory (T013)."""
 
 import numpy as np
+import pytest
 
 from speech_svc.settings import SpeechSettings
 from speech_svc.stt.factory import create_stt_engine
@@ -32,3 +33,19 @@ def test_the_factory_builds_the_fake_engine_from_the_settings(monkeypatch) -> No
     engine = create_stt_engine(SpeechSettings())
     assert isinstance(engine, FakeSttEngine)
     assert engine.transcribe(TONE, language="en").text == "Good morning"
+
+
+def test_confidence_is_the_geometric_mean_of_the_word_probabilities() -> None:
+    from speech_svc.stt.faster_whisper_engine import geometric_mean
+
+    assert geometric_mean([]) == 0.0
+    assert geometric_mean([0.9, 0.0]) == 0.0
+    assert geometric_mean([0.5, 0.5]) == pytest.approx(0.5)
+    assert geometric_mean([1.0, 0.25]) == pytest.approx(0.5)
+
+
+def test_the_real_engine_refuses_to_run_before_warm_up() -> None:
+    from speech_svc.stt.faster_whisper_engine import FasterWhisperEngine
+
+    with pytest.raises(RuntimeError, match="not loaded"):
+        FasterWhisperEngine("base.en", "models").transcribe(TONE, language="en")

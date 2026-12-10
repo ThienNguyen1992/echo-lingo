@@ -19,11 +19,12 @@ import type { Namespace, Socket } from 'socket.io';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
+import { checkAudioTurn } from './audio-turn';
 import { ChatLimit } from './chat-limit';
 import { authenticateSocket, tokenExpired } from './socket-auth';
 import type { HandshakeAuth, SocketIdentity } from './socket-auth';
 import { TurnRelay } from './turn-relay';
-import type { Emit } from './turn-relay';
+import type { Emit, TurnInput } from './turn-relay';
 
 export type JoinAck = { ok: true } | { ok: false; code: string };
 
@@ -128,7 +129,42 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
     if (!payload.success) {
       return sendError(toSender, ERROR_CODES.VALIDATION_FAILED, 'Write 1 to 1,000 characters');
     }
-    const { sessionId, text } = payload.data as ClientPayload<typeof CLIENT_EVENTS.TURN_TEXT>;
+    const { sessionId, text, voice } = payload.data as ClientPayload<
+      typeof CLIENT_EVENTS.TURN_TEXT
+    >;
+    await this.startTurn(socket, userId, sessionId, { kind: 'text', text, voice });
+  }
+
+  /**
+   * A spoken turn (feature 004): the recording is checked here (size, type), then relayed as
+   * multipart. It shares the 30 messages/minute limit and the one-reply-at-a-time rule with typed
+   * turns.
+   */
+  @SubscribeMessage(CLIENT_EVENTS.TURN_AUDIO)
+  async turnAudio(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const userId = this.activeUser(socket);
+    if (!userId) return;
+    const checked = checkAudioTurn(body);
+    if (!checked.ok) {
+      return sendError(
+        (event, payload) => socket.emit(event, payload),
+        checked.code,
+        checked.message,
+        checked.sessionId,
+      );
+    }
+    const { sessionId, audio, mime, voice } = checked.turn;
+    await this.startTurn(socket, userId, sessionId, { kind: 'audio', audio, mime, voice });
+  }
+
+  /** The checks every turn shares, then the relay (not awaited: the socket keeps listening). */
+  private async startTurn(
+    socket: Socket,
+    userId: string,
+    sessionId: string,
+    input: TurnInput,
+  ): Promise<void> {
+    const toSender: Emit = (event, payload) => socket.emit(event, payload);
     if (!socket.rooms.has(roomOf(sessionId))) {
       return sendError(toSender, ERROR_CODES.NOT_FOUND, 'Join the conversation first', sessionId);
     }
@@ -152,7 +188,7 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
     const toRoom: Emit = (event, data) => this.emitToRoom(sessionId, event, data);
     // Not awaited: the socket keeps receiving (e.g. Stop) while the reply streams.
     void this.relay
-      .relay({ userId, socketId: socket.id, sessionId, text, toRoom, toSender })
+      .relay({ userId, socketId: socket.id, sessionId, input, toRoom, toSender })
       .catch((error: unknown) => this.logger.error(`relay crashed: ${String(error)}`));
   }
 

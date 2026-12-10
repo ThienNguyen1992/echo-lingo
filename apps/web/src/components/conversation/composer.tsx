@@ -2,7 +2,7 @@
 
 import { TURN_TEXT_MAX } from '@echo-lingo/contracts';
 import { useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 
 interface ComposerProps {
   /** A reply is running or the socket is not ready. */
@@ -12,13 +12,22 @@ interface ComposerProps {
   /** While a reply runs: the Dừng button (FR-007); `stopping` once it was pressed. */
   onStop?: () => void;
   stopping?: boolean;
+  /** Next to the send button: the speak button (feature 004), so typing stays available. */
+  speak?: ReactNode;
 }
 
 /**
  * T039: the learner's message box. 1–1,000 characters after trimming (FR-003); Enter sends,
  * Shift+Enter adds a line. Disabled while the partner answers (FR-005).
  */
-export function Composer({ disabled, disabledHint, onSend, onStop, stopping }: ComposerProps) {
+export function Composer({
+  disabled,
+  disabledHint,
+  onSend,
+  onStop,
+  stopping,
+  speak,
+}: ComposerProps) {
   const [text, setText] = useState('');
   const trimmed = text.trim();
   const tooLong = trimmed.length > TURN_TEXT_MAX;
@@ -52,6 +61,7 @@ export function Composer({ disabled, disabledHint, onSend, onStop, stopping }: C
           aria-describedby="composer-hint"
           className="min-h-[3rem] flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm"
         />
+        {speak}
         {onStop ? (
           <button
             type="button"

@@ -2,6 +2,7 @@
 // smoke tests (the REST routes are mocked with page.route). Any token is accepted, every
 // session can be joined, and each learner message gets a short scripted reply in pieces.
 // "long story" → a slow reply that `turn:cancel` stops; "trigger:blocked" → LLM_BLOCKED;
+// `turn:audio` → `turn:transcript` (MOCK_TRANSCRIPT) then the same scripted reply (feature 004);
 // `session:end` → `session:ended` (42 s, 1 turn); `GET /__drop?session=ID&ms=N` → cuts that
 // session's sockets and refuses its joins for N ms (a lost network, T077).
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
@@ -12,6 +13,7 @@ import { Server } from 'socket.io';
 
 const PORT = Number(process.env.MOCK_GATEWAY_PORT ?? 3101);
 export const MOCK_REPLY = 'Nice to meet you! What do you like to do on weekends?';
+export const MOCK_TRANSCRIPT = 'Hello Sam, I would like to practise speaking.';
 export const MOCK_LONG_REPLY =
   'Once upon a time, a young traveller arrived in a small town by the sea. ' +
   'Every morning she walked to the market and talked to the fishermen. What would you do next?';
@@ -49,6 +51,8 @@ const message = (sessionId, author, content) => {
     content,
     state: 'complete',
     createdAt: new Date().toISOString(),
+    hasRecording: false,
+    audioDurationMs: author === 'learner' ? 1200 : null,
   };
 };
 
@@ -92,6 +96,20 @@ io.of('/conversation').on('connection', (socket) => {
       slow ? 250 : 30,
       () => turn.stopped,
     );
+    running.delete(socket.id);
+  });
+  // A recording: recognised after a short pause, then answered like a typed message.
+  socket.on('turn:audio', async ({ sessionId, audio }) => {
+    if (!audio || audio.length === 0) {
+      return socket.emit('error', { code: 'AUDIO_INVALID', message: 'empty', sessionId });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    socket.emit('turn:transcript', { text: MOCK_TRANSCRIPT });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    socket.emit('turn:accepted', { message: message(sessionId, 'learner', MOCK_TRANSCRIPT) });
+    const turn = { stopped: false };
+    running.set(socket.id, turn);
+    await streamReply(socket, sessionId, MOCK_REPLY, 30, () => turn.stopped);
     running.delete(socket.id);
   });
   socket.on('session:end', ({ sessionId }) => {

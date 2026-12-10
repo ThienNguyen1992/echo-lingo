@@ -9,6 +9,7 @@ import { Composer } from '@/components/conversation/composer';
 import { ConnectionBanner } from '@/components/conversation/connection-banner';
 import { EndConversationButton } from '@/components/conversation/end-dialog';
 import { MessageBubble } from '@/components/conversation/message-bubble';
+import { SpeakButton } from '@/components/conversation/speak-button';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import type { ConversationState, SessionEndSummary } from '@/lib/conversation/conversation-store';
 import {
@@ -19,6 +20,7 @@ import {
 } from '@/lib/conversation/messages';
 import { useConversationSocket } from '@/lib/conversation/use-conversation-socket';
 import type { ConversationSocket } from '@/lib/conversation/use-conversation-socket';
+import { RECOGNISING_LABEL } from '@/lib/voice/mic-errors';
 
 /** T041: the conversation screen — loads the stored messages, then chats over the socket. */
 export function ConversationView({ sessionId }: { sessionId: string }) {
@@ -93,7 +95,7 @@ function MessageList({ state }: { state: ConversationState }) {
 
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: 'end' });
-  }, [state.messages.length, state.live]);
+  }, [state.messages.length, state.live, state.pending]);
 
   return (
     <ol aria-label="Tin nhắn" className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1">
@@ -111,6 +113,13 @@ function MessageList({ state }: { state: ConversationState }) {
           state={message.state}
         />
       ))}
+      {state.pending && (
+        <MessageBubble
+          author="learner"
+          content={state.pending.text ?? RECOGNISING_LABEL}
+          live={state.pending.text === null}
+        />
+      )}
       {state.live !== null && <MessageBubble author="partner" content={state.live} live />}
       <li ref={bottom} aria-hidden />
     </ol>
@@ -119,7 +128,7 @@ function MessageList({ state }: { state: ConversationState }) {
 
 /** The error notice, then the composer — or the summary once the conversation has ended. */
 function ChatFooter({
-  socket: { state, send, stop, dismissError },
+  socket: { state, send, sendAudio, stop, dismissError },
   ended,
 }: {
   socket: ConversationSocket;
@@ -156,6 +165,13 @@ function ChatFooter({
           onSend={send}
           onStop={state.status === 'replying' ? stop : undefined}
           stopping={state.stopping}
+          speak={
+            <SpeakButton
+              disabled={state.status !== 'ready' || state.ending}
+              connected={!state.reconnecting && state.status !== 'connecting'}
+              onRecorded={(audio, mime) => sendAudio(audio, mime)}
+            />
+          }
         />
       )}
     </>
