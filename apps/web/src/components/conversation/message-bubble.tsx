@@ -1,6 +1,13 @@
 import type { MessageAuthor, MessageState } from '@echo-lingo/contracts';
+import { VolumeX } from 'lucide-react';
 
-import { PARTNER_NAME, STOPPED_LABEL } from '@/lib/conversation/messages';
+import type { SpokenSentence } from '@/lib/conversation/conversation-store';
+import {
+  NO_AUDIO_LABEL,
+  PARTNER_NAME,
+  segmentBySentences,
+  STOPPED_LABEL,
+} from '@/lib/conversation/messages';
 import { cn } from '@/lib/utils';
 
 interface MessageBubbleProps {
@@ -12,6 +19,10 @@ interface MessageBubbleProps {
   live?: boolean;
   /** `stopped`: cut short by Dừng or a failure (shown with a badge). */
   state?: MessageState;
+  /** The sentences of this reply as they are spoken (feature 004): each can be highlighted. */
+  sentences?: SpokenSentence[];
+  /** Index of the sentence heard now, or null. */
+  speaking?: number | null;
 }
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -23,6 +34,8 @@ export function MessageBubble({
   createdAt,
   live = false,
   state = 'complete',
+  sentences,
+  speaking = null,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
   return (
@@ -37,7 +50,7 @@ export function MessageBubble({
           learner ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
         )}
       >
-        {content}
+        <BubbleText content={content} sentences={sentences} speaking={speaking} />
         {live && (
           <span className="ml-0.5 inline-block animate-pulse" aria-hidden>
             ▍
@@ -53,5 +66,68 @@ export function MessageBubble({
         {createdAt && <time dateTime={createdAt}>{timeFormat.format(new Date(createdAt))}</time>}
       </div>
     </li>
+  );
+}
+
+/** The words of a message: plain, or cut into the sentences being spoken. */
+function BubbleText({
+  content,
+  sentences,
+  speaking,
+}: {
+  content: string;
+  sentences?: SpokenSentence[];
+  speaking: number | null;
+}) {
+  if (!sentences || sentences.length === 0) return <>{content}</>;
+  const segments = segmentBySentences(
+    content,
+    sentences.map((sentence) => sentence.text),
+  );
+  return (
+    <>
+      {segments.map((segment, position) => (
+        <Segment
+          key={position}
+          text={segment.text}
+          heard={segment.index !== null && segment.index === speaking}
+          silent={segment.index !== null && sentences[segment.index]?.audio === 'none'}
+          sentence={segment.index !== null}
+        />
+      ))}
+    </>
+  );
+}
+
+/** A piece of a spoken reply: highlighted while it is heard, marked when it has no audio. */
+function Segment({
+  text,
+  heard,
+  silent,
+  sentence,
+}: {
+  text: string;
+  heard: boolean;
+  silent: boolean;
+  sentence: boolean;
+}) {
+  if (!sentence) return <>{text}</>;
+  return (
+    <>
+      <span
+        data-speaking={heard}
+        className={cn('rounded px-0.5 transition-colors', heard && 'bg-primary/25')}
+      >
+        {text}
+      </span>
+      {silent && (
+        <VolumeX
+          className="mx-0.5 inline size-3.5 text-muted-foreground"
+          role="img"
+          aria-label={NO_AUDIO_LABEL}
+          data-testid="no-audio-mark"
+        />
+      )}
+    </>
   );
 }

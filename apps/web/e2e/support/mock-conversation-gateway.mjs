@@ -3,6 +3,9 @@
 // session can be joined, and each learner message gets a short scripted reply in pieces.
 // "long story" → a slow reply that `turn:cancel` stops; "trigger:blocked" → LLM_BLOCKED;
 // `turn:audio` → `turn:transcript` (MOCK_TRANSCRIPT) then the same scripted reply (feature 004);
+// `voice !== false` adds `reply:sentence` / `reply:audio` (a silent WAV clip of 0.7 s per sentence,
+// feature 004 T056); a message containing "trigger:no-audio" gets `audioBase64: null` for its
+// second sentence; sessions in ROOM_SESSIONS send turn events to every tab of the session;
 // `session:end` → `session:ended` (42 s, 1 turn); `GET /__drop?session=ID&ms=N` → cuts that
 // session's sockets and refuses its joins for N ms (a lost network, T077).
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
@@ -17,6 +20,33 @@ export const MOCK_TRANSCRIPT = 'Hello Sam, I would like to practise speaking.';
 export const MOCK_LONG_REPLY =
   'Once upon a time, a young traveller arrived in a small town by the sea. ' +
   'Every morning she walked to the market and talked to the fishermen. What would you do next?';
+
+/** Sessions whose turn events go to the whole room (two tabs on one conversation, T044). */
+const ROOM_SESSIONS = new Set(['a1000000-0000-4000-8000-0000000000f1']);
+
+/** A silent mono 8 kHz 16-bit WAV of `ms` milliseconds, as base64: a clip every browser decodes. */
+export function silentWav(ms = 700) {
+  const samples = Math.round((8000 * ms) / 1000);
+  const data = samples * 2;
+  const buffer = Buffer.alloc(44 + data);
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + data, 4);
+  buffer.write('WAVEfmt ', 8);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20); // PCM
+  buffer.writeUInt16LE(1, 22); // mono
+  buffer.writeUInt32LE(8000, 24);
+  buffer.writeUInt32LE(16000, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(data, 40);
+  return buffer.toString('base64');
+}
+const CLIP = silentWav();
+
+/** The sentences of a scripted reply (a sentence ends at "!", "?" or "." before a capital). */
+const sentencesOf = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z])/);
 
 /** Sessions whose network is "down" until the given time (parallel tests share this process). */
 const downUntil = new Map();
@@ -58,11 +88,29 @@ const message = (sessionId, author, content) => {
 
 const running = new Map();
 
-async function streamReply(room, sessionId, text, delayMs, stopped) {
+/**
+ * Streams the reply word by word. With `speech`, each sentence is announced and its clip sent as
+ * soon as its last word has been written, as speech-svc does while the model is still writing.
+ */
+async function streamReply(room, sessionId, text, delayMs, stopped, speech = null) {
+  const sentences = sentencesOf(text);
+  let written = '';
+  let spoken = 0;
   for (const word of text.split(/(?<= )/)) {
     await new Promise((resolve) => setTimeout(resolve, delayMs));
     if (stopped()) return;
     room.emit('reply:delta', { sessionId, text: word });
+    written += word;
+    const sentence = sentences[spoken];
+    if (speech && sentence && written.trimEnd().endsWith(sentence)) {
+      room.emit('reply:sentence', { index: spoken, text: sentence });
+      room.emit('reply:audio', {
+        index: spoken,
+        audioBase64: speech.silentIndex === spoken ? null : CLIP,
+        mime: 'audio/wav',
+      });
+      spoken += 1;
+    }
   }
   room.emit('reply:done', {
     sessionId,
@@ -78,9 +126,11 @@ io.of('/conversation').on('connection', (socket) => {
     socket.join(`session:${sessionId}`);
     ack?.({ ok: true });
   });
-  socket.on('turn:text', async ({ sessionId, text }) => {
-    // Only the sending socket: parallel tests share one session id.
-    const room = socket;
+  socket.on('turn:text', async ({ sessionId, text, voice }) => {
+    // Only the sending socket (parallel tests share one session id) unless the session is a room.
+    const room = ROOM_SESSIONS.has(sessionId)
+      ? io.of('/conversation').to(`session:${sessionId}`)
+      : socket;
     room.emit('turn:accepted', { message: message(sessionId, 'learner', text) });
     if (text.includes('trigger:blocked')) {
       room.emit('error', { code: 'LLM_BLOCKED', message: 'blocked', sessionId });
@@ -95,11 +145,12 @@ io.of('/conversation').on('connection', (socket) => {
       slow ? MOCK_LONG_REPLY : MOCK_REPLY,
       slow ? 250 : 30,
       () => turn.stopped,
+      voice === false ? null : { silentIndex: text.includes('trigger:no-audio') ? 1 : -1 },
     );
     running.delete(socket.id);
   });
   // A recording: recognised after a short pause, then answered like a typed message.
-  socket.on('turn:audio', async ({ sessionId, audio }) => {
+  socket.on('turn:audio', async ({ sessionId, audio, voice }) => {
     if (!audio || audio.length === 0) {
       return socket.emit('error', { code: 'AUDIO_INVALID', message: 'empty', sessionId });
     }
@@ -109,7 +160,14 @@ io.of('/conversation').on('connection', (socket) => {
     socket.emit('turn:accepted', { message: message(sessionId, 'learner', MOCK_TRANSCRIPT) });
     const turn = { stopped: false };
     running.set(socket.id, turn);
-    await streamReply(socket, sessionId, MOCK_REPLY, 30, () => turn.stopped);
+    await streamReply(
+      socket,
+      sessionId,
+      MOCK_REPLY,
+      30,
+      () => turn.stopped,
+      voice === false ? null : { silentIndex: -1 },
+    );
     running.delete(socket.id);
   });
   socket.on('session:end', ({ sessionId }) => {

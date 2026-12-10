@@ -36,7 +36,7 @@ describe('turn stop and failures', () => {
   }
 
   async function turn(sessionId: string, text: string) {
-    const res = await postTurn(baseUrl, userId, sessionId, { text });
+    const res = await postTurn(baseUrl, userId, sessionId, { text, voice: false });
     return parseSse(await res.text()).map((e) => TurnStreamEvent.parse(e));
   }
 

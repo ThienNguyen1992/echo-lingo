@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
+import { markOpenerToSpeak } from '@/lib/voice/replay';
 
 /** T040: the modes a learner can start; Free talk only in this release. */
 export function StartTalk() {
@@ -23,6 +24,7 @@ export function StartTalk() {
         body: JSON.stringify({ mode: 'free' }),
         headers: { 'content-type': 'application/json' },
       });
+      markOpenerToSpeak(session.id);
       router.push(`/talk/${session.id}`);
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.body?.code : undefined;

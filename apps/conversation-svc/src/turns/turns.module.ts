@@ -8,6 +8,7 @@ import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
 import { PersistLearnerMessageStep } from './steps/persist-learner-message.step';
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
+import { SynthesizeSpeechStep } from './steps/synthesize-speech.step';
 import { TranscribeAudioStep } from './steps/transcribe-audio.step';
 import { ValidateInputStep } from './steps/validate-input.step';
 import { AUDIO_TURN_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
@@ -20,6 +21,7 @@ const STEPS = [
   ValidateInputStep,
   LoadHistoryStep,
   PersistLearnerMessageStep,
+  SynthesizeSpeechStep,
   GenerateReplyStep,
   PersistPartnerMessageStep,
 ];

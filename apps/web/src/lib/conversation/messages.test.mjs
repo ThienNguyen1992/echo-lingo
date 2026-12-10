@@ -2,7 +2,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { conversationErrorText, endedSummary, formatDuration, STOPPED_LABEL } from './messages.ts';
+import {
+  conversationErrorText,
+  endedSummary,
+  formatDuration,
+  segmentBySentences,
+  STOPPED_LABEL,
+} from './messages.ts';
 
 const CODES = [
   'SESSION_ENDED',
@@ -50,5 +56,47 @@ describe('formatDuration and endedSummary (T065)', () => {
 
   it('sums up an ended conversation', () => {
     assert.equal(endedSummary(342, 3), 'Cuộc trò chuyện đã kết thúc · 5 phút 42 giây · 3 lượt');
+  });
+});
+
+describe('segmentBySentences (T055)', () => {
+  const reply = 'Nice to meet you! What do you like to do on weekends?';
+
+  it('marks each spoken sentence and keeps the text between them', () => {
+    assert.deepEqual(
+      segmentBySentences(reply, ['Nice to meet you!', 'What do you like to do on weekends?']),
+      [
+        { text: 'Nice to meet you!', index: 0 },
+        { text: ' ', index: null },
+        { text: 'What do you like to do on weekends?', index: 1 },
+      ],
+    );
+  });
+
+  it('leaves the part still being written as plain text', () => {
+    assert.deepEqual(segmentBySentences('Nice to meet you! What do', ['Nice to meet you!']), [
+      { text: 'Nice to meet you!', index: 0 },
+      { text: ' What do', index: null },
+    ]);
+  });
+
+  it('finds a sentence whose spaces were joined differently from the text', () => {
+    assert.deepEqual(segmentBySentences('Oh!\nThat is great.', ['Oh! That is great.']), [
+      { text: 'Oh!\nThat is great.', index: 0 },
+    ]);
+  });
+
+  it('treats text marks literally and stops at a sentence it cannot find', () => {
+    assert.deepEqual(segmentBySentences('Is it 3.5 (or 4)?', ['Is it 3.5 (or 4)?']), [
+      { text: 'Is it 3.5 (or 4)?', index: 0 },
+    ]);
+    assert.deepEqual(segmentBySentences('Hello there.', ['Something else.']), [
+      { text: 'Hello there.', index: null },
+    ]);
+  });
+
+  it('returns the whole text when there are no sentences yet', () => {
+    assert.deepEqual(segmentBySentences('Hello', []), [{ text: 'Hello', index: null }]);
+    assert.deepEqual(segmentBySentences('', []), []);
   });
 });

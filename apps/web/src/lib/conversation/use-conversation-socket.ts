@@ -13,9 +13,11 @@ import type { Socket } from 'socket.io-client';
 
 import { createConversationStore } from './conversation-store';
 import type { ConversationState, ConversationStore } from './conversation-store';
+import { useReplyVoice } from './use-reply-voice';
 
 import { API_URL, apiAuthed } from '@/lib/api-client';
 import { authStore, refreshSession } from '@/lib/auth-store';
+import type { AudioQueuePlayer } from '@/lib/voice/audio-queue-player';
 
 type JoinAck = { ok: true } | { ok: false; code: string };
 
@@ -33,6 +35,12 @@ export interface ConversationSocket {
   /** Kết thúc: ends the conversation for good (FR-018). */
   end(): void;
   dismissError(): void;
+  /** Closes the one-time "voice unavailable" note. */
+  dismissVoiceNote(): void;
+  /** Speaks a stored partner message (the opener of a new conversation; replays later). */
+  speak(messageId: string): void;
+  /** The play control: a click unlocks sound the browser blocked (FR-017). */
+  unlockSound(): void;
 }
 
 /**
@@ -43,9 +51,14 @@ export interface ConversationSocket {
 export function useConversationSocket(
   sessionId: string,
   initialMessages: Message[],
+  partnerVoice = true,
 ): ConversationSocket {
   const [store] = useState(createConversationStore);
   const [socket, setSocket] = useState<Socket | null>(null);
+  const { player, ownTurn, beginTurn, silence, speak, unlockSound } = useReplyVoice(
+    sessionId,
+    store,
+  );
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
   useEffect(() => {
@@ -53,39 +66,60 @@ export function useConversationSocket(
   }, [store, initialMessages]);
 
   useEffect(() => {
-    const connection = openConnection(sessionId, store);
+    const connection = openConnection(sessionId, store, player, ownTurn);
     setSocket(connection.client);
     return () => {
       connection.close();
       setSocket(null);
     };
-  }, [sessionId, store]);
+  }, [sessionId, store, player, ownTurn]);
 
   const send = useCallback(
-    (text: string) => socket?.emit(CLIENT_EVENTS.TURN_TEXT, { sessionId, text }),
-    [socket, sessionId],
+    (text: string) => {
+      beginTurn();
+      socket?.emit(CLIENT_EVENTS.TURN_TEXT, { sessionId, text, voice: partnerVoice });
+    },
+    [socket, sessionId, partnerVoice, beginTurn],
   );
   const sendAudio = useCallback(
     (audio: Blob, mime: string) => {
       if (!socket?.connected) return false;
+      beginTurn();
       void audio.arrayBuffer().then((bytes) => {
-        socket.emit(CLIENT_EVENTS.TURN_AUDIO, { sessionId, audio: bytes, mime, voice: true });
+        socket.emit(CLIENT_EVENTS.TURN_AUDIO, {
+          sessionId,
+          audio: bytes,
+          mime,
+          voice: partnerVoice,
+        });
       });
       store.dispatch({ type: 'audioSent' });
       return true;
     },
-    [socket, sessionId, store],
+    [socket, sessionId, store, partnerVoice, beginTurn],
   );
   const end = useCallback(() => {
     store.dispatch({ type: 'endRequested' });
     socket?.emit(CLIENT_EVENTS.SESSION_END, { sessionId });
   }, [socket, sessionId, store]);
   const stop = useCallback(() => {
+    silence(); // before the server confirms (SC-004)
     store.dispatch({ type: 'stopRequested' });
     socket?.emit(CLIENT_EVENTS.TURN_CANCEL, { sessionId });
-  }, [socket, sessionId, store]);
+  }, [socket, sessionId, store, silence]);
   const dismissError = useCallback(() => store.dispatch({ type: 'dismissError' }), [store]);
-  return { state, send, sendAudio, stop, end, dismissError };
+  const dismissVoiceNote = useCallback(() => store.dispatch({ type: 'dismissVoiceNote' }), [store]);
+  return {
+    state,
+    send,
+    sendAudio,
+    stop,
+    end,
+    dismissError,
+    dismissVoiceNote,
+    speak,
+    unlockSound,
+  };
 }
 
 /**
@@ -93,7 +127,12 @@ export function useConversationSocket(
  * room, and a join after the first reads the stored conversation again and replaces the list.
  * The browser going offline shows the banner at once; going online reconnects at once.
  */
-function openConnection(sessionId: string, store: ConversationStore) {
+function openConnection(
+  sessionId: string,
+  store: ConversationStore,
+  player: AudioQueuePlayer,
+  ownTurn: { current: boolean },
+) {
   const client = io(`${API_URL}${SOCKET_NAMESPACE}`, {
     // A function: every (re)connection sends the current token.
     auth: (cb) => cb({ token: authStore.getSnapshot().accessToken }),
@@ -126,8 +165,11 @@ function openConnection(sessionId: string, store: ConversationStore) {
     refreshed = true;
     await reauthenticate();
   });
-  client.on('disconnect', () => store.dispatch({ type: 'disconnected' }));
-  bindServerEvents(client, sessionId, store, () => void reauthenticate());
+  client.on('disconnect', () => {
+    player.stop();
+    store.dispatch({ type: 'disconnected' });
+  });
+  bindServerEvents(client, sessionId, store, player, ownTurn, () => void reauthenticate());
 
   const onOffline = () => store.dispatch({ type: 'disconnected' });
   // Back online: reconnect now (or, if the socket never noticed, join again to refresh the list).
@@ -163,6 +205,8 @@ function bindServerEvents(
   client: Socket,
   sessionId: string,
   store: ConversationStore,
+  player: AudioQueuePlayer,
+  ownTurn: { current: boolean },
   onUnauthenticated: () => void,
 ): void {
   client.on(
@@ -176,10 +220,23 @@ function bindServerEvents(
   client.on(SERVER_EVENTS.REPLY_DELTA, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_DELTA>) => {
     if (p.sessionId === sessionId) store.dispatch({ type: 'delta', text: p.text });
   });
+  client.on(
+    SERVER_EVENTS.REPLY_SENTENCE,
+    (p: ServerPayload<typeof SERVER_EVENTS.REPLY_SENTENCE>) => {
+      if (ownTurn.current) store.dispatch({ type: 'sentence', index: p.index, text: p.text });
+    },
+  );
+  client.on(SERVER_EVENTS.REPLY_AUDIO, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_AUDIO>) => {
+    if (!ownTurn.current) return;
+    store.dispatch({ type: 'sentenceAudio', index: p.index, ok: p.audioBase64 !== null });
+    player.enqueue(p.index, p.audioBase64);
+  });
   client.on(SERVER_EVENTS.REPLY_DONE, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_DONE>) => {
     if (p.sessionId !== sessionId) return;
     const at = new Date().toISOString();
     store.dispatch({ type: 'done', message: p.message, state: p.state, at });
+    ownTurn.current = false;
+    if (!player.busy) store.dispatch({ type: 'speaking', index: null });
   });
   client.on(SERVER_EVENTS.SESSION_ENDED, (p: ServerPayload<typeof SERVER_EVENTS.SESSION_ENDED>) => {
     if (p.sessionId !== sessionId) return;
@@ -187,6 +244,8 @@ function bindServerEvents(
   });
   client.on(SERVER_EVENTS.ERROR, (p: ServerPayload<typeof SERVER_EVENTS.ERROR>) => {
     if (p.code === 'UNAUTHENTICATED') return onUnauthenticated();
-    if (!p.sessionId || p.sessionId === sessionId) store.dispatch({ type: 'error', code: p.code });
+    if (p.sessionId && p.sessionId !== sessionId) return;
+    ownTurn.current = false;
+    store.dispatch({ type: 'error', code: p.code });
   });
 }

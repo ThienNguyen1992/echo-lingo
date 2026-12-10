@@ -27,6 +27,28 @@ export interface ConversationState {
   ended: SessionEndSummary | null;
   /** The connection dropped after the screen was ready (FR-026): banner on, sending off. */
   reconnecting: boolean;
+  /** The reply being spoken (feature 004): its sentences and which one is heard now. */
+  speech: SpeechState | null;
+  /** The browser keeps sound locked until a click: a play control is shown (FR-017). */
+  soundBlocked: boolean;
+  /** The one-time "voice unavailable" note: `show` once a sentence could not be spoken. */
+  voiceNote: 'idle' | 'show' | 'dismissed';
+}
+
+export interface SpokenSentence {
+  text: string;
+  /** `pending` until its audio arrives; `none` = it could not be spoken (marked on the bubble). */
+  audio: 'pending' | 'ok' | 'none';
+}
+
+export interface SpeechState {
+  sentences: SpokenSentence[];
+  /** Index of the sentence being heard, or null between sentences. */
+  speaking: number | null;
+  /** The stored message these sentences belong to; null while the reply is still being written. */
+  messageId: string | null;
+  /** The reply's last sentence has arrived. */
+  finished: boolean;
 }
 
 export interface PendingSpeech {
@@ -58,6 +80,20 @@ export type ConversationAction =
    * it could read it; then the text shown so far stays as a stopped message dated `at`.
    */
   | { type: 'done'; message: Message | null; state: 'complete' | 'stopped'; at: string }
+  /** Feature 004: a complete sentence of the reply, sent before its audio. */
+  | { type: 'sentence'; index: number; text: string }
+  /** The audio of a sentence arrived (`ok: false` = no audio for it). */
+  | { type: 'sentenceAudio'; index: number; ok: boolean }
+  /** The player started a sentence, or went quiet (null). */
+  | { type: 'speaking'; index: number | null }
+  | { type: 'soundBlocked'; blocked: boolean }
+  /** A replay of a stored message starts (the opener, later any reply). */
+  | { type: 'replayStarted'; messageId: string }
+  /** All sentences of the replay have arrived. */
+  | { type: 'speechFinished' }
+  /** The sound was stopped by the learner (Stop, a new message): the highlight goes away. */
+  | { type: 'speechCleared' }
+  | { type: 'dismissVoiceNote' }
   | { type: 'stopRequested' }
   | { type: 'endRequested' }
   | ({ type: 'ended' } & SessionEndSummary)
@@ -74,6 +110,9 @@ export const INITIAL_CONVERSATION: ConversationState = {
   ending: false,
   ended: null,
   reconnecting: false,
+  speech: null,
+  soundBlocked: false,
+  voiceNote: 'idle',
 };
 
 /** Adds or replaces messages by id and keeps them ordered by `seq`. */
@@ -106,6 +145,32 @@ function finalReply(
   ];
 }
 
+const EMPTY_SPEECH: SpeechState = {
+  sentences: [],
+  speaking: null,
+  messageId: null,
+  finished: false,
+};
+
+/** The sentences of the reply in `state`, adding or changing the one at `index`. */
+function withSentence(
+  state: ConversationState,
+  index: number,
+  change: (sentence: SpokenSentence) => SpokenSentence,
+): SpeechState {
+  const speech = state.speech ?? EMPTY_SPEECH;
+  const sentences = [...speech.sentences];
+  sentences[index] = change(sentences[index] ?? { text: '', audio: 'pending' });
+  return { ...speech, sentences };
+}
+
+/** The reply ended: its sentences now belong to the stored message and the highlight may end. */
+function finishSpeech(speech: SpeechState | null, messageId: string | null): SpeechState | null {
+  if (!speech || speech.sentences.length === 0) return null;
+  if (messageId === null && speech.messageId === null) return null;
+  return { ...speech, messageId: messageId ?? speech.messageId, finished: true };
+}
+
 type Handlers = {
   [T in ConversationAction['type']]: (
     state: ConversationState,
@@ -129,6 +194,7 @@ const HANDLERS: Handlers = {
     pending: null,
     stopping: false,
     ended: ended ?? state.ended,
+    speech: null,
   }),
   disconnected: (state) => ({
     ...state,
@@ -137,8 +203,16 @@ const HANDLERS: Handlers = {
     pending: null,
     stopping: false,
     reconnecting: true,
+    speech: null,
+    soundBlocked: false,
   }),
-  audioSent: (state) => ({ ...state, status: 'replying', pending: { text: null }, error: null }),
+  audioSent: (state) => ({
+    ...state,
+    status: 'replying',
+    pending: { text: null },
+    error: null,
+    speech: null,
+  }),
   transcript: (state, { text }) => ({ ...state, status: 'replying', pending: { text } }),
   accepted: (state, { message }) => ({
     ...state,
@@ -147,6 +221,7 @@ const HANDLERS: Handlers = {
     live: '',
     pending: null,
     error: null,
+    speech: null,
   }),
   delta: (state, { text }) => ({ ...state, status: 'replying', live: (state.live ?? '') + text }),
   done: (state, action) => ({
@@ -156,7 +231,35 @@ const HANDLERS: Handlers = {
     pending: null,
     stopping: false,
     messages: merge(state.messages, finalReply(state, action)),
+    speech: finishSpeech(state.speech, action.message?.id ?? null),
   }),
+  sentence: (state, { index, text }) => ({
+    ...state,
+    speech: withSentence(state, index, () => ({ text, audio: 'pending' })),
+  }),
+  sentenceAudio: (state, { index, ok }) => ({
+    ...state,
+    speech: withSentence(state, index, (sentence) => ({
+      ...sentence,
+      audio: ok ? 'ok' : 'none',
+    })),
+    voiceNote: !ok && state.voiceNote === 'idle' ? 'show' : state.voiceNote,
+  }),
+  speaking: (state, { index }) => {
+    // The sentences stay (the "no audio" marks belong to the reply); only the highlight moves.
+    return state.speech ? { ...state, speech: { ...state.speech, speaking: index } } : state;
+  },
+  soundBlocked: (state, { blocked }) => ({ ...state, soundBlocked: blocked }),
+  replayStarted: (state, { messageId }) => ({
+    ...state,
+    speech: { ...EMPTY_SPEECH, messageId },
+  }),
+  speechFinished: (state) => ({
+    ...state,
+    speech: state.speech ? finishSpeech(state.speech, null) : null,
+  }),
+  speechCleared: (state) => ({ ...state, speech: null, soundBlocked: false }),
+  dismissVoiceNote: (state) => ({ ...state, voiceNote: 'dismissed' }),
   stopRequested: (state) => (state.status === 'replying' ? { ...state, stopping: true } : state),
   endRequested: (state) => (state.ended ? state : { ...state, ending: true, error: null }),
   // A reply still on screen stays as stopped (the gateway stops it before ending).

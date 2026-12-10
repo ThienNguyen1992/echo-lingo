@@ -68,13 +68,44 @@ const SESSIONS = {
   space: session('a1000000-0000-4000-8000-000000000004'),
   drop: session('a1000000-0000-4000-8000-000000000005'),
   unsupported: session('a1000000-0000-4000-8000-000000000006'),
+  highlight: session('a1000000-0000-4000-8000-000000000007'),
+  voiceOff: session('a1000000-0000-4000-8000-000000000008'),
+  opener: session('a1000000-0000-4000-8000-000000000009'),
+  noAudio: session('a1000000-0000-4000-8000-00000000000a'),
+  // The mock gateway sends this session's turn events to every tab (ROOM_SESSIONS).
+  room: session('a1000000-0000-4000-8000-0000000000f1'),
 };
+
+/** A silent mono 8 kHz WAV of 0.7 s, as base64 (decodes in any browser). */
+function silentWav(): string {
+  const data = 11_200;
+  const buffer = Buffer.alloc(44 + data);
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + data, 4);
+  buffer.write('WAVEfmt ', 8);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(8000, 24);
+  buffer.writeUInt32LE(16_000, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(data, 40);
+  return buffer.toString('base64');
+}
 
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-async function openConversation(page: Page, context: BrowserContext, detail: SessionDetail) {
+async function openConversation(
+  page: Page,
+  context: BrowserContext,
+  detail: SessionDetail,
+  /** The NDJSON lines the replay route answers with (the opener of a new conversation). */
+  replayLines: object[] = [],
+) {
   await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
   await page.route('http://gateway.test/socket.io/**', async (route) => {
     const url = route.request().url().replace('http://gateway.test', MOCK_SOCKET);
@@ -90,6 +121,13 @@ async function openConversation(page: Page, context: BrowserContext, detail: Ses
     }
     if (pathname === `/api/sessions/${detail.id}`) {
       return route.fulfill({ status: 200, headers: CORS, json: detail });
+    }
+    if (pathname.endsWith('/speech') && replayLines.length > 0) {
+      return route.fulfill({
+        status: 200,
+        headers: { ...CORS, 'content-type': 'application/x-ndjson' },
+        body: replayLines.map((line) => JSON.stringify(line)).join('\n') + '\n',
+      });
     }
     return route.fulfill({ status: 404, headers: CORS, json: {} });
   });
@@ -216,4 +254,124 @@ test('without a microphone API the speak button is hidden with a note', async ({
   await expect(page.getByRole('button', { name: 'Giữ để nói' })).toBeHidden();
   await expect(page.getByText(/chưa hỗ trợ ghi âm/)).toBeVisible();
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+const heard = (page: Page) => messagesOf(page).locator('[data-speaking="true"]');
+
+test('the sentence being spoken is highlighted, one after another, then the highlight goes', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.highlight);
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('Hello Sam');
+  await box.press('Enter');
+
+  await expect(heard(page)).toHaveText('Nice to meet you!');
+  await expect(heard(page)).toHaveText('What do you like to do on weekends?');
+  await expect(heard(page)).toHaveCount(0);
+  // The whole reply is still the one message.
+  await expect(messagesOf(page).locator('[data-author="partner"]').last()).toContainText(
+    'Nice to meet you! What do you like to do on weekends?',
+  );
+});
+
+test('the partner voice switch off gives text only and survives a reload', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.voiceOff);
+  const voice = page.getByRole('switch', { name: 'Giọng nói của bạn AI' });
+  await expect(voice).toBeChecked();
+  await voice.click();
+  await expect(voice).not.toBeChecked();
+
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('Hello Sam');
+  await box.press('Enter');
+  const reply = messagesOf(page).locator('[data-author="partner"]').last();
+  await expect(reply).toContainText('What do you like to do on weekends?');
+  await expect(messagesOf(page).locator('[data-speaking]')).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await expect(page.getByRole('switch', { name: 'Giọng nói của bạn AI' })).not.toBeChecked();
+});
+
+test('the opener waits behind a play control until the first click', async ({ page, context }) => {
+  const id = SESSIONS.opener.id;
+  await page.addInitScript((sessionId) => {
+    window.sessionStorage.setItem('echo.speakOpener', sessionId);
+    // The test browser lets sound play at once; make it behave like a real one, which keeps the
+    // audio context suspended until the learner clicks (autoplay policy).
+    let clicked = false;
+    window.addEventListener('pointerdown', () => (clicked = true), { capture: true });
+    const Real = window.AudioContext;
+    let locked = true;
+    class LockedAudioContext extends Real {
+      override get state() {
+        return locked ? 'suspended' : super.state;
+      }
+      override resume() {
+        if (!clicked) return new Promise<void>(() => undefined);
+        locked = false;
+        return super.resume();
+      }
+    }
+    window.AudioContext = LockedAudioContext;
+  }, id);
+  const clip = silentWav();
+  await openConversation(page, context, SESSIONS.opener, [
+    { index: 0, text: "Hi, I'm Sam! It's nice to meet you.", audioBase64: clip, mime: 'audio/wav' },
+    { index: 1, text: "How's your day going so far?", audioBase64: clip, mime: 'audio/wav' },
+  ]);
+
+  const play = page.getByRole('button', { name: 'Nhấn để nghe bạn AI nói' });
+  await expect(play).toBeVisible();
+  await expect(heard(page)).toHaveCount(0); // nothing is heard before the click
+  await play.click();
+  await expect(play).toBeHidden();
+  await expect(heard(page)).toHaveText("Hi, I'm Sam! It's nice to meet you.");
+  await expect(heard(page)).toHaveText("How's your day going so far?");
+  await expect(heard(page)).toHaveCount(0);
+});
+
+test('a sentence that could not be spoken is marked once and the reply carries on', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.noAudio);
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('Hello Sam trigger:no-audio');
+  await box.press('Enter');
+
+  await expect(page.getByTestId('no-audio-mark')).toHaveCount(1);
+  await expect(page.getByText(/Chưa phát được giọng nói của bạn AI/)).toBeVisible();
+  await expect(messagesOf(page).locator('[data-author="partner"]').last()).toContainText(
+    'What do you like to do on weekends?',
+  );
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+test('with two tabs on one conversation only the tab that sent the turn speaks', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.room);
+  const other = await context.newPage();
+  await openConversation(other, context, SESSIONS.room);
+
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('Hello Sam');
+  await box.press('Enter');
+
+  await expect(heard(page)).toHaveText('Nice to meet you!');
+  // The other tab shows the same reply as text and never highlights or plays anything.
+  await expect(heard(other)).toHaveCount(0);
+  await expect(messagesOf(other).locator('[data-author="partner"]').last()).toContainText(
+    'What do you like to do on weekends?',
+  );
+  await expect(heard(other)).toHaveCount(0);
+  await other.unrouteAll({ behavior: 'ignoreErrors' });
+  await other.close();
 });

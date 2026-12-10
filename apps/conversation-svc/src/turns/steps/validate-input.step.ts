@@ -24,7 +24,9 @@ export class ValidateInputStep extends TurnStep {
     if (context.audio) {
       context.input = SpokenText.parse(context.input);
     } else {
-      context.input = TurnRequest.parse(context.body ?? {}).text;
+      const request = TurnRequest.parse(context.body ?? {});
+      context.input = request.text;
+      context.voice = request.voice ?? true;
     }
     await next();
   }

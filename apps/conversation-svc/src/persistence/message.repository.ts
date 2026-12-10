@@ -23,6 +23,8 @@ export abstract class MessageRepository {
   abstract append(sessionId: string, message: NewMessage): Promise<MessageRecord>;
   /** All messages of a session by `seq`. */
   abstract listBySession(sessionId: string): Promise<MessageRecord[]>;
+  /** One message of a session, or null when the session has no such message. */
+  abstract findInSession(sessionId: string, messageId: string): Promise<MessageRecord | null>;
   /** The last `limit` messages by `seq`, oldest first (context for the model, FR-004). */
   abstract recent(sessionId: string, limit: number): Promise<MessageRecord[]>;
   /** Sets or clears (null) the recording key of a message (feature 004). */
@@ -63,6 +65,12 @@ export class PrismaMessageRepository extends MessageRepository {
       where: { sessionId },
       orderBy: { seq: 'asc' },
     })) as MessageRecord[];
+  }
+
+  async findInSession(sessionId: string, messageId: string): Promise<MessageRecord | null> {
+    return (await this.prisma.message.findFirst({
+      where: { id: messageId, sessionId },
+    })) as MessageRecord | null;
   }
 
   async recent(sessionId: string, limit: number): Promise<MessageRecord[]> {

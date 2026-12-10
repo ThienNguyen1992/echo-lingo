@@ -136,6 +136,11 @@ export class InMemoryMessageRepository extends MessageRepository {
     return Promise.resolve();
   }
 
+  findInSession(sessionId: string, messageId: string): Promise<MessageRecord | null> {
+    const found = this.store.messages.find((m) => m.id === messageId && m.sessionId === sessionId);
+    return Promise.resolve(found ? { ...found } : null);
+  }
+
   recent(sessionId: string, limit: number): Promise<MessageRecord[]> {
     return Promise.resolve(
       this.store

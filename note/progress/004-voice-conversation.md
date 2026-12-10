@@ -4,7 +4,7 @@
 > Mục tiêu: Người học nói (push-to-talk) → hệ thống nhận ra câu nói → AI trả lời bằng giọng đọc tự nhiên, có phụ đề, từng câu phát ngay khi sẵn sàng.
 > Phụ thuộc: feature 003.
 > Xong khi: Nói một câu → thấy transcript → nghe AI trả lời; tổng thời gian từ lúc thả nút đến lúc nghe tiếng đầu tiên ≤ 3 giây trên máy demo.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–3 xong (37/105 task), chưa push — tiếp theo phase 4 (US2: nghe AI đọc).
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–4 xong (56/105 task), chưa push — tiếp theo phase 5 (US3: AI xin nói lại).
 
 ## Các phase
 
@@ -14,8 +14,8 @@
 |---|---|---:|---|---|---|
 | 01 | Setup | T001–T004 | `feature-04-voice-conversation-phase-01-setup` | `a4f4f65` | ✅ chưa push |
 | 02 | Nền: contracts, speech-svc (STT/TTS giả), SpeechClient, migration | T005–T022 | `feature-04-voice-conversation-phase-02-foundational` | `7e08aeb` | ✅ chưa push |
-| 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | (commit phase 3) | ✅ chưa push |
-| 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | — | ⚪ |
+| 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | `25414ba` | ✅ chưa push |
+| 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | (commit phase 4) | ✅ chưa push |
 | 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | — | ⚪ |
 | 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | — | ⚪ |
 | 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | — | ⚪ |
@@ -92,3 +92,29 @@
 | 3.7 | Thử tay: bật `npm run dev:local`, vào /talk, giữ nút "Giữ để nói" 2–3 giây | cần model `base.en` và engine giả cho TTS | thấy câu mình nói hiện thành tin nhắn rồi AI trả lời bằng chữ (tiếng nói của AI làm ở phase 4) |
 
 **Lưu ý:** ffmpeg chưa cài trên máy dev nên webm/ogg từ trình duyệt chưa giải mã được ở máy này (test WAV chạy được; trong docker image đã có ffmpeg). Muốn thử tay trên máy dev cần cài ffmpeg hoặc chạy qua docker. Không nghe rõ (văn bản rỗng) hiện trả lỗi 422 `AUDIO_INVALID`; câu "xin nói lại" tự nhiên làm ở phase 5.
+
+---
+
+## Phase 4 — US2: nghe AI đọc, phụ đề, công tắc giọng ✅ (T038–T056)
+
+**Đã làm:**
+- **speech-svc**: `KokoroEngine` (`kokoro-onnx`, model int8 ~115 MB tự tải vào `MODEL_CACHE_DIR/kokoro` ở lần chạy đầu rồi dùng lại, nạp một lần ở `lifespan` và chạy thử). Giọng `af_heart` / `am_michael`, tốc độ `slow` 0,8 / `normal` 1,0, mã hoá ogg/opus, có LRU cache.
+- **conversation-svc**: `SentenceChunker` cắt câu theo luật R6 ("Mr.", "e.g.", số thập phân, dấu ba chấm, gộp câu dưới 12 ký tự, tách câu trên 220 ký tự); `OrderedSynthesis` tổng hợp song song tối đa `TTS_CONCURRENCY` câu nhưng trả về đúng thứ tự, thử lại một lần, thất bại thì `audio: null`; `SpeakingEmitter` + `SynthesizeSpeechStep` (bọc quanh `next()`) phát `sentence` rồi `audio` ngay khi mỗi câu viết xong, câu đầu được đọc khi model còn đang viết; `done` chỉ gửi sau audio cuối. Cờ `voice: false` không gọi TTS. Dùng giọng và tốc độ trong hồ sơ người học (đọc song song với model; lỗi thì dùng giọng mặc định).
+- **Nghe lại**: `GET /sessions/:id/messages/:messageId/speech` trả NDJSON, mỗi câu một dòng gửi ngay khi xong, dùng giọng/tốc độ hiện tại, không lưu gì; tin của người học hoặc của người khác → 404.
+- **Gateway**: chuyển `sentence` → `reply:sentence`, `audio` → `reply:audio`; đường replay được proxy dạng stream (dòng đầu tới trước khi dòng cuối được tạo).
+- **Web**: `AudioQueuePlayer` (Web Audio: giải mã, hàng đợi đúng thứ tự, không chồng tiếng, `stop()` tức thì, `AnalyserNode`); câu đang đọc được tô sáng; công tắc "Giọng AI" (lưu `localStorage` `echo.partnerVoice`, mặc định bật); nút "Nhấn để nghe bạn AI nói" khi trình duyệt chặn âm thanh; câu không có âm thanh có dấu loa gạch và ghi chú một lần; chỉ tab đã gửi lượt mới phát tiếng, tab khác chỉ hiện chữ; lời chào của cuộc trò chuyện mới được đọc ngay khi mở.
+- **Sửa nhỏ**: 2 test cũ của feature 003 (`turn-stop`) giờ gửi `voice: false` vì chỉ kiểm tra phần chữ.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 4.1 | Giọng thật Kokoro (tải model lần đầu ~115 MB) | `$env:REAL_SPEECH=1; uv run pytest apps/speech-svc/tests/test_tts_real.py` | 4 passed, 1 skipped (cần ffmpeg cho phần ogg/opus) |
+| 4.2 | speech-svc với engine giả | `uv run pytest apps/speech-svc` | 54 passed, 9 skipped |
+| 4.3 | Cắt câu, hàng đợi tổng hợp, bước đọc, e2e đọc và nghe lại | `npm.cmd test -w apps/conversation-svc` | 195 passed (`sentence-chunker`, `ordered-synthesis`, `synthesize-speech.step`, `speech-turns.e2e-spec`) |
+| 4.4 | Gateway chuyển tiếp và stream replay | `npm.cmd test -w apps/api-gateway` | 60 passed (`conversation-speech.e2e-spec`) |
+| 4.5 | Player, công tắc, store, cắt phụ đề | `npm.cmd test -w web` | 81 passed |
+| 4.6 | Trình duyệt thật: tô sáng từng câu, tắt giọng, nút nghe khi bị chặn, hai tab | `npm.cmd run test:e2e -w web` | 39 passed |
+| 4.7 | Thử tay (cần model và ffmpeg, hoặc docker): `npm run dev:local`, vào /talk, gõ một câu | engine thật cho cả STT và TTS | nghe AI đọc từng câu, câu đang đọc được tô sáng; tắt "Giọng AI" thì chỉ còn chữ |
+
+**Lưu ý:** ffmpeg chưa cài trên máy dev nên bước mã hoá ogg/opus của Kokoro chưa chạy thật ở máy này (phần tạo âm thanh thô đã kiểm tra thật: giọng nào cũng ra tiếng, `slow` dài hơn `normal`); trong docker image đã có ffmpeg. Lần chạy đầu của speech-svc cần mạng để tải model Kokoro. Đo độ trễ "thả nút → nghe tiếng đầu" (SC-001) làm ở phase 10.

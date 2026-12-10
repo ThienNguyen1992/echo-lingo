@@ -50,3 +50,42 @@ export function formatDuration(totalSec: number): string {
 export function endedSummary(durationSec: number, turnCount: number): string {
   return `Cuộc trò chuyện đã kết thúc · ${formatDuration(durationSec)} · ${turnCount} lượt`;
 }
+
+/** A piece of a reply: `index` is the sentence it is (for the highlight), null for what lies between. */
+export interface Segment {
+  text: string;
+  index: number | null;
+}
+
+/**
+ * Cuts a reply's text into its spoken sentences (T055). The sentences come from the server in
+ * order and are the reply's own words (whitespace aside), so each is looked for after the one
+ * before it; the text still being written, and anything not found, stays a plain piece.
+ */
+export function segmentBySentences(content: string, sentences: readonly string[]): Segment[] {
+  const segments: Segment[] = [];
+  let cursor = 0;
+  for (const [index, sentence] of sentences.entries()) {
+    const pattern = sentence
+      .trim()
+      .split(/\s+/)
+      .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('\\s+');
+    const found = pattern ? new RegExp(pattern, 'u').exec(content.slice(cursor)) : null;
+    if (!found) break;
+    if (found.index > 0) {
+      segments.push({ text: content.slice(cursor, cursor + found.index), index: null });
+    }
+    segments.push({ text: found[0], index });
+    cursor += found.index + found[0].length;
+  }
+  if (cursor < content.length) segments.push({ text: content.slice(cursor), index: null });
+  return segments;
+}
+
+/** Shown once, when a sentence of the partner could not be spoken (the text is still there). */
+export const VOICE_UNAVAILABLE_NOTE =
+  'Chưa phát được giọng nói của bạn AI lúc này. Bạn vẫn đọc được tin nhắn.';
+/** The control that unlocks sound after the browser blocked it (FR-017). */
+export const PLAY_REPLY_LABEL = 'Nhấn để nghe bạn AI nói';
+export const NO_AUDIO_LABEL = 'Không có âm thanh cho câu này';

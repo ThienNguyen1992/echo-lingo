@@ -2,6 +2,7 @@
 
 import { SessionDetail } from '@echo-lingo/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Play } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
@@ -10,17 +11,22 @@ import { ConnectionBanner } from '@/components/conversation/connection-banner';
 import { EndConversationButton } from '@/components/conversation/end-dialog';
 import { MessageBubble } from '@/components/conversation/message-bubble';
 import { SpeakButton } from '@/components/conversation/speak-button';
+import { VoiceSwitch } from '@/components/conversation/voice-switch';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import type { ConversationState, SessionEndSummary } from '@/lib/conversation/conversation-store';
 import {
   conversationErrorText,
   endedSummary,
   PARTNER_NAME,
+  PLAY_REPLY_LABEL,
   REPLYING_LABEL,
+  VOICE_UNAVAILABLE_NOTE,
 } from '@/lib/conversation/messages';
 import { useConversationSocket } from '@/lib/conversation/use-conversation-socket';
 import type { ConversationSocket } from '@/lib/conversation/use-conversation-socket';
 import { RECOGNISING_LABEL } from '@/lib/voice/mic-errors';
+import { takeOpenerToSpeak } from '@/lib/voice/replay';
+import { useDeviceSettings } from '@/lib/voice/use-device-settings';
 
 /** T041: the conversation screen — loads the stored messages, then chats over the socket. */
 export function ConversationView({ sessionId }: { sessionId: string }) {
@@ -53,8 +59,9 @@ export function ConversationView({ sessionId }: { sessionId: string }) {
 }
 
 function Chat({ sessionId, session }: { sessionId: string; session: SessionDetail }) {
-  const socket = useConversationSocket(sessionId, session.messages);
-  const { state, end } = socket;
+  const { partnerVoice, setPartnerVoice } = useDeviceSettings();
+  const socket = useConversationSocket(sessionId, session.messages, partnerVoice);
+  const { state, end, speak } = socket;
   const ended = endedOf(state, session);
   const queryClient = useQueryClient();
 
@@ -66,15 +73,25 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
     void queryClient.invalidateQueries({ queryKey: ['session', sessionId] });
   }, [justEnded, queryClient, sessionId]);
 
+  // A conversation that was just created: its opener is spoken once (T054).
+  const opener = session.messages.find((m) => m.author === 'partner')?.id;
+  useEffect(() => {
+    if (!opener || !partnerVoice || !takeOpenerToSpeak(sessionId)) return;
+    speak(opener);
+  }, [opener, partnerVoice, sessionId, speak]);
+
   return (
     <section className="mx-auto flex h-[calc(100dvh-8rem)] max-w-2xl flex-col gap-3 py-4">
       <PartnerHeader cefrLevel={session.cefrLevel}>
-        {!ended && (
-          <EndConversationButton
-            onConfirm={end}
-            ending={state.ending || state.status === 'connecting'}
-          />
-        )}
+        <div className="ml-auto flex items-center gap-2">
+          <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
+          {!ended && (
+            <EndConversationButton
+              onConfirm={end}
+              ending={state.ending || state.status === 'connecting'}
+            />
+          )}
+        </div>
       </PartnerHeader>
       {state.reconnecting && !ended && <ConnectionBanner />}
       <MessageList state={state} />
@@ -91,6 +108,7 @@ function endedOf(state: ConversationState, session: SessionDetail): SessionEndSu
 }
 
 function MessageList({ state }: { state: ConversationState }) {
+  const { speech } = state;
   const bottom = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
@@ -111,6 +129,8 @@ function MessageList({ state }: { state: ConversationState }) {
           content={message.content}
           createdAt={message.createdAt}
           state={message.state}
+          sentences={speech?.messageId === message.id ? speech.sentences : undefined}
+          speaking={speech?.speaking}
         />
       ))}
       {state.pending && (
@@ -120,7 +140,15 @@ function MessageList({ state }: { state: ConversationState }) {
           live={state.pending.text === null}
         />
       )}
-      {state.live !== null && <MessageBubble author="partner" content={state.live} live />}
+      {state.live !== null && (
+        <MessageBubble
+          author="partner"
+          content={state.live}
+          live
+          sentences={speech?.messageId === null ? speech.sentences : undefined}
+          speaking={speech?.speaking}
+        />
+      )}
       <li ref={bottom} aria-hidden />
     </ol>
   );
@@ -128,7 +156,7 @@ function MessageList({ state }: { state: ConversationState }) {
 
 /** The error notice, then the composer — or the summary once the conversation has ended. */
 function ChatFooter({
-  socket: { state, send, sendAudio, stop, dismissError },
+  socket: { state, send, sendAudio, stop, dismissError, unlockSound, dismissVoiceNote },
   ended,
 }: {
   socket: ConversationSocket;
@@ -143,17 +171,12 @@ function ChatFooter({
 
   return (
     <>
-      {state.error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
-        >
-          <span>{conversationErrorText(state.error)}</span>
-          <button type="button" onClick={dismissError} className="text-xs underline">
-            Đóng
-          </button>
-        </div>
-      )}
+      <FooterNotices
+        state={state}
+        onDismissError={dismissError}
+        onUnlockSound={unlockSound}
+        onDismissVoiceNote={dismissVoiceNote}
+      />
       {ended ? (
         <p role="status" className="border-t pt-3 text-sm text-muted-foreground">
           {endedSummary(ended.durationSec, ended.turnCount)}
@@ -173,6 +196,56 @@ function ChatFooter({
             />
           }
         />
+      )}
+    </>
+  );
+}
+
+/** Above the composer: the error, the play control for blocked sound, the voice note. */
+function FooterNotices({
+  state,
+  onDismissError,
+  onUnlockSound,
+  onDismissVoiceNote,
+}: {
+  state: ConversationState;
+  onDismissError: () => void;
+  onUnlockSound: () => void;
+  onDismissVoiceNote: () => void;
+}) {
+  return (
+    <>
+      {state.error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+        >
+          <span>{conversationErrorText(state.error)}</span>
+          <button type="button" onClick={onDismissError} className="text-xs underline">
+            Đóng
+          </button>
+        </div>
+      )}
+      {state.soundBlocked && (
+        <button
+          type="button"
+          onClick={onUnlockSound}
+          className="flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent"
+        >
+          <Play className="size-4" aria-hidden />
+          {PLAY_REPLY_LABEL}
+        </button>
+      )}
+      {state.voiceNote === 'show' && (
+        <div
+          role="status"
+          className="flex items-center justify-between rounded-md border px-3 py-2 text-sm text-muted-foreground"
+        >
+          <span>{VOICE_UNAVAILABLE_NOTE}</span>
+          <button type="button" onClick={onDismissVoiceNote} className="text-xs underline">
+            Đóng
+          </button>
+        </div>
       )}
     </>
   );

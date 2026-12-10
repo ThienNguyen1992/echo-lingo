@@ -234,6 +234,12 @@ export class TurnRelay {
         case 'delta':
           toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: event.data.text });
           break;
+        case 'sentence':
+          toRoom(SERVER_EVENTS.REPLY_SENTENCE, event.data);
+          break;
+        case 'audio':
+          toRoom(SERVER_EVENTS.REPLY_AUDIO, event.data);
+          break;
         case 'done': {
           const { message, turnCount } = event.data;
           const state = message.state === 'stopped' ? 'stopped' : 'complete';

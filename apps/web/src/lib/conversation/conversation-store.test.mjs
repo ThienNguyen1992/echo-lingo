@@ -303,3 +303,105 @@ describe('a spoken turn (feature 004, T036)', () => {
     assert.equal(run([{ type: 'error', code: 'STT_UNAVAILABLE' }], speaking).status, 'ready');
   });
 });
+
+describe('spoken replies (feature 004, T055)', () => {
+  const speaking = () =>
+    run([
+      { type: 'joined' },
+      { type: 'accepted', message: message(2, 'learner', 'hello') },
+      { type: 'sentence', index: 0, text: 'Nice to meet you!' },
+      { type: 'sentenceAudio', index: 0, ok: true },
+      { type: 'sentence', index: 1, text: 'What do you do?' },
+    ]);
+
+  it('collects the sentences and their audio while the reply is written', () => {
+    const state = speaking();
+    assert.deepEqual(state.speech.sentences, [
+      { text: 'Nice to meet you!', audio: 'ok' },
+      { text: 'What do you do?', audio: 'pending' },
+    ]);
+    assert.equal(state.speech.messageId, null);
+  });
+
+  it('shows which sentence is heard, and keeps it after the reply is stored', () => {
+    let state = reduceConversation(speaking(), { type: 'speaking', index: 1 });
+    assert.equal(state.speech.speaking, 1);
+    state = reduceConversation(state, {
+      type: 'done',
+      message: message(3, 'partner', 'Nice to meet you! What do you do?'),
+      state: 'complete',
+      at: 'now',
+    });
+    assert.equal(state.speech.messageId, 'm-3');
+    assert.equal(state.speech.speaking, 1);
+    assert.equal(state.speech.finished, true);
+  });
+
+  it('removes the highlight once the sound goes quiet, keeping the sentences and their marks', () => {
+    let state = reduceConversation(speaking(), { type: 'speaking', index: 1 });
+    state = reduceConversation(state, {
+      type: 'done',
+      message: message(3, 'partner', 'x'),
+      state: 'complete',
+      at: 'now',
+    });
+    const quiet = reduceConversation(state, { type: 'speaking', index: null });
+    assert.equal(quiet.speech.speaking, null);
+    assert.equal(quiet.speech.sentences.length, 2);
+  });
+
+  it('keeps the sentences between two sentences while the reply is still coming', () => {
+    const state = reduceConversation(speaking(), { type: 'speaking', index: null });
+    assert.equal(state.speech.sentences.length, 2);
+    assert.equal(state.speech.speaking, null);
+  });
+
+  it('marks a sentence without audio and shows the note only once', () => {
+    let state = reduceConversation(speaking(), { type: 'sentenceAudio', index: 1, ok: false });
+    assert.equal(state.speech.sentences[1].audio, 'none');
+    assert.equal(state.voiceNote, 'show');
+    state = reduceConversation(state, { type: 'dismissVoiceNote' });
+    state = reduceConversation(state, { type: 'sentenceAudio', index: 0, ok: false });
+    assert.equal(state.voiceNote, 'dismissed');
+  });
+
+  it('forgets the speech when a stopped reply has no stored message, or a new turn starts', () => {
+    const stopped = reduceConversation(speaking(), {
+      type: 'done',
+      message: null,
+      state: 'stopped',
+      at: 'now',
+    });
+    assert.equal(stopped.speech, null);
+    assert.equal(reduceConversation(speaking(), { type: 'speechCleared' }).speech, null);
+    assert.equal(
+      reduceConversation(speaking(), {
+        type: 'accepted',
+        message: message(4, 'learner', 'next'),
+      }).speech,
+      null,
+    );
+  });
+
+  it('plays a stored message again: replay sentences belong to that message', () => {
+    let state = run([{ type: 'joined' }, { type: 'replayStarted', messageId: 'm-1' }]);
+    state = run(
+      [
+        { type: 'sentence', index: 0, text: 'Hi!' },
+        { type: 'sentenceAudio', index: 0, ok: true },
+        { type: 'speechFinished' },
+      ],
+      state,
+    );
+    assert.equal(state.speech.messageId, 'm-1');
+    assert.equal(state.speech.finished, true);
+  });
+
+  it('tracks a locked sound and clears everything when the connection drops', () => {
+    let state = reduceConversation(speaking(), { type: 'soundBlocked', blocked: true });
+    assert.equal(state.soundBlocked, true);
+    state = reduceConversation(state, { type: 'disconnected' });
+    assert.equal(state.speech, null);
+    assert.equal(state.soundBlocked, false);
+  });
+});
