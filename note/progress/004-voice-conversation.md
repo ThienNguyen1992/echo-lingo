@@ -4,7 +4,7 @@
 > Mục tiêu: Người học nói (push-to-talk) → hệ thống nhận ra câu nói → AI trả lời bằng giọng đọc tự nhiên, có phụ đề, từng câu phát ngay khi sẵn sàng.
 > Phụ thuộc: feature 003.
 > Xong khi: Nói một câu → thấy transcript → nghe AI trả lời; tổng thời gian từ lúc thả nút đến lúc nghe tiếng đầu tiên ≤ 3 giây trên máy demo.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–8 xong (82/105 task), chưa push — tiếp theo phase 9 6 (US4: ngắt lời).
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–9 xong (94/105 task), chưa push — tiếp theo phase 10 6 (US4: ngắt lời).
 
 ## Các phase
 
@@ -19,8 +19,8 @@
 | 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | `218197a` | ✅ chưa push |
 | 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | `f4b9bba` | ✅ chưa push |
 | 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | `3800d6f` | ✅ chưa push |
-| 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | _(commit này)_ | ✅ chưa push |
-| 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | — | ⚪ |
+| 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | `a130bdc` | ✅ chưa push |
+| 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | _(commit này)_ | ✅ chưa push |
 | 10 | Polish: ADR, độ phủ, smoke, đo SC-001…SC-006, converge | T095–T105 | `feature-04-voice-conversation-phase-10-polish` | — | ⚪ |
 
 ---
@@ -202,3 +202,27 @@
 | 8.1 | Mặc định bật, lưu theo thiết bị, chỉ ẩn chữ của AI | `npm.cmd test -w web` | 102 passed (`use-device-settings.test.mjs`) |
 | 8.2 | Trình duyệt thật: ẩn phụ đề, nhận câu trả lời có giọng không có chữ, "Hiện chữ", bật lại thấy hết, tải lại giữ lựa chọn | `npm.cmd run test:e2e -w web` | 46 passed |
 | 8.3 | Thử tay (quickstart bước 2.3) | cần stack chạy | chữ của AI ẩn, của bạn vẫn hiện, tải lại vẫn giữ |
+
+---
+
+## Phase 9 — US7: Lưu và nghe lại giọng của mình ✅ (T083–T094)
+
+**Đã làm:**
+- **conversation-svc**: cổng `RecordingStorage` với `MinioRecordingStorage` (client `minio`, tài khoản dịch vụ chỉ có quyền trên bucket `voice-recordings`) và `MemoryRecordingStorage` cho test. Bước `StoreRecordingStep` nằm sau bước lưu tin nhắn của người học trong chuỗi lượt nói: chỉ khi hồ sơ bật `saveRecordings`, tải lên **ở nền** (lượt không phải chờ), khóa `<userId>/<sessionId>/<messageId>` rồi ghi `audioKey`; tải lên lỗi thì chỉ ghi log loại lỗi (không có âm thanh, không có khóa) và tin nhắn, bản chép lời, câu trả lời không bị ảnh hưởng.
+- `GET /sessions/:id/messages/:messageId/audio`: chỉ chủ phiên, chỉ tin nhắn của người học, bản ghi dưới 30 ngày; trả đúng MIME, `Cache-Control: private, no-store`. Người khác, tin gõ, tin của AI, hết hạn hay không còn đối tượng đều là 404 như nhau; nếu đối tượng mất thì khóa được xóa để nút nghe biến mất.
+- `DELETE /recordings`: xóa mọi đối tượng dưới `<userId>/` và gỡ khóa của các tin nhắn của người đó; làm lại nhiều lần vẫn 204; không đụng tới người khác.
+- **Gateway**: không cần đổi code; test chứng minh đường `/api/sessions/*/audio` đi qua nguyên byte và `DELETE /api/recordings` được chuyển tiếp, đều cần token và `x-user-id` do gateway đặt.
+- **Web**: nút "Giọng của bạn" cạnh tin nhắn đã nói có bản ghi (ẩn nếu `hasRecording` sai hoặc server trả 404); trang Lịch sử có "Xoá tất cả bản ghi giọng của tôi" kèm hộp xác nhận (chữ vẫn còn, nút nghe biến mất).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 9.1 | Bước lưu (tắt thì không tải lên, lỗi thì bỏ qua, khóa đúng), kho giả | `npm.cmd test -w apps/conversation-svc` | 235 passed (`store-recording.step.spec`) |
+| 9.2 | Route nghe lại, 404 các trường hợp, 30 ngày, xóa tất cả | cùng lệnh | `recordings.e2e-spec` |
+| 9.3 | MinIO thật: put/get/xóa theo tiền tố | `MINIO_ENDPOINT=… npm.cmd run test:int -w apps/conversation-svc` | **chưa chạy** (bỏ qua nếu không có MinIO; cần mở cổng 9000 của MinIO) |
+| 9.4 | Gateway chuyển nguyên byte, cần token | `npm.cmd test -w apps/api-gateway` | 71 passed |
+| 9.5 | Trình duyệt thật: nghe từ Lịch sử, xóa tất cả có xác nhận, tắt lưu thì không có nút, hết hạn thì nút biến mất | `npm.cmd run test:e2e -w web` | 49 passed |
+| 9.6 | Thử tay (quickstart bước 6) với MinIO thật | cần stack chạy | nói một câu, vào Lịch sử nghe lại; xóa tất cả thì nút mất |
+
+**Lưu ý:** tải lên chạy ở nền nên tin nhắn vừa nói chỉ có nút nghe sau khi tải lại trang. Quy tắc hết hạn sau 30 ngày dựa trên ngày tạo tin nhắn (cộng với luật vòng đời của bucket từ feature 001).

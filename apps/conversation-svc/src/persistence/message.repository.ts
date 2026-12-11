@@ -29,6 +29,8 @@ export abstract class MessageRepository {
   abstract recent(sessionId: string, limit: number): Promise<MessageRecord[]>;
   /** Sets or clears (null) the recording key of a message (feature 004). */
   abstract setAudioKey(messageId: string, audioKey: string | null): Promise<void>;
+  /** Clears the recording key of every message of the learner (after "delete all", FR-025). */
+  abstract clearAudioKeysOf(userId: string): Promise<void>;
 }
 
 /** Adapter pattern: MessageRepository on the Prisma client. */
@@ -84,6 +86,13 @@ export class PrismaMessageRepository extends MessageRepository {
 
   async setAudioKey(messageId: string, audioKey: string | null): Promise<void> {
     await this.prisma.message.update({ where: { id: messageId }, data: { audioKey } });
+  }
+
+  async clearAudioKeysOf(userId: string): Promise<void> {
+    await this.prisma.message.updateMany({
+      where: { audioKey: { not: null }, session: { userId } },
+      data: { audioKey: null },
+    });
   }
 }
 

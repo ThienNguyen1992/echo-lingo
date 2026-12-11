@@ -696,3 +696,141 @@ test('hiding subtitles keeps the voice and hides only the partner text, and surv
   await expect(partner.first()).not.toContainText("Hi, I'm Sam!");
   await expect(partner.getByTestId('hidden-text')).toHaveCount(1);
 });
+
+// T087 (feature 004, US7): play the learner's own voice from History, delete all recordings with a
+// confirmation, and storage off means no control.
+
+const SPOKEN = 'I went to the market yesterday.';
+
+/** An ended conversation whose learner message was spoken; `kept` = its recording is stored. */
+const spokenSession = (id: string, kept: boolean): SessionDetail => {
+  const base = SESSIONS.history;
+  const message = session(id).messages[0];
+  if (!message) throw new Error('no message');
+  return {
+    ...base,
+    id,
+    messages: [
+      message,
+      {
+        ...message,
+        id: `${id.slice(0, 24)}000000000002`,
+        seq: 2,
+        author: 'learner',
+        content: SPOKEN,
+        hasRecording: kept,
+        audioDurationMs: 2300,
+      },
+    ],
+  };
+};
+
+/** History page, the conversation behind it and the recording routes, with a recording store. */
+async function mockHistory(page: Page, context: BrowserContext, detail: SessionDetail) {
+  await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
+  const state = { kept: detail.messages.some((m) => m.hasRecording), audioCalls: 0, deletes: 0 };
+  await page.route('http://gateway.test/socket.io/**', async (route) => {
+    const url = route.request().url().replace('http://gateway.test', MOCK_SOCKET);
+    await route.fulfill({ response: await route.fetch({ url }) });
+  });
+  await page.route('**/api/**', async (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (pathname === '/api/auth/refresh') {
+      const body: AuthResponse = { accessToken: 'token', user: LEARNER };
+      return route.fulfill({ status: 200, headers: CORS, json: body });
+    }
+    if (pathname === '/api/sessions') {
+      const summary = { ...detail, messages: undefined }; // the list has no messages
+      return route.fulfill({
+        status: 200,
+        headers: CORS,
+        json: { items: [summary], page: 1, pageSize: 20, total: 1 },
+      });
+    }
+    if (pathname === `/api/sessions/${detail.id}`) {
+      const messages = detail.messages.map((m) => ({
+        ...m,
+        hasRecording: m.hasRecording && state.kept,
+      }));
+      return route.fulfill({ status: 200, headers: CORS, json: { ...detail, messages } });
+    }
+    if (pathname.endsWith('/audio')) {
+      state.audioCalls += 1;
+      if (!state.kept) return route.fulfill({ status: 404, headers: CORS, json: {} });
+      return route.fulfill({
+        status: 200,
+        headers: { ...CORS, 'content-type': 'audio/wav' },
+        body: Buffer.from(silentWav(), 'base64'),
+      });
+    }
+    if (pathname === '/api/recordings' && req.method() === 'DELETE') {
+      state.deletes += 1;
+      state.kept = false;
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    return route.fulfill({ status: 404, headers: CORS, json: {} });
+  });
+  return state;
+}
+
+const ownVoice = (page: Page) => page.getByRole('button', { name: 'Nghe lại giọng của bạn' });
+
+test('play my own voice from History, then delete all recordings: control gone, transcript stays', async ({
+  page,
+  context,
+}) => {
+  const detail = spokenSession('a1000000-0000-4000-8000-000000000012', true);
+  const state = await mockHistory(page, context, detail);
+
+  await page.goto('/history');
+  await page.getByRole('link', { name: /Trò chuyện tự do/ }).click();
+  await expect(messagesOf(page).locator('[data-author="learner"]')).toContainText(SPOKEN);
+  await expect(ownVoice(page)).toHaveCount(1); // only the spoken learner message has one
+  await ownVoice(page).click();
+  await expect.poll(() => state.audioCalls).toBe(1);
+  await expect(page.getByRole('button', { name: 'Dừng nghe giọng của bạn' })).toBeVisible();
+
+  // Back to History: delete everything, after a confirmation.
+  await page.goto('/history');
+  await page.getByRole('button', { name: 'Xoá tất cả bản ghi giọng của tôi' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Xoá tất cả bản ghi giọng?' });
+  await dialog.getByRole('button', { name: 'Giữ lại' }).click(); // cancel: nothing is deleted
+  expect(state.deletes).toBe(0);
+  await page.getByRole('button', { name: 'Xoá tất cả bản ghi giọng của tôi' }).click();
+  await dialog.getByRole('button', { name: 'Xoá tất cả' }).click();
+  await expect(page.getByText(/Đã xoá các bản ghi giọng/)).toBeVisible();
+  expect(state.deletes).toBe(1);
+
+  await page.getByRole('link', { name: /Trò chuyện tự do/ }).click();
+  await expect(messagesOf(page).locator('[data-author="learner"]')).toContainText(SPOKEN);
+  await expect(ownVoice(page)).toHaveCount(0);
+});
+
+test('with recording storage off a spoken message has no own-voice control', async ({
+  page,
+  context,
+}) => {
+  const detail = spokenSession('a1000000-0000-4000-8000-000000000013', false);
+  const state = await mockHistory(page, context, detail);
+  await page.goto('/history');
+  await page.getByRole('link', { name: /Trò chuyện tự do/ }).click();
+  await expect(messagesOf(page).locator('[data-author="learner"]')).toContainText(SPOKEN);
+  await expect(ownVoice(page)).toHaveCount(0);
+  expect(state.audioCalls).toBe(0);
+});
+
+test('a recording that has expired answers 404 and its control disappears', async ({
+  page,
+  context,
+}) => {
+  const detail = spokenSession('a1000000-0000-4000-8000-000000000014', true);
+  const state = await mockHistory(page, context, detail);
+  await page.goto('/history');
+  await page.getByRole('link', { name: /Trò chuyện tự do/ }).click();
+  await expect(ownVoice(page)).toHaveCount(1);
+  state.kept = false; // the object expired after the page was loaded
+  await ownVoice(page).click();
+  await expect(ownVoice(page)).toHaveCount(0);
+});

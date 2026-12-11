@@ -11,6 +11,7 @@ import { LlmModule } from './llm/llm.module';
 import { ModesModule } from './modes/modes.module';
 import { PersistenceModule } from './persistence/persistence.module';
 import { PromptsModule } from './prompts/prompts.module';
+import { RecordingsModule } from './recordings/recordings.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { SpeechModule } from './speech/speech.module';
 import { TurnsModule } from './turns/turns.module';
@@ -30,6 +31,7 @@ export const DEFAULT_PORT = 4002;
     EventsModule,
     LlmModule,
     SpeechModule,
+    RecordingsModule,
     LearnersModule,
     ModesModule,
     PromptsModule,

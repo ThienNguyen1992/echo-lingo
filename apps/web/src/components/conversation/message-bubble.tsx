@@ -1,6 +1,7 @@
 import type { MessageAuthor, MessageState } from '@echo-lingo/contracts';
 import { Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { ListenAgain } from '@/components/conversation/listen-again';
 import type { SpokenSentence } from '@/lib/conversation/conversation-store';
@@ -29,6 +30,8 @@ interface MessageBubbleProps {
   /** "Listen again" on a stored partner reply (T077); absent = no control. */
   onListenAgain?: () => void;
   listenDisabled?: boolean;
+  /** The play control of the learner's own kept recording (T094); absent = none. */
+  ownVoice?: ReactNode;
   /** Subtitles on this device (FR-022); off hides the partner's text, never the learner's. */
   subtitles?: boolean;
 }
@@ -47,6 +50,7 @@ export function MessageBubble({
   onListenAgain,
   listenDisabled,
   subtitles = true,
+  ownVoice,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
   // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
@@ -73,6 +77,7 @@ export function MessageBubble({
         createdAt={createdAt}
         onListenAgain={onListenAgain}
         listenDisabled={listenDisabled}
+        ownVoice={ownVoice}
       />
     </li>
   );
@@ -155,12 +160,14 @@ function BubbleMeta({
   createdAt,
   onListenAgain,
   listenDisabled,
+  ownVoice,
 }: {
   show: boolean;
   state: MessageState;
   createdAt?: string;
   onListenAgain?: () => void;
   listenDisabled?: boolean;
+  ownVoice?: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
@@ -169,6 +176,7 @@ function BubbleMeta({
           {STOPPED_LABEL}
         </span>
       )}
+      {ownVoice}
       {show && onListenAgain && <ListenAgain onListen={onListenAgain} disabled={listenDisabled} />}
       {createdAt && <time dateTime={createdAt}>{timeFormat.format(new Date(createdAt))}</time>}
     </div>

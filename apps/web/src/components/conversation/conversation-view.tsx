@@ -10,6 +10,7 @@ import { Composer } from '@/components/conversation/composer';
 import { ConnectionBanner } from '@/components/conversation/connection-banner';
 import { EndConversationButton } from '@/components/conversation/end-dialog';
 import { MessageBubble } from '@/components/conversation/message-bubble';
+import { OwnVoicePlayer } from '@/components/conversation/own-voice-player';
 import { RepeatNotice } from '@/components/conversation/repeat-notice';
 import { SpeakButton } from '@/components/conversation/speak-button';
 import { SubtitlesToggle } from '@/components/conversation/subtitles-toggle';
@@ -99,7 +100,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         </div>
       </PartnerHeader>
       {state.reconnecting && !ended && <ConnectionBanner />}
-      <MessageList state={state} onListen={speak} subtitles={subtitles} />
+      <MessageList state={state} onListen={speak} subtitles={subtitles} sessionId={sessionId} />
       <ChatFooter socket={socket} ended={ended} />
     </section>
   );
@@ -122,8 +123,10 @@ function MessageList({
   state,
   onListen,
   subtitles,
+  sessionId,
 }: {
   state: ConversationState;
+  sessionId: string;
   onListen: (messageId: string) => void;
   subtitles: boolean;
 }) {
@@ -152,6 +155,11 @@ function MessageList({
           onListenAgain={() => onListen(message.id)}
           listenDisabled={state.status !== 'ready'}
           subtitles={subtitles}
+          ownVoice={
+            message.hasRecording ? (
+              <OwnVoicePlayer sessionId={sessionId} messageId={message.id} />
+            ) : undefined
+          }
         />
       ))}
       {state.pending && (

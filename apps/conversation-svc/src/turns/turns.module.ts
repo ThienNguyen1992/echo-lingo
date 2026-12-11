@@ -9,6 +9,7 @@ import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
 import { PersistLearnerMessageStep } from './steps/persist-learner-message.step';
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
+import { StoreRecordingStep } from './steps/store-recording.step';
 import { SynthesizeSpeechStep } from './steps/synthesize-speech.step';
 import { TranscribeAudioStep } from './steps/transcribe-audio.step';
 import { ValidateInputStep } from './steps/validate-input.step';
@@ -26,8 +27,17 @@ const STEPS = [
   GenerateReplyStep,
   PersistPartnerMessageStep,
 ];
-/** A spoken turn: the same chain behind recognition (feature 004 research R3). */
-const AUDIO_STEPS = [TranscribeAudioStep, ...STEPS];
+/** A spoken turn: recognition, the same chain, and the learner's recording kept after it is stored. */
+const AUDIO_STEPS = [
+  TranscribeAudioStep,
+  ValidateInputStep,
+  LoadHistoryStep,
+  PersistLearnerMessageStep,
+  StoreRecordingStep,
+  SynthesizeSpeechStep,
+  GenerateReplyStep,
+  PersistPartnerMessageStep,
+];
 
 @Module({
   imports: [SessionsModule],

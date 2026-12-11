@@ -136,6 +136,13 @@ export class InMemoryMessageRepository extends MessageRepository {
     return Promise.resolve();
   }
 
+  clearAudioKeysOf(userId: string): Promise<void> {
+    for (const message of this.store.messages) {
+      if (this.store.sessions.get(message.sessionId)?.userId === userId) message.audioKey = null;
+    }
+    return Promise.resolve();
+  }
+
   findInSession(sessionId: string, messageId: string): Promise<MessageRecord | null> {
     const found = this.store.messages.find((m) => m.id === messageId && m.sessionId === sessionId);
     return Promise.resolve(found ? { ...found } : null);

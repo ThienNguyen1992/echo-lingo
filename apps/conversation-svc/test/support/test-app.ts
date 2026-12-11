@@ -7,6 +7,8 @@ import pino from 'pino';
 import { OutboxPublisher } from '../../src/events/outbox-publisher';
 import { LearnerProfileClient } from '../../src/learners/learner-profile.client';
 import type { LearnerProfile } from '../../src/learners/learner-profile.client';
+import { MemoryRecordingStorage } from '../../src/recordings/memory-recording.storage';
+import { RecordingStorage } from '../../src/recordings/recording-storage';
 import { FakeSpeechClient } from '../../src/speech/fake-speech.client';
 import { SpeechClient } from '../../src/speech/speech-client';
 
@@ -54,6 +56,8 @@ export interface TestApp {
   learners: FakeLearnerProfileClient;
   /** Scripted speech-svc: set `failSynthesis`, read `synthesized`, … */
   speech: FakeSpeechClient;
+  /** In-memory recording storage: read `objects`, set `failing`. */
+  recordings: MemoryRecordingStorage;
   events: RecordingOutboxPublisher;
   /** Every JSON log line written by the app. */
   logLines: string[];
@@ -79,12 +83,15 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const fakes = inMemoryRepositories();
   const learners = new FakeLearnerProfileClient();
   const speech = new FakeSpeechClient();
+  const recordings = new MemoryRecordingStorage();
   const events = new RecordingOutboxPublisher();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LearnerProfileClient)
     .useValue(learners)
     .overrideProvider(SpeechClient)
     .useValue(speech)
+    .overrideProvider(RecordingStorage)
+    .useValue(recordings)
     .overrideProvider(OutboxPublisher)
     .useValue(events)
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
@@ -101,6 +108,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     store: fakes.store,
     learners,
     speech,
+    recordings,
     events,
     logLines,
     async close() {

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { DeleteRecordings } from '@/components/conversation/delete-recordings';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText, formatDuration, MODE_LABEL } from '@/lib/conversation/messages';
 import { cn } from '@/lib/utils';
@@ -43,6 +44,7 @@ export function SessionList() {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <div className="flex flex-col gap-4">
+      <DeleteRecordings />
       <ul aria-label="Các cuộc trò chuyện" className="flex flex-col gap-2">
         {items.map((session) => (
           <SessionRow key={session.id} session={session} />
