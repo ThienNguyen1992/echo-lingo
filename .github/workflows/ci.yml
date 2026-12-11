@@ -43,7 +43,7 @@ jobs:
         run: npm run test:coverage --workspace=@echo-lingo/nest-common
       - name: Coverage of user-svc domain and services ≥ 70 % (feature 002 T073)
         run: npm run test:coverage --workspace=user-svc
-      - name: Coverage of conversation-svc sessions, turns, modes, prompts and llm ≥ 70 % (feature 003 T081)
+      - name: Coverage of conversation-svc sessions, turns, modes, prompts and llm ≥ 70 % (features 003 T081 and 004 T098, speech and recordings added)
         run: npm run test:coverage --workspace=conversation-svc
       - name: Web smoke test (Playwright, gateway mocked)
         run: |
@@ -65,6 +65,8 @@ jobs:
       - run: uv run pytest
       - name: Coverage of py-common ≥ 70 % (T114)
         run: uv run pytest packages/py-common --cov=py_common --cov-report=term --cov-fail-under=70
+      - name: Coverage of speech-svc ≥ 70 % (feature 004 T098)
+        run: uv run pytest apps/speech-svc --cov=speech_svc --cov-report=term --cov-fail-under=70
 
   contracts:
     runs-on: ubuntu-latest
@@ -109,7 +111,10 @@ jobs:
           node apps/user-svc/scripts/gen-jwt-keys.mjs >> .env
       - name: Build every image (no push)
         run: docker compose -f compose.yml build
-      - name: Start the platform
+      - name: Start the platform (fake speech engines, no model download in CI)
+        env:
+          STT_ENGINE: fake
+          TTS_ENGINE: fake
         run: docker compose -f compose.yml up -d --wait
       - name: Only web and gateway are published, everything healthy
         run: node scripts/smoke-compose.mjs
@@ -190,6 +195,15 @@ jobs:
           if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo             -e GATEWAY_URL=http://api-gateway:4000             -e RABBITMQ_URL=amqp://echo:${RABBITMQ_PASSWORD}@rabbitmq:5672             node:24-trixie-slim node scripts/smoke-conversation.mjs 2>&1 | tee smoke-conversation.log; then
             msg=$(sed 's/%/%25/g' smoke-conversation.log | awk '{printf "%s%%0A", $0}')
             echo "::error title=Conversation smoke test::${msg}"
+            exit 1
+          fi
+      - name: Spoken turn, replay, own recording and delete all through the gateway (feature 004)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo             -e GATEWAY_URL=http://api-gateway:4000             node:24-trixie-slim node scripts/smoke-voice.mjs 2>&1 | tee smoke-voice.log; then
+            msg=$(sed 's/%/%25/g' smoke-voice.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Voice smoke test::${msg}"
             exit 1
           fi
       - name: Sign-in, sessions, privacy, onboarding, settings, Google start and login limit through the gateway (feature 002 US1-US6)

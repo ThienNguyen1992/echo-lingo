@@ -4,7 +4,7 @@
 > Mục tiêu: Người học nói (push-to-talk) → hệ thống nhận ra câu nói → AI trả lời bằng giọng đọc tự nhiên, có phụ đề, từng câu phát ngay khi sẵn sàng.
 > Phụ thuộc: feature 003.
 > Xong khi: Nói một câu → thấy transcript → nghe AI trả lời; tổng thời gian từ lúc thả nút đến lúc nghe tiếng đầu tiên ≤ 3 giây trên máy demo.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–9 xong (94/105 task), chưa push — tiếp theo phase 10 6 (US4: ngắt lời).
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–9 xong, phase 10 xong (105/105 task), đã push 10 nhánh 6 (US4: ngắt lời).
 
 ## Các phase
 
@@ -12,16 +12,16 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Setup | T001–T004 | `feature-04-voice-conversation-phase-01-setup` | `a4f4f65` | ✅ chưa push |
-| 02 | Nền: contracts, speech-svc (STT/TTS giả), SpeechClient, migration | T005–T022 | `feature-04-voice-conversation-phase-02-foundational` | `7e08aeb` | ✅ chưa push |
-| 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | `25414ba` | ✅ chưa push |
-| 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | `84ef36d` | ✅ chưa push |
-| 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | `218197a` | ✅ chưa push |
-| 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | `f4b9bba` | ✅ chưa push |
-| 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | `3800d6f` | ✅ chưa push |
-| 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | `a130bdc` | ✅ chưa push |
-| 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | _(commit này)_ | ✅ chưa push |
-| 10 | Polish: ADR, độ phủ, smoke, đo SC-001…SC-006, converge | T095–T105 | `feature-04-voice-conversation-phase-10-polish` | — | ⚪ |
+| 01 | Setup | T001–T004 | `feature-04-voice-conversation-phase-01-setup` | `a4f4f65` | ✅ đã push 2026-12-11 |
+| 02 | Nền: contracts, speech-svc (STT/TTS giả), SpeechClient, migration | T005–T022 | `feature-04-voice-conversation-phase-02-foundational` | `7e08aeb` | ✅ đã push 2026-12-11 |
+| 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | `25414ba` | ✅ đã push 2026-12-11 |
+| 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | `84ef36d` | ✅ đã push 2026-12-11 |
+| 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | `218197a` | ✅ đã push 2026-12-11 |
+| 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | `f4b9bba` | ✅ đã push 2026-12-11 |
+| 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | `3800d6f` | ✅ đã push 2026-12-11 |
+| 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | `a130bdc` | ✅ đã push 2026-12-11 |
+| 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | `73753d2` | ✅ đã push 2026-12-11 |
+| 10 | Polish: ADR, độ phủ, smoke, đo SC-001…SC-006, converge | T095–T105 | `feature-04-voice-conversation-phase-10-polish` | `a251c20` | ✅ 11/11 task, đã push 2026-12-11 (commit đo thật chưa amend) |
 
 ---
 
@@ -226,3 +226,38 @@
 | 9.6 | Thử tay (quickstart bước 6) với MinIO thật | cần stack chạy | nói một câu, vào Lịch sử nghe lại; xóa tất cả thì nút mất |
 
 **Lưu ý:** tải lên chạy ở nền nên tin nhắn vừa nói chỉ có nút nghe sau khi tải lại trang. Quy tắc hết hạn sau 30 ngày dựa trên ngày tạo tin nhắn (cộng với luật vòng đời của bucket từ feature 001).
+
+---
+
+## Phase 10 — Polish ✅ (T095–T105)
+
+**Đã làm:**
+- **T095** `docs/adr/0011-speech-engines-and-audio-transport.md`: faster-whisper + Kokoro sau cổng engine, audio nhị phân qua socket, bản ghi trong MinIO (các phương án khác, hệ quả, khi nào thấy quyết định sai).
+- **T096** `docs/patterns.md`: Strategy, Factory Method, Singleton, Decorator (`CachingTts`), Adapter (`HttpSpeechClient`, `MinioRecordingStorage`), Chain of Responsibility (around-advice), Observer.
+- **T097** test không-log mở rộng sang lượt nói: không có bản chép lời, base64 âm thanh, câu xin nói lại, khóa bản ghi trong log (kể cả khi tải lên lỗi).
+- **T098** cổng độ phủ ≥ 70 %: conversation-svc thêm `src/{speech,recordings}` (adapter MinIO loại ra vì có test tích hợp riêng; thực đo 96 % câu lệnh), speech-svc `pytest --cov` (đo 85 %), thêm bước vào CI.
+- **T099** `scripts/smoke-voice.mjs` (lượt nói → transcript → trả lời có tiếng → nghe lại → bản ghi của mình → xóa tất cả) và job `docker` của CI chạy stack với `STT_ENGINE=fake TTS_ENGINE=fake`.
+- **T100** `scripts/measure-voice.mjs` (Playwright + micro giả của Chrome cho SC-001/SC-002; 20 câu + 10 clip im lặng/ồn qua socket cho SC-005/SC-006).
+- **T103** 4 ảnh vào `docs/report/figures/` (`004-recording-indicator`, `004-subtitles-highlight`, `004-repeat-notice`, `004-voice-menu`), chụp bằng `CAPTURE_FIGURES=1`.
+- **T104** chạy quickstart: bước 1–7 bằng smoke + Playwright, sửa các sai lệch trong `quickstart.md` (nhãn nút xóa, tải lên nền nên nút nghe hiện sau khi tải lại, biến môi trường của script đo).
+
+**Đo với engine thật (2026-12-11, T101/T102)** — faster-whisper `base.en` + Kokoro + Gemini, CPU i5-14400F:
+SC-001 10/10 lượt trong 3 s (trung vị 2,76 s, p90 2,98 s — biên rất mỏng); SC-002 10/10 (trung vị 1,0 s);
+SC-005 97,9 % từ đúng; SC-006 10/10 clip im lặng/ồn bị xin nói lại, 0/20 câu bị xin nói lại nhầm. Người nói là giọng
+Kokoro phát qua micro giả của Chrome, không phải người thật (xem `docs/metrics.md`). T102 (tinh chỉnh) không cần vì SC-001 đạt.
+
+**Lưu ý:**
+- **T105** converge: làm bằng rà soát tay các FR/SC so với mã nguồn (không thấy thiếu sót mới, tasks.md không đổi), vì script `check-prerequisites.ps1` của skill bị chính sách PowerShell chặn. Nên chạy lại `/speckit-converge` khi có thể.
+- **T084** test tích hợp MinIO thật chưa chạy được vì cổng 9000 không mở ra máy host; bản ghi qua MinIO thật đã được `smoke-voice.mjs` chạy đúng trên stack Docker WSL.
+- Chưa thử bằng micro và giọng người thật.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 10.1 | Không log nội dung nói | `npm.cmd test -w apps/conversation-svc` | 236 passed |
+| 10.2 | Cổng độ phủ conversation-svc | `npm.cmd run test:coverage -w apps/conversation-svc` | qua, ≥ 70 % |
+| 10.3 | Độ phủ speech-svc | `.venv\Scripts\python.exe -m pytest apps/speech-svc --cov=speech_svc` | 54 passed, 85 % |
+| 10.4 | Smoke giọng nói trên stack (STT giả) | `node scripts/smoke-voice.mjs` | 15 ok, "voice smoke test passed" |
+| 10.5 | Playwright | `npm.cmd run test:e2e -w web` | 49 passed, 8 skipped (nếu máy đang chạy Docker nặng, thêm `--workers=2`: các test ngắt lời có hẹn giờ dễ chập chờn) |
+| 10.6 | Đo thật SC-001…SC-006 | xem `docs/metrics.md`, mục Feature 004 | SC-001 10/10, SC-002 10/10, SC-005 97,9 %, SC-006 đạt |

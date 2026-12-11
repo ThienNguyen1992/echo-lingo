@@ -156,3 +156,59 @@ one for a person typing. The burst run gave 38 / 38 replies with ≤ 3 sentences
   "explain to me / explain how" (the partner joked about its cooking instead).
 - **Level difference**: C1 replies use longer sentences (14.6 words against 10.5 on average) and more long
   words in 9 of 10 prompts.
+
+---
+
+## Feature 004 — voice conversation (SC-001, SC-002, SC-005, SC-006)
+
+`scripts/measure-voice.mjs` measures the four criteria on the running stack (Playwright with Chrome's fake
+microphone for SC-001 and SC-002; the gateway socket with 20 sentences and 10 silence/noise clips for SC-005
+and SC-006; `SERVICE_LOGS_CMD` adds `sttMs`, `firstTokenMs` and `firstAudioMs` from the service logs).
+
+### Results (2026-12-11, real engines)
+
+Run on the demo machine (Intel Core i5-14400F, 16 threads, CPU only, no GPU) with the stack in Docker on WSL:
+`STT_ENGINE=faster-whisper` (`base.en`, int8), `TTS_ENGINE=kokoro`, `LLM_PROVIDER=gemini` (free key).
+`TURNS=10`, 3.5 s button hold, `scripts/measure-voice.mjs`.
+
+| Criterion | Target | Measured | Result |
+| --- | --- | --- | --- |
+| SC-001 release → first sound | ≤ 3 s in 9 of 10 turns | **10 of 10** within 3 s; median 2.76 s, 90th percentile 2.98 s, range 2.54–3.00 s | met, with little margin |
+| SC-002 release → transcript | ≤ 2 s in 9 of 10 turns | **10 of 10**; median 1.01 s, slowest 1.15 s | met |
+| SC-005 clear sentences | ≥ 90 % words correct | **97.9 %** (190 of 194 words) | met |
+| SC-006 silence and noise | 10 of 10 asked to repeat; ≤ 1 of 20 sentences repeated | **10 of 10** asked to repeat, none answered; **0 of 20** sentences repeated | met |
+
+Stage timings from the service logs (`turn timings …`, median over every spoken turn of the run, 79 turns
+including the 30 clips): recognition `sttMs` 551 ms, first piece of text `firstTokenMs` 1.51 s, first
+sentence spoken `firstAudioMs` 2.78 s (from the start of the turn in conversation-svc, so slightly less
+than the 2.76 s the learner waits from the moment the clip ends; the page adds the network and decode time).
+Where the 3 s go: about 0.55 s recognition, about 1.0 s for the model to write its first sentence, about
+1.2 s to synthesise it. The margin is small: a slower Gemini first token (the free key limits requests per
+minute) or a busier CPU can push single turns over 3 s; task T102 (tuning) was not needed because SC-001
+is met, but `STT_MODEL`, a shorter first sentence and `TTS_CONCURRENCY` (research R13) are the next levers.
+
+**How to read the numbers**
+
+- The "speaker" is a synthetic voice, not a person: the turns play a Kokoro recording of one sentence
+  through Chrome's fake microphone (`MIC_WAV`), and the 20 sentences of SC-005 and the 10 clips of SC-006 are
+  read by Kokoro too. Clean synthetic speech is easier to recognise than a Vietnamese learner's English, so
+  SC-005 here is a ceiling, not a promise; a run with real human recordings is still worth doing.
+- SC-005 misses are all spelling or article variants, not heard-wrong words: "seven" → "7", "practise" →
+  "practice", "favourite" → "favorite", "this" → "the".
+- Silence and noise are generated clips (two seconds of zeros or low-level random noise). Speech in a noisy
+  room is not covered.
+- The first run of the script (before the method was fixed) counted the "recognising…" placeholder as the
+  transcript and the previous reply's sound as the first sound, and gave nonsense (25 ms; negative
+  times). The figures above come from the fixed script, which waits for the previous reply to end, counts
+  only a sound that starts after the release, and counts the transcript only once it replaces the placeholder.
+
+### How to run it (demo machine)
+
+1. Start the stack with the real engines: `STT_ENGINE=faster-whisper TTS_ENGINE=kokoro`, `LLM_PROVIDER=gemini`
+   (a real key in `.env`; a stale `GEMINI_API_KEY` in the Windows environment hides it, so unset it first).
+2. From `apps/web`: `MIC_WAV=<a recording of a sentence>.wav HOLD_MS=3500 TURNS=10 OUT=voice-report.json
+   SERVICE_LOGS_CMD='wsl -d Ubuntu -e docker logs --since 15m echo-lingo-conversation-svc-1'
+   node ../../scripts/measure-voice.mjs`.
+3. Fill the table above; if SC-001 is missed (more than 3 s in 2 of 10 turns) tune per research R13
+   (`STT_MODEL`, a shorter first sentence, `TTS_CONCURRENCY`) and run again (task T102).
+   `MIC_WAV` must be a 16-bit PCM WAV; `HOLD_MS` should be about the length of the clip.

@@ -834,3 +834,48 @@ test('a recording that has expired answers 404 and its control disappears', asyn
   await ownVoice(page).click();
   await expect(ownVoice(page)).toHaveCount(0);
 });
+
+// T103 (feature 004): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/voice.spec.ts -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: recording indicator while the button is held', async ({ page, context }) => {
+  await openConversation(page, context, SESSIONS.speak);
+  const box = await page.getByRole('button', { name: 'Giữ để nói' }).boundingBox();
+  if (!box) throw new Error('no speak button');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${FIGURES}/004-recording-indicator.png` });
+  await page.mouse.up();
+});
+
+figure(
+  'figure: subtitles with the sentence being spoken highlighted',
+  async ({ page, context }) => {
+    await openConversation(page, context, SESSIONS.highlight);
+    const composer = page.getByLabel('Tin nhắn của bạn');
+    await composer.fill('Hello Sam');
+    await composer.press('Enter');
+    await expect(heard(page)).toHaveText('Nice to meet you!');
+    await page.screenshot({ path: `${FIGURES}/004-subtitles-highlight.png` });
+  },
+);
+
+figure('figure: the "please say that again" notice', async ({ page, context }) => {
+  await openConversation(page, context, SESSIONS.repeat);
+  await fetch(`${MOCK_SOCKET}/__repeat?session=${SESSIONS.repeat.id}&count=3`);
+  await holdToSpeak(page);
+  await expect(page.getByTestId('repeat-notice')).toContainText("Sorry, I didn't catch that");
+  await page.screenshot({ path: `${FIGURES}/004-repeat-notice.png` });
+});
+
+figure('figure: the voice and speed menu', async ({ page, context }) => {
+  await openConversation(page, context, SESSIONS.voiceControls);
+  await mockProfileAndSpeech(page);
+  await page.getByRole('button', { name: 'Giọng và tốc độ' }).click();
+  await expect(page.getByRole('group', { name: 'Giọng và tốc độ của bạn AI' })).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/004-voice-menu.png` });
+});
