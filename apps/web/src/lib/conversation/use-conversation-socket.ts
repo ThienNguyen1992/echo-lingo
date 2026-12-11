@@ -18,6 +18,7 @@ import { useReplyVoice } from './use-reply-voice';
 import { API_URL, apiAuthed } from '@/lib/api-client';
 import { authStore, refreshSession } from '@/lib/auth-store';
 import type { AudioQueuePlayer } from '@/lib/voice/audio-queue-player';
+import { interruptReply, sendAfterInterrupt } from '@/lib/voice/interrupt';
 
 type JoinAck = { ok: true } | { ok: false; code: string };
 
@@ -27,11 +28,17 @@ export interface ConversationSocket {
   send(text: string): void;
   /**
    * Sends a recording of the learner's speech (feature 004). False when the socket is down: the
-   * recording is not kept and the screen says so.
+   * recording is not kept and the screen says so. A recording made while interrupting a reply
+   * waits for that reply to end first, at most 2 s (T071).
    */
   sendAudio(audio: Blob, mime: string): boolean;
-  /** Dừng: stops the reply being written (FR-007). */
+  /** Dừng: stops the reply being written and the voice (FR-007, FR-018). */
   stop(): void;
+  /**
+   * The learner starts to speak: when a reply is running its voice stops, the reply is stopped and
+   * kept as stopped (FR-018). False when there was nothing to interrupt.
+   */
+  interrupt(): boolean;
   /** Kết thúc: ends the conversation for good (FR-018). */
   end(): void;
   dismissError(): void;
@@ -84,16 +91,30 @@ export function useConversationSocket(
   const sendAudio = useCallback(
     (audio: Blob, mime: string) => {
       if (!socket?.connected) return false;
-      beginTurn();
-      void audio.arrayBuffer().then((bytes) => {
-        socket.emit(CLIENT_EVENTS.TURN_AUDIO, {
-          sessionId,
-          audio: bytes,
-          mime,
-          voice: partnerVoice,
+      const emit = () => {
+        beginTurn();
+        void audio.arrayBuffer().then((bytes) => {
+          socket.emit(CLIENT_EVENTS.TURN_AUDIO, {
+            sessionId,
+            audio: bytes,
+            mime,
+            voice: partnerVoice,
+          });
         });
+        store.dispatch({ type: 'audioSent' });
+      };
+      if (store.getSnapshot().status !== 'replying') {
+        emit();
+        return true;
+      }
+      // The learner cut in: the server takes one reply at a time, so wait until it has closed
+      // the stopped one (`reply:done`), and say so if that takes longer than 2 s.
+      void sendAfterInterrupt(
+        { isDone: () => store.getSnapshot().status !== 'replying', subscribe: store.subscribe },
+        emit,
+      ).then((result) => {
+        if (result === 'busy') store.dispatch({ type: 'interruptBusy' });
       });
-      store.dispatch({ type: 'audioSent' });
       return true;
     },
     [socket, sessionId, store, partnerVoice, beginTurn],
@@ -107,6 +128,18 @@ export function useConversationSocket(
     store.dispatch({ type: 'stopRequested' });
     socket?.emit(CLIENT_EVENTS.TURN_CANCEL, { sessionId });
   }, [socket, sessionId, store, silence]);
+  const interrupt = useCallback(
+    () =>
+      interruptReply({
+        isReplying: () => store.getSnapshot().status === 'replying',
+        silence,
+        cancel: () => {
+          store.dispatch({ type: 'stopRequested' });
+          socket?.emit(CLIENT_EVENTS.TURN_CANCEL, { sessionId });
+        },
+      }),
+    [socket, sessionId, store, silence],
+  );
   const dismissError = useCallback(() => store.dispatch({ type: 'dismissError' }), [store]);
   const dismissVoiceNote = useCallback(() => store.dispatch({ type: 'dismissVoiceNote' }), [store]);
   return {
@@ -114,6 +147,7 @@ export function useConversationSocket(
     send,
     sendAudio,
     stop,
+    interrupt,
     end,
     dismissError,
     dismissVoiceNote,

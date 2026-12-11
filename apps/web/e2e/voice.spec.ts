@@ -74,6 +74,8 @@ const SESSIONS = {
   noAudio: session('a1000000-0000-4000-8000-00000000000a'),
   repeat: session('a1000000-0000-4000-8000-00000000000b'),
   repeatThenOk: session('a1000000-0000-4000-8000-00000000000c'),
+  interruptSpeak: session('a1000000-0000-4000-8000-00000000000d'),
+  interruptStop: session('a1000000-0000-4000-8000-00000000000e'),
   // The mock gateway sends this session's turn events to every tab (ROOM_SESSIONS).
   room: session('a1000000-0000-4000-8000-0000000000f1'),
 };
@@ -446,4 +448,89 @@ test('speaking clearly after a request to repeat continues normally and removes 
       .locator('[data-author="partner"]')
       .getByText(/What do you like to do/),
   ).toBeVisible();
+});
+
+// T069 (feature 004, US4): cutting in while the partner speaks. The mock gateway answers "long
+// story" with a slow reply, one silent clip per sentence.
+
+/** Counts the sounds started and stopped on the page, so a test can see that sound really stops. */
+async function countSounds(page: Page) {
+  await page.addInitScript(() => {
+    const sounds = { started: 0, stopped: 0 };
+    (window as unknown as { __sounds: typeof sounds }).__sounds = sounds;
+    const { start, stop } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      sounds.started += 1;
+      return start.apply(this, args);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      sounds.stopped += 1;
+      return stop.apply(this, args);
+    };
+  });
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { __sounds: { started: number; stopped: number } }).__sounds,
+    );
+}
+
+async function startLongStory(page: Page) {
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('tell me a long story');
+  await box.press('Enter');
+  await expect(heard(page)).toBeVisible(); // the partner is speaking
+}
+
+test('pressing the speak button while the partner speaks stops the voice and starts recording', async ({
+  page,
+  context,
+}) => {
+  const sounds = await countSounds(page);
+  await openConversation(page, context, SESSIONS.interruptSpeak);
+  await startLongStory(page);
+  expect((await sounds()).started).toBeGreaterThan(0);
+
+  const speak = page.getByRole('button', { name: 'Giữ để nói' });
+  await expect(speak).toBeEnabled(); // usable while the partner answers
+  const box = await speak.boundingBox();
+  if (!box) throw new Error('no speak button');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+
+  // SC-004: the sound stops within 0.5 s of the press, and recording starts.
+  await expect(heard(page)).toHaveCount(0, { timeout: 500 });
+  expect((await sounds()).stopped).toBeGreaterThan(0);
+  await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+
+  // The reply so far is kept as stopped, and the recording is answered as a new turn.
+  const partner = messagesOf(page).locator('[data-author="partner"]');
+  await expect(partner.filter({ hasText: 'Đã dừng' })).toHaveCount(1);
+  await expect(partner.filter({ hasText: /Once upon a time/ })).toHaveCount(1);
+  await expect(messagesOf(page).locator('[data-author="learner"]').last()).toHaveText(
+    new RegExp(TRANSCRIPT),
+  );
+  await expect(partner.getByText(/What do you like to do on weekends\?/)).toBeVisible();
+});
+
+test('Stop while the partner speaks silences the voice and keeps the reply as stopped', async ({
+  page,
+  context,
+}) => {
+  const sounds = await countSounds(page);
+  await openConversation(page, context, SESSIONS.interruptStop);
+  await startLongStory(page);
+
+  await page.getByRole('button', { name: 'Dừng' }).click();
+  await expect(heard(page)).toHaveCount(0, { timeout: 500 });
+  expect((await sounds()).stopped).toBeGreaterThan(0);
+
+  const partner = messagesOf(page).locator('[data-author="partner"]');
+  await expect(partner.filter({ hasText: 'Đã dừng' })).toHaveCount(1);
+  // The rest of the story is never spoken or written.
+  await page.waitForTimeout(800);
+  await expect(partner.filter({ hasText: /What would you do next/ })).toHaveCount(0);
+  await expect(heard(page)).toHaveCount(0);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 });

@@ -18,6 +18,7 @@ import { gatewayTestEnv, signTestToken, withMemoryRateLimit } from './test-env';
 
 // T042 (feature 004, US2): the reply's sentences and audio reach the room in order, and the
 // replay stream is passed through the proxy as it is produced (not held until the end).
+// T067 (US4): `turn:cancel` during a spoken reply closes the upstream call and no more audio goes on.
 
 const SESSION = randomUUID();
 const MESSAGE = randomUUID();
@@ -37,6 +38,8 @@ describe('reply:sentence, reply:audio and the replay stream', () => {
   let upstream: Server;
   let gatewayUrl: string;
   let turnBody = '';
+  /** The spoken story of T067: how many sentences the upstream made, and whether the call closed. */
+  const story = { made: 0, closed: false };
   /** Lets a test decide when the replay's second line is produced. */
   let releaseSecondLine: () => void = () => undefined;
   const sockets: Socket[] = [];
@@ -57,6 +60,7 @@ describe('reply:sentence, reply:audio and the replay stream', () => {
         res.writeHead(200, { 'content-type': 'text/event-stream' });
         const send = (event: string, data: unknown) =>
           res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+        if (body.includes('spoken story')) return spokenStory(res, send);
         send('accepted', { learnerMessage: message(2, 'learner', 'hi') });
         send('delta', { text: 'Nice! Which team?' });
         send('sentence', { index: 0, text: 'Nice!' });
@@ -71,6 +75,27 @@ describe('reply:sentence, reply:audio and the replay stream', () => {
         res.end();
       });
     });
+    /** A long reply: one more sentence with its audio every 60 ms until the gateway closes the call. */
+    function spokenStory(res: ServerResponse, send: (event: string, data: unknown) => void): void {
+      story.made = 0;
+      story.closed = false;
+      send('accepted', { learnerMessage: message(2, 'learner', 'spoken story') });
+      const timer = setInterval(() => {
+        const index = story.made;
+        story.made += 1;
+        send('sentence', { index, text: `Sentence ${index}.` });
+        send('audio', {
+          index,
+          audioBase64: Buffer.from('a').toString('base64'),
+          mime: 'audio/ogg',
+        });
+      }, 60);
+      res.on('close', () => {
+        clearInterval(timer);
+        story.closed = true;
+      });
+    }
+
     function replay(res: ServerResponse): void {
       res.writeHead(200, { 'content-type': 'application/x-ndjson' });
       const line = (index: number, text: string) =>
@@ -157,6 +182,30 @@ describe('reply:sentence, reply:audio and the replay stream', () => {
       ['reply:audio', { index: 1, audioBase64: null, mime: 'audio/ogg' }],
     ]);
     expect(JSON.parse(turnBody)).toEqual({ text: 'hi', voice: false });
+  });
+
+  it('turn:cancel during a spoken reply closes the upstream call and no more audio is relayed', async () => {
+    const sender = await joined(await signTestToken({ sub: randomUUID() }));
+    let audioSeen = 0;
+    sender.on('reply:audio', () => (audioSeen += 1));
+    const firstAudio = new Promise((resolve) => sender.once('reply:audio', resolve));
+    sender.emit('turn:text', { sessionId: SESSION, text: 'spoken story', voice: true });
+    await firstAudio;
+
+    const cancelledAt = Date.now();
+    sender.emit('turn:cancel', { sessionId: SESSION });
+    while (!story.closed && Date.now() - cancelledAt < 1000) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(story.closed).toBe(true);
+    // What was already on its way when the learner pressed may still arrive; wait for it …
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const settled = audioSeen;
+    const madeAtClose = story.made;
+    // … and after that nothing more is made or relayed.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(audioSeen).toBe(settled);
+    expect(story.made).toBe(madeAtClose);
   });
 
   it('passes the replay stream through as it is produced', async () => {

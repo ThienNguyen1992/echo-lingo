@@ -107,6 +107,18 @@ describe('reduceConversation — stops and errors', () => {
     assert.equal(run([{ type: 'joined' }, { type: 'stopRequested' }]).stopping, false);
   });
 
+  it('a recording that could not be sent after an interruption shows the hint and keeps the reply running', () => {
+    const state = run([
+      { type: 'accepted', message: message(2, 'learner', 'x') },
+      { type: 'delta', text: 'Once' },
+      { type: 'stopRequested' },
+      { type: 'interruptBusy' },
+    ]);
+    assert.equal(state.error, 'REPLY_IN_PROGRESS');
+    assert.equal(state.status, 'replying');
+    assert.equal(state.live, 'Once');
+  });
+
   it('a reply stopped before any text adds no message', () => {
     const state = run([
       { type: 'accepted', message: message(2, 'learner', 'x') },

@@ -4,7 +4,7 @@
 > Mục tiêu: Người học nói (push-to-talk) → hệ thống nhận ra câu nói → AI trả lời bằng giọng đọc tự nhiên, có phụ đề, từng câu phát ngay khi sẵn sàng.
 > Phụ thuộc: feature 003.
 > Xong khi: Nói một câu → thấy transcript → nghe AI trả lời; tổng thời gian từ lúc thả nút đến lúc nghe tiếng đầu tiên ≤ 3 giây trên máy demo.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–5 xong (65/105 task, MVP phase 1–5 hoàn tất), chưa push — tiếp theo phase 6 (US4: ngắt lời).
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–6 xong (71/105 task, MVP phase 1–5 hoàn tất), chưa push — tiếp theo phase 7 6 (US4: ngắt lời).
 
 ## Các phase
 
@@ -16,8 +16,8 @@
 | 02 | Nền: contracts, speech-svc (STT/TTS giả), SpeechClient, migration | T005–T022 | `feature-04-voice-conversation-phase-02-foundational` | `7e08aeb` | ✅ chưa push |
 | 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | `25414ba` | ✅ chưa push |
 | 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | `84ef36d` | ✅ chưa push |
-| 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | (commit phase 5) | ✅ chưa push |
-| 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | — | ⚪ |
+| 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | `218197a` | ✅ chưa push |
+| 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | _(commit này)_ | ✅ chưa push |
 | 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | — | ⚪ |
 | 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | — | ⚪ |
 | 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | — | ⚪ |
@@ -140,3 +140,24 @@
 | 5.5 | Thử tay: bật `npm run dev:local`, giữ nút "Giữ để nói" 2 giây mà không nói | cần model STT thật và ffmpeg | thấy ghi chú xin nói lại và nghe giọng đọc, không có tin nhắn của bạn |
 
 **Lưu ý:** đây là phase cuối của MVP (phase 1–5). Ngưỡng 0,35 sẽ được chỉnh theo bản ghi thật ở phase 10 (SC-005/SC-006: 10 bản ghi im lặng phải đều bị xin nói lại, câu rõ ràng không bị từ chối nhầm).
+
+---
+
+## Phase 6 — US4: Ngắt lời AI ✅ (T066–T071)
+
+**Đã làm:**
+- **conversation-svc**: không cần đổi code. Tín hiệu hủy (`AbortSignal`) đã đi từ lời gọi lượt → `SpeakingEmitter` → `OrderedSynthesis` → `SpeechClient`, nên sau khi hủy các câu chưa đọc không được tạo giọng và không được gửi; phần chữ đã viết lưu `stopped`, lượt không được tính (giống feature 003). Phase này chỉ thêm test chốt hành vi đó.
+- **Web**: nút "Giữ để nói" (và phím Space) dùng được cả lúc AI đang trả lời. Nhấn → giọng dừng ngay (`player.stop()`), gửi `turn:cancel`, bắt đầu ghi âm. Thả nút → bản ghi chỉ được gửi sau khi server đóng lượt cũ (`reply:done`), chờ tối đa 2 giây; quá 2 giây thì bỏ bản ghi và hiện "Bạn AI đang trả lời, chờ một chút nhé." (không làm mất lượt đang chạy). Nút Dừng cũng tắt tiếng ngay.
+- Mã mới: `apps/web/src/lib/voice/interrupt.ts` (logic thuần, không import), hành động store `interruptBusy`, hàm `interrupt()` trong `use-conversation-socket.ts`.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 6.1 | Hủy giữa lúc đọc: không tạo/gửi thêm câu, lưu `stopped`, lượt kế tiếp nhận ngay | `npm.cmd test -w apps/conversation-svc` | 219 passed (`speech-stop.e2e-spec`) |
+| 6.2 | Gateway: `turn:cancel` đóng lời gọi upstream, không chuyển thêm `reply:audio` | `npm.cmd test -w apps/api-gateway` | 62 passed |
+| 6.3 | `player.stop()` im ngay, chờ `reply:done` tối đa 2 giây, store | `npm.cmd test -w web` | 92 passed (`interrupt.test.mjs`) |
+| 6.4 | Trình duyệt thật: nhấn nút nói hoặc Dừng khi AI đang đọc → tắt tiếng trong 0,5 giây, tin "Đã dừng", ghi âm bắt đầu | `npm.cmd run test:e2e -w web` | 43 passed |
+| 6.5 | Thử tay (quickstart bước 4): gửi "tell me a long story", giữ nút nói lúc AI đang đọc | cần stack chạy, micro thật | giọng dừng ngay, ghi âm bắt đầu, câu chưa đọc không phát |
+
+**Lưu ý:** chưa thử tay với micro thật (6.5); SC-004 mới đo bằng test tự động (fake audio).

@@ -3,7 +3,7 @@
 > Spec: `specs/001-platform-foundation/` · Backlog: `tasks/02-platform-foundation.md`
 > Mục tiêu: khung monorepo, thư viện dùng chung, 6 service có `/health`, hạ tầng Docker, gateway,
 > web khung, CI.
-> Trạng thái: 🟡 9/10 phase (phase 9 còn T113, T115, T116 — cần Docker), 117/120 task. Cập nhật 2026-12-04.
+> Trạng thái: ✅ 10/10 phase, 120/120 task. T113, T115, T116 xong 2026-12-11 (chạy full stack bằng Docker Engine trong WSL, converge: Converged); phần sửa/ảnh chưa commit.
 
 ## Các phase
 
@@ -17,7 +17,7 @@
 | 6 | US4: dừng ngay khi config sai | T079–T090 (12) | `feature-01-platform-foundation-phase-06-user-story-4` | `769688d` | ✅ pushed |
 | 7 | US5: contract dùng chung TS ↔ Python | T091–T103 (13) | `feature-01-platform-foundation-phase-07-user-story-5` | `7040559` | ✅ pushed |
 | 8 | US6: CI GitHub + git hooks | T104–T109 (6) | `feature-01-platform-foundation-phase-08-user-story-6` | `462da18` | ✅ pushed, CI xanh |
-| 9 | Polish: docs, coverage, quickstart, converge | T110–T116 (7) | `feature-01-platform-foundation-phase-09-polish` | `d2002ea` | 🟡 pushed, CI xanh; còn T113, T115, T116 |
+| 9 | Polish: docs, coverage, quickstart, converge | T110–T116 (7) | `feature-01-platform-foundation-phase-09-polish` | `d2002ea` | ✅ pushed, CI xanh; T113/T115/T116 xong 2026-12-11 (chưa commit) |
 | 10 | Convergence (từ `/speckit-converge`) | T117–T120 (4) | (cùng commit phase 9) | `d2002ea` | ✅ pushed |
 
 Chưa có PR nào được mở; chưa merge gì vào `main`.
@@ -445,19 +445,33 @@ RabbitMQ lỗi, phần cuối output hiện ở mục Annotations (xem được 
 | 9.6 | Toàn bộ chạy trong CI (5 job) | mở https://github.com/ThienNguyen1992/echo-lingo/actions/runs/47334218403 | 5 job xanh; có bước "Coverage of nest-common/py-common ≥ 70 %", "Start the platform", "RabbitMQ round trip" success |
 | 9.7 | Tài liệu đọc được | mở `docs/architecture.md` trên GitHub | sơ đồ mermaid hiển thị |
 
-**Checkpoint:** chưa đạt hết — `/speckit-converge` chỉ báo Converged khi T113 xong.
-Đã chạy ngày 2026-12-04: 9.1–9.6 pass.
+**Checkpoint:** đạt. Ngày 2026-12-04: 9.1–9.6 pass. Ngày 2026-12-11: chạy hết quickstart trên stack Docker trong WSL (bảng dưới) và `/speckit-converge` báo Converged.
 
 **CI bắt được lỗi thật lần nữa:** bản đầu (`b573eec`) để phần validate web trong `src/`, mà
 image runtime xoá `src/` → container web không khởi động (job `docker` đỏ ở "Start the
 platform"). Đã chuyển sang `apps/web/env.config.ts`, kiểm bằng cách mô phỏng thư mục image, rồi
 force-push `d2002ea` (bạn đồng ý).
 
-**Còn lại — tạm hoãn (bạn quyết định 2026-12-04):** làm khi đã cài Docker Engine trong WSL
-Ubuntu (không dùng Docker Desktop). Trong lúc chờ, job `docker` của CI kiểm Docker cho mỗi lần push.
+**Đã làm thêm 2026-12-11 (T113, T115, T116)** — chạy bằng Docker Engine trong WSL Ubuntu, engine STT/TTS giả
+(`STT_ENGINE=fake TTS_ENGINE=fake`, không tải model). Cần user `ad` thuộc group `docker`, và giữ một phiên
+WSL mở (máy ảo WSL tự tắt khi rảnh, container bị khởi động lại).
 
-| Task | Làm gì | Lệnh |
-|---|---|---|
-| T113 | Chạy hết quickstart, sửa chỗ lệch; trace request id trên `/api/health`, 404 qua proxy, 429 | `Copy-Item .env.example .env` (nếu chưa có) → `docker compose up -d --wait` → làm theo `specs/001-platform-foundation/quickstart.md` |
-| T115 | Ảnh cho báo cáo vào `docs/report/figures/` | `docker compose ps`; `/status` lúc healthy và lúc `docker compose stop media-svc`; `rabbitmqctl list_exchanges`; trang CI |
-| T116 | Chạy `/speckit-converge` sau T113 tới khi báo Converged | `/speckit-converge` |
+| # | Kiểm tra gì | Lệnh (PowerShell, trong WSL: thêm `wsl -d Ubuntu --` trước `docker`) | Kết quả đã thấy |
+|---|---|---|---|
+| 9.8 | Một lệnh bật cả hệ thống (US1, SC-001) | `docker compose up -d --wait` | 11 container `healthy`; chỉ 3000 và 4000 được publish; bật lại sau `down` mất 26 giây |
+| 9.9 | Cổng nội bộ không vào được (FR-003) | `curl.exe -s -o NUL -w "%{http_code}" http://localhost:4001/health` (cũng 9000, 5432) | `000` |
+| 9.10 | Health gộp (US2, SC-002/003) | `curl.exe -s http://localhost:4000/api/health`; `docker compose stop media-svc` | `healthy`, 6 component `up`, 79 ms; dừng media-svc → `degraded` 85 ms, bật lại → `healthy` sau 2–4 s |
+| 9.11 | Trace request id trên 3 đường (SC-004) | `curl.exe -H "x-request-id: demo-trace-0001" …/api/health`; 404 qua proxy có Bearer; 429 | `/api/health`: log từ cả 6 service; 404: api-gateway + media-svc; 429: api-gateway (không tới service) |
+| 9.12 | Lỗi thống nhất (FR-009) | `curl.exe -s http://localhost:4000/nope` | `404 {"code":"NOT_FOUND",…,"requestId"}`; `/api/media/…` không token → `401 UNAUTHENTICATED` |
+| 9.13 | Fail-fast (US4) | `docker compose -f compose.yml run --rm --no-deps -e USER_DB_URL= user-svc` | 1 dòng `fatal` nêu `USER_DB_URL`, exit 1 (cũng `GATEWAY_PORT=abc`) |
+| 9.14 | Rate limit (FR-013) | 120 lần `curl.exe …/api/health` | 100 lần `200`, rồi `429` kèm `retry-after` |
+| 9.15 | Broker và storage (FR-019/020) | `docker compose exec rabbitmq rabbitmqctl list_exchanges name type`; `mc ilm rule ls` | `english.events`, `english.events.dlx`; rule `expire-after-30-days` |
+| 9.16 | Ảnh cho báo cáo (T115) | mở `docs/report/figures/001-*.png` | 5 ảnh: status healthy/degraded, compose ps, rabbitmq, CI run #5 |
+| 9.17 | Converge (T116) | `/speckit-converge` (feature 001) | Converged, không thêm task |
+
+**Chỗ quickstart lệch (đã sửa trong `specs/…/quickstart.md`, không nằm trong git):** §5 (từ feature 002, `/api/*` cần token nên trả 401),
+§6 (dùng `-f compose.yml`; chế độ dev giữ container sống; hai chế độ dùng chung tên image nên sau đó build lại `--build user-svc api-gateway`),
+§9 (`minio-init` chạy một lần nên dùng `run`, không dùng `exec`).
+
+**Chưa đo / ghi nhận:** SC-001 lần đầu với model thật (đã dùng engine giả). Trang `/status` hiện "không kết nối được gateway" khi gateway trả 429
+(chưa sửa). Chưa commit: ảnh và file này cần đi cùng commit tiếp theo (hoặc amend phase 9 + force-push nếu bạn muốn).

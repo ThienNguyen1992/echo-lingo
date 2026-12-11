@@ -99,6 +99,8 @@ export type ConversationAction =
   /** The recording was not understood: a notice instead of a message. */
   | { type: 'repeat'; notice: RepeatNotice }
   | { type: 'stopRequested' }
+  /** A recording made while interrupting could not be sent: the stopped reply did not end in time. */
+  | { type: 'interruptBusy' }
   | { type: 'endRequested' }
   | ({ type: 'ended' } & SessionEndSummary)
   | { type: 'error'; code: string }
@@ -278,6 +280,8 @@ const HANDLERS: Handlers = {
   }),
   dismissVoiceNote: (state) => ({ ...state, voiceNote: 'dismissed' }),
   stopRequested: (state) => (state.status === 'replying' ? { ...state, stopping: true } : state),
+  // Not `error`: that one ends the reply on screen, and this reply is still running.
+  interruptBusy: (state) => ({ ...state, error: 'REPLY_IN_PROGRESS' }),
   endRequested: (state) => (state.ended ? state : { ...state, ending: true, error: null }),
   // A reply still on screen stays as stopped (the gateway stops it before ending).
   ended: (state, { durationSec, turnCount }) => ({

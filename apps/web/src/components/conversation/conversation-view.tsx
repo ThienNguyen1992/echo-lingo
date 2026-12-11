@@ -158,7 +158,7 @@ function MessageList({ state }: { state: ConversationState }) {
 
 /** The error notice, then the composer — or the summary once the conversation has ended. */
 function ChatFooter({
-  socket: { state, send, sendAudio, stop, dismissError, unlockSound, dismissVoiceNote },
+  socket: { state, send, sendAudio, stop, interrupt, dismissError, unlockSound, dismissVoiceNote },
   ended,
 }: {
   socket: ConversationSocket;
@@ -192,9 +192,11 @@ function ChatFooter({
           stopping={state.stopping}
           speak={
             <SpeakButton
-              disabled={state.status !== 'ready' || state.ending}
+              // While the partner answers the button stays usable: pressing it cuts in (FR-018).
+              disabled={state.status === 'connecting' || state.status === 'error' || state.ending}
               connected={!state.reconnecting && state.status !== 'connecting'}
               onRecorded={(audio, mime) => sendAudio(audio, mime)}
+              onInterrupt={interrupt}
             />
           }
         />

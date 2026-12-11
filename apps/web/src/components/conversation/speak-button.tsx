@@ -26,14 +26,19 @@ interface SpeakButtonProps {
   connected: boolean;
   /** Sends the recording; false when it could not be sent (the socket is down). */
   onRecorded(audio: Blob, mime: string, durationMs: number): boolean;
+  /**
+   * Pressing while the partner speaks cuts in (FR-018): the voice and the reply stop and the
+   * recording starts. Called at the press, before recording begins.
+   */
+  onInterrupt?(): void;
 }
 
 /**
- * T035: hold the button (or Space when no text field has focus), talk, release. Under 0.5 s is
+ * T035/T071: hold the button (or Space when no text field has focus), talk, release. Under 0.5 s is
  * dropped with a hint; at 60 s it stops by itself; a lost connection discards the recording with
- * a message (nothing half-sent). Without microphone support the button is replaced by a note.
+ * a message (nothing half-sent). Pressing it while the partner speaks interrupts the partner. Without microphone support the button is replaced by a note.
  */
-export function SpeakButton({ disabled, connected, onRecorded }: SpeakButtonProps) {
+export function SpeakButton({ disabled, connected, onRecorded, onInterrupt }: SpeakButtonProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const heldBySpace = useRef(false);
 
@@ -53,8 +58,9 @@ export function SpeakButton({ disabled, connected, onRecorded }: SpeakButtonProp
   const begin = useCallback(() => {
     if (disabled || !connected) return;
     setNotice(null);
+    onInterrupt?.();
     start();
-  }, [disabled, connected, start]);
+  }, [disabled, connected, start, onInterrupt]);
 
   // The connection dropped while recording: throw the recording away and say so.
   useEffect(() => {
