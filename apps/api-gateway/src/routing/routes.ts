@@ -36,6 +36,7 @@ export const PROXY_ROUTES: readonly ProxyRoute[] = [
   { prefix: '/api/recordings', service: 'conversation-svc', upstreamPath: '/recordings' },
   { prefix: '/api/media', service: 'media-svc', upstreamPath: '' },
   { prefix: '/api/speech/tts', service: 'speech-svc', upstreamPath: '/tts' },
+  { prefix: '/api/speech/voices', service: 'speech-svc', upstreamPath: '/voices' },
   { prefix: '/api/pronunciation', service: 'pronunciation-svc', upstreamPath: '' },
 ];
 

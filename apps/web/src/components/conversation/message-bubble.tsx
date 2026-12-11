@@ -1,6 +1,7 @@
 import type { MessageAuthor, MessageState } from '@echo-lingo/contracts';
 import { VolumeX } from 'lucide-react';
 
+import { ListenAgain } from '@/components/conversation/listen-again';
 import type { SpokenSentence } from '@/lib/conversation/conversation-store';
 import {
   NO_AUDIO_LABEL,
@@ -23,6 +24,9 @@ interface MessageBubbleProps {
   sentences?: SpokenSentence[];
   /** Index of the sentence heard now, or null. */
   speaking?: number | null;
+  /** "Listen again" on a stored partner reply (T077); absent = no control. */
+  onListenAgain?: () => void;
+  listenDisabled?: boolean;
 }
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -36,6 +40,8 @@ export function MessageBubble({
   state = 'complete',
   sentences,
   speaking = null,
+  onListenAgain,
+  listenDisabled,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
   return (
@@ -57,15 +63,41 @@ export function MessageBubble({
           </span>
         )}
       </p>
-      <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
-        {state === 'stopped' && (
-          <span className="rounded border px-1.5 py-0.5" data-testid="stopped-badge">
-            {STOPPED_LABEL}
-          </span>
-        )}
-        {createdAt && <time dateTime={createdAt}>{timeFormat.format(new Date(createdAt))}</time>}
-      </div>
+      <BubbleMeta
+        show={!learner && !live}
+        state={state}
+        createdAt={createdAt}
+        onListenAgain={onListenAgain}
+        listenDisabled={listenDisabled}
+      />
     </li>
+  );
+}
+
+/** Under a bubble: the "stopped" badge, "listen again" on a stored partner reply, the time. */
+function BubbleMeta({
+  show,
+  state,
+  createdAt,
+  onListenAgain,
+  listenDisabled,
+}: {
+  show: boolean;
+  state: MessageState;
+  createdAt?: string;
+  onListenAgain?: () => void;
+  listenDisabled?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
+      {state === 'stopped' && (
+        <span className="rounded border px-1.5 py-0.5" data-testid="stopped-badge">
+          {STOPPED_LABEL}
+        </span>
+      )}
+      {show && onListenAgain && <ListenAgain onListen={onListenAgain} disabled={listenDisabled} />}
+      {createdAt && <time dateTime={createdAt}>{timeFormat.format(new Date(createdAt))}</time>}
+    </div>
   );
 }
 

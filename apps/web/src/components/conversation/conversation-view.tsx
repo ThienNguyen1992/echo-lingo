@@ -12,6 +12,7 @@ import { EndConversationButton } from '@/components/conversation/end-dialog';
 import { MessageBubble } from '@/components/conversation/message-bubble';
 import { RepeatNotice } from '@/components/conversation/repeat-notice';
 import { SpeakButton } from '@/components/conversation/speak-button';
+import { VoiceControls } from '@/components/conversation/voice-controls';
 import { VoiceSwitch } from '@/components/conversation/voice-switch';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import type { ConversationState, SessionEndSummary } from '@/lib/conversation/conversation-store';
@@ -85,6 +86,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
     <section className="mx-auto flex h-[calc(100dvh-8rem)] max-w-2xl flex-col gap-3 py-4">
       <PartnerHeader cefrLevel={session.cefrLevel}>
         <div className="ml-auto flex items-center gap-2">
+          <VoiceControls />
           <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
           {!ended && (
             <EndConversationButton
@@ -95,7 +97,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         </div>
       </PartnerHeader>
       {state.reconnecting && !ended && <ConnectionBanner />}
-      <MessageList state={state} />
+      <MessageList state={state} onListen={speak} />
       <ChatFooter socket={socket} ended={ended} />
     </section>
   );
@@ -108,7 +110,13 @@ function endedOf(state: ConversationState, session: SessionDetail): SessionEndSu
   return { durationSec: session.durationSec ?? 0, turnCount: session.turnCount };
 }
 
-function MessageList({ state }: { state: ConversationState }) {
+function MessageList({
+  state,
+  onListen,
+}: {
+  state: ConversationState;
+  onListen: (messageId: string) => void;
+}) {
   const { speech } = state;
   const bottom = useRef<HTMLLIElement>(null);
 
@@ -132,6 +140,8 @@ function MessageList({ state }: { state: ConversationState }) {
           state={message.state}
           sentences={speech?.messageId === message.id ? speech.sentences : undefined}
           speaking={speech?.speaking}
+          onListenAgain={() => onListen(message.id)}
+          listenDisabled={state.status !== 'ready'}
         />
       ))}
       {state.pending && (

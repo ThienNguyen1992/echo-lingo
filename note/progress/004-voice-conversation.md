@@ -4,7 +4,7 @@
 > Mục tiêu: Người học nói (push-to-talk) → hệ thống nhận ra câu nói → AI trả lời bằng giọng đọc tự nhiên, có phụ đề, từng câu phát ngay khi sẵn sàng.
 > Phụ thuộc: feature 003.
 > Xong khi: Nói một câu → thấy transcript → nghe AI trả lời; tổng thời gian từ lúc thả nút đến lúc nghe tiếng đầu tiên ≤ 3 giây trên máy demo.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–6 xong (71/105 task, MVP phase 1–5 hoàn tất), chưa push — tiếp theo phase 7 6 (US4: ngắt lời).
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–6 đã commit, phase 7 xong code (78/105 task), chưa push — tiếp theo phase 8 6 (US4: ngắt lời).
 
 ## Các phase
 
@@ -17,8 +17,8 @@
 | 03 | US1 Nói thay vì gõ (MVP) | T023–T037 | `feature-04-voice-conversation-phase-03-us1-speak` | `25414ba` | ✅ chưa push |
 | 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | `84ef36d` | ✅ chưa push |
 | 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | `218197a` | ✅ chưa push |
-| 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | _(commit này)_ | ✅ chưa push |
-| 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | — | ⚪ |
+| 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | `f4b9bba` | ✅ chưa push |
+| 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | _(chưa commit)_ | 🟡 xong code, chưa commit |
 | 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | — | ⚪ |
 | 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | — | ⚪ |
 | 10 | Polish: ADR, độ phủ, smoke, đo SC-001…SC-006, converge | T095–T105 | `feature-04-voice-conversation-phase-10-polish` | — | ⚪ |
@@ -161,3 +161,27 @@
 | 6.5 | Thử tay (quickstart bước 4): gửi "tell me a long story", giữ nút nói lúc AI đang đọc | cần stack chạy, micro thật | giọng dừng ngay, ghi âm bắt đầu, câu chưa đọc không phát |
 
 **Lưu ý:** chưa thử tay với micro thật (6.5); SC-004 mới đo bằng test tự động (fake audio).
+
+---
+
+## Phase 7 — US5: Nghe lại, chọn giọng và tốc độ 🟡 (T072–T078, xong code, chưa commit)
+
+**Đã làm:**
+- **Gateway**: thêm route `GET /api/speech/voices` → speech-svc `/voices` cạnh `/api/speech/tts` (cả hai cần token; `/api/speech/stt` vẫn đóng).
+- **conversation-svc**: không đổi code. Route nghe lại đã đọc giọng và tốc độ hiện tại của người học ở mỗi lần gọi và không thêm tin nhắn hay lượt; phase này thêm test chốt hành vi đó.
+- **Web**:
+  - Nút "Nghe lại" dưới mọi câu trả lời của AI (cả cuộc trò chuyện mở từ Lịch sử), bị tắt khi AI đang viết dở. Bấm lại thì bản nghe trước dừng, chỉ bản mới nhất phát (`replay-guard.ts`; trước đó một luồng nghe lại cũ còn đang tải về vẫn có thể phát chen vào).
+  - Menu "Giọng và tốc độ" ở đầu màn hình trò chuyện: chọn giọng (có nút Nghe thử, mẫu do speech-svc tạo đúng tốc độ đang chọn, lỗi thì dùng file mẫu có sẵn) và tốc độ chậm/bình thường. Lưu ngay bằng `PATCH /api/users/me`, nên trang Cài đặt hiện đúng giá trị; áp dụng từ câu trả lời sau.
+  - Tách `authed-fetch.ts` dùng chung cho nghe lại và nghe thử giọng.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 7.1 | Nghe lại dùng giọng/tốc độ hiện tại, không thêm tin hay lượt | `npm.cmd test -w apps/conversation-svc` | 221 passed (`message-speech.e2e-spec`) |
+| 7.2 | `/api/speech/voices`, `/api/speech/tts` cần token, route đúng | `npm.cmd test -w apps/api-gateway` | 66 passed (`speech-routes.e2e-spec`) |
+| 7.3 | Nghe lại mới dừng bản cũ, chỉ bản mới phát | `npm.cmd test -w web` | 96 passed (`replay.test.mjs`) |
+| 7.4 | Trình duyệt thật: nghe thử, chọn giọng và Chậm, tải lại Cài đặt thấy đúng; nghe lại trong cuộc đã kết thúc | `npm.cmd run test:e2e -w web` | 45 passed |
+| 7.5 | Thử tay (quickstart bước 5) với giọng thật | cần stack chạy và model Kokoro | giọng khác nhau rõ, chậm nghe chậm hơn |
+
+**Lưu ý:** danh sách giọng trên màn hình vẫn lấy từ `VOICE_IDS` trong contracts; route `/api/speech/voices` đã sẵn sàng nhưng web chưa gọi (tránh thêm một chỗ có thể lỗi).

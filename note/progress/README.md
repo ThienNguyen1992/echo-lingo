@@ -11,7 +11,7 @@
 | [001 platform-foundation](001-platform-foundation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 120 / 120 | ✅ xong 2026-12-11: chạy full stack bằng Docker Engine trong WSL, converge: Converged (ảnh + ghi chú chưa commit) |
 | [002 auth-user](002-auth-user.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 73 / 76 | 🟡 code xong; còn T052, T069, T070 (cần spike Kokoro, Google thật, Docker WSL) |
 | [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 9 / 9 | 86 / 86 | ✅ xong; đo Gemini thật đạt SC-002/004/005/006 (SC-002 ở nhịp gõ bình thường), converge: Converged |
-| [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 6 / 10 | 71 / 105 | 🟡 phase 1–6 xong (MVP + ngắt lời), chưa push; tiếp theo phase 7 (US5 nghe lại, chọn giọng) |
+| [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 6 / 10 | 78 / 105 | 🟡 phase 1–6 đã commit, phase 7 (nghe lại, chọn giọng) xong code chưa commit; chưa push |
 | [005 topic-modes](005-topic-modes.md) | ❌ | — | — | ⚪ |
 | [006 youtube-suggestion](006-youtube-suggestion.md) | ❌ | — | — | ⚪ |
 | [007 image-discussion](007-image-discussion.md) | ❌ | — | — | ⚪ |

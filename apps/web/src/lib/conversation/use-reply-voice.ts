@@ -6,6 +6,7 @@ import type { ConversationStore } from './conversation-store';
 
 import { AudioQueuePlayer } from '@/lib/voice/audio-queue-player';
 import { streamReplay } from '@/lib/voice/replay';
+import { createReplayGuard } from '@/lib/voice/replay-guard';
 
 export interface ReplyVoice {
   player: AudioQueuePlayer;
@@ -31,6 +32,7 @@ export interface ReplyVoice {
  */
 export function useReplyVoice(sessionId: string, store: ConversationStore): ReplyVoice {
   const [player] = useState(() => new AudioQueuePlayer());
+  const [replays] = useState(createReplayGuard);
   const ownTurn = useRef(false);
 
   useEffect(() => {
@@ -43,14 +45,16 @@ export function useReplyVoice(sessionId: string, store: ConversationStore): Repl
     });
     return () => {
       unsubscribe();
+      replays.cancel();
       player.stop();
     };
-  }, [player, store]);
+  }, [player, replays, store]);
 
   const silence = useCallback(() => {
+    replays.cancel(); // a replay still arriving must not start again
     player.stop();
     store.dispatch({ type: 'speechCleared' });
-  }, [player, store]);
+  }, [player, replays, store]);
 
   const beginTurn = useCallback(() => {
     silence();
@@ -60,21 +64,35 @@ export function useReplyVoice(sessionId: string, store: ConversationStore): Repl
 
   const speak = useCallback(
     (messageId: string) => {
-      silence();
+      silence(); // a new replay stops any other playback (FR-019)
+      const run = replays.begin();
       store.dispatch({ type: 'replayStarted', messageId });
       void player.unlock();
-      streamReplay(sessionId, messageId, (line) => {
-        store.dispatch({ type: 'sentence', index: line.index, text: line.text });
-        store.dispatch({ type: 'sentenceAudio', index: line.index, ok: line.audioBase64 !== null });
-        player.enqueue(line.index, line.audioBase64);
-      })
-        .catch(() => store.dispatch({ type: 'sentenceAudio', index: 0, ok: false }))
+      streamReplay(
+        sessionId,
+        messageId,
+        (line) => {
+          if (!run.current()) return; // only the newest replay is heard
+          store.dispatch({ type: 'sentence', index: line.index, text: line.text });
+          store.dispatch({
+            type: 'sentenceAudio',
+            index: line.index,
+            ok: line.audioBase64 !== null,
+          });
+          player.enqueue(line.index, line.audioBase64);
+        },
+        run.signal,
+      )
+        .catch(() => {
+          if (run.current()) store.dispatch({ type: 'sentenceAudio', index: 0, ok: false });
+        })
         .finally(() => {
+          if (!run.current()) return;
           store.dispatch({ type: 'speechFinished' });
           if (!player.busy) store.dispatch({ type: 'speaking', index: null });
         });
     },
-    [sessionId, player, store, silence],
+    [sessionId, player, replays, store, silence],
   );
 
   const unlockSound = useCallback(() => void player.unlock(), [player]);

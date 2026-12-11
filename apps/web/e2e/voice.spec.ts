@@ -76,6 +76,14 @@ const SESSIONS = {
   repeatThenOk: session('a1000000-0000-4000-8000-00000000000c'),
   interruptSpeak: session('a1000000-0000-4000-8000-00000000000d'),
   interruptStop: session('a1000000-0000-4000-8000-00000000000e'),
+  voiceControls: session('a1000000-0000-4000-8000-00000000000f'),
+  history: {
+    ...session('a1000000-0000-4000-8000-000000000010'),
+    status: 'ended' as const,
+    endedAt: '2026-12-10T08:05:00.000Z',
+    durationSec: 300,
+    turnCount: 2,
+  },
   // The mock gateway sends this session's turn events to every tab (ROOM_SESSIONS).
   room: session('a1000000-0000-4000-8000-0000000000f1'),
 };
@@ -136,7 +144,9 @@ async function openConversation(
     return route.fulfill({ status: 404, headers: CORS, json: {} });
   });
   await page.goto(`/talk/${detail.id}`);
-  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled(); // joined
+  // Joined; an ended conversation has no composer, only its messages.
+  if (detail.status === 'ended') await expect(messagesOf(page)).toBeVisible();
+  else await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 }
 
 const messagesOf = (page: Page) => page.getByRole('list', { name: 'Tin nhắn' });
@@ -533,4 +543,112 @@ test('Stop while the partner speaks silences the voice and keeps the reply as st
   await expect(partner.filter({ hasText: /What would you do next/ })).toHaveCount(0);
   await expect(heard(page)).toHaveCount(0);
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+// T075 (feature 004, US5): choose the voice and speed on the conversation screen (with a sample),
+// see the same values on the profile page; "listen again" on a reply of an ended conversation.
+
+/** The profile the mock gateway keeps: refresh, `PATCH /api/users/me` and the voice sample. */
+async function mockProfileAndSpeech(page: Page, replay: object[] = []) {
+  const profile = { ...LEARNER.profile };
+  const seen = { patches: [] as object[], samples: [] as object[], replays: 0 };
+  await page.route('**/api/**', async (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const me: Me = { ...LEARNER, profile };
+    if (pathname === '/api/auth/refresh') {
+      return route.fulfill({
+        status: 200,
+        headers: CORS,
+        json: { accessToken: 'token', user: me },
+      });
+    }
+    if (pathname === '/api/users/me' && req.method() === 'PATCH') {
+      const changes = req.postDataJSON() as object;
+      seen.patches.push(changes);
+      Object.assign(profile, changes);
+      return route.fulfill({ status: 200, headers: CORS, json: { ...LEARNER, profile } });
+    }
+    if (pathname === '/api/speech/tts') {
+      seen.samples.push(req.postDataJSON() as object);
+      return route.fulfill({
+        status: 200,
+        headers: { ...CORS, 'content-type': 'audio/wav' },
+        body: Buffer.from(silentWav(), 'base64'),
+      });
+    }
+    if (pathname.endsWith('/speech') && replay.length > 0) {
+      seen.replays += 1;
+      return route.fulfill({
+        status: 200,
+        headers: { ...CORS, 'content-type': 'application/x-ndjson' },
+        body: replay.map((line) => JSON.stringify(line)).join('\n') + '\n',
+      });
+    }
+    return route.fallback();
+  });
+  return seen;
+}
+
+test('play a voice sample, choose the other voice and slow speed, the profile shows the same', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.voiceControls);
+  const seen = await mockProfileAndSpeech(page);
+
+  await page.getByRole('button', { name: 'Giọng và tốc độ' }).click();
+  const panel = page.getByRole('group', { name: 'Giọng và tốc độ của bạn AI' });
+  await expect(panel.getByRole('radio', { name: /Heart/ })).toBeChecked();
+
+  // The sample is heard before choosing, in the speed chosen now.
+  await panel.getByRole('button', { name: /Nghe thử Michael/ }).click();
+  await expect.poll(() => seen.samples.length).toBe(1);
+  expect(seen.samples[0]).toMatchObject({ voice: 'am_michael', speed: 'normal' });
+
+  // The choice shows once the profile is saved (the radios show the saved values).
+  await panel.getByRole('radio', { name: /Michael/ }).click();
+  await expect(panel.getByRole('radio', { name: /Michael/ })).toBeChecked();
+  await expect(panel.getByText(/Đã lưu/)).toBeVisible();
+  await panel.getByRole('radio', { name: /Chậm/ }).click();
+  await expect(panel.getByRole('radio', { name: /Chậm/ })).toBeChecked();
+  await expect.poll(() => seen.patches.length).toBe(2);
+  expect(seen.patches).toEqual([{ preferredVoice: 'am_michael' }, { speechRate: 'slow' }]);
+
+  // A message still works, then the profile page (after a reload) has the same two values.
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('Hello Sam');
+  await box.press('Enter');
+  await expect(messagesOf(page).locator('[data-author="partner"]').last()).toContainText(
+    /What do you like to do on weekends\?/,
+  );
+  await page.goto('/settings');
+  await expect(page.getByRole('radio', { name: /Michael/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /Chậm/ })).toBeChecked();
+});
+
+test('listen again on a reply of an ended conversation speaks it sentence by sentence', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.history);
+  const sentences = ["Hi, I'm Sam!", "It's nice to meet you.", "How's your day going so far?"];
+  const seen = await mockProfileAndSpeech(
+    page,
+    sentences.map((text, index) => ({
+      index,
+      text,
+      audioBase64: silentWav(),
+      mime: 'audio/wav',
+    })),
+  );
+  const partner = messagesOf(page).locator('[data-author="partner"]').first();
+  await partner.getByRole('button', { name: 'Nghe lại câu trả lời này' }).click();
+  await expect(heard(page)).toHaveText(sentences[0] ?? '');
+  await expect(heard(page)).toHaveText(sentences[1] ?? '');
+  await expect(heard(page)).toHaveCount(0);
+  expect(seen.replays).toBe(1);
+  // The conversation is unchanged: still one message, no new turn.
+  await expect(messagesOf(page).locator('[data-author]')).toHaveCount(1);
 });
