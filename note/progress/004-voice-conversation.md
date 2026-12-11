@@ -4,7 +4,7 @@
 > Mục tiêu: Người học nói (push-to-talk) → hệ thống nhận ra câu nói → AI trả lời bằng giọng đọc tự nhiên, có phụ đề, từng câu phát ngay khi sẵn sàng.
 > Phụ thuộc: feature 003.
 > Xong khi: Nói một câu → thấy transcript → nghe AI trả lời; tổng thời gian từ lúc thả nút đến lúc nghe tiếng đầu tiên ≤ 3 giây trên máy demo.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–6 đã commit, phase 7 xong code (78/105 task), chưa push — tiếp theo phase 8 6 (US4: ngắt lời).
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ (9 góp ý đã sửa trong tasks.md/plan.md) · implement: phase 1–8 xong (82/105 task), chưa push — tiếp theo phase 9 6 (US4: ngắt lời).
 
 ## Các phase
 
@@ -18,8 +18,8 @@
 | 04 | US2 Nghe AI đọc, phụ đề, công tắc giọng | T038–T056 | `feature-04-voice-conversation-phase-04-us2-hear-reply` | `84ef36d` | ✅ chưa push |
 | 05 | US3 AI xin nói lại khi không nghe rõ | T057–T065 | `feature-04-voice-conversation-phase-05-us3-repeat` | `218197a` | ✅ chưa push |
 | 06 | US4 Ngắt lời | T066–T071 | `feature-04-voice-conversation-phase-06-us4-interrupt` | `f4b9bba` | ✅ chưa push |
-| 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | _(chưa commit)_ | 🟡 xong code, chưa commit |
-| 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | — | ⚪ |
+| 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | `3800d6f` | ✅ chưa push |
+| 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | _(commit này)_ | ✅ chưa push |
 | 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | — | ⚪ |
 | 10 | Polish: ADR, độ phủ, smoke, đo SC-001…SC-006, converge | T095–T105 | `feature-04-voice-conversation-phase-10-polish` | — | ⚪ |
 
@@ -185,3 +185,20 @@
 | 7.5 | Thử tay (quickstart bước 5) với giọng thật | cần stack chạy và model Kokoro | giọng khác nhau rõ, chậm nghe chậm hơn |
 
 **Lưu ý:** danh sách giọng trên màn hình vẫn lấy từ `VOICE_IDS` trong contracts; route `/api/speech/voices` đã sẵn sàng nhưng web chưa gọi (tránh thêm một chỗ có thể lỗi).
+
+---
+
+## Phase 8 — US6: Ẩn phụ đề ✅ (T079–T082)
+
+**Đã làm:**
+- **Web** (không đổi server): công tắc "Phụ đề: bật/tắt" ở đầu màn hình trò chuyện, lưu theo thiết bị trong `localStorage` (khóa `echo.subtitles`, mặc định bật, độc lập với công tắc giọng AI).
+- Khi tắt, chữ của AI (cả câu trả lời cũ và câu đang viết) được thay bằng khung "Chữ đang ẩn" / "Đang nói…" kèm nút "Hiện chữ" (chỉ hiện câu đó); tin nhắn của người học luôn hiện. Giọng vẫn phát bình thường. Bật lại thì mọi câu trả lời hiện chữ.
+- Sửa nhỏ: chỉ tin đang được đọc mới nhận chỉ số câu đang nghe (trước đây mọi bong bóng nhận cùng một chỉ số).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 8.1 | Mặc định bật, lưu theo thiết bị, chỉ ẩn chữ của AI | `npm.cmd test -w web` | 102 passed (`use-device-settings.test.mjs`) |
+| 8.2 | Trình duyệt thật: ẩn phụ đề, nhận câu trả lời có giọng không có chữ, "Hiện chữ", bật lại thấy hết, tải lại giữ lựa chọn | `npm.cmd run test:e2e -w web` | 46 passed |
+| 8.3 | Thử tay (quickstart bước 2.3) | cần stack chạy | chữ của AI ẩn, của bạn vẫn hiện, tải lại vẫn giữ |

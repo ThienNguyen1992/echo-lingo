@@ -12,6 +12,7 @@ import { EndConversationButton } from '@/components/conversation/end-dialog';
 import { MessageBubble } from '@/components/conversation/message-bubble';
 import { RepeatNotice } from '@/components/conversation/repeat-notice';
 import { SpeakButton } from '@/components/conversation/speak-button';
+import { SubtitlesToggle } from '@/components/conversation/subtitles-toggle';
 import { VoiceControls } from '@/components/conversation/voice-controls';
 import { VoiceSwitch } from '@/components/conversation/voice-switch';
 import { apiAuthed, ApiError } from '@/lib/api-client';
@@ -61,7 +62,7 @@ export function ConversationView({ sessionId }: { sessionId: string }) {
 }
 
 function Chat({ sessionId, session }: { sessionId: string; session: SessionDetail }) {
-  const { partnerVoice, setPartnerVoice } = useDeviceSettings();
+  const { partnerVoice, setPartnerVoice, subtitles, setSubtitles } = useDeviceSettings();
   const socket = useConversationSocket(sessionId, session.messages, partnerVoice);
   const { state, end, speak } = socket;
   const ended = endedOf(state, session);
@@ -88,6 +89,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         <div className="ml-auto flex items-center gap-2">
           <VoiceControls />
           <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
+          <SubtitlesToggle on={subtitles} onChange={setSubtitles} />
           {!ended && (
             <EndConversationButton
               onConfirm={end}
@@ -97,7 +99,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         </div>
       </PartnerHeader>
       {state.reconnecting && !ended && <ConnectionBanner />}
-      <MessageList state={state} onListen={speak} />
+      <MessageList state={state} onListen={speak} subtitles={subtitles} />
       <ChatFooter socket={socket} ended={ended} />
     </section>
   );
@@ -110,12 +112,20 @@ function endedOf(state: ConversationState, session: SessionDetail): SessionEndSu
   return { durationSec: session.durationSec ?? 0, turnCount: session.turnCount };
 }
 
+/** The spoken sentences and the one heard now, for the message being spoken (null = the live reply). */
+function spokenOf(speech: ConversationState['speech'], messageId: string | null) {
+  if (speech?.messageId !== messageId) return { sentences: undefined, speaking: null };
+  return { sentences: speech.sentences, speaking: speech.speaking };
+}
+
 function MessageList({
   state,
   onListen,
+  subtitles,
 }: {
   state: ConversationState;
   onListen: (messageId: string) => void;
+  subtitles: boolean;
 }) {
   const { speech } = state;
   const bottom = useRef<HTMLLIElement>(null);
@@ -138,10 +148,10 @@ function MessageList({
           content={message.content}
           createdAt={message.createdAt}
           state={message.state}
-          sentences={speech?.messageId === message.id ? speech.sentences : undefined}
-          speaking={speech?.speaking}
+          {...spokenOf(speech, message.id)}
           onListenAgain={() => onListen(message.id)}
           listenDisabled={state.status !== 'ready'}
+          subtitles={subtitles}
         />
       ))}
       {state.pending && (
@@ -156,8 +166,8 @@ function MessageList({
           author="partner"
           content={state.live}
           live
-          sentences={speech?.messageId === null ? speech.sentences : undefined}
-          speaking={speech?.speaking}
+          {...spokenOf(speech, null)}
+          subtitles={subtitles}
         />
       )}
       {state.repeat && <RepeatNotice notice={state.repeat} />}

@@ -1,5 +1,6 @@
 import type { MessageAuthor, MessageState } from '@echo-lingo/contracts';
-import { VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
+import { useState } from 'react';
 
 import { ListenAgain } from '@/components/conversation/listen-again';
 import type { SpokenSentence } from '@/lib/conversation/conversation-store';
@@ -10,6 +11,7 @@ import {
   STOPPED_LABEL,
 } from '@/lib/conversation/messages';
 import { cn } from '@/lib/utils';
+import { showsText } from '@/lib/voice/device-settings';
 
 interface MessageBubbleProps {
   author: MessageAuthor;
@@ -27,6 +29,8 @@ interface MessageBubbleProps {
   /** "Listen again" on a stored partner reply (T077); absent = no control. */
   onListenAgain?: () => void;
   listenDisabled?: boolean;
+  /** Subtitles on this device (FR-022); off hides the partner's text, never the learner's. */
+  subtitles?: boolean;
 }
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -42,27 +46,27 @@ export function MessageBubble({
   speaking = null,
   onListenAgain,
   listenDisabled,
+  subtitles = true,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
+  // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
+  const [revealed, setRevealed] = useState(false);
+  const hidden = !showsText(author, subtitles) && !revealed;
   return (
     <li
       className={cn('flex flex-col gap-1', learner ? 'items-end' : 'items-start')}
       aria-label={learner ? 'Bạn' : PARTNER_NAME}
       data-author={author}
     >
-      <p
-        className={cn(
-          'max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm',
-          learner ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
-        )}
-      >
-        <BubbleText content={content} sentences={sentences} speaking={speaking} />
-        {live && (
-          <span className="ml-0.5 inline-block animate-pulse" aria-hidden>
-            ▍
-          </span>
-        )}
-      </p>
+      <BubbleBody
+        author={author}
+        content={content}
+        live={live}
+        hidden={hidden}
+        sentences={sentences}
+        speaking={speaking}
+        onShow={() => setRevealed(true)}
+      />
       <BubbleMeta
         show={!learner && !live}
         state={state}
@@ -71,6 +75,76 @@ export function MessageBubble({
         listenDisabled={listenDisabled}
       />
     </li>
+  );
+}
+
+/** The bubble itself: the text (cut into sentences when spoken), or the stand-in while hidden. */
+function BubbleBody({
+  author,
+  content,
+  live,
+  hidden,
+  sentences,
+  speaking,
+  onShow,
+}: {
+  author: MessageAuthor;
+  content: string;
+  live: boolean;
+  hidden: boolean;
+  sentences?: SpokenSentence[];
+  speaking: number | null;
+  onShow: () => void;
+}) {
+  if (hidden) {
+    return <HiddenText speaking={speaking !== null} live={live} onShow={onShow} />;
+  }
+  return (
+    <p
+      className={cn(
+        'max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm',
+        author === 'learner' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+      )}
+    >
+      <BubbleText content={content} sentences={sentences} speaking={speaking} />
+      {live && (
+        <span className="ml-0.5 inline-block animate-pulse" aria-hidden>
+          ▍
+        </span>
+      )}
+    </p>
+  );
+}
+
+/**
+ * T082: what stands in for the text of a partner reply while subtitles are off. The reply is still
+ * tracked (it shows whether the voice is being heard), and "Hiện chữ" shows the text again.
+ */
+function HiddenText({
+  speaking,
+  live,
+  onShow,
+}: {
+  speaking: boolean;
+  live: boolean;
+  onShow: () => void;
+}) {
+  return (
+    <p
+      className="flex max-w-[85%] items-center gap-2 rounded-2xl bg-muted px-4 py-2 text-sm text-muted-foreground"
+      data-testid="hidden-text"
+      data-hidden-speaking={speaking}
+    >
+      <Volume2 className={cn('size-4', (speaking || live) && 'animate-pulse')} aria-hidden />
+      <span>{speaking || live ? 'Đang nói…' : 'Chữ đang ẩn'}</span>
+      <button
+        type="button"
+        onClick={onShow}
+        className="rounded border px-1.5 py-0.5 text-xs hover:bg-accent"
+      >
+        Hiện chữ
+      </button>
+    </p>
   );
 }
 

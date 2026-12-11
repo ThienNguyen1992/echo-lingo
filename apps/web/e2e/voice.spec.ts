@@ -77,6 +77,7 @@ const SESSIONS = {
   interruptSpeak: session('a1000000-0000-4000-8000-00000000000d'),
   interruptStop: session('a1000000-0000-4000-8000-00000000000e'),
   voiceControls: session('a1000000-0000-4000-8000-00000000000f'),
+  subtitles: session('a1000000-0000-4000-8000-000000000011'),
   history: {
     ...session('a1000000-0000-4000-8000-000000000010'),
     status: 'ended' as const,
@@ -651,4 +652,47 @@ test('listen again on a reply of an ended conversation speaks it sentence by sen
   expect(seen.replays).toBe(1);
   // The conversation is unchanged: still one message, no new turn.
   await expect(messagesOf(page).locator('[data-author]')).toHaveCount(1);
+});
+
+// T080 (feature 004, US6): hide the subtitles of the partner's replies; own messages stay.
+
+test('hiding subtitles keeps the voice and hides only the partner text, and survives a reload', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.subtitles);
+  const partner = messagesOf(page).locator('[data-author="partner"]');
+  const learner = messagesOf(page).locator('[data-author="learner"]');
+  const switchOf = () => page.getByRole('switch', { name: 'Phụ đề lời của bạn AI' });
+  await expect(switchOf()).toBeChecked();
+  await expect(partner.first()).toContainText("Hi, I'm Sam!"); // on by default
+
+  await switchOf().click();
+  await expect(switchOf()).not.toBeChecked();
+  await expect(partner.first()).not.toContainText("Hi, I'm Sam!"); // the earlier reply too
+
+  // A spoken reply arrives: the voice plays, there is no text for it, the learner text stays.
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('Hello Sam');
+  await box.press('Enter');
+  await expect(messagesOf(page).locator('[data-hidden-speaking="true"]')).toBeVisible();
+  await expect(messagesOf(page).locator('[data-hidden-speaking="false"]')).toHaveCount(2);
+  await expect(learner.last()).toContainText('Hello Sam'); // own text is never hidden
+  await expect(partner.last()).not.toContainText('weekends');
+  await expect(partner.getByTestId('hidden-text')).toHaveCount(2);
+
+  // "Hiện chữ" shows one reply; the switch shows all of them again.
+  await partner.last().getByRole('button', { name: 'Hiện chữ' }).click();
+  await expect(partner.last()).toContainText(/What do you like to do on weekends\?/);
+  await expect(partner.first()).not.toContainText("Hi, I'm Sam!");
+  await switchOf().click();
+  await expect(partner.first()).toContainText("Hi, I'm Sam!");
+  await expect(partner.getByTestId('hidden-text')).toHaveCount(0);
+
+  // Hidden again, the choice is still there after a reload.
+  await switchOf().click();
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Phụ đề lời của bạn AI' })).not.toBeChecked();
+  await expect(partner.first()).not.toContainText("Hi, I'm Sam!");
+  await expect(partner.getByTestId('hidden-text')).toHaveCount(1);
 });

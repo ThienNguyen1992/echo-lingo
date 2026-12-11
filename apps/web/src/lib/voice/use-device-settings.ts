@@ -2,7 +2,12 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { readPartnerVoice, writePartnerVoice } from './device-settings';
+import {
+  readPartnerVoice,
+  readSubtitles,
+  writePartnerVoice,
+  writeSubtitles,
+} from './device-settings';
 
 const listeners = new Set<() => void>();
 
@@ -16,21 +21,33 @@ function subscribe(listener: () => void): () => void {
 }
 
 /**
- * T053: settings that belong to this device, not to the account (feature 004 FR-017): for now
- * the "partner voice" switch. On by default; kept in `localStorage` so it survives a reload.
+ * T053/T081: settings that belong to this device, not to the account (feature 004 FR-017,
+ * FR-022): the "partner voice" switch and the subtitles of the partner's replies. Both are on by
+ * default and kept in `localStorage` so they survive a reload.
  */
 export function useDeviceSettings(): {
   partnerVoice: boolean;
   setPartnerVoice(on: boolean): void;
+  subtitles: boolean;
+  setSubtitles(on: boolean): void;
 } {
   const partnerVoice = useSyncExternalStore(
     subscribe,
     () => readPartnerVoice(window.localStorage),
     () => true,
   );
+  const subtitles = useSyncExternalStore(
+    subscribe,
+    () => readSubtitles(window.localStorage),
+    () => true,
+  );
   const setPartnerVoice = useCallback((on: boolean) => {
     writePartnerVoice(window.localStorage, on);
     for (const listener of listeners) listener();
   }, []);
-  return { partnerVoice, setPartnerVoice };
+  const setSubtitles = useCallback((on: boolean) => {
+    writeSubtitles(window.localStorage, on);
+    for (const listener of listeners) listener();
+  }, []);
+  return { partnerVoice, setPartnerVoice, subtitles, setSubtitles };
 }
