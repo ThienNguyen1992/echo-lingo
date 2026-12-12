@@ -21,7 +21,7 @@
 | 07 | US5 Nghe lại, chọn giọng và tốc độ | T072–T078 | `feature-04-voice-conversation-phase-07-us5-replay-voice` | `3800d6f` | ✅ đã push 2026-12-11 |
 | 08 | US6 Ẩn phụ đề | T079–T082 | `feature-04-voice-conversation-phase-08-us6-subtitles` | `a130bdc` | ✅ đã push 2026-12-11 |
 | 09 | US7 Lưu và nghe lại giọng mình | T083–T094 | `feature-04-voice-conversation-phase-09-us7-recordings` | `73753d2` | ✅ đã push 2026-12-11 |
-| 10 | Polish: ADR, độ phủ, smoke, đo SC-001…SC-006, converge | T095–T105 | `feature-04-voice-conversation-phase-10-polish` | `a251c20` | ✅ 11/11 task, đã push 2026-12-11 (commit đo thật chưa amend) |
+| 10 | Polish: ADR, độ phủ, smoke, đo SC-001…SC-006, converge | T095–T105 | `feature-04-voice-conversation-phase-10-polish` | `264774e` | ✅ 11/11 task, đã push 2026-12-11 |
 
 ---
 

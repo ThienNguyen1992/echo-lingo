@@ -242,6 +242,11 @@ services:
       TTS_CONCURRENCY: ${TTS_CONCURRENCY:-2}
       STT_TIMEOUT_MS: ${STT_TIMEOUT_MS:-20000}
       TTS_TIMEOUT_MS: ${TTS_TIMEOUT_MS:-10000}
+      # Feature 005: library and own topics.
+      LLM_MODEL_ANALYSIS: ${LLM_MODEL_ANALYSIS:-}
+      TOPIC_GENERATIONS_PER_DAY: ${TOPIC_GENERATIONS_PER_DAY:-20}
+      TOPIC_GENERATION_TIMEOUT_MS: ${TOPIC_GENERATION_TIMEOUT_MS:-10000}
+      TOPIC_DRAFT_SECRET: ${TOPIC_DRAFT_SECRET}
     healthcheck:
       test: *node-health
       <<: *healthcheck-timing

@@ -2,9 +2,9 @@
 // Adds the keys of .env.example that are missing from .env, with values that work for
 // `npm run dev:local` (ADR-0001). Existing keys are never changed and no value is printed.
 //   npm run env:local
-// Secrets are generated: the JWT key pair, OIDC_COOKIE_SECRET, DEMO_PASSWORD. RABBITMQ_URL is
-// built from RABBITMQ_USER / RABBITMQ_PASSWORD. Other keys take the .env.example value; Google
-// keys stay placeholders until a real OAuth client is set (feature 002 US6).
+// Secrets are generated: the JWT key pair, OIDC_COOKIE_SECRET, TOPIC_DRAFT_SECRET, DEMO_PASSWORD.
+// RABBITMQ_URL is built from RABBITMQ_USER / RABBITMQ_PASSWORD. Other keys take the .env.example
+// value; Google keys stay placeholders until a real OAuth client is set (feature 002 US6).
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -35,6 +35,7 @@ const generated = {
   JWT_PRIVATE_KEY: () => oneLine(keys.privateKey),
   JWT_PUBLIC_KEY: () => oneLine(keys.publicKey),
   OIDC_COOKIE_SECRET: () => secret(36),
+  TOPIC_DRAFT_SECRET: () => secret(36),
   DEMO_PASSWORD: () => secret(12),
   RABBITMQ_URL: () => {
     const user = unquote(current.get('RABBITMQ_USER')) || 'echo';
