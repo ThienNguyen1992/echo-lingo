@@ -31,7 +31,7 @@ export class GenerateReplyStep extends TurnStep {
       this.bundle,
       session.cefrLevel,
       this.modes.get(session.mode),
-      { level: session.cefrLevel },
+      { level: session.cefrLevel, topic: session.topicSnapshot },
     );
     const stream = this.llm.streamChat(
       {

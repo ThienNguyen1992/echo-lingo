@@ -1,0 +1,55 @@
+{
+  "slug": "shopping-for-clothes",
+  "title": "Shopping for clothes",
+  "summaryVi": "Mua quần áo: hỏi cỡ, màu, thử đồ và trả giá.",
+  "category": "situations",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a shop assistant in a clothes shop",
+    "learnerRole": "a customer looking for a jacket",
+    "setting": "A clothes shop during the end-of-season sale.",
+    "goals": [
+      "Say what you are looking for and your size",
+      "Ask to try something on and say if it fits",
+      "Ask about the price and decide whether to buy it"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "size",
+      "forms": []
+    },
+    {
+      "text": "fitting room",
+      "forms": []
+    },
+    {
+      "text": "discount",
+      "forms": []
+    },
+    {
+      "text": "receipt",
+      "forms": []
+    },
+    {
+      "text": "refund",
+      "forms": []
+    },
+    {
+      "text": "suit",
+      "forms": []
+    },
+    {
+      "text": "too small",
+      "forms": []
+    },
+    {
+      "text": "on sale",
+      "forms": []
+    },
+    {
+      "text": "buy",
+      "forms": ["bought"]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "ordering-food-at-a-restaurant",
+  "title": "Ordering food at a restaurant",
+  "summaryVi": "Gọi món, hỏi về thực đơn và thanh toán tại nhà hàng.",
+  "category": "situations",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a friendly waiter at Lotus Restaurant",
+    "learnerRole": "a customer having dinner",
+    "setting": "A busy restaurant on a Friday evening; you have a table by the window.",
+    "goals": [
+      "Ask what the waiter recommends",
+      "Order a starter, a main course and a drink",
+      "Ask for the bill and say if you will pay by card"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "menu",
+      "forms": []
+    },
+    {
+      "text": "reservation",
+      "forms": []
+    },
+    {
+      "text": "starter",
+      "forms": []
+    },
+    {
+      "text": "main course",
+      "forms": []
+    },
+    {
+      "text": "recommend",
+      "forms": []
+    },
+    {
+      "text": "bill",
+      "forms": []
+    },
+    {
+      "text": "tip",
+      "forms": []
+    },
+    {
+      "text": "allergic to",
+      "forms": []
+    },
+    {
+      "text": "order",
+      "forms": []
+    }
+  ]
+}

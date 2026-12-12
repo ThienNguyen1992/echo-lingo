@@ -1,0 +1,55 @@
+{
+  "slug": "checking-in-at-a-hotel",
+  "title": "Checking in at a hotel",
+  "summaryVi": "Nhận phòng khách sạn và hỏi về các tiện nghi.",
+  "category": "situations",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a polite receptionist at the Riverside Hotel",
+    "learnerRole": "a guest who has just arrived",
+    "setting": "The reception desk of a hotel after a long flight.",
+    "goals": [
+      "Say you have a booking and spell your name",
+      "Ask about breakfast and the wifi",
+      "Ask for a quiet room or an extra towel"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "reservation",
+      "forms": []
+    },
+    {
+      "text": "check in",
+      "forms": []
+    },
+    {
+      "text": "single room",
+      "forms": []
+    },
+    {
+      "text": "key card",
+      "forms": []
+    },
+    {
+      "text": "passport",
+      "forms": []
+    },
+    {
+      "text": "breakfast",
+      "forms": []
+    },
+    {
+      "text": "floor",
+      "forms": []
+    },
+    {
+      "text": "wifi",
+      "forms": []
+    },
+    {
+      "text": "stay",
+      "forms": []
+    }
+  ]
+}

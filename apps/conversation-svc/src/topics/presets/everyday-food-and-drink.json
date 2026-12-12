@@ -1,0 +1,55 @@
+{
+  "slug": "food-and-drink",
+  "title": "Food and drink",
+  "summaryVi": "Nói về món ăn, đồ uống bạn thích và không thích.",
+  "category": "everyday",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a host cooking dinner for a guest",
+    "learnerRole": "a dinner guest",
+    "setting": "The kitchen of a host who is preparing dinner for two friends.",
+    "goals": [
+      "Say which foods you like and dislike",
+      "Answer a question about an allergy or special diet",
+      "Describe a dish from your country"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "delicious",
+      "forms": []
+    },
+    {
+      "text": "spicy",
+      "forms": []
+    },
+    {
+      "text": "sweet",
+      "forms": []
+    },
+    {
+      "text": "vegetarian",
+      "forms": []
+    },
+    {
+      "text": "favourite",
+      "forms": []
+    },
+    {
+      "text": "recipe",
+      "forms": []
+    },
+    {
+      "text": "taste",
+      "forms": []
+    },
+    {
+      "text": "hungry",
+      "forms": []
+    },
+    {
+      "text": "eat",
+      "forms": ["ate", "eaten"]
+    }
+  ]
+}

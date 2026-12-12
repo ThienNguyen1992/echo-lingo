@@ -1,6 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 
+import { ConversationModeStrategy } from './conversation-mode.strategy';
 import { FreeTalkMode } from './free-talk.mode';
+import { LibraryTopicMode } from './library-topic.mode';
 import { ConversationModeRegistry, MODE_STRATEGIES } from './mode.registry';
 
 /** Registers every mode strategy; later features add their mode class to `inject` and the list. */
@@ -8,10 +10,11 @@ import { ConversationModeRegistry, MODE_STRATEGIES } from './mode.registry';
 @Module({
   providers: [
     FreeTalkMode,
+    LibraryTopicMode,
     {
       provide: MODE_STRATEGIES,
-      inject: [FreeTalkMode],
-      useFactory: (...strategies: FreeTalkMode[]) => strategies,
+      inject: [FreeTalkMode, LibraryTopicMode],
+      useFactory: (...strategies: ConversationModeStrategy[]) => strategies,
     },
     ConversationModeRegistry,
   ],

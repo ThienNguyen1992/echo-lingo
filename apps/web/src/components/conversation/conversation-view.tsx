@@ -86,7 +86,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
 
   return (
     <section className="mx-auto flex h-[calc(100dvh-8rem)] max-w-2xl flex-col gap-3 py-4">
-      <PartnerHeader cefrLevel={session.cefrLevel}>
+      <PartnerHeader cefrLevel={session.cefrLevel} topic={session.topic}>
         <div className="ml-auto flex items-center gap-2">
           <VoiceControls />
           <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
@@ -283,7 +283,15 @@ function FooterNotices({
   );
 }
 
-function PartnerHeader({ cefrLevel, children }: { cefrLevel: string; children?: ReactNode }) {
+function PartnerHeader({
+  cefrLevel,
+  topic,
+  children,
+}: {
+  cefrLevel: string;
+  topic: SessionDetail['topic'];
+  children?: ReactNode;
+}) {
   return (
     <header className="flex items-center gap-3">
       <div
@@ -294,7 +302,14 @@ function PartnerHeader({ cefrLevel, children }: { cefrLevel: string; children?: 
       </div>
       <div>
         <h1 className="font-semibold">{PARTNER_NAME}</h1>
-        <p className="text-xs text-muted-foreground">Trò chuyện tự do · trình độ {cefrLevel}</p>
+        {topic ? (
+          <p className="text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">{topic.title}</span> · {PARTNER_NAME} là{' '}
+            {topic.scenario.partnerRole} · trình độ {cefrLevel}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">Trò chuyện tự do · trình độ {cefrLevel}</p>
+        )}
       </div>
       {children}
     </header>

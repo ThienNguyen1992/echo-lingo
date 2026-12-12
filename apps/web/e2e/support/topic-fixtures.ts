@@ -1,0 +1,308 @@
+import type {
+  AuthResponse,
+  Me,
+  SessionDetail,
+  Topic,
+  TopicCard,
+  TopicCategory,
+  TopicLevel,
+} from '@echo-lingo/contracts';
+import type { BrowserContext, Page } from '@playwright/test';
+
+// Mocked REST for the topic screens (feature 005); Socket.IO goes to mock-conversation-gateway.mjs.
+
+export const ORIGIN = 'http://127.0.0.1:3100';
+export const MOCK_SOCKET = 'http://127.0.0.1:3101';
+export const CORS = {
+  'access-control-allow-origin': ORIGIN,
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': 'content-type, x-request-id, authorization',
+  'access-control-allow-methods': 'GET, POST, PATCH, DELETE',
+  'access-control-expose-headers': 'x-request-id, x-access-token',
+};
+
+export const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+export function learner(cefrLevel: Me['profile']['cefrLevel'] = 'B1'): Me {
+  return {
+    id: '7a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d',
+    email: 'lan@example.com',
+    emailVerified: true,
+    hasPassword: true,
+    linkedProviders: [],
+    profile: {
+      displayName: 'Lan',
+      cefrLevel,
+      goals: ['travel'],
+      preferredVoice: 'af_heart',
+      speechRate: 'normal',
+      saveRecordings: false,
+      nativeLanguage: 'vi',
+      avatarUrl: null,
+      onboardingCompleted: true,
+    },
+  };
+}
+
+interface Seed {
+  n: number;
+  title: string;
+  summaryVi: string;
+  category: TopicCategory;
+  level: TopicLevel;
+  partnerRole: string;
+  learnerRole: string;
+  words: string[];
+}
+
+const SEEDS: Seed[] = [
+  {
+    n: 1,
+    title: 'Introducing yourself',
+    summaryVi: 'Giới thiệu bản thân với một người bạn mới.',
+    category: 'everyday',
+    level: 'A1',
+    partnerRole: 'a friendly new classmate',
+    learnerRole: 'a student meeting a new classmate',
+    words: ['name', 'from', 'student', 'live', 'like', 'nice to meet'],
+  },
+  {
+    n: 2,
+    title: 'Ordering food at a restaurant',
+    summaryVi: 'Gọi món, hỏi về thực đơn và thanh toán tại nhà hàng.',
+    category: 'situations',
+    level: 'B1',
+    partnerRole: 'a friendly waiter at Lotus Restaurant',
+    learnerRole: 'a customer having dinner',
+    words: ['menu', 'reservation', 'starter', 'main course', 'bill', 'tip'],
+  },
+  {
+    n: 3,
+    title: 'Shopping for clothes',
+    summaryVi: 'Mua quần áo: hỏi cỡ, màu, thử đồ và trả giá.',
+    category: 'situations',
+    level: 'B1',
+    partnerRole: 'a shop assistant in a clothes shop',
+    learnerRole: 'a customer looking for a jacket',
+    words: ['size', 'fitting room', 'discount', 'receipt', 'refund', 'on sale'],
+  },
+  {
+    n: 4,
+    title: 'Team meeting',
+    summaryVi: 'Tham gia cuộc họp nhóm: báo cáo tiến độ và đề xuất.',
+    category: 'work_study',
+    level: 'B1',
+    partnerRole: 'a team leader running a weekly meeting',
+    learnerRole: 'a team member giving a short update',
+    words: ['agenda', 'update', 'deadline', 'suggest', 'on track', 'progress'],
+  },
+  {
+    n: 5,
+    title: 'Job interview',
+    summaryVi: 'Luyện phỏng vấn xin việc bằng tiếng Anh.',
+    category: 'work_study',
+    level: 'B2',
+    partnerRole: 'an interviewer at a friendly software company',
+    learnerRole: 'a candidate applying for a junior position',
+    words: ['experience', 'strength', 'deadline', 'team player', 'salary', 'skills'],
+  },
+];
+
+const detailOf = (seed: Seed): Topic => ({
+  id: uuid(seed.n),
+  kind: 'library',
+  title: seed.title,
+  summaryVi: seed.summaryVi,
+  category: seed.category,
+  level: seed.level,
+  targetWordCount: seed.words.length,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  request: null,
+  scenario: {
+    partnerRole: seed.partnerRole,
+    learnerRole: seed.learnerRole,
+    setting: 'A busy place on a Friday evening; the scene has just begun.',
+    goals: ['Say what you need', 'Ask one question', 'Say thank you'],
+  },
+  targetWords: seed.words.map((text) => ({ text, forms: [] })),
+});
+
+export const LIBRARY: Topic[] = SEEDS.map(detailOf);
+export const cardOf = ({
+  id,
+  kind,
+  title,
+  summaryVi,
+  category,
+  level,
+  targetWordCount,
+  createdAt,
+}: Topic): TopicCard => ({
+  id,
+  kind,
+  title,
+  summaryVi,
+  category,
+  level,
+  targetWordCount,
+  createdAt,
+});
+
+/** The session `POST /api/sessions` answers for a topic (and `GET /api/sessions/:id` after it). */
+export function topicSession(topic: Topic, id = uuid(900)): SessionDetail {
+  return {
+    id,
+    mode: topic.kind === 'library' ? 'topic' : 'custom',
+    status: 'open',
+    cefrLevel: 'B1',
+    startedAt: '2026-12-12T08:00:00.000Z',
+    endedAt: null,
+    durationSec: null,
+    turnCount: 0,
+    topicTitle: topic.title,
+    topicKind: topic.kind,
+    targetWords: null,
+    topic: {
+      title: topic.title,
+      summaryVi: topic.summaryVi,
+      category: topic.category,
+      level: topic.level,
+      kind: topic.kind,
+      scenario: topic.scenario,
+      targetWords: topic.targetWords,
+    },
+    usedWords: [],
+    messages: [
+      {
+        id: uuid(901),
+        seq: 1,
+        author: 'partner',
+        content: 'Welcome! Have you got a table booked?',
+        state: 'complete',
+        createdAt: '2026-12-12T08:00:01.000Z',
+        hasRecording: false,
+        audioDurationMs: null,
+      },
+    ],
+  };
+}
+
+/** A 0.1 s silent WAV, enough for `new Audio(url).play()`. */
+const SILENCE = Buffer.concat([
+  Buffer.from('RIFF', 'ascii'),
+  Buffer.from([0x24, 0x08, 0, 0]),
+  Buffer.from('WAVEfmt ', 'ascii'),
+  Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x80, 0x3e, 0, 0, 2, 0, 16, 0]),
+  Buffer.from('data', 'ascii'),
+  Buffer.from([0x00, 0x08, 0, 0]),
+  Buffer.alloc(0x800),
+]);
+
+export interface TopicMocks {
+  /** Query strings of every `GET /api/topics` call, newest last. */
+  listCalls: string[];
+  /** Bodies of every `POST /api/sessions`. */
+  sessionBodies: { mode: string; topicId: string }[];
+  /** Texts sent to `/api/speech/tts`. */
+  spoken: string[];
+}
+
+interface MockOptions {
+  me?: Me;
+  library?: Topic[];
+  sessionFails?: boolean;
+}
+
+const NOT_FOUND = { code: 'NOT_FOUND', message: 'no', requestId: 'req-00000001' };
+
+/** The scripted gateway of the topic screens: one method per route, `null` = not mine. */
+class TopicGateway {
+  readonly mocks: TopicMocks = { listCalls: [], sessionBodies: [], spoken: [] };
+  private readonly me: Me;
+  private readonly library: Topic[];
+
+  constructor(private readonly options: MockOptions) {
+    this.me = options.me ?? learner();
+    this.library = options.library ?? LIBRARY;
+  }
+
+  /** Status and JSON body of a REST call, or the SILENCE sound for the speech route. */
+  answer(
+    method: string,
+    url: URL,
+    body: unknown,
+  ): { status: number; json?: unknown; sound?: true } {
+    const { pathname } = url;
+    if (pathname === '/api/auth/refresh') {
+      const response: AuthResponse = { accessToken: 'token', user: this.me };
+      return { status: 200, json: response };
+    }
+    if (pathname === '/api/topics' && method === 'GET') return this.list(url);
+    const topic = this.library.find((t) => pathname === `/api/topics/${t.id}`);
+    if (topic) return { status: 200, json: topic };
+    if (pathname === '/api/sessions' && method === 'POST') return this.start(body);
+    if (pathname === `/api/sessions/${uuid(900)}`) return this.session();
+    if (pathname === '/api/speech/tts') {
+      this.mocks.spoken.push((body as { text: string }).text);
+      return { status: 200, sound: true };
+    }
+    return { status: 404, json: NOT_FOUND };
+  }
+
+  private list(url: URL) {
+    this.mocks.listCalls.push(url.search);
+    const level = url.searchParams.get('level');
+    const category = url.searchParams.get('category');
+    const q = url.searchParams.get('q')?.toLowerCase();
+    const items = this.library
+      .filter((t) => !level || t.level === level)
+      .filter((t) => !category || t.category === category)
+      .filter((t) => !q || t.title.toLowerCase().includes(q));
+    return {
+      status: 200,
+      json: { items: items.map(cardOf), page: 1, pageSize: 24, total: items.length },
+    };
+  }
+
+  private start(body: unknown) {
+    const request = body as { mode: string; topicId: string };
+    this.mocks.sessionBodies.push(request);
+    if (this.options.sessionFails) return { status: 404, json: NOT_FOUND };
+    const chosen = this.library.find((t) => t.id === request.topicId);
+    return chosen ? { status: 201, json: topicSession(chosen) } : { status: 404, json: NOT_FOUND };
+  }
+
+  private session() {
+    const started = this.mocks.sessionBodies.at(-1);
+    const chosen = this.library.find((t) => t.id === started?.topicId);
+    return chosen ? { status: 200, json: topicSession(chosen) } : { status: 404, json: NOT_FOUND };
+  }
+}
+
+export async function mockTopics(
+  page: Page,
+  context: BrowserContext,
+  options: MockOptions = {},
+): Promise<TopicMocks> {
+  const gateway = new TopicGateway(options);
+  await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
+  await page.route('http://gateway.test/socket.io/**', async (route) => {
+    const url = route.request().url().replace('http://gateway.test', MOCK_SOCKET);
+    await route.fulfill({ response: await route.fetch({ url }) });
+  });
+  await page.route('**/api/**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const body = req.method() === 'POST' ? (req.postDataJSON() as unknown) : undefined;
+    const answer = gateway.answer(req.method(), new URL(req.url()), body);
+    if (answer.sound) {
+      return route.fulfill({
+        status: 200,
+        headers: { ...CORS, 'content-type': 'audio/wav' },
+        body: SILENCE,
+      });
+    }
+    return route.fulfill({ status: answer.status, headers: CORS, json: answer.json });
+  });
+  return gateway.mocks;
+}

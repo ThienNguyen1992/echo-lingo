@@ -1,0 +1,55 @@
+{
+  "slug": "asking-for-directions",
+  "title": "Asking for directions",
+  "summaryVi": "Hỏi đường và hiểu chỉ dẫn đơn giản.",
+  "category": "situations",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a helpful passer-by who knows the city",
+    "learnerRole": "a tourist looking for the train station",
+    "setting": "A street corner in the city centre on a sunny morning.",
+    "goals": [
+      "Ask where the train station is",
+      "Check that you understood the directions",
+      "Thank the person"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "left",
+      "forms": []
+    },
+    {
+      "text": "right",
+      "forms": []
+    },
+    {
+      "text": "straight",
+      "forms": []
+    },
+    {
+      "text": "corner",
+      "forms": []
+    },
+    {
+      "text": "next to",
+      "forms": []
+    },
+    {
+      "text": "near",
+      "forms": []
+    },
+    {
+      "text": "far",
+      "forms": []
+    },
+    {
+      "text": "station",
+      "forms": []
+    },
+    {
+      "text": "turn",
+      "forms": []
+    }
+  ]
+}

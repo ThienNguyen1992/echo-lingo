@@ -26,8 +26,12 @@ export function conversationErrorText(code: string): string {
 
 export const PARTNER_NAME = 'Sam';
 
-/** Name of each conversation mode in lists (only Free talk exists so far). */
-export const MODE_LABEL: Record<string, string> = { free: 'Trò chuyện tự do' };
+/** Name of each conversation mode in lists. */
+export const MODE_LABEL: Record<string, string> = {
+  free: 'Trò chuyện tự do',
+  topic: 'Chủ đề có sẵn',
+  custom: 'Chủ đề của tôi',
+};
 
 /** Shown on a reply that was stopped (by the learner or by a failure). */
 export const STOPPED_LABEL = 'Đã dừng';

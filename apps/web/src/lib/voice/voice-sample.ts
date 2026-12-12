@@ -10,18 +10,20 @@ const SAMPLE_TEXT: Record<VoiceId, string> = {
 /**
  * T078: the sample of a voice at the chosen speed, made by speech-svc through the gateway's
  * `/api/speech/tts`. Resolves with the sound's address (revoke it when done) or null when the
- * sample could not be made (the caller then falls back to the ready-made file).
+ * sample could not be made (the caller then falls back to the ready-made file). `text` says
+ * something else instead of the sample sentence (feature 005: a target word of a topic).
  */
 export async function fetchVoiceSample(
   voice: VoiceId,
   speed: SpeechRate,
   signal?: AbortSignal,
+  text?: string,
 ): Promise<string | null> {
   try {
     const res = await authedFetch('/api/speech/tts', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: SAMPLE_TEXT[voice], voice, speed }),
+      body: JSON.stringify({ text: text ?? SAMPLE_TEXT[voice], voice, speed }),
       signal,
     });
     if (!res.ok) return null;

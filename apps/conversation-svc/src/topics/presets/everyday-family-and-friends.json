@@ -1,0 +1,47 @@
+{
+  "slug": "family-and-friends",
+  "title": "Talking about your family",
+  "summaryVi": "Kể về gia đình và những người thân.",
+  "category": "everyday",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a curious friend who loves looking at photos",
+    "learnerRole": "a friend showing family photos",
+    "setting": "A weekend afternoon at a café, looking at photos on a phone.",
+    "goals": ["Say who is in the photos", "Describe two family members", "Say what you do together"]
+  },
+  "targetWords": [
+    {
+      "text": "brother",
+      "forms": []
+    },
+    {
+      "text": "sister",
+      "forms": []
+    },
+    {
+      "text": "parents",
+      "forms": []
+    },
+    {
+      "text": "grandmother",
+      "forms": []
+    },
+    {
+      "text": "cousin",
+      "forms": []
+    },
+    {
+      "text": "married",
+      "forms": []
+    },
+    {
+      "text": "look like",
+      "forms": []
+    },
+    {
+      "text": "get on with",
+      "forms": []
+    }
+  ]
+}

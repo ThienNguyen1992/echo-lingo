@@ -1,0 +1,51 @@
+{
+  "slug": "hobbies-and-free-time",
+  "title": "Hobbies and free time",
+  "summaryVi": "Nói về sở thích và cách bạn dành thời gian rảnh.",
+  "category": "everyday",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a friendly neighbour who is new in town",
+    "learnerRole": "a local resident who knows the area",
+    "setting": "A community barbecue in the courtyard of an apartment block.",
+    "goals": [
+      "Say what you do in your free time and how often",
+      "Explain why you enjoy one hobby",
+      "Suggest an activity you could do together"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "hobby",
+      "forms": []
+    },
+    {
+      "text": "take up",
+      "forms": []
+    },
+    {
+      "text": "keep fit",
+      "forms": []
+    },
+    {
+      "text": "relax",
+      "forms": []
+    },
+    {
+      "text": "be into",
+      "forms": []
+    },
+    {
+      "text": "join a club",
+      "forms": []
+    },
+    {
+      "text": "regularly",
+      "forms": []
+    },
+    {
+      "text": "go",
+      "forms": ["went", "gone"]
+    }
+  ]
+}

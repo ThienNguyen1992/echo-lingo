@@ -6,7 +6,7 @@ import {
   Uuid,
 } from '@echo-lingo/contracts';
 import type {
-  ConversationMode,
+  CreateSessionRequest,
   SessionDetail,
   SessionPage,
   SessionSummary,
@@ -20,10 +20,12 @@ import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
 import { ConversationModeRegistry } from '../modes/mode.registry';
 import { MessageRepository } from '../persistence/message.repository';
-import type { SessionRecord } from '../persistence/records';
+import type { SessionRecord, TopicRecord } from '../persistence/records';
 import { SessionRepository } from '../persistence/session.repository';
 import { PromptBuilder } from '../prompts/prompt-builder';
 import { PromptBundle } from '../prompts/prompt-bundle';
+import { toSnapshot } from '../topics/topic-view';
+import { TopicsService } from '../topics/topics.service';
 
 import { toDetail, toSummary } from './session-view';
 
@@ -43,23 +45,27 @@ export class SessionsService {
     private readonly bundle: PromptBundle,
     private readonly llm: LlmProvider,
     private readonly relay: OutboxRelay,
+    private readonly topics: TopicsService,
   ) {}
 
   /**
-   * Freezes the learner's level and the prompt version on the session, then asks the partner
-   * for the opener (Message seq 1). If the model fails, the session still starts and the
-   * answer carries `openerError`; the learner can write first.
+   * Freezes the learner's level and the prompt version on the session (and, for a topic, a copy of
+   * the topic), then asks the partner for the opener (Message seq 1). If the model fails, the
+   * session still starts and the answer carries `openerError`; the learner can write first.
    */
-  async create(userId: string, mode: ConversationMode): Promise<SessionDetail> {
+  async create(userId: string, request: CreateSessionRequest): Promise<SessionDetail> {
+    const { mode } = request;
     const strategy = this.modes.get(mode);
     const level = await this.learners.level(userId);
+    const topic = 'topicId' in request ? await this.topicFor(userId, request) : null;
     const session = await this.sessions.create({
       userId,
       mode,
       cefrLevel: level,
       promptVersion: this.bundle.versionFor(mode),
+      ...(topic ? { topicId: topic.id, topicSnapshot: toSnapshot(topic) } : {}),
     });
-    const context = { level };
+    const context = { level, topic: session.topicSnapshot };
     const signal = AbortSignal.timeout(OPENER_BUDGET_MS);
     try {
       const text = await collectText(
@@ -85,6 +91,23 @@ export class SessionsService {
       this.logger.warn(`opener failed for session ${session.id}: ${code}`);
       return { ...toDetail(session, []), openerError: code };
     }
+  }
+
+  /** The visible topic of a topic request; its kind must fit the mode (library ⇔ `topic`). */
+  private async topicFor(
+    userId: string,
+    request: Extract<CreateSessionRequest, { topicId: string }>,
+  ): Promise<TopicRecord> {
+    const topic = await this.topics.requireVisible(userId, request.topicId);
+    const expected = request.mode === 'topic' ? 'library' : 'own';
+    if (topic.kind !== expected) {
+      throw new ApiException(
+        400,
+        ERROR_CODES.VALIDATION_FAILED,
+        `Mode "${request.mode}" needs a ${expected} topic`,
+      );
+    }
+    return topic;
   }
 
   /** The learner's own conversations, newest first, 20 per page (FR-019). */

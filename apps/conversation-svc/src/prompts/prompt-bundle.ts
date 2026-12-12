@@ -11,8 +11,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *
  * - 1: persona, length, safety, free talk (feature 003, US1).
  * - 2: + `levels.v1.md` per CEFR level and `correction.v1.md` recasts (US3).
+ * - 3: + `role-play.v1.md` and `library-topic.v1.md` for topic conversations (feature 005); the
+ *   free-talk instruction is unchanged.
  */
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

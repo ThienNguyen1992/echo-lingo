@@ -34,7 +34,7 @@ export class SessionsController {
     @CurrentUserId() userId: string,
     @Body(new ZodBodyPipe(CreateSessionRequest)) body: CreateSessionRequest,
   ): Promise<SessionDetail> {
-    return this.sessions.create(userId, body.mode);
+    return this.sessions.create(userId, body);
   }
 
   /** 200 SessionPage; `page` ≥ 1 (default 1), else 400 VALIDATION_FAILED. */

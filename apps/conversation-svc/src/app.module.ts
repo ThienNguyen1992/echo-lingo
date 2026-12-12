@@ -14,6 +14,7 @@ import { PromptsModule } from './prompts/prompts.module';
 import { RecordingsModule } from './recordings/recordings.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { SpeechModule } from './speech/speech.module';
+import { TopicsModule } from './topics/topics.module';
 import { TurnsModule } from './turns/turns.module';
 
 export const SERVICE_NAME = 'conversation-svc';
@@ -35,6 +36,7 @@ export const DEFAULT_PORT = 4002;
     LearnersModule,
     ModesModule,
     PromptsModule,
+    TopicsModule,
     SessionsModule,
     TurnsModule,
   ],

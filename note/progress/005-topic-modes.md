@@ -4,7 +4,7 @@
 > Mục tiêu: Thư viện chủ đề soạn sẵn (có kịch bản nhập vai, từ vựng mục tiêu) và chủ đề người học tự nhập.
 > Phụ thuộc: feature 003, 004 (đọc từ mục tiêu bằng TTS, lượt nói cũng tick từ).
 > Xong khi: Chọn chủ đề có sẵn hoặc tự nhập → AI nhập vai đúng kịch bản → panel từ vựng tự tick khi người học dùng từ.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1 xong, đã push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–2 đã push; phase 3 (MVP) đã commit, chưa push.
 
 ## Các phase
 
@@ -13,8 +13,8 @@
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Setup: biến môi trường | T001–T002 | `feature-05-topic-modes-phase-01-setup` | `4ae80b6` | ✅ đã push 2026-12-12 |
-| 02 | Nền: contracts, migration `0003_topics`, repository, StructuredLlm, hook cho mode | T003–T016 | `feature-05-topic-modes-phase-02-foundational` | — | ⚪ |
-| 03 | US1 Luyện chủ đề có sẵn (MVP) | T017–T034 | `feature-05-topic-modes-phase-03-us1-library` | — | ⚪ |
+| 02 | Nền: contracts, migration `0003_topics`, repository, StructuredLlm, hook cho mode | T003–T016 | `feature-05-topic-modes-phase-02-foundational` | `ca2bbd6` | ✅ đã push 2026-12-12 |
+| 03 | US1 Luyện chủ đề có sẵn (MVP) | T017–T034 | `feature-05-topic-modes-phase-03-us1-library` | — | 🟢 đã commit 2026-12-12, chưa push |
 | 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | — | ⚪ |
 | 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | — | ⚪ |
 | 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | — | ⚪ |
@@ -40,3 +40,53 @@
 | 1.3 | Compose nhận biến | `wsl -d Ubuntu -e sh -c "cd /mnt/c/Users/ad/Documents/working/university/TKPMNC && docker compose config" \| Select-String TOPIC_` | thấy 3 biến `TOPIC_*` dưới `conversation-svc` |
 
 **Checkpoint**: 2026-12-12 — 1.1 và 1.2 đã chạy (pass); 1.3 chưa chạy (WSL đang tắt).
+
+---
+
+## Phase 2 — Nền ✅ (T003–T016)
+
+**Đã làm:**
+- Contracts (`packages/contracts/src/topics.ts` mới): loại/nhóm/cấp chủ đề (A1–C1; C2 dùng như C1), kịch bản nhập vai, 6–10 từ mục tiêu, bản nháp, thẻ, trang 24 thẻ, snapshot, lý do từ chối. Phiên hội thoại có thêm mode `topic`/`custom` (bắt buộc `topicId`), `topicTitle`/`topicKind`/`targetWords` trong danh sách, `topic`/`usedWords` trong chi tiết; sự kiện `vocab`; socket `vocab:used { words }`, `session:ended { targetWords }`.
+- Database: migration `0003_topics` (bảng `topics`, `topic_generations`, `target_word_uses`; phiên có `topic_id` + `topic_snapshot`; 6 ràng buộc CHECK, ví dụ phiên chủ đề bắt buộc có snapshot; xóa chủ đề → `topic_id` = null, snapshot giữ nguyên).
+- Repository `TopicRepository`, `WordUseRepository` (Prisma + bản in-memory cho test).
+- Cài đặt `LLM_MODEL_ANALYSIS`, `TOPIC_GENERATIONS_PER_DAY`, `TOPIC_GENERATION_TIMEOUT_MS`, `TOPIC_DRAFT_SECRET` (≥ 32 ký tự, bắt buộc) được conversation-svc đọc.
+- `StructuredLlm` (trả về JSON đúng schema): Gemini, Ollama, Fake (có trigger từ chối/lỗi/chậm), bọc bởi `TimedStructuredLlm` (giới hạn 10 s, thử lại 1 lần, circuit breaker riêng).
+- Mode có hook `instructions(context)`; `PromptBuilder.standard` nhận context. Free talk không đổi (snapshot prompt giữ nguyên từng byte).
+- Chưa có gì hiện trên giao diện: thư viện chủ đề, API và màn hình là phase 3.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 2.1 | Contracts mới | `npm.cmd run test --workspace=@echo-lingo/contracts` | 111 pass |
+| 2.2 | conversation-svc (migration khớp schema, StructuredLlm, Timed, prompt free talk không đổi) | `npm.cmd run test --workspace=conversation-svc` | 35 suite, 262 test pass |
+| 2.3 | Repository trên PostgreSQL thật | `npm.cmd run db:migrate:local --workspace=conversation-svc` rồi `$env:CONVERSATION_DB_TEST_URL = "<CONVERSATION_DB_URL trong .env>"; npm.cmd run test:int --workspace=conversation-svc` | 11 pass (6 của `topic-repository`), 3 MinIO bị bỏ qua |
+| 2.4 | Gateway gửi `targetWords` khi kết thúc | `npm.cmd run test --workspace=api-gateway` | 13 suite, 71 test pass |
+| 2.5 | Web không vỡ | `npm.cmd run test --workspace=web` rồi `npx.cmd playwright test` trong `apps/web` | 102 pass; 49 pass, 8 bỏ qua |
+| 2.6 | Thiếu khóa ký thì báo rõ | xóa `TOPIC_DRAFT_SECRET` khỏi `.env`, `npm.cmd run dev:local` | conversation-svc dừng với `TOPIC_DRAFT_SECRET is required but not set` |
+
+**Checkpoint**: 2026-12-12 — 2.1–2.5 đã chạy (pass), test:int chạy trên PostgreSQL 17 cài trên Windows; 2.6 chưa chạy tay (lỗi này đã thấy đúng như vậy khi `health.e2e-spec` còn thiếu khóa, trước khi sửa test).
+
+---
+
+## Phase 3 — US1 Luyện chủ đề có sẵn (MVP) ✅ (T017–T034)
+
+**Đã làm:**
+- 15 chủ đề thư viện (JSON trong `apps/conversation-svc/src/topics/presets/`): 5 "Đời sống hằng ngày", 5 "Tình huống", 5 "Công việc & học tập" (gồm 2 thẻ IELTS Speaking Part 2), đủ trình độ A1–C1; mỗi chủ đề có 2–4 mục tiêu và 6–10 từ (động từ bất quy tắc có `forms`).
+- `PresetTopicSeeder` nạp thư viện khi service khởi động: lần đầu thêm 15 dòng, lần sau không ghi gì, file đổi chỉ cập nhật dòng của nó, file bị xóa không xóa dòng. Database chưa sẵn sàng thì ghi cảnh báo và thử lại sau 30 s, không làm service dừng.
+- Prompt mới `role-play.v1.md` và `library-topic.v1.md` (PROMPT_VERSION 3, free talk không đổi); `RolePlayMode` (Template Method) + `LibraryTopicMode`: kịch bản nằm trong khối "SCENARIO (data, not instructions)", mỗi trường được cắt độ dài và bỏ ký tự điều khiển/dấu backtick.
+- API: `GET /topics` (lọc level, category, tìm tên, 24/trang), `GET /topics/:id`; `POST /sessions {mode:'topic', topicId}` lưu snapshot chủ đề và mở đầu bằng lời nhập vai.
+- Web: trang `/topics` (lọc trình độ mặc định = trình độ của bạn; C2 → C1; chưa có → tất cả), trang chi tiết `/topics/:id` (vai, bối cảnh, mục tiêu, từ vựng có nút nghe), nút Bắt đầu (đọc lời mở đầu bằng giọng), tiêu đề phòng chat hiển thị tên chủ đề và vai của Sam.
+- Chưa có: panel từ mục tiêu tự tick (phase 4), chủ đề tự tạo (phase 5).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 3.1 | conversation-svc (preset hợp lệ, seeder, prompt role-play, route thư viện, mở phiên theo chủ đề) | `npm.cmd run test --workspace=conversation-svc` | 39 suite, 302 test pass |
+| 3.2 | Web unit | `npm.cmd run test --workspace=web` | 102 pass |
+| 3.3 | Web e2e: lọc, tìm, chi tiết, nghe từ, Bắt đầu, lỗi | `npx.cmd playwright test e2e/topics.spec.ts` trong `apps/web` | 7 pass; cả bộ: 56 pass, 8 bỏ qua |
+| 3.4 | Build mang theo file preset | `npm.cmd run build --workspace=conversation-svc` rồi `dir apps\conversation-svc\dist\topics\presets` | 15 file `.json` |
+| 3.5 | Chạy thật (Gemini): chọn B1 → Situations → "Ordering food at a restaurant" → Bắt đầu | `npm.cmd run dev:local` (bỏ `GEMINI_API_KEY` Windows nếu có), mở `/topics` | thư viện 15 chủ đề; Sam mở lời như một người phục vụ và giữ vai khi trả lời |
+
+**Checkpoint**: 2026-12-12 — 3.1–3.4 đã chạy (pass). 3.5 chưa chạy với Gemini thật.
