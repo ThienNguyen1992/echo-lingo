@@ -215,6 +215,10 @@ export interface TopicMocks {
   draftBodies: CreateTopicDraftRequest[];
   /** Bodies of every `POST /api/topics`. */
   createdBodies: CreateTopicRequest[];
+  /** Bodies of every `PATCH /api/topics/:id`. */
+  updatedBodies: { id: string; body: CreateTopicRequest }[];
+  /** Topic ids passed to `DELETE /api/topics/:id`. */
+  deletedIds: string[];
   /** Bodies of every `POST /api/sessions`. */
   sessionBodies: { mode: string; topicId: string }[];
   /** Texts sent to `/api/speech/tts`. */
@@ -224,10 +228,14 @@ export interface TopicMocks {
 interface MockOptions {
   me?: Me;
   library?: Topic[];
+  ownTopics?: Topic[];
   sessionFails?: boolean;
+  /** The first `POST /api/sessions` fails with 503, later ones succeed. */
+  sessionFailsOnce?: boolean;
   session?: SessionDetail;
   draftAnswers?: DraftAnswer[];
   createRefusal?: TopicRefusal;
+  patchRefusal?: TopicRefusal;
 }
 
 const NOT_FOUND = { code: 'NOT_FOUND', message: 'no', requestId: 'req-00000001' };
@@ -238,18 +246,23 @@ class TopicGateway {
     listCalls: [],
     draftBodies: [],
     createdBodies: [],
+    updatedBodies: [],
+    deletedIds: [],
     sessionBodies: [],
     spoken: [],
   };
   private readonly me: Me;
   private readonly library: Topic[];
-  private readonly ownTopics: Topic[] = [];
+  private readonly ownTopics: Topic[];
   private readonly draftQueue: DraftAnswer[];
+  private pendingStartFailure: boolean;
 
   constructor(private readonly options: MockOptions) {
     this.me = options.me ?? learner();
     this.library = options.library ?? LIBRARY;
+    this.ownTopics = [...(options.ownTopics ?? [])];
     this.draftQueue = [...(options.draftAnswers ?? [])];
+    this.pendingStartFailure = options.sessionFailsOnce ?? false;
   }
 
   /** Status and JSON body of a REST call, or the SILENCE sound for the speech route. */
@@ -275,13 +288,26 @@ class TopicGateway {
     url: URL,
     body: unknown,
   ): { status: number; json?: unknown } | null {
-    const { pathname } = url;
-    if (pathname === '/api/topics' && method === 'GET') return this.list(url);
-    if (pathname === '/api/topics/drafts' && method === 'POST') return this.draft(body);
-    if (pathname === '/api/topics' && method === 'POST') return this.createOwn(body);
-    const topic = [...this.library, ...this.ownTopics].find(
-      (t) => pathname === `/api/topics/${t.id}`,
-    );
+    const routes: Record<string, () => { status: number; json?: unknown }> = {
+      'GET /api/topics': () => this.list(url),
+      'GET /api/topics/mine': () => this.listMine(url),
+      'POST /api/topics/drafts': () => this.draft(body),
+      'POST /api/topics': () => this.createOwn(body),
+    };
+    const matched = routes[`${method} ${url.pathname}`];
+    if (matched) return matched();
+    const idMatch = /^\/api\/topics\/([^/]+)$/.exec(url.pathname);
+    return idMatch?.[1] ? this.topicById(method, idMatch[1], body) : null;
+  }
+
+  private topicById(
+    method: string,
+    id: string,
+    body: unknown,
+  ): { status: number; json?: unknown } | null {
+    if (method === 'PATCH') return this.updateOwn(id, body);
+    if (method === 'DELETE') return this.deleteOwn(id);
+    const topic = [...this.library, ...this.ownTopics].find((t) => t.id === id);
     return topic ? { status: 200, json: topic } : null;
   }
 
@@ -387,8 +413,60 @@ class TopicGateway {
       targetWords: req.targetWords,
       request: req.request ?? null,
     };
-    this.ownTopics.push(own);
+    this.ownTopics.unshift(own);
     return { status: 201, json: own };
+  }
+
+  private listMine(url: URL) {
+    const page = Number(url.searchParams.get('page') ?? '1');
+    return {
+      status: 200,
+      json: {
+        items: this.ownTopics.slice((page - 1) * 24, page * 24).map(cardOf),
+        page,
+        pageSize: 24,
+        total: this.ownTopics.length,
+      },
+    };
+  }
+
+  private updateOwn(id: string, body: unknown) {
+    const req = body as CreateTopicRequest;
+    this.mocks.updatedBodies.push({ id, body: req });
+    if (this.options.patchRefusal) {
+      return {
+        status: 422,
+        json: {
+          code: 'TOPIC_REJECTED',
+          message: 'rejected',
+          requestId: 'req-00000001',
+          details: { reason: this.options.patchRefusal },
+        },
+      };
+    }
+    const index = this.ownTopics.findIndex((t) => t.id === id);
+    if (index === -1) return { status: 404, json: NOT_FOUND };
+    const existing = this.ownTopics[index] as Topic;
+    const updated: Topic = {
+      ...existing,
+      title: req.title,
+      summaryVi: req.summaryVi,
+      category: req.category,
+      level: req.level,
+      targetWordCount: req.targetWords.length,
+      scenario: req.scenario,
+      targetWords: req.targetWords,
+    };
+    this.ownTopics[index] = updated;
+    return { status: 200, json: updated };
+  }
+
+  private deleteOwn(id: string) {
+    this.mocks.deletedIds.push(id);
+    const index = this.ownTopics.findIndex((t) => t.id === id);
+    if (index === -1) return { status: 404, json: NOT_FOUND };
+    this.ownTopics.splice(index, 1);
+    return { status: 204 };
   }
 
   private list(url: URL) {
@@ -410,6 +488,13 @@ class TopicGateway {
     const request = body as { mode: string; topicId: string };
     this.mocks.sessionBodies.push(request);
     if (this.options.sessionFails) return { status: 404, json: NOT_FOUND };
+    if (this.pendingStartFailure) {
+      this.pendingStartFailure = false;
+      return {
+        status: 503,
+        json: { code: 'LLM_UNAVAILABLE', message: 'no', requestId: 'req-00000002' },
+      };
+    }
     const chosen = [...this.library, ...this.ownTopics].find((t) => t.id === request.topicId);
     if (!chosen) return { status: 404, json: NOT_FOUND };
     const session = this.options.session ?? topicSession(chosen);
@@ -460,7 +545,10 @@ export async function mockTopics(
   await page.route('**/api/**', async (route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-    const body = req.method() === 'POST' ? (req.postDataJSON() as unknown) : undefined;
+    const body =
+      req.method() === 'POST' || req.method() === 'PATCH'
+        ? (req.postDataJSON() as unknown)
+        : undefined;
     const answer = gateway.answer(req.method(), new URL(req.url()), body);
     if (answer.sound) {
       return route.fulfill({
@@ -468,6 +556,9 @@ export async function mockTopics(
         headers: { ...CORS, 'content-type': 'audio/wav' },
         body: SILENCE,
       });
+    }
+    if (answer.status === 204) {
+      return route.fulfill({ status: 204, headers: CORS });
     }
     return route.fulfill({ status: answer.status, headers: CORS, json: answer.json });
   });

@@ -5,8 +5,9 @@ import type {
   TopicCategory,
   TopicLevel,
 } from '@echo-lingo/contracts';
+import { z } from 'zod';
 
-import { apiAuthed } from '@/lib/api-client';
+import { apiAuthed, apiPatch } from '@/lib/api-client';
 import { markOpenerToSpeak } from '@/lib/voice/replay';
 
 export interface LibraryFilter {
@@ -48,6 +49,22 @@ export function createTopic(body: CreateTopicRequest): Promise<Topic> {
     body: JSON.stringify(body),
     headers: { 'content-type': 'application/json' },
   });
+}
+
+/** `GET /api/topics/mine`: the learner's own topics, newest first. */
+export function fetchMyTopics(page = 1): Promise<TopicPage> {
+  const query = page > 1 ? `?page=${page}` : '';
+  return apiAuthed(`/api/topics/mine${query}`, TopicPage);
+}
+
+/** `PATCH /api/topics/:id`: replaces an own topic's fields. */
+export function updateTopic(id: string, body: CreateTopicRequest): Promise<Topic> {
+  return apiPatch(`/api/topics/${id}`, body, Topic);
+}
+
+/** `DELETE /api/topics/:id`: deletes an own topic (204 No Content). */
+export async function deleteTopic(id: string): Promise<void> {
+  await apiAuthed(`/api/topics/${id}`, z.undefined(), { method: 'DELETE' });
 }
 
 /**

@@ -16,20 +16,41 @@ import { GenerationLimit } from './generation-limit';
 import { TopicGenerator } from './topic-generator';
 import { toCard, toTopic } from './topic-view';
 import { TopicRepository } from './topic.repository';
+import type { TopicContent } from './topic.repository';
 
-function matchesLibraryCopy(source: TopicRecord | null, body: CreateTopicRequest): boolean {
-  if (source?.kind !== 'library') return false;
+/** JSON text with object keys sorted, so equal content compares equal whatever the key order. */
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+function matchesTopicContent(source: TopicRecord, body: CreateTopicRequest): boolean {
   return (
     source.title === body.title &&
     source.summaryVi === body.summaryVi &&
     source.category === body.category &&
     source.level === body.level &&
-    JSON.stringify(source.scenario) === JSON.stringify(body.scenario) &&
-    JSON.stringify(source.targetWords) === JSON.stringify(body.targetWords)
+    // Key-order independent: PostgreSQL JSONB returns object keys in its own order.
+    canonicalJson(source.scenario) === canonicalJson(body.scenario) &&
+    canonicalJson(source.targetWords) === canonicalJson(body.targetWords)
   );
 }
 
-/** Reading library topics and creating own topics (contracts/topics-api.md "REST"). */
+function contentOf(body: CreateTopicRequest): TopicContent {
+  return {
+    title: body.title,
+    summaryVi: body.summaryVi,
+    category: body.category,
+    level: body.level,
+    scenario: body.scenario,
+    targetWords: body.targetWords,
+  };
+}
+
+/** Reading library topics and managing own topics (contracts/topics-api.md "REST"). */
 @Injectable()
 export class TopicsService {
   constructor(
@@ -48,6 +69,15 @@ export class TopicsService {
     return { items: items.map(toCard), page: query.page, pageSize: TOPIC_PAGE_SIZE, total };
   }
 
+  /** The learner's own topics, newest first, 24 per page (FR-021, FR-022). */
+  async listOwn(userId: string, page: number): Promise<TopicPage> {
+    const { items, total } = await this.topics.listOwn(userId, {
+      skip: (page - 1) * TOPIC_PAGE_SIZE,
+      take: TOPIC_PAGE_SIZE,
+    });
+    return { items: items.map(toCard), page, pageSize: TOPIC_PAGE_SIZE, total };
+  }
+
   async get(userId: string, id: string): Promise<Topic> {
     return toTopic(await this.requireVisible(userId, id));
   }
@@ -61,27 +91,55 @@ export class TopicsService {
 
   /** Saves an own topic; reviews edits unless signed by fingerprint or unedited library copy. */
   async createOwn(userId: string, body: CreateTopicRequest): Promise<Topic> {
-    const skipReview = await this.canSkipReview(userId, body);
+    const skipReview = await this.canSkipCreateReview(userId, body);
     if (!skipReview) {
       await this.generator.review(body);
     }
     const created = await this.topics.createOwn(userId, {
-      title: body.title,
-      summaryVi: body.summaryVi,
-      category: body.category,
-      level: body.level,
-      scenario: body.scenario,
-      targetWords: body.targetWords,
+      ...contentOf(body),
       request: body.request ?? null,
     });
     return toTopic(created);
   }
 
-  private async canSkipReview(userId: string, body: CreateTopicRequest): Promise<boolean> {
-    if (this.fingerprint.verify(body, body.fingerprint)) return true;
-    if (!body.copiedFrom) return false;
-    const source = await this.topics.findVisible(body.copiedFrom, userId);
-    return matchesLibraryCopy(source, body);
+  /** Replaces an own topic; reviews if content changed (FR-021, FR-022). */
+  async updateOwn(userId: string, id: string, body: CreateTopicRequest): Promise<Topic> {
+    const existing = Uuid.safeParse(id).success ? await this.topics.findVisible(id, userId) : null;
+    if (!existing || existing.kind !== 'own' || existing.ownerId !== userId) {
+      throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Topic not found');
+    }
+    const skipReview =
+      this.fingerprint.verify(body, body.fingerprint) || matchesTopicContent(existing, body);
+    if (!skipReview) {
+      await this.generator.review(body);
+    }
+    const updated = await this.topics.updateOwn(id, userId, contentOf(body));
+    if (!updated) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Topic not found');
+    return toTopic(updated);
+  }
+
+  /** Hard-deletes an own topic; library or foreign topics answer the same 404 (FR-021, FR-022). */
+  async deleteOwn(userId: string, id: string): Promise<void> {
+    const deleted = Uuid.safeParse(id).success ? await this.topics.deleteOwn(id, userId) : false;
+    if (!deleted) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Topic not found');
+  }
+
+  private async canSkipCreateReview(userId: string, body: CreateTopicRequest): Promise<boolean> {
+    if (body.copiedFrom) {
+      const source = Uuid.safeParse(body.copiedFrom).success
+        ? await this.topics.findVisible(body.copiedFrom, userId)
+        : null;
+      if (!source) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Topic not found');
+      if (source.kind !== 'library') {
+        throw new ApiException(
+          400,
+          ERROR_CODES.VALIDATION_FAILED,
+          'Only library topics can be copied',
+        );
+      }
+      return matchesTopicContent(source, body);
+    }
+    return this.fingerprint.verify(body, body.fingerprint);
   }
 
   /** A library topic or the learner's own; a missing, foreign or malformed id is the same 404. */

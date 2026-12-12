@@ -1,10 +1,11 @@
 'use client';
 
 import { TOPIC_CATEGORIES, TOPIC_LEVELS, TOPIC_LIMITS, topicLevelOf } from '@echo-lingo/contracts';
-import type { TopicDraft, TopicLevel } from '@echo-lingo/contracts';
+import type { CreateTopicRequest, Topic, TopicDraft, TopicLevel } from '@echo-lingo/contracts';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth/auth-provider';
@@ -12,13 +13,29 @@ import { PARTNER_NAME } from '@/lib/conversation/messages';
 import { validateDraft } from '@/lib/topics/draft-validation';
 import type { DraftErrors } from '@/lib/topics/draft-validation';
 import { limitReachedText, refusalText } from '@/lib/topics/refusal-text';
-import { createTopic, createTopicDraft, startTopic } from '@/lib/topics/topic-api';
+import {
+  createTopic,
+  createTopicDraft,
+  fetchTopic,
+  startTopic,
+  updateTopic,
+} from '@/lib/topics/topic-api';
 import { CATEGORY_LABEL, topicErrorText } from '@/lib/topics/topic-copy';
 
 interface DraftFailure {
   message: string;
   retryable: boolean;
 }
+
+/** The topic was saved but the conversation could not open; Start can be pressed again. */
+class StartFailure extends Error {
+  constructor() {
+    super('start failed');
+  }
+}
+
+const START_FAILED_TEXT =
+  'Chưa mở được cuộc trò chuyện. Chủ đề đã được lưu, bạn bấm Bắt đầu lại nhé.';
 
 const RETRYABLE_CODES = new Set(['LLM_UNAVAILABLE', 'LLM_RATE_LIMITED']);
 
@@ -39,8 +56,104 @@ function mapDraftError(failure: unknown): DraftFailure {
   return { message: topicErrorText(code), retryable: RETRYABLE_CODES.has(code) };
 }
 
-/** T058 (FR-016..FR-020): create an own topic from a short idea, review/edit, and start. */
-export function TopicEditor() {
+type EditorMode = 'create' | 'edit' | 'copy';
+
+const HEADER_COPY: Record<EditorMode, { title: string; subtitle: string }> = {
+  create: {
+    title: 'Tạo chủ đề của riêng bạn',
+    subtitle:
+      'Nhập tình huống bạn muốn luyện (bằng tiếng Việt hoặc tiếng Anh), xem lại rồi bắt đầu nói.',
+  },
+  edit: {
+    title: 'Sửa chủ đề',
+    subtitle: 'Chỉnh sửa tình huống hoặc từ mục tiêu rồi lưu và bắt đầu trò chuyện.',
+  },
+  copy: {
+    title: 'Tạo bản của tôi',
+    subtitle: 'Tùy chỉnh từ chủ đề thư viện thành bản riêng của bạn rồi bắt đầu nói.',
+  },
+};
+
+function topicToDraft(topic: Topic): TopicDraft {
+  return {
+    title: topic.title,
+    summaryVi: topic.summaryVi,
+    category: topic.category,
+    level: topic.level,
+    ...(topic.request ? { request: topic.request } : {}),
+    scenario: {
+      partnerRole: topic.scenario.partnerRole,
+      learnerRole: topic.scenario.learnerRole,
+      setting: topic.scenario.setting,
+      goals: [...topic.scenario.goals],
+    },
+    targetWords: topic.targetWords.map((w) => ({
+      text: w.text,
+      forms: [...w.forms],
+    })),
+  };
+}
+
+function normalizeDraft(draft: TopicDraft): TopicDraft {
+  return {
+    ...draft,
+    targetWords: draft.targetWords.map((w) => ({
+      text: w.text.trim().toLowerCase(),
+      forms: w.forms.map((f) => f.trim().toLowerCase()).filter(Boolean),
+    })),
+  };
+}
+
+async function persistTopic({
+  normalized,
+  editId,
+  copiedFrom,
+  queryClient,
+}: {
+  normalized: TopicDraft;
+  editId?: string;
+  copiedFrom?: string;
+  queryClient: ReturnType<typeof useQueryClient>;
+}): Promise<Topic> {
+  if (editId) {
+    const updated = await updateTopic(editId, normalized);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['topics', 'mine'] }),
+      queryClient.invalidateQueries({ queryKey: ['topic', editId] }),
+    ]);
+    return updated;
+  }
+  const body: CreateTopicRequest = copiedFrom ? { ...normalized, copiedFrom } : normalized;
+  const created = await createTopic(body);
+  await queryClient.invalidateQueries({ queryKey: ['topics', 'mine'] });
+  return created;
+}
+
+/** T058 & T063: create an own topic, edit an existing own topic (?edit=), or copy from library (?from=). */
+export function TopicEditor({ editId, fromId }: { editId?: string; fromId?: string }) {
+  const mode: EditorMode = editId ? 'edit' : fromId ? 'copy' : 'create';
+  const copy = HEADER_COPY[mode];
+  const targetId = editId ?? fromId;
+
+  return (
+    <section className="mx-auto flex max-w-2xl flex-col gap-6 py-10">
+      <Link href="/topics" className="w-fit text-sm text-muted-foreground underline">
+        ← Tất cả chủ đề
+      </Link>
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
+        <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
+      </header>
+      {targetId ? (
+        <PrefilledEditor targetId={targetId} mode={mode === 'edit' ? 'edit' : 'copy'} />
+      ) : (
+        <CreateEditor />
+      )}
+    </section>
+  );
+}
+
+function CreateEditor() {
   const { user } = useAuth();
   const [request, setRequest] = useState('');
   const [level, setLevel] = useState<TopicLevel>(() =>
@@ -71,31 +184,72 @@ export function TopicEditor() {
     }
   };
 
+  if (draft) {
+    return <DraftForm draft={draft} onChange={setDraft} onBack={() => setDraft(null)} />;
+  }
   return (
-    <section className="mx-auto flex max-w-2xl flex-col gap-6 py-10">
-      <Link href="/topics" className="w-fit text-sm text-muted-foreground underline">
-        ← Tất cả chủ đề
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Tạo chủ đề của riêng bạn</h1>
-        <p className="text-sm text-muted-foreground">
-          Nhập tình huống bạn muốn luyện (bằng tiếng Việt hoặc tiếng Anh), xem lại rồi bắt đầu nói.
-        </p>
-      </header>
-      {draft ? (
-        <DraftForm draft={draft} onChange={setDraft} onBack={() => setDraft(null)} />
-      ) : (
-        <RequestForm
-          request={request}
-          level={level}
-          generating={generating}
-          failure={failure}
-          onRequest={setRequest}
-          onLevel={setLevel}
-          onSubmit={() => void generate()}
-        />
-      )}
-    </section>
+    <RequestForm
+      request={request}
+      level={level}
+      generating={generating}
+      failure={failure}
+      onRequest={setRequest}
+      onLevel={setLevel}
+      onSubmit={() => void generate()}
+    />
+  );
+}
+
+function PrefilledEditor({ targetId, mode }: { targetId: string; mode: 'edit' | 'copy' }) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['topic', targetId],
+    queryFn: () => fetchTopic(targetId),
+  });
+
+  if (isLoading) {
+    return <p className="text-sm text-muted-foreground">Đang tải chủ đề…</p>;
+  }
+  if (isError || !data || (mode === 'edit' && data.kind !== 'own')) {
+    return (
+      <div className="flex flex-col gap-3 rounded-lg border p-5">
+        <p className="text-sm text-destructive">Không tìm thấy chủ đề này.</p>
+        <Link href="/topics" className="w-fit text-sm underline">
+          Quay lại danh sách chủ đề
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <LoadedDraftForm
+      key={data.id}
+      initialDraft={topicToDraft(data)}
+      editId={mode === 'edit' ? data.id : undefined}
+      copiedFrom={mode === 'copy' ? data.id : undefined}
+      submitLabel={mode === 'edit' ? 'Lưu và bắt đầu' : 'Bắt đầu'}
+    />
+  );
+}
+
+function LoadedDraftForm({
+  initialDraft,
+  editId,
+  copiedFrom,
+  submitLabel,
+}: {
+  initialDraft: TopicDraft;
+  editId?: string;
+  copiedFrom?: string;
+  submitLabel: string;
+}) {
+  const [draft, setDraft] = useState<TopicDraft>(initialDraft);
+  return (
+    <DraftForm
+      draft={draft}
+      onChange={setDraft}
+      editId={editId}
+      copiedFrom={copiedFrom}
+      submitLabel={submitLabel}
+    />
   );
 }
 
@@ -179,15 +333,24 @@ function DraftForm({
   draft,
   onChange,
   onBack,
+  editId,
+  copiedFrom,
+  submitLabel = 'Bắt đầu',
 }: {
   draft: TopicDraft;
   onChange: (next: TopicDraft) => void;
-  onBack: () => void;
+  onBack?: () => void;
+  editId?: string;
+  copiedFrom?: string;
+  submitLabel?: string;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // The topic already saved for this exact content, so retrying a failed start never saves twice.
+  const saved = useRef<{ key: string; topic: Topic } | null>(null);
 
   const start = async () => {
     const nextErrors = validateDraft(draft);
@@ -197,18 +360,20 @@ function DraftForm({
 
     setSaving(true);
     try {
-      const normalized: TopicDraft = {
-        ...draft,
-        targetWords: draft.targetWords.map((w) => ({
-          text: w.text.trim().toLowerCase(),
-          forms: w.forms.map((f) => f.trim().toLowerCase()).filter(Boolean),
-        })),
-      };
-      const saved = await createTopic(normalized);
-      const session = await startTopic(saved);
+      const normalized = normalizeDraft(draft);
+      const key = JSON.stringify(normalized);
+      if (saved.current?.key !== key) {
+        saved.current = {
+          key,
+          topic: await persistTopic({ normalized, editId, copiedFrom, queryClient }),
+        };
+      }
+      const session = await startTopic(saved.current.topic).catch(() => {
+        throw new StartFailure();
+      });
       router.push(`/talk/${session.id}`);
     } catch (err) {
-      setSubmitError(mapDraftError(err).message);
+      setSubmitError(err instanceof StartFailure ? START_FAILED_TEXT : mapDraftError(err).message);
       setSaving(false);
     }
   };
@@ -236,16 +401,18 @@ function DraftForm({
           disabled={saving}
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
-          {saving ? 'Đang bắt đầu…' : 'Bắt đầu'}
+          {saving ? 'Đang bắt đầu…' : submitLabel}
         </button>
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={saving}
-          className="rounded-md border px-4 py-2 text-sm hover:bg-muted disabled:opacity-50"
-        >
-          Đổi ý tưởng khác
-        </button>
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            disabled={saving}
+            className="rounded-md border px-4 py-2 text-sm hover:bg-muted disabled:opacity-50"
+          >
+            Đổi ý tưởng khác
+          </button>
+        )}
       </div>
     </form>
   );

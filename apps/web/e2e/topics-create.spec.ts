@@ -115,3 +115,25 @@ test('failure offers retry (keeping text), then succeeds; daily limit shows Viet
   await page.getByRole('button', { name: 'Tạo bản nháp' }).click();
   await expect(page.getByRole('alert').filter({ hasText: '1 giờ' })).toBeVisible();
 });
+
+test('a failed start keeps the saved topic: pressing Start again does not save a second one', async ({
+  page,
+  context,
+}) => {
+  const mocks = await mockTopics(page, context, { sessionFailsOnce: true });
+  await page.goto('/topics/new');
+  await page.getByLabel('Bạn muốn luyện tình huống gì?').fill('job interview at a cafe');
+  await page.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  await expect(page.getByLabel('Tên chủ đề')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Chưa mở được cuộc trò chuyện' }),
+  ).toBeVisible();
+  expect(mocks.createdBodies).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await expect(page).toHaveURL(new RegExp(`/talk/${uuid(900)}$`));
+  expect(mocks.createdBodies).toHaveLength(1);
+  expect(mocks.sessionBodies).toHaveLength(2);
+});

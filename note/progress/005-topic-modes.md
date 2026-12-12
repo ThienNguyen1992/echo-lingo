@@ -4,7 +4,7 @@
 > Mục tiêu: Thư viện chủ đề soạn sẵn (có kịch bản nhập vai, từ vựng mục tiêu) và chủ đề người học tự nhập.
 > Phụ thuộc: feature 003, 004 (đọc từ mục tiêu bằng TTS, lượt nói cũng tick từ).
 > Xong khi: Chọn chủ đề có sẵn hoặc tự nhập → AI nhập vai đúng kịch bản → panel từ vựng tự tick khi người học dùng từ.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4–5 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4–6 đã commit, chưa push.
 
 ## Các phase
 
@@ -16,8 +16,8 @@
 | 02 | Nền: contracts, migration `0003_topics`, repository, StructuredLlm, hook cho mode | T003–T016 | `feature-05-topic-modes-phase-02-foundational` | `ca2bbd6` | ✅ đã push 2026-12-12 |
 | 03 | US1 Luyện chủ đề có sẵn (MVP) | T017–T034 | `feature-05-topic-modes-phase-03-us1-library` | `161376b` | ✅ đã push 2026-12-12 |
 | 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | `d90a4b9` | 🟢 đã commit 2026-12-12, chưa push |
-| 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | — | 🟢 đã commit 2026-12-12, chưa push |
-| 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | — | ⚪ |
+| 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | `3c99254` | 🟢 đã commit 2026-12-12, chưa push |
+| 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | — | 🟢 đã commit 2026-12-12, chưa push |
 | 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | — | ⚪ |
 | 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | — | ⚪ |
 
@@ -137,3 +137,25 @@
 | 5.5 | Typecheck, ESLint, Prettier toàn monorepo | `npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
 
 **Checkpoint**: 2026-12-12 — 5.1–5.5 đã chạy (pass). Chưa chạy thử với Gemini thật trên máy.
+
+---
+
+## Phase 6 — US4 Quản lý chủ đề của tôi ✅ (T059–T063)
+
+**Đã làm:**
+- API quản lý chủ đề riêng (`apps/conversation-svc/src/topics/topics.controller.ts`, `topics.service.ts`): `GET /topics/mine` (khai báo trước `:id`, sắp xếp mới nhất trước, phân trang), `PATCH /topics/:id` (chủ sở hữu mới sửa được; nội dung giống hệt bỏ qua LLM review, nội dung đổi review lại qua `TopicGenerator.review` và không trừ lượt ngày; phiên cũ giữ snapshot, phiên mới dùng bản cập nhật), `DELETE /topics/:id` (204, giữ nguyên `topic_snapshot` và `usedWords` ở các phiên cũ). Chủ đề người khác, không tồn tại hoặc chủ đề thư viện khi sửa/xóa đều trả cùng `404` (FR-022).
+- `POST /topics` hỗ trợ `copiedFrom` (kiểm tra id là chủ đề thư viện hợp lệ; sao chép nguyên văn bỏ qua review và không tốn lượt ngày, chỉnh sửa thì review bình thường).
+- Web API client (`topic-api.ts`: `fetchMyTopics`, `updateTopic`, `deleteTopic`), danh sách tab `TopicsTabs` / `MyTopics` (`apps/web/src/components/topics/my-topics.tsx`, `apps/web/src/app/(routes)/topics/page.tsx`) với Bắt đầu, Sửa và Xóa (có hộp thoại xác nhận) cùng trạng thái rỗng.
+- Trang `/topics/new` (`apps/web/src/app/(routes)/topics/new/page.tsx`) và `TopicEditor` (`apps/web/src/components/topics/topic-editor.tsx`) hỗ trợ chế độ `?edit=<id>` (`PATCH` giữ chỉnh sửa khi 422) và `?from=<libraryId>` (điền sẵn từ thư viện không tốn lượt nháp, gửi `copiedFrom`); `TopicDetail` (`topic-detail.tsx`) thêm nút `"Tạo bản của tôi"` chỉ cho chủ đề thư viện.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 6.1 | `topics-mine.e2e-spec` (`GET /topics/mine`, `PATCH`, `DELETE`, quyền riêng tư 404, `copiedFrom`) + sửa `canonicalJson` | `npm.cmd run test --workspace=conversation-svc` | 47 suite, 433 test pass, 7 snapshot pass |
+| 6.2 | Repository thật trên PostgreSQL 17 | `$env:CONVERSATION_DB_TEST_URL = "<CONVERSATION_DB_URL>"; npm.cmd run test:int --workspace=conversation-svc` | 2 suite pass (12 pass), 1 suite MinIO bị bỏ qua (3 skipped) |
+| 6.3 | Web unit + Contracts + API Gateway | `npm.cmd run test --workspace=@echo-lingo/contracts; npm.cmd run test --workspace=api-gateway; npm.cmd run test --workspace=web` | 111 pass; 14 suite / 72 pass; 34 suite / 106 pass |
+| 6.4 | Playwright: tab "Chủ đề của tôi", xóa có xác nhận, `?edit=`, từ chối 422 giữ chữ, `"Tạo bản của tôi"` `?from=` | `cd apps/web; npx.cmd playwright test --workers=2` | 66 pass, 8 bỏ qua (3 pass ở `e2e/topics-mine.spec.ts`) |
+| 6.5 | Build contracts, typecheck, ESLint, Prettier toàn monorepo | `npm.cmd run build --workspace=@echo-lingo/contracts; npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
+
+**Checkpoint**: 2026-12-12 — 6.1–6.5 đã chạy (pass). Chưa chạy thử với Gemini thật trên máy.

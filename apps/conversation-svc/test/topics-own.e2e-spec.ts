@@ -5,6 +5,7 @@ import {
   SessionDetail,
   Topic,
   TopicDraft,
+  TopicPage,
   USER_ID_HEADER,
 } from '@echo-lingo/contracts';
 import request from 'supertest';
@@ -13,6 +14,7 @@ import { FAKE_STRUCTURED_TRIGGERS } from '../src/llm/fake-structured.llm';
 import { LlmProvider } from '../src/llm/llm-provider';
 import type { LlmRequest } from '../src/llm/llm-provider';
 import { StructuredLlm } from '../src/llm/structured-llm';
+import { TopicRepository } from '../src/topics/topic.repository';
 
 import { createTestApp } from './support/test-app';
 import type { TestApp } from './support/test-app';
@@ -83,6 +85,34 @@ describe('own topics (e2e)', () => {
     const newLogs = t.logLines.slice(logsBefore).join('\n');
     expect(newLogs).not.toContain('Lotus Mobile');
     expect(newLogs).not.toContain('Returning a broken phone');
+  });
+
+  it('saves an unedited library copy without review even when stored JSON has another key order', async () => {
+    const userId = randomUUID();
+    const listed = TopicPage.parse(
+      (await http().get('/topics').set(USER_ID_HEADER, userId).expect(200)).body,
+    );
+    const library = Topic.parse(
+      (await http().get(`/topics/${listed.items[0]?.id}`).set(USER_ID_HEADER, userId).expect(200))
+        .body,
+    );
+    expect(library.kind).toBe('library');
+    const record = await t.app.get(TopicRepository).findVisible(library.id, userId);
+    if (!record) throw new Error('library topic not found');
+    // PostgreSQL JSONB hands object keys back in its own order (shortest first), not ours.
+    const jsonbOrder = Object.fromEntries(Object.entries(record.scenario).reverse());
+    jest
+      .spyOn(t.app.get(TopicRepository), 'findVisible')
+      .mockResolvedValue({ ...record, scenario: jsonbOrder as never });
+    const spy = jest.spyOn(t.app.get(StructuredLlm), 'generateObject');
+
+    const { title, summaryVi, category, level, scenario, targetWords } = library;
+    await http()
+      .post('/topics')
+      .set(USER_ID_HEADER, userId)
+      .send({ title, summaryVi, category, level, scenario, targetWords, copiedFrom: library.id })
+      .expect(201);
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('POST /topics skips review for an unedited fingerprint, reviews edits, refuses unsafe edits, and starts custom mode in role', async () => {

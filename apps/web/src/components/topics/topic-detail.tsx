@@ -81,14 +81,24 @@ function Detail({ topic }: { topic: Topic }) {
       <Words words={topic.targetWords} />
 
       <div className="flex flex-col items-start gap-2">
-        <button
-          type="button"
-          onClick={() => void start()}
-          disabled={starting}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-        >
-          {starting ? 'Đang bắt đầu…' : 'Bắt đầu'}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void start()}
+            disabled={starting}
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            {starting ? 'Đang bắt đầu…' : 'Bắt đầu'}
+          </button>
+          {topic.kind === 'library' && (
+            <Link
+              href={`/topics/new?from=${topic.id}`}
+              className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
+            >
+              Tạo bản của tôi
+            </Link>
+          )}
+        </div>
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
