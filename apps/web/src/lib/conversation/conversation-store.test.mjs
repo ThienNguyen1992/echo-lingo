@@ -445,3 +445,47 @@ describe('request to repeat (feature 004, T065)', () => {
     assert.equal(reduceConversation(shown, { type: 'disconnected' }).repeat, null);
   });
 });
+
+describe('target words (feature 005, T045)', () => {
+  it('loads usedWords from detail, merges vocabUsed idempotently, and stores targetWords on end', () => {
+    let state = run([
+      {
+        type: 'loaded',
+        messages: [message(1, 'partner', 'Welcome!')],
+        usedWords: ['menu'],
+      },
+      { type: 'joined' },
+    ]);
+    assert.deepEqual(state.usedWords, ['menu']);
+
+    state = run([{ type: 'vocabUsed', words: ['menu', 'reservation'] }], state);
+    assert.deepEqual(state.usedWords, ['menu', 'reservation']);
+
+    // Repeating an already-used word does not duplicate it.
+    state = run([{ type: 'vocabUsed', words: ['reservation'] }], state);
+    assert.deepEqual(state.usedWords, ['menu', 'reservation']);
+
+    state = run(
+      [
+        {
+          type: 'snapshot',
+          messages: [message(1, 'partner', 'Welcome!')],
+          ended: null,
+          usedWords: ['menu', 'reservation', 'bill'],
+        },
+      ],
+      state,
+    );
+    assert.deepEqual(state.usedWords, ['menu', 'reservation', 'bill']);
+
+    state = run(
+      [{ type: 'ended', durationSec: 42, turnCount: 2, targetWords: { used: 3, total: 6 } }],
+      state,
+    );
+    assert.deepEqual(state.ended, {
+      durationSec: 42,
+      turnCount: 2,
+      targetWords: { used: 3, total: 6 },
+    });
+  });
+});

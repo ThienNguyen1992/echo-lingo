@@ -67,6 +67,10 @@ export class SpeakingEmitter implements TurnEmitter {
     this.inner.repeat(notice);
   }
 
+  vocab(words: string[]): void {
+    this.inner.vocab(words);
+  }
+
   done(message: Message, turnCount: number): void {
     this.held = { message, turnCount };
   }

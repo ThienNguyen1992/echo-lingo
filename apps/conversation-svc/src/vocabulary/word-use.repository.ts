@@ -15,4 +15,6 @@ export abstract class WordUseRepository {
   abstract insertNew(sessionId: string, uses: NewWordUse[]): Promise<string[]>;
   /** Every use of the session, oldest first. */
   abstract listBySession(sessionId: string): Promise<WordUseRecord[]>;
+  /** Number of used target words per session id (one query for a page of History, avoiding N+1). */
+  abstract countBySessions(sessionIds: string[]): Promise<Map<string, number>>;
 }

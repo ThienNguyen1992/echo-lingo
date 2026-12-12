@@ -237,37 +237,54 @@ export class TurnRelay {
     event: TurnStreamEvent,
     toRoom: Emit,
   ): 'finished' | 'error' | undefined {
-    switch (event.event) {
-      case 'transcript':
-        toRoom(SERVER_EVENTS.TURN_TRANSCRIPT, { text: event.data.text });
+    const handlers: {
+      [K in TurnStreamEvent['event']]: (
+        data: Extract<TurnStreamEvent, { event: K }>['data'],
+      ) => 'finished' | 'error' | undefined;
+    } = {
+      transcript: (data) => {
+        toRoom(SERVER_EVENTS.TURN_TRANSCRIPT, { text: data.text });
         return undefined;
-      case 'accepted':
-        turn.learnerSeq = event.data.learnerMessage.seq;
-        toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: event.data.learnerMessage });
+      },
+      accepted: (data) => {
+        turn.learnerSeq = data.learnerMessage.seq;
+        toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: data.learnerMessage });
         return undefined;
-      case 'delta':
-        toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: event.data.text });
+      },
+      vocab: (data) => {
+        toRoom(SERVER_EVENTS.VOCAB_USED, { sessionId, words: data.words });
         return undefined;
-      case 'sentence':
-        toRoom(SERVER_EVENTS.REPLY_SENTENCE, event.data);
+      },
+      delta: (data) => {
+        toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: data.text });
         return undefined;
-      case 'audio':
-        toRoom(SERVER_EVENTS.REPLY_AUDIO, event.data);
+      },
+      sentence: (data) => {
+        toRoom(SERVER_EVENTS.REPLY_SENTENCE, data);
         return undefined;
-      case 'repeat':
+      },
+      audio: (data) => {
+        toRoom(SERVER_EVENTS.REPLY_AUDIO, data);
+        return undefined;
+      },
+      repeat: (data) => {
         // Not understood: a notice for the room, no message and no reply follow (FR-010).
-        toRoom(SERVER_EVENTS.TURN_REPEAT, event.data);
+        toRoom(SERVER_EVENTS.TURN_REPEAT, data);
         return 'finished';
-      case 'done': {
-        const { message, turnCount } = event.data;
+      },
+      done: ({ message, turnCount }) => {
         const state = message.state === 'stopped' ? 'stopped' : 'complete';
         toRoom(SERVER_EVENTS.REPLY_DONE, { sessionId, message, state, turnCount });
         return 'finished';
-      }
-      case 'error':
-        sendError(toRoom, sessionId, event.data.code, event.data.message);
+      },
+      error: (data) => {
+        sendError(toRoom, sessionId, data.code, data.message);
         return 'error';
-    }
+      },
+    };
+    return (
+      handlers[event.event] as (data: TurnStreamEvent['data']) => 'finished' | 'error' | undefined
+    )(event.data);
   }
 
   /** The reply stored after a Stop, looked up a few times while conversation-svc saves it. */

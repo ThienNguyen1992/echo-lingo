@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
+import { TargetWordMatcher } from '../vocabulary/target-word-matcher';
 
 import { ActiveTurns } from './active-turns';
 import { AudioTurnsController } from './audio-turns.controller';
@@ -11,6 +12,7 @@ import { PersistLearnerMessageStep } from './steps/persist-learner-message.step'
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
 import { StoreRecordingStep } from './steps/store-recording.step';
 import { SynthesizeSpeechStep } from './steps/synthesize-speech.step';
+import { TrackTargetWordsStep } from './steps/track-target-words.step';
 import { TranscribeAudioStep } from './steps/transcribe-audio.step';
 import { ValidateInputStep } from './steps/validate-input.step';
 import { AUDIO_TURN_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
@@ -18,11 +20,12 @@ import type { TurnStep } from './turn-step';
 import { TurnsController } from './turns.controller';
 import { TurnsService } from './turns.service';
 
-/** The order of the chain (research R3). */
+/** The order of the chain (research R3, R10). */
 const STEPS = [
   ValidateInputStep,
   LoadHistoryStep,
   PersistLearnerMessageStep,
+  TrackTargetWordsStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
   PersistPartnerMessageStep,
@@ -33,6 +36,7 @@ const AUDIO_STEPS = [
   ValidateInputStep,
   LoadHistoryStep,
   PersistLearnerMessageStep,
+  TrackTargetWordsStep,
   StoreRecordingStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
@@ -44,6 +48,7 @@ const AUDIO_STEPS = [
   controllers: [TurnsController, AudioTurnsController],
   providers: [
     ...new Set([...STEPS, ...AUDIO_STEPS]),
+    TargetWordMatcher,
     {
       provide: TURN_STEPS,
       inject: STEPS,

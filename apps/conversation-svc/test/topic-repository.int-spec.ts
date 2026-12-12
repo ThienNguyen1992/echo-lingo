@@ -165,5 +165,8 @@ describe('topic repositories on PostgreSQL', () => {
       'check in',
       'passport',
     ]);
+    expect(await uses.countBySessions([session.id, randomUUID()])).toEqual(
+      new Map([[session.id, 2]]),
+    );
   });
 });

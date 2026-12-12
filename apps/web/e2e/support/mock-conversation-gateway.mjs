@@ -57,7 +57,13 @@ const sentencesOf = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z])/);
 const downUntil = new Map();
 const isDown = (sessionId) => Date.now() < (downUntil.get(sessionId) ?? 0);
 
-/** Test controls: `/__drop` cuts a session's network, `/__repeat` makes recordings "not understood". */
+/** Sessions whose next recordings are "not understood" (T060), and the misses so far. */
+const repeatBudget = new Map();
+const misses = new Map();
+/** Topic sessions configured via `/__vocab?session=ID&words=...&total=N`: tracks matched words and broadcasts to room. */
+const vocabSessions = new Map();
+
+/** Test controls: `/__drop` cuts a session's network, `/__repeat` makes recordings "not understood", `/__vocab` enables scripted vocab ticks. */
 const controls = {
   '/__drop': (params) => {
     const sessionId = params.get('session') ?? '';
@@ -71,6 +77,16 @@ const controls = {
   '/__repeat': (params) => {
     repeatBudget.set(params.get('session') ?? '', Number(params.get('count') ?? '1'));
     misses.set(params.get('session') ?? '', 0);
+    return 'ok';
+  },
+  '/__vocab': (params) => {
+    const sessionId = params.get('session') ?? '';
+    const words = (params.get('words') ?? '')
+      .split(',')
+      .map((w) => w.trim())
+      .filter(Boolean);
+    const total = Number(params.get('total') ?? String(words.length));
+    vocabSessions.set(sessionId, { words, total, used: new Set() });
     return 'ok';
   },
 };
@@ -119,9 +135,19 @@ function askToRepeat(socket, sessionId, voice) {
   });
   return true;
 }
-/** Sessions whose next recordings are "not understood" (T060), and the misses so far. */
-const repeatBudget = new Map();
-const misses = new Map();
+
+function emitScriptedVocab(room, sessionId, text) {
+  const config = vocabSessions.get(sessionId);
+  if (!config) return;
+  const lower = text.toLowerCase();
+  const newlyUsed = config.words.filter((word) => {
+    if (config.used.has(word)) return false;
+    if (!lower.includes(word.toLowerCase())) return false;
+    config.used.add(word);
+    return true;
+  });
+  if (newlyUsed.length > 0) room.emit('vocab:used', { sessionId, words: newlyUsed });
+}
 
 /**
  * Streams the reply word by word. With `speech`, each sentence is announced and its clip sent as
@@ -163,10 +189,12 @@ io.of('/conversation').on('connection', (socket) => {
   });
   socket.on('turn:text', async ({ sessionId, text, voice }) => {
     // Only the sending socket (parallel tests share one session id) unless the session is a room.
-    const room = ROOM_SESSIONS.has(sessionId)
-      ? io.of('/conversation').to(`session:${sessionId}`)
-      : socket;
+    const room =
+      ROOM_SESSIONS.has(sessionId) || vocabSessions.has(sessionId)
+        ? io.of('/conversation').to(`session:${sessionId}`)
+        : socket;
     room.emit('turn:accepted', { message: message(sessionId, 'learner', text) });
+    emitScriptedVocab(room, sessionId, text);
     if (text.includes('trigger:blocked')) {
       room.emit('error', { code: 'LLM_BLOCKED', message: 'blocked', sessionId });
       return;
@@ -211,7 +239,14 @@ io.of('/conversation').on('connection', (socket) => {
     const turn = running.get(socket.id);
     if (turn) turn.stopped = true;
     running.delete(socket.id);
-    socket.emit('session:ended', { sessionId, durationSec: 42, turnCount: 1 });
+    const vocab = vocabSessions.get(sessionId);
+    const room = vocab ? io.of('/conversation').to(`session:${sessionId}`) : socket;
+    room.emit('session:ended', {
+      sessionId,
+      durationSec: 42,
+      turnCount: 1,
+      ...(vocab ? { targetWords: { used: vocab.used.size, total: vocab.total } } : {}),
+    });
   });
   socket.on('turn:cancel', ({ sessionId }) => {
     const turn = running.get(socket.id);

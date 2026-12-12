@@ -70,6 +70,11 @@ function SessionRow({ session }: { session: SessionSummary }) {
           </time>
         </div>
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          {session.targetWords && (
+            <span>
+              {session.targetWords.used}/{session.targetWords.total} từ mục tiêu
+            </span>
+          )}
           {ended && session.durationSec !== null && (
             <span>{formatDuration(session.durationSec)}</span>
           )}

@@ -59,6 +59,7 @@ export function useConversationSocket(
   sessionId: string,
   initialMessages: Message[],
   partnerVoice = true,
+  initialUsedWords: string[] = [],
 ): ConversationSocket {
   const [store] = useState(createConversationStore);
   const [socket, setSocket] = useState<Socket | null>(null);
@@ -69,8 +70,8 @@ export function useConversationSocket(
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
   useEffect(() => {
-    store.dispatch({ type: 'loaded', messages: initialMessages });
-  }, [store, initialMessages]);
+    store.dispatch({ type: 'loaded', messages: initialMessages, usedWords: initialUsedWords });
+  }, [store, initialMessages, initialUsedWords]);
 
   useEffect(() => {
     const connection = openConnection(sessionId, store, player, ownTurn);
@@ -226,9 +227,18 @@ async function reloadSnapshot(sessionId: string, store: ConversationStore): Prom
     const session = await apiAuthed(`/api/sessions/${sessionId}`, SessionDetail);
     const ended =
       session.status === 'ended'
-        ? { durationSec: session.durationSec ?? 0, turnCount: session.turnCount }
+        ? {
+            durationSec: session.durationSec ?? 0,
+            turnCount: session.turnCount,
+            targetWords: session.targetWords ?? null,
+          }
         : null;
-    store.dispatch({ type: 'snapshot', messages: session.messages, ended });
+    store.dispatch({
+      type: 'snapshot',
+      messages: session.messages,
+      ended,
+      usedWords: session.usedWords.map((u) => u.word),
+    });
   } catch {
     // Stay with what is on screen; the next reconnection tries again.
   }
@@ -278,9 +288,17 @@ function bindServerEvents(
     ownTurn.current = false;
     if (!player.busy) store.dispatch({ type: 'speaking', index: null });
   });
+  client.on(SERVER_EVENTS.VOCAB_USED, (p: ServerPayload<typeof SERVER_EVENTS.VOCAB_USED>) => {
+    if (p.sessionId === sessionId) store.dispatch({ type: 'vocabUsed', words: p.words });
+  });
   client.on(SERVER_EVENTS.SESSION_ENDED, (p: ServerPayload<typeof SERVER_EVENTS.SESSION_ENDED>) => {
     if (p.sessionId !== sessionId) return;
-    store.dispatch({ type: 'ended', durationSec: p.durationSec, turnCount: p.turnCount });
+    store.dispatch({
+      type: 'ended',
+      durationSec: p.durationSec,
+      turnCount: p.turnCount,
+      targetWords: p.targetWords ?? null,
+    });
   });
   client.on(SERVER_EVENTS.ERROR, (p: ServerPayload<typeof SERVER_EVENTS.ERROR>) => {
     if (p.code === 'UNAUTHENTICATED') return onUnauthenticated();

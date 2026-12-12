@@ -4,7 +4,7 @@
 > Mục tiêu: Thư viện chủ đề soạn sẵn (có kịch bản nhập vai, từ vựng mục tiêu) và chủ đề người học tự nhập.
 > Phụ thuộc: feature 003, 004 (đọc từ mục tiêu bằng TTS, lượt nói cũng tick từ).
 > Xong khi: Chọn chủ đề có sẵn hoặc tự nhập → AI nhập vai đúng kịch bản → panel từ vựng tự tick khi người học dùng từ.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–2 đã push; phase 3 (MVP) đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4 đã commit, chưa push.
 
 ## Các phase
 
@@ -14,8 +14,8 @@
 |---|---|---:|---|---|---|
 | 01 | Setup: biến môi trường | T001–T002 | `feature-05-topic-modes-phase-01-setup` | `4ae80b6` | ✅ đã push 2026-12-12 |
 | 02 | Nền: contracts, migration `0003_topics`, repository, StructuredLlm, hook cho mode | T003–T016 | `feature-05-topic-modes-phase-02-foundational` | `ca2bbd6` | ✅ đã push 2026-12-12 |
-| 03 | US1 Luyện chủ đề có sẵn (MVP) | T017–T034 | `feature-05-topic-modes-phase-03-us1-library` | — | 🟢 đã commit 2026-12-12, chưa push |
-| 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | — | ⚪ |
+| 03 | US1 Luyện chủ đề có sẵn (MVP) | T017–T034 | `feature-05-topic-modes-phase-03-us1-library` | `161376b` | ✅ đã push 2026-12-12 |
+| 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | — | 🟢 đã commit 2026-12-12, chưa push |
 | 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | — | ⚪ |
 | 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | — | ⚪ |
 | 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | — | ⚪ |
@@ -90,3 +90,27 @@
 | 3.5 | Chạy thật (Gemini): chọn B1 → Situations → "Ordering food at a restaurant" → Bắt đầu | `npm.cmd run dev:local` (bỏ `GEMINI_API_KEY` Windows nếu có), mở `/topics` | thư viện 15 chủ đề; Sam mở lời như một người phục vụ và giữ vai khi trả lời |
 
 **Checkpoint**: 2026-12-12 — 3.1–3.4 đã chạy (pass). 3.5 chưa chạy với Gemini thật.
+
+---
+
+## Phase 4 — US2 Từ mục tiêu tự tick ✅ (T035–T046)
+
+**Đã làm:**
+- `TargetWordMatcher` (`apps/conversation-svc/src/vocabulary/target-word-matcher.ts`, hàm thuần theo R9): chuẩn hoá NFKC/chữ thường/nháy, bỏ `'s` sở hữu, khớp nguyên token (không khớp từ nằm trong từ khác), chia đúng quy tắc (`-s/-es`, `y→ies/ied`, `-ed/-d`, nhân đôi phụ âm CVC, bỏ `e` trước `-ing`), dạng bất quy tắc từ `forms`, cụm nhiều từ theo thứ tự. Bộ fixture 100 câu đạt 100 % (SC-004).
+- `TrackTargetWordsStep` đặt ngay sau `PersistLearnerMessageStep` ở cả chuỗi text và audio: chỉ chạy cho tin nhắn người học đã lưu của phiên chủ đề, lưu qua `WordUseRepository.insertNew`, phát SSE `vocab` **chỉ với từ mới** trước khi stream câu trả lời, điền `context.unusedWords` cho `GenerateReplyStep` → `RolePlayMode` gợi ý từ chưa dùng; lỗi DB ghi log theo loại lỗi (không ghi nội dung) và lượt vẫn chạy tiếp; lượt audio không nghe rõ và free talk không bị đụng.
+- `SessionView` & `SessionsService`: `SessionDetail.usedWords`, `SessionSummary.targetWords { used, total }` (dùng `WordUseRepository.countBySessions` một truy vấn cho cả trang History, tránh N+1) và số đếm trên `POST /sessions/:id/end` (null với free talk).
+- Gateway (`turn-relay.ts`): chuyển tiếp SSE `vocab` thành `vocab:used { sessionId, words }` tới mọi socket trong room của phiên; `session:ended` mang `targetWords`.
+- Web: store + socket (`conversation-store.ts`, `use-conversation-socket.ts`) đồng bộ `usedWords` idempotent giữa các tab và khi reconnect/reload; panel "Mục tiêu & từ vựng" (`vocabulary-panel.tsx`, thu gọn được trên màn hình hẹp, hiện lời chúc khi tick đủ, chỉ xem khi kết thúc) trong `conversation-view.tsx`; hiển thị `x/y từ mục tiêu` ở dòng kết thúc cuộc trò chuyện và danh sách History (`session-list.tsx`).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 4.1 | Matcher 100 câu đạt 100 % (SC-004), step + e2e text/audio/reload/gợi ý từ chưa dùng/lỗi DB/stopped reply | `npm.cmd run test --workspace=conversation-svc` | 42 suite, 410 test pass |
+| 4.2 | Đếm từ theo batch trên PostgreSQL thật (`countBySessions`) | `$env:CONVERSATION_DB_TEST_URL = "<CONVERSATION_DB_URL>"; npm.cmd run test:int --workspace=conversation-svc` | 11 pass, 3 MinIO bị bỏ qua |
+| 4.3 | Gateway relay `vocab` → `vocab:used` tới cả 2 tab và `session:ended` mang `targetWords` | `npm.cmd run test --workspace=api-gateway` | 14 suite, 72 test pass |
+| 4.4 | Web store `usedWords` idempotent, `endedSummary` kèm `x/y từ mục tiêu` | `npm.cmd run test --workspace=web` | 103 pass |
+| 4.5 | Playwright: panel mục tiêu & từ vựng, tick 2 tab, lời chúc đủ từ, chỉ xem khi kết thúc, History `x/y từ mục tiêu` | `cd apps/web; npx.cmd playwright test --workers=2` | 58 pass, 8 bỏ qua (9 pass ở `e2e/topics.spec.ts`) |
+| 4.6 | Typecheck, ESLint, Prettier toàn monorepo | `npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
+
+**Checkpoint**: 2026-12-12 — 4.1–4.6 đã chạy (pass). Chưa chạy thử với Gemini thật trên máy.

@@ -1,4 +1,4 @@
-import type { Message, RepeatNotice } from '@echo-lingo/contracts';
+import type { Message, RepeatNotice, TargetWordCount } from '@echo-lingo/contracts';
 
 /**
  * T037: the state of one conversation screen, outside React (Observer: components subscribe with
@@ -35,6 +35,8 @@ export interface ConversationState {
   repeat: RepeatNotice | null;
   /** The one-time "voice unavailable" note: `show` once a sentence could not be spoken. */
   voiceNote: 'idle' | 'show' | 'dismissed';
+  /** Feature 005: target words already used by the learner in this session (idempotent). */
+  usedWords: string[];
 }
 
 export interface SpokenSentence {
@@ -60,16 +62,23 @@ export interface PendingSpeech {
 export interface SessionEndSummary {
   durationSec: number;
   turnCount: number;
+  targetWords?: TargetWordCount | null;
 }
 
 export type ConversationAction =
-  | { type: 'loaded'; messages: Message[] }
+  | { type: 'loaded'; messages: Message[]; usedWords?: readonly string[] }
   | { type: 'joined' }
   /**
    * The stored conversation, read again after a reconnection: it replaces the list (so nothing
    * is missing or shown twice) and drops any half-written reply, which the stored one stands for.
    */
-  | { type: 'snapshot'; messages: Message[]; ended: SessionEndSummary | null }
+  | {
+      type: 'snapshot';
+      messages: Message[];
+      ended: SessionEndSummary | null;
+      usedWords?: readonly string[];
+    }
+  | { type: 'vocabUsed'; words: readonly string[] }
   | { type: 'disconnected' }
   /** A recording was handed to the socket: it is being recognised. */
   | { type: 'audioSent' }
@@ -120,7 +129,20 @@ export const INITIAL_CONVERSATION: ConversationState = {
   speech: null,
   soundBlocked: false,
   voiceNote: 'idle',
+  usedWords: [],
 };
+
+/** Appends words not yet in `existing`, preserving order (idempotent across tabs/reconnects). */
+function mergeWords(existing: readonly string[], added: readonly string[]): string[] {
+  const seen = new Set(existing);
+  const next = [...existing];
+  for (const word of added) {
+    if (seen.has(word)) continue;
+    seen.add(word);
+    next.push(word);
+  }
+  return next.length === existing.length ? (existing as string[]) : next;
+}
 
 /** Adds or replaces messages by id and keeps them ordered by `seq`. */
 function merge(messages: Message[], added: Message[]): Message[] {
@@ -187,22 +209,31 @@ type Handlers = {
 
 /** One small function per action (keeps each transition readable). */
 const HANDLERS: Handlers = {
-  loaded: (state, { messages }) => ({ ...state, messages: merge(state.messages, messages) }),
+  loaded: (state, { messages, usedWords }) => ({
+    ...state,
+    messages: merge(state.messages, messages),
+    usedWords: usedWords ? mergeWords(state.usedWords, usedWords) : state.usedWords,
+  }),
   joined: (state) => ({
     ...state,
     status: state.live === null ? 'ready' : 'replying',
     reconnecting: false,
     error: null,
   }),
-  snapshot: (state, { messages, ended }) => ({
+  snapshot: (state, { messages, ended, usedWords }) => ({
     ...state,
     messages: [...messages].sort((a, b) => a.seq - b.seq),
     live: null,
     pending: null,
     stopping: false,
     ended: ended ?? state.ended,
+    usedWords: usedWords ? [...new Set(usedWords)] : state.usedWords,
     speech: null,
     repeat: null,
+  }),
+  vocabUsed: (state, { words }) => ({
+    ...state,
+    usedWords: mergeWords(state.usedWords, words),
   }),
   disconnected: (state) => ({
     ...state,
@@ -284,14 +315,17 @@ const HANDLERS: Handlers = {
   interruptBusy: (state) => ({ ...state, error: 'REPLY_IN_PROGRESS' }),
   endRequested: (state) => (state.ended ? state : { ...state, ending: true, error: null }),
   // A reply still on screen stays as stopped (the gateway stops it before ending).
-  ended: (state, { durationSec, turnCount }) => ({
+  ended: (state, { durationSec, turnCount, targetWords }) => ({
     ...state,
     status: 'ready',
     live: null,
     pending: null,
     stopping: false,
     ending: false,
-    ended: { durationSec, turnCount },
+    ended:
+      targetWords !== undefined
+        ? { durationSec, turnCount, targetWords }
+        : { durationSec, turnCount },
   }),
   error: (state, { code }) => ({
     ...state,

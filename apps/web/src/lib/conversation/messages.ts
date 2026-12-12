@@ -50,9 +50,14 @@ export function formatDuration(totalSec: number): string {
   return `${seconds} giây`;
 }
 
-/** Summary line of an ended conversation (FR-018). */
-export function endedSummary(durationSec: number, turnCount: number): string {
-  return `Cuộc trò chuyện đã kết thúc · ${formatDuration(durationSec)} · ${turnCount} lượt`;
+/** Summary line of an ended conversation (FR-018, FR-015). */
+export function endedSummary(
+  durationSec: number,
+  turnCount: number,
+  targetWords?: { used: number; total: number } | null,
+): string {
+  const base = `Cuộc trò chuyện đã kết thúc · ${formatDuration(durationSec)} · ${turnCount} lượt`;
+  return targetWords ? `${base} · ${targetWords.used}/${targetWords.total} từ mục tiêu` : base;
 }
 
 /** A piece of a reply: `index` is the sentence it is (for the highlight), null for what lies between. */

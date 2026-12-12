@@ -329,6 +329,16 @@ export class InMemoryWordUseRepository extends WordUseRepository {
       this.store.wordUses.filter((u) => u.sessionId === sessionId).map((u) => ({ ...u })),
     );
   }
+
+  countBySessions(sessionIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    const wanted = new Set(sessionIds);
+    for (const use of this.store.wordUses) {
+      if (!wanted.has(use.sessionId)) continue;
+      counts.set(use.sessionId, (counts.get(use.sessionId) ?? 0) + 1);
+    }
+    return Promise.resolve(counts);
+  }
 }
 
 /** Overrides for `Test.createTestingModule(...).overrideProvider(...)`. */

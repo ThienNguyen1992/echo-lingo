@@ -211,6 +211,7 @@ interface MockOptions {
   me?: Me;
   library?: Topic[];
   sessionFails?: boolean;
+  session?: SessionDetail;
 }
 
 const NOT_FOUND = { code: 'NOT_FOUND', message: 'no', requestId: 'req-00000001' };
@@ -237,15 +238,30 @@ class TopicGateway {
       const response: AuthResponse = { accessToken: 'token', user: this.me };
       return { status: 200, json: response };
     }
-    if (pathname === '/api/topics' && method === 'GET') return this.list(url);
-    const topic = this.library.find((t) => pathname === `/api/topics/${t.id}`);
-    if (topic) return { status: 200, json: topic };
-    if (pathname === '/api/sessions' && method === 'POST') return this.start(body);
-    if (pathname === `/api/sessions/${uuid(900)}`) return this.session();
     if (pathname === '/api/speech/tts') {
       this.mocks.spoken.push((body as { text: string }).text);
       return { status: 200, sound: true };
     }
+    return this.answerTopic(method, url) ?? this.answerSession(method, url, body);
+  }
+
+  private answerTopic(method: string, url: URL): { status: number; json?: unknown } | null {
+    const { pathname } = url;
+    if (pathname === '/api/topics' && method === 'GET') return this.list(url);
+    const topic = this.library.find((t) => pathname === `/api/topics/${t.id}`);
+    return topic ? { status: 200, json: topic } : null;
+  }
+
+  private answerSession(
+    method: string,
+    url: URL,
+    body: unknown,
+  ): { status: number; json?: unknown } {
+    const { pathname } = url;
+    if (pathname === '/api/sessions' && method === 'POST') return this.start(body);
+    if (pathname === '/api/sessions' && method === 'GET') return this.sessionsList();
+    const sessionId = this.options.session?.id ?? uuid(900);
+    if (pathname === `/api/sessions/${sessionId}`) return this.session();
     return { status: 404, json: NOT_FOUND };
   }
 
@@ -269,10 +285,35 @@ class TopicGateway {
     this.mocks.sessionBodies.push(request);
     if (this.options.sessionFails) return { status: 404, json: NOT_FOUND };
     const chosen = this.library.find((t) => t.id === request.topicId);
-    return chosen ? { status: 201, json: topicSession(chosen) } : { status: 404, json: NOT_FOUND };
+    if (!chosen) return { status: 404, json: NOT_FOUND };
+    const session = this.options.session ?? topicSession(chosen);
+    return { status: 201, json: session };
+  }
+
+  private sessionsList() {
+    const s = this.options.session;
+    const items = s
+      ? [
+          {
+            id: s.id,
+            mode: s.mode,
+            status: s.status,
+            cefrLevel: s.cefrLevel,
+            startedAt: s.startedAt,
+            endedAt: s.endedAt,
+            durationSec: s.durationSec,
+            turnCount: s.turnCount,
+            topicTitle: s.topicTitle,
+            topicKind: s.topicKind,
+            targetWords: s.targetWords,
+          },
+        ]
+      : [];
+    return { status: 200, json: { items, page: 1, pageSize: 20, total: items.length } };
   }
 
   private session() {
+    if (this.options.session) return { status: 200, json: this.options.session };
     const started = this.mocks.sessionBodies.at(-1);
     const chosen = this.library.find((t) => t.id === started?.topicId);
     return chosen ? { status: 200, json: topicSession(chosen) } : { status: 404, json: NOT_FOUND };

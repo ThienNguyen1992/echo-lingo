@@ -1,6 +1,6 @@
 import type { Message, SessionDetail, SessionSummary } from '@echo-lingo/contracts';
 
-import type { MessageRecord, SessionRecord } from '../persistence/records';
+import type { MessageRecord, SessionRecord, WordUseRecord } from '../persistence/records';
 
 /** A recording is kept 30 days (bucket lifecycle rule, data-model.md Message.audio_key). */
 export const RECORDING_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -21,7 +21,10 @@ export function toMessage(record: MessageRecord, now = new Date()): Message {
   };
 }
 
-export function toSummary(session: SessionRecord): SessionSummary {
+export function toSummary(session: SessionRecord, usedWordCount = 0): SessionSummary {
+  const targetWords = session.topicSnapshot
+    ? { used: usedWordCount, total: session.topicSnapshot.targetWords.length }
+    : null;
   return {
     id: session.id,
     mode: session.mode,
@@ -31,18 +34,22 @@ export function toSummary(session: SessionRecord): SessionSummary {
     endedAt: session.endedAt?.toISOString() ?? null,
     durationSec: session.durationSec,
     turnCount: session.turnCount,
-    // Feature 005: filled for topic conversations (phase 3 onwards); free talk has none.
+    // Feature 005: filled for topic conversations; free talk has none.
     topicTitle: session.topicSnapshot?.title ?? null,
     topicKind: session.topicSnapshot?.kind ?? null,
-    targetWords: null,
+    targetWords,
   };
 }
 
-export function toDetail(session: SessionRecord, messages: MessageRecord[]): SessionDetail {
+export function toDetail(
+  session: SessionRecord,
+  messages: MessageRecord[],
+  wordUses: WordUseRecord[] = [],
+): SessionDetail {
   return {
-    ...toSummary(session),
+    ...toSummary(session, wordUses.length),
     messages: messages.map((message) => toMessage(message)),
     topic: session.topicSnapshot,
-    usedWords: [],
+    usedWords: wordUses.map(({ word, messageId }) => ({ word, messageId })),
   };
 }

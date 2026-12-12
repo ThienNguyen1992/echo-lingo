@@ -31,4 +31,14 @@ export class PrismaWordUseRepository extends WordUseRepository {
       orderBy: [{ usedAt: 'asc' }, { word: 'asc' }],
     });
   }
+
+  async countBySessions(sessionIds: string[]): Promise<Map<string, number>> {
+    if (sessionIds.length === 0) return new Map();
+    const rows = await this.prisma.targetWordUse.groupBy({
+      by: ['sessionId'],
+      where: { sessionId: { in: sessionIds } },
+      _count: { word: true },
+    });
+    return new Map(rows.map((row) => [row.sessionId, row._count.word]));
+  }
 }

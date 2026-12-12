@@ -1,7 +1,14 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { learner, LIBRARY, mockTopics, uuid } from './support/topic-fixtures';
+import {
+  learner,
+  LIBRARY,
+  MOCK_SOCKET,
+  mockTopics,
+  topicSession,
+  uuid,
+} from './support/topic-fixtures';
 
 // T021 (feature 005, US1): browsing the library, a topic's detail, and starting it.
 // REST is mocked with page.route (e2e/support/topic-fixtures.ts).
@@ -132,4 +139,107 @@ test('an unknown topic shows a not-found notice with a way back', async ({ page,
   );
   await page.getByRole('link', { name: 'Quay lại danh sách chủ đề' }).click();
   await expect(page).toHaveURL(/\/topics$/);
+});
+
+test('vocabulary panel ticks in two tabs, congratulates when all used, and shows count on end & History (T039)', async ({
+  page,
+  context,
+}) => {
+  const topic = LIBRARY[1]; // Ordering food at a restaurant (6 target words)
+  if (!topic) throw new Error('missing library fixture');
+  const sessionId = uuid(950);
+  const session = topicSession(topic, sessionId);
+  const words = topic.targetWords.map((w) => w.text);
+  await fetch(
+    `${MOCK_SOCKET}/__vocab?session=${sessionId}&words=${encodeURIComponent(words.join(','))}&total=${words.length}`,
+  );
+
+  await mockTopics(page, context, { session });
+  const tab2 = await context.newPage();
+  await mockTopics(tab2, context, { session });
+
+  try {
+    await page.goto(`/talk/${sessionId}`);
+    await tab2.goto(`/talk/${sessionId}`);
+    await expect(page.getByText('Đang kết nối…')).toBeHidden();
+    await expect(tab2.getByText('Đang kết nối…')).toBeHidden();
+
+    const panel1 = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
+    const panel2 = tab2.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
+    await expect(panel1).toBeVisible();
+    await expect(panel1).toContainText('Say what you need');
+    await expect(panel1).toContainText('0/6 từ mục tiêu');
+    await expect(panel1.getByTestId('vocab-word-reservation')).toHaveAttribute(
+      'data-used',
+      'false',
+    );
+
+    // Sending a message ticks the matched words in both tabs.
+    const box = page.getByLabel('Tin nhắn của bạn');
+    await box.fill('Could I see the menu? I have a reservation.');
+    await box.press('Enter');
+
+    await expect(panel1.getByTestId('vocab-word-menu')).toHaveAttribute('data-used', 'true');
+    await expect(panel1.getByTestId('vocab-word-reservation')).toHaveAttribute('data-used', 'true');
+    await expect(panel2.getByTestId('vocab-word-menu')).toHaveAttribute('data-used', 'true');
+    await expect(panel2.getByTestId('vocab-word-reservation')).toHaveAttribute('data-used', 'true');
+    await expect(panel1).toContainText('2/6 từ mục tiêu');
+    await expect(page.getByText('What do you like to do on weekends?')).toBeVisible();
+
+    // Using the remaining target words shows the congratulation message, and conversation goes on.
+    await box.fill('I want a starter and a main course, then the bill and a tip.');
+    await box.press('Enter');
+    await expect(panel1).toContainText('6/6 từ mục tiêu');
+    await expect(panel1).toContainText('Tuyệt vời! Bạn đã dùng hết tất cả từ mục tiêu.');
+    await expect(box).toBeEnabled();
+
+    // Ending shows "6/6 từ mục tiêu" and switches the panel to read-only.
+    await page.getByRole('button', { name: 'Kết thúc' }).click();
+    await page
+      .getByRole('dialog', { name: 'Kết thúc cuộc trò chuyện?' })
+      .getByRole('button', { name: 'Kết thúc' })
+      .click();
+    await expect(page.getByRole('status')).toHaveText(
+      'Cuộc trò chuyện đã kết thúc · 42 giây · 1 lượt · 6/6 từ mục tiêu',
+    );
+    await expect(panel1).toHaveAttribute('data-readonly', 'true');
+  } finally {
+    await tab2.unrouteAll({ behavior: 'ignoreErrors' });
+    await tab2.close();
+  }
+});
+
+test('ended topic session reopened from History shows used ticks read-only and History shows x/y count (T039)', async ({
+  page,
+  context,
+}) => {
+  const topic = LIBRARY[1];
+  if (!topic) throw new Error('missing library fixture');
+  const sessionId = uuid(951);
+  const endedSession = {
+    ...topicSession(topic, sessionId),
+    status: 'ended' as const,
+    endedAt: '2026-12-12T08:05:00.000Z',
+    durationSec: 120,
+    turnCount: 2,
+    targetWords: { used: 2, total: 6 },
+    usedWords: [
+      { word: 'menu', messageId: uuid(901) },
+      { word: 'bill', messageId: uuid(901) },
+    ],
+  };
+
+  await mockTopics(page, context, { session: endedSession });
+  await page.goto('/history');
+  await expect(page.getByText('2/6 từ mục tiêu')).toBeVisible();
+
+  await page.getByRole('list', { name: 'Các cuộc trò chuyện' }).getByRole('link').first().click();
+  await expect(page).toHaveURL(new RegExp(`/talk/${sessionId}$`));
+
+  const panel = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
+  await expect(panel).toHaveAttribute('data-readonly', 'true');
+  await expect(panel).toContainText('2/6 từ mục tiêu');
+  await expect(panel.getByTestId('vocab-word-menu')).toHaveAttribute('data-used', 'true');
+  await expect(panel.getByTestId('vocab-word-bill')).toHaveAttribute('data-used', 'true');
+  await expect(panel.getByTestId('vocab-word-reservation')).toHaveAttribute('data-used', 'false');
 });

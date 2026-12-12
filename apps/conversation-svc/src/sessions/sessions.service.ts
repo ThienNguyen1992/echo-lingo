@@ -26,6 +26,7 @@ import { PromptBuilder } from '../prompts/prompt-builder';
 import { PromptBundle } from '../prompts/prompt-bundle';
 import { toSnapshot } from '../topics/topic-view';
 import { TopicsService } from '../topics/topics.service';
+import { WordUseRepository } from '../vocabulary/word-use.repository';
 
 import { toDetail, toSummary } from './session-view';
 
@@ -46,6 +47,7 @@ export class SessionsService {
     private readonly llm: LlmProvider,
     private readonly relay: OutboxRelay,
     private readonly topics: TopicsService,
+    private readonly wordUses: WordUseRepository,
   ) {}
 
   /**
@@ -116,12 +118,23 @@ export class SessionsService {
       skip: (page - 1) * SESSION_PAGE_SIZE,
       take: SESSION_PAGE_SIZE,
     });
-    return { items: items.map(toSummary), page, pageSize: SESSION_PAGE_SIZE, total };
+    const topicIds = items.filter((s) => s.topicSnapshot !== null).map((s) => s.id);
+    const counts = await this.wordUses.countBySessions(topicIds);
+    return {
+      items: items.map((s) => toSummary(s, counts.get(s.id) ?? 0)),
+      page,
+      pageSize: SESSION_PAGE_SIZE,
+      total,
+    };
   }
 
   async get(userId: string, id: string): Promise<SessionDetail> {
     const session = await this.requireOwned(userId, id);
-    return toDetail(session, await this.messages.listBySession(session.id));
+    const [messages, uses] = await Promise.all([
+      this.messages.listBySession(session.id),
+      session.topicSnapshot ? this.wordUses.listBySession(session.id) : Promise.resolve([]),
+    ]);
+    return toDetail(session, messages, uses);
   }
 
   /**
@@ -148,7 +161,10 @@ export class SessionsService {
     });
     if (!result) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Conversation not found');
     if (result.ended) void this.relay.kick();
-    return toSummary(result.session);
+    const used = result.session.topicSnapshot
+      ? ((await this.wordUses.countBySessions([result.session.id])).get(result.session.id) ?? 0)
+      : 0;
+    return toSummary(result.session, used);
   }
 
   /** The learner's own session; a missing, foreign or malformed id is the same 404 (FR-024). */

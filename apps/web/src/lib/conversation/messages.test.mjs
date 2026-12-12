@@ -56,6 +56,10 @@ describe('formatDuration and endedSummary (T065)', () => {
 
   it('sums up an ended conversation', () => {
     assert.equal(endedSummary(342, 3), 'Cuộc trò chuyện đã kết thúc · 5 phút 42 giây · 3 lượt');
+    assert.equal(
+      endedSummary(342, 3, { used: 5, total: 8 }),
+      'Cuộc trò chuyện đã kết thúc · 5 phút 42 giây · 3 lượt · 5/8 từ mục tiêu',
+    );
   });
 });
 

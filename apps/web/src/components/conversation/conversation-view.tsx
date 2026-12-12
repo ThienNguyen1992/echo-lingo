@@ -3,7 +3,7 @@
 import { SessionDetail } from '@echo-lingo/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { Composer } from '@/components/conversation/composer';
@@ -14,6 +14,7 @@ import { OwnVoicePlayer } from '@/components/conversation/own-voice-player';
 import { RepeatNotice } from '@/components/conversation/repeat-notice';
 import { SpeakButton } from '@/components/conversation/speak-button';
 import { SubtitlesToggle } from '@/components/conversation/subtitles-toggle';
+import { VocabularyPanel } from '@/components/conversation/vocabulary-panel';
 import { VoiceControls } from '@/components/conversation/voice-controls';
 import { VoiceSwitch } from '@/components/conversation/voice-switch';
 import { apiAuthed, ApiError } from '@/lib/api-client';
@@ -28,6 +29,7 @@ import {
 } from '@/lib/conversation/messages';
 import { useConversationSocket } from '@/lib/conversation/use-conversation-socket';
 import type { ConversationSocket } from '@/lib/conversation/use-conversation-socket';
+import { cn } from '@/lib/utils';
 import { RECOGNISING_LABEL } from '@/lib/voice/mic-errors';
 import { takeOpenerToSpeak } from '@/lib/voice/replay';
 import { useDeviceSettings } from '@/lib/voice/use-device-settings';
@@ -64,7 +66,8 @@ export function ConversationView({ sessionId }: { sessionId: string }) {
 
 function Chat({ sessionId, session }: { sessionId: string; session: SessionDetail }) {
   const { partnerVoice, setPartnerVoice, subtitles, setSubtitles } = useDeviceSettings();
-  const socket = useConversationSocket(sessionId, session.messages, partnerVoice);
+  const initialUsedWords = useMemo(() => session.usedWords.map((u) => u.word), [session.usedWords]);
+  const socket = useConversationSocket(sessionId, session.messages, partnerVoice, initialUsedWords);
   const { state, end, speak } = socket;
   const ended = endedOf(state, session);
   const queryClient = useQueryClient();
@@ -84,9 +87,15 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
     speak(opener);
   }, [opener, partnerVoice, sessionId, speak]);
 
+  const { topic } = session;
   return (
-    <section className="mx-auto flex h-[calc(100dvh-8rem)] max-w-2xl flex-col gap-3 py-4">
-      <PartnerHeader cefrLevel={session.cefrLevel} topic={session.topic}>
+    <section
+      className={cn(
+        'mx-auto flex h-[calc(100dvh-8rem)] flex-col gap-3 py-4',
+        topic ? 'max-w-5xl' : 'max-w-2xl',
+      )}
+    >
+      <PartnerHeader cefrLevel={session.cefrLevel} topic={topic}>
         <div className="ml-auto flex items-center gap-2">
           <VoiceControls />
           <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
@@ -100,8 +109,22 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         </div>
       </PartnerHeader>
       {state.reconnecting && !ended && <ConnectionBanner />}
-      <MessageList state={state} onListen={speak} subtitles={subtitles} sessionId={sessionId} />
-      <ChatFooter socket={socket} ended={ended} />
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col gap-3',
+          topic && 'md:grid md:grid-cols-[1fr_20rem] md:gap-4',
+        )}
+      >
+        {topic && (
+          <div className="md:order-2 md:overflow-y-auto">
+            <VocabularyPanel topic={topic} usedWords={state.usedWords} ended={ended !== null} />
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1 flex-col gap-3 md:order-1">
+          <MessageList state={state} onListen={speak} subtitles={subtitles} sessionId={sessionId} />
+          <ChatFooter socket={socket} ended={ended} />
+        </div>
+      </div>
     </section>
   );
 }
@@ -110,7 +133,11 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
 function endedOf(state: ConversationState, session: SessionDetail): SessionEndSummary | null {
   if (state.ended) return state.ended;
   if (session.status !== 'ended') return null;
-  return { durationSec: session.durationSec ?? 0, turnCount: session.turnCount };
+  return {
+    durationSec: session.durationSec ?? 0,
+    turnCount: session.turnCount,
+    targetWords: session.targetWords ?? null,
+  };
 }
 
 /** The spoken sentences and the one heard now, for the message being spoken (null = the live reply). */
@@ -209,7 +236,7 @@ function ChatFooter({
       />
       {ended ? (
         <p role="status" className="border-t pt-3 text-sm text-muted-foreground">
-          {endedSummary(ended.durationSec, ended.turnCount)}
+          {endedSummary(ended.durationSec, ended.turnCount, ended.targetWords)}
         </p>
       ) : (
         <Composer

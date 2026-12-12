@@ -18,6 +18,8 @@ export interface TurnEmitter {
   audio(speech: SentenceAudio): void;
   /** Not understood: a temporary "please say that again" notice, nothing is stored. */
   repeat(notice: RepeatNotice): void;
+  /** Feature 005: target words used for the first time in this turn. */
+  vocab(words: string[]): void;
   done(message: Message, turnCount: number): void;
 }
 
@@ -51,6 +53,8 @@ export interface TurnContext {
   signal: AbortSignal;
   emit: TurnEmitter;
   learnerMessage?: MessageRecord;
+  /** Feature 005: target words not yet used in this session (for the partner's reply hint). */
+  unusedWords?: readonly string[];
   replyText: string;
   /** The model failed after writing some text; that text is kept as a stopped reply. */
   failure?: unknown;

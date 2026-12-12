@@ -1,0 +1,810 @@
+{
+  "description": "SC-004: 100 learner sentences for TargetWordMatcher",
+  "cases": [
+    {
+      "id": 1,
+      "category": "exact",
+      "sentence": "I have a reservation for two.",
+      "targetWords": [
+        { "text": "reservation", "forms": [] },
+        { "text": "passport", "forms": [] }
+      ],
+      "expected": ["reservation"]
+    },
+    {
+      "id": 2,
+      "category": "exact-case",
+      "sentence": "Excuse me, could I see the MENU?",
+      "targetWords": [
+        { "text": "menu", "forms": [] },
+        { "text": "bill", "forms": [] }
+      ],
+      "expected": ["menu"]
+    },
+    {
+      "id": 3,
+      "category": "exact-multi-match",
+      "sentence": "Here is my passport and my key card, thanks!",
+      "targetWords": [
+        { "text": "reservation", "forms": [] },
+        { "text": "passport", "forms": [] },
+        { "text": "key card", "forms": [] }
+      ],
+      "expected": ["passport", "key card"]
+    },
+    {
+      "id": 4,
+      "category": "exact-duplicate-in-sentence",
+      "sentence": "Wifi! Do you have free wifi here?",
+      "targetWords": [{ "text": "wifi", "forms": [] }],
+      "expected": ["wifi"]
+    },
+    {
+      "id": 5,
+      "category": "exact-empty-sentence",
+      "sentence": "   ",
+      "targetWords": [{ "text": "menu", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 6,
+      "category": "exact-punctuation",
+      "sentence": "(Breakfast?!) Yes, breakfast: at 7 a.m.",
+      "targetWords": [{ "text": "breakfast", "forms": [] }],
+      "expected": ["breakfast"]
+    },
+    {
+      "id": 7,
+      "category": "exact-all-caps",
+      "sentence": "I HAVE A FEVER AND A HEADACHE.",
+      "targetWords": [
+        { "text": "fever", "forms": [] },
+        { "text": "headache", "forms": [] }
+      ],
+      "expected": ["fever", "headache"]
+    },
+    {
+      "id": 8,
+      "category": "exact-unrelated",
+      "sentence": "Hello, how are you doing today?",
+      "targetWords": [
+        { "text": "prescription", "forms": [] },
+        { "text": "symptom", "forms": [] }
+      ],
+      "expected": []
+    },
+    {
+      "id": 9,
+      "category": "exact-hyphen-target",
+      "sentence": "My sister-in-law is visiting us.",
+      "targetWords": [{ "text": "sister", "forms": [] }],
+      "expected": ["sister"]
+    },
+    {
+      "id": 10,
+      "category": "exact-numbers-around",
+      "sentence": "We want 2 starters and 1 bill please.",
+      "targetWords": [
+        { "text": "starter", "forms": [] },
+        { "text": "bill", "forms": [] }
+      ],
+      "expected": ["starter", "bill"]
+    },
+    {
+      "id": 11,
+      "category": "regular-s",
+      "sentence": "We made two reservations for tonight.",
+      "targetWords": [{ "text": "reservation", "forms": [] }],
+      "expected": ["reservation"]
+    },
+    {
+      "id": 12,
+      "category": "regular-s-verb",
+      "sentence": "She recommends the grilled fish.",
+      "targetWords": [{ "text": "recommend", "forms": [] }],
+      "expected": ["recommend"]
+    },
+    {
+      "id": 13,
+      "category": "regular-es-sh",
+      "sentence": "All the dishes look delicious.",
+      "targetWords": [
+        { "text": "dish", "forms": [] },
+        { "text": "delicious", "forms": [] }
+      ],
+      "expected": ["dish", "delicious"]
+    },
+    {
+      "id": 14,
+      "category": "regular-es-ch",
+      "sentence": "He watches the presentation carefully.",
+      "targetWords": [{ "text": "watch", "forms": [] }],
+      "expected": ["watch"]
+    },
+    {
+      "id": 15,
+      "category": "regular-es-x",
+      "sentence": "How much are the taxes on this shirt?",
+      "targetWords": [{ "text": "tax", "forms": [] }],
+      "expected": ["tax"]
+    },
+    {
+      "id": 16,
+      "category": "regular-es-s",
+      "sentence": "The bus passes the train station every ten minutes.",
+      "targetWords": [
+        { "text": "pass", "forms": [] },
+        { "text": "station", "forms": [] }
+      ],
+      "expected": ["pass", "station"]
+    },
+    {
+      "id": 17,
+      "category": "regular-es-z",
+      "sentence": "My phone buzzes during meetings.",
+      "targetWords": [{ "text": "buzz", "forms": [] }],
+      "expected": ["buzz"]
+    },
+    {
+      "id": 18,
+      "category": "regular-es-o",
+      "sentence": "He often goes to the gym after work.",
+      "targetWords": [{ "text": "go", "forms": ["went", "gone"] }],
+      "expected": ["go"]
+    },
+    {
+      "id": 19,
+      "category": "regular-s-plural-noun",
+      "sentence": "I have two brothers and many cousins.",
+      "targetWords": [
+        { "text": "brother", "forms": [] },
+        { "text": "cousin", "forms": [] }
+      ],
+      "expected": ["brother", "cousin"]
+    },
+    {
+      "id": 20,
+      "category": "regular-s-already-plural",
+      "sentence": "Communication skills are important for this job.",
+      "targetWords": [{ "text": "skills", "forms": [] }],
+      "expected": ["skills"]
+    },
+    {
+      "id": 21,
+      "category": "y-to-ies",
+      "sentence": "Reading and swimming are my hobbies.",
+      "targetWords": [{ "text": "hobby", "forms": [] }],
+      "expected": ["hobby"]
+    },
+    {
+      "id": 22,
+      "category": "y-to-ies-allergy",
+      "sentence": "Do you have any food allergies?",
+      "targetWords": [{ "text": "allergy", "forms": [] }],
+      "expected": ["allergy"]
+    },
+    {
+      "id": 23,
+      "category": "y-to-ies-verb",
+      "sentence": "She always tries new recipes at home.",
+      "targetWords": [
+        { "text": "try", "forms": [] },
+        { "text": "recipe", "forms": [] }
+      ],
+      "expected": ["try", "recipe"]
+    },
+    {
+      "id": 24,
+      "category": "y-to-ied",
+      "sentence": "I tried the spicy soup yesterday.",
+      "targetWords": [
+        { "text": "try", "forms": [] },
+        { "text": "spicy", "forms": [] }
+      ],
+      "expected": ["try", "spicy"]
+    },
+    {
+      "id": 25,
+      "category": "y-to-ied-apply",
+      "sentence": "I applied for a junior developer role last week.",
+      "targetWords": [{ "text": "apply", "forms": [] }],
+      "expected": ["apply"]
+    },
+    {
+      "id": 26,
+      "category": "y-to-ied-reply",
+      "sentence": "The manager replied to my email this morning.",
+      "targetWords": [{ "text": "reply", "forms": [] }],
+      "expected": ["reply"]
+    },
+    {
+      "id": 27,
+      "category": "y-to-ies-study",
+      "sentence": "He studies English every evening.",
+      "targetWords": [{ "text": "study", "forms": [] }],
+      "expected": ["study"]
+    },
+    {
+      "id": 28,
+      "category": "vowel-y-ed",
+      "sentence": "We stayed on the third floor.",
+      "targetWords": [
+        { "text": "stay", "forms": [] },
+        { "text": "floor", "forms": [] }
+      ],
+      "expected": ["stay", "floor"]
+    },
+    {
+      "id": 29,
+      "category": "vowel-y-s",
+      "sentence": "She enjoys cooking at weekends.",
+      "targetWords": [{ "text": "enjoy", "forms": [] }],
+      "expected": ["enjoy"]
+    },
+    {
+      "id": 30,
+      "category": "y-ing",
+      "sentence": "I am staying for three nights.",
+      "targetWords": [{ "text": "stay", "forms": [] }],
+      "expected": ["stay"]
+    },
+    {
+      "id": 31,
+      "category": "regular-ed-order",
+      "sentence": "We already ordered the main course.",
+      "targetWords": [
+        { "text": "order", "forms": [] },
+        { "text": "main course", "forms": [] }
+      ],
+      "expected": ["order", "main course"]
+    },
+    {
+      "id": 32,
+      "category": "regular-ing-order",
+      "sentence": "We are ordering drinks right now.",
+      "targetWords": [{ "text": "order", "forms": [] }],
+      "expected": ["order"]
+    },
+    {
+      "id": 33,
+      "category": "regular-ed-book",
+      "sentence": "I booked a room under Lan.",
+      "targetWords": [{ "text": "book", "forms": [] }],
+      "expected": ["book"]
+    },
+    {
+      "id": 34,
+      "category": "regular-ing-book",
+      "sentence": "I am booking a ticket for Friday.",
+      "targetWords": [{ "text": "book", "forms": [] }],
+      "expected": ["book"]
+    },
+    {
+      "id": 35,
+      "category": "regular-ing-rain",
+      "sentence": "It is raining heavily outside.",
+      "targetWords": [{ "text": "rain", "forms": ["rained"] }],
+      "expected": ["rain"]
+    },
+    {
+      "id": 36,
+      "category": "regular-ed-wait",
+      "sentence": "We waited near the entrance for twenty minutes.",
+      "targetWords": [
+        { "text": "wait", "forms": [] },
+        { "text": "near", "forms": [] }
+      ],
+      "expected": ["wait", "near"]
+    },
+    {
+      "id": 37,
+      "category": "regular-ed-turn",
+      "sentence": "I turned left at the corner.",
+      "targetWords": [
+        { "text": "turn", "forms": [] },
+        { "text": "left", "forms": [] },
+        { "text": "corner", "forms": [] }
+      ],
+      "expected": ["turn", "left", "corner"]
+    },
+    {
+      "id": 38,
+      "category": "regular-ing-visit",
+      "sentence": "We are visiting the museum tomorrow.",
+      "targetWords": [{ "text": "visit", "forms": [] }],
+      "expected": ["visit"]
+    },
+    {
+      "id": 39,
+      "category": "regular-ed-suggest",
+      "sentence": "My teammate suggested a shorter deadline.",
+      "targetWords": [
+        { "text": "suggest", "forms": [] },
+        { "text": "deadline", "forms": [] }
+      ],
+      "expected": ["suggest", "deadline"]
+    },
+    {
+      "id": 40,
+      "category": "regular-ing-recommend",
+      "sentence": "Thank you for recommending this place.",
+      "targetWords": [{ "text": "recommend", "forms": [] }],
+      "expected": ["recommend"]
+    },
+    {
+      "id": 41,
+      "category": "final-e-ing-live",
+      "sentence": "I am living in Da Nang with my family.",
+      "targetWords": [{ "text": "live", "forms": [] }],
+      "expected": ["live"]
+    },
+    {
+      "id": 42,
+      "category": "final-e-d-live",
+      "sentence": "She lived in Hanoi for five years.",
+      "targetWords": [{ "text": "live", "forms": [] }],
+      "expected": ["live"]
+    },
+    {
+      "id": 43,
+      "category": "final-e-ing-like",
+      "sentence": "Are you liking the new schedule?",
+      "targetWords": [
+        { "text": "like", "forms": [] },
+        { "text": "schedule", "forms": [] }
+      ],
+      "expected": ["like", "schedule"]
+    },
+    {
+      "id": 44,
+      "category": "final-e-d-like",
+      "sentence": "Everyone liked the dessert!",
+      "targetWords": [{ "text": "like", "forms": [] }],
+      "expected": ["like"]
+    },
+    {
+      "id": 45,
+      "category": "final-e-ing-describe",
+      "sentence": "I am describing my hometown today.",
+      "targetWords": [{ "text": "describe", "forms": [] }],
+      "expected": ["describe"]
+    },
+    {
+      "id": 46,
+      "category": "final-e-d-admire",
+      "sentence": "I always admired her calm personality.",
+      "targetWords": [
+        { "text": "admire", "forms": [] },
+        { "text": "personality", "forms": [] }
+      ],
+      "expected": ["admire", "personality"]
+    },
+    {
+      "id": 47,
+      "category": "final-e-ing-update",
+      "sentence": "We are updating the team slide before noon.",
+      "targetWords": [
+        { "text": "update", "forms": [] },
+        { "text": "slide", "forms": [] }
+      ],
+      "expected": ["update", "slide"]
+    },
+    {
+      "id": 48,
+      "category": "final-e-d-schedule",
+      "sentence": "The meeting is scheduled for Monday.",
+      "targetWords": [{ "text": "schedule", "forms": [] }],
+      "expected": ["schedule"]
+    },
+    {
+      "id": 49,
+      "category": "final-e-ing-taste",
+      "sentence": "I am tasting the broth first.",
+      "targetWords": [{ "text": "taste", "forms": [] }],
+      "expected": ["taste"]
+    },
+    {
+      "id": 50,
+      "category": "double-e-ing-agree",
+      "sentence": "Thanks for agreeing to our plan.",
+      "targetWords": [{ "text": "agree", "forms": [] }],
+      "expected": ["agree"]
+    },
+    {
+      "id": 51,
+      "category": "cvc-doubling-tipped",
+      "sentence": "I tipped the waiter after dinner.",
+      "targetWords": [{ "text": "tip", "forms": [] }],
+      "expected": ["tip"]
+    },
+    {
+      "id": 52,
+      "category": "cvc-doubling-tipping",
+      "sentence": "Is tipping common here?",
+      "targetWords": [{ "text": "tip", "forms": [] }],
+      "expected": ["tip"]
+    },
+    {
+      "id": 53,
+      "category": "cvc-doubling-planned",
+      "sentence": "We planned the trip last month.",
+      "targetWords": [{ "text": "plan", "forms": [] }],
+      "expected": ["plan"]
+    },
+    {
+      "id": 54,
+      "category": "cvc-doubling-planning",
+      "sentence": "I am planning to change my job soon.",
+      "targetWords": [{ "text": "plan", "forms": [] }],
+      "expected": ["plan"]
+    },
+    {
+      "id": 55,
+      "category": "cvc-doubling-stopped",
+      "sentence": "The rain stopped ten minutes ago.",
+      "targetWords": [
+        { "text": "rain", "forms": ["rained"] },
+        { "text": "stop", "forms": [] }
+      ],
+      "expected": ["rain", "stop"]
+    },
+    {
+      "id": 56,
+      "category": "cvc-doubling-stopping",
+      "sentence": "We are stopping at the corner pharmacy.",
+      "targetWords": [
+        { "text": "stop", "forms": [] },
+        { "text": "corner", "forms": [] }
+      ],
+      "expected": ["stop", "corner"]
+    },
+    {
+      "id": 57,
+      "category": "cvc-doubling-shopped",
+      "sentence": "She shopped for a jacket on sale.",
+      "targetWords": [
+        { "text": "shop", "forms": [] },
+        { "text": "on sale", "forms": [] }
+      ],
+      "expected": ["shop", "on sale"]
+    },
+    {
+      "id": 58,
+      "category": "cvc-doubling-shopping",
+      "sentence": "I love shopping on weekends.",
+      "targetWords": [{ "text": "shop", "forms": [] }],
+      "expected": ["shop"]
+    },
+    {
+      "id": 59,
+      "category": "cvc-doubling-fitted",
+      "sentence": "The medium jacket fitted me well.",
+      "targetWords": [{ "text": "fit", "forms": [] }],
+      "expected": ["fit"]
+    },
+    {
+      "id": 60,
+      "category": "cvc-doubling-chatting",
+      "sentence": "We were chatting about our hobbies.",
+      "targetWords": [
+        { "text": "chat", "forms": [] },
+        { "text": "hobby", "forms": [] }
+      ],
+      "expected": ["chat", "hobby"]
+    },
+    {
+      "id": 61,
+      "category": "irregular-eat-ate",
+      "sentence": "I ate pho for breakfast today.",
+      "targetWords": [{ "text": "eat", "forms": ["ate", "eaten"] }],
+      "expected": ["eat"]
+    },
+    {
+      "id": 62,
+      "category": "irregular-eat-eaten",
+      "sentence": "Have you ever eaten spicy mango salad?",
+      "targetWords": [
+        { "text": "eat", "forms": ["ate", "eaten"] },
+        { "text": "spicy", "forms": [] }
+      ],
+      "expected": ["eat", "spicy"]
+    },
+    {
+      "id": 63,
+      "category": "irregular-go-went",
+      "sentence": "Yesterday I went hiking with my friends.",
+      "targetWords": [{ "text": "go", "forms": ["went", "gone"] }],
+      "expected": ["go"]
+    },
+    {
+      "id": 64,
+      "category": "irregular-go-gone",
+      "sentence": "My headache has gone away now.",
+      "targetWords": [
+        { "text": "go", "forms": ["went", "gone"] },
+        { "text": "headache", "forms": [] }
+      ],
+      "expected": ["go", "headache"]
+    },
+    {
+      "id": 65,
+      "category": "irregular-buy-bought",
+      "sentence": "I bought this coat yesterday and kept the receipt.",
+      "targetWords": [
+        { "text": "buy", "forms": ["bought"] },
+        { "text": "receipt", "forms": [] }
+      ],
+      "expected": ["buy", "receipt"]
+    },
+    {
+      "id": 66,
+      "category": "irregular-feel-felt",
+      "sentence": "I felt dizzy after taking the medicine.",
+      "targetWords": [{ "text": "feel", "forms": ["felt"] }],
+      "expected": ["feel"]
+    },
+    {
+      "id": 67,
+      "category": "irregular-give-gave",
+      "sentence": "She gave a clear presentation to the audience.",
+      "targetWords": [
+        { "text": "give", "forms": ["gave"] },
+        { "text": "audience", "forms": [] }
+      ],
+      "expected": ["give", "audience"]
+    },
+    {
+      "id": 68,
+      "category": "irregular-take-took",
+      "sentence": "We took notes during the meeting.",
+      "targetWords": [{ "text": "take", "forms": ["took"] }],
+      "expected": ["take"]
+    },
+    {
+      "id": 69,
+      "category": "irregular-lead-led",
+      "sentence": "I led a small team of four engineers.",
+      "targetWords": [{ "text": "lead", "forms": ["led"] }],
+      "expected": ["lead"]
+    },
+    {
+      "id": 70,
+      "category": "irregular-unlisted-not-matched",
+      "sentence": "I wrote down the summary.",
+      "targetWords": [{ "text": "write", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 71,
+      "category": "multi-word-exact",
+      "sentence": "Hi, I would like to check in please.",
+      "targetWords": [{ "text": "check in", "forms": [] }],
+      "expected": ["check in"]
+    },
+    {
+      "id": 72,
+      "category": "multi-word-inflected-ed",
+      "sentence": "We checked in an hour ago.",
+      "targetWords": [{ "text": "check in", "forms": [] }],
+      "expected": ["check in"]
+    },
+    {
+      "id": 73,
+      "category": "multi-word-inflected-ing",
+      "sentence": "I am checking in with my passport.",
+      "targetWords": [
+        { "text": "check in", "forms": [] },
+        { "text": "passport", "forms": [] }
+      ],
+      "expected": ["check in", "passport"]
+    },
+    {
+      "id": 74,
+      "category": "multi-word-plural-second",
+      "sentence": "Let us order two main courses.",
+      "targetWords": [{ "text": "main course", "forms": [] }],
+      "expected": ["main course"]
+    },
+    {
+      "id": 75,
+      "category": "multi-word-three-words-inflected",
+      "sentence": "I always looked up to my grandmother.",
+      "targetWords": [
+        { "text": "look up to", "forms": [] },
+        { "text": "grandmother", "forms": [] }
+      ],
+      "expected": ["look up to", "grandmother"]
+    },
+    {
+      "id": 76,
+      "category": "multi-word-action-items",
+      "sentence": "Here are the action items from our call.",
+      "targetWords": [{ "text": "action item", "forms": [] }],
+      "expected": ["action item"]
+    },
+    {
+      "id": 77,
+      "category": "multi-word-called-off",
+      "sentence": "They called off the picnic because of the rain.",
+      "targetWords": [{ "text": "call off", "forms": [] }],
+      "expected": ["call off"]
+    },
+    {
+      "id": 78,
+      "category": "multi-word-fitting-rooms",
+      "sentence": "Where are the fitting rooms?",
+      "targetWords": [{ "text": "fitting room", "forms": [] }],
+      "expected": ["fitting room"]
+    },
+    {
+      "id": 79,
+      "category": "multi-word-partial-miss",
+      "sentence": "Can you check the price for me?",
+      "targetWords": [{ "text": "check in", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 80,
+      "category": "multi-word-separated-miss",
+      "sentence": "I want to check my bag in first.",
+      "targetWords": [{ "text": "check in", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 81,
+      "category": "multi-word-reversed-miss",
+      "sentence": "In check we trust? No, that makes no sense.",
+      "targetWords": [{ "text": "check in", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 82,
+      "category": "multi-word-interrupted-miss",
+      "sentence": "This coat is on a big sale today.",
+      "targetWords": [{ "text": "on sale", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 83,
+      "category": "substring-art-start",
+      "sentence": "Let us start the meeting right now.",
+      "targetWords": [{ "text": "art", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 84,
+      "category": "substring-book-notebook",
+      "sentence": "I wrote it in my notebook.",
+      "targetWords": [{ "text": "book", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 85,
+      "category": "substring-tip-tiptoe",
+      "sentence": "Please tiptoe past the sleeping baby.",
+      "targetWords": [{ "text": "tip", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 86,
+      "category": "substring-eat-great",
+      "sentence": "That sounds great, thank you!",
+      "targetWords": [{ "text": "eat", "forms": ["ate", "eaten"] }],
+      "expected": []
+    },
+    {
+      "id": 87,
+      "category": "substring-go-mango",
+      "sentence": "I love fresh mango juice.",
+      "targetWords": [{ "text": "go", "forms": ["went", "gone"] }],
+      "expected": []
+    },
+    {
+      "id": 88,
+      "category": "substring-rain-train",
+      "sentence": "The train arrives at five.",
+      "targetWords": [{ "text": "rain", "forms": ["rained"] }],
+      "expected": []
+    },
+    {
+      "id": 89,
+      "category": "substring-size-oversize",
+      "sentence": "I prefer an oversize coat.",
+      "targetWords": [{ "text": "size", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 90,
+      "category": "substring-rest-restaurant",
+      "sentence": "This restaurant is very popular.",
+      "targetWords": [{ "text": "rest", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 91,
+      "category": "substring-name-rename",
+      "sentence": "Should we rename the file?",
+      "targetWords": [{ "text": "name", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 92,
+      "category": "substring-fit-benefit",
+      "sentence": "There is a huge benefit to practising daily.",
+      "targetWords": [{ "text": "fit", "forms": [] }],
+      "expected": []
+    },
+    {
+      "id": 93,
+      "category": "possessive-straight",
+      "sentence": "This is my brother's favourite dish.",
+      "targetWords": [
+        { "text": "brother", "forms": [] },
+        { "text": "favourite", "forms": [] }
+      ],
+      "expected": ["brother", "favourite"]
+    },
+    {
+      "id": 94,
+      "category": "possessive-curly",
+      "sentence": "I followed the waiter’s recommendation and ordered the starter.",
+      "targetWords": [
+        { "text": "waiter", "forms": [] },
+        { "text": "starter", "forms": [] }
+      ],
+      "expected": ["waiter", "starter"]
+    },
+    {
+      "id": 95,
+      "category": "quoted-single",
+      "sentence": "I learned the word 'reservation' today.",
+      "targetWords": [{ "text": "reservation", "forms": [] }],
+      "expected": ["reservation"]
+    },
+    {
+      "id": 96,
+      "category": "possessive-trailing-apostrophe",
+      "sentence": "We are staying at my parents' house.",
+      "targetWords": [{ "text": "parents", "forms": [] }],
+      "expected": ["parents"]
+    },
+    {
+      "id": 97,
+      "category": "nfkc-fullwidth-and-ligature",
+      "sentence": "The ｒｅｓｅｒｖａｔｉｏｎ and the ﬁt are both good.",
+      "targetWords": [
+        { "text": "reservation", "forms": [] },
+        { "text": "fit", "forms": [] }
+      ],
+      "expected": ["reservation", "fit"]
+    },
+    {
+      "id": 98,
+      "category": "hyphenated-check-in",
+      "sentence": "Where is the check-in desk?",
+      "targetWords": [{ "text": "check in", "forms": [] }],
+      "expected": ["check in"]
+    },
+    {
+      "id": 99,
+      "category": "contraction-apostrophe",
+      "sentence": "I didn't see the discount sign, sorry.",
+      "targetWords": [
+        { "text": "discount", "forms": [] },
+        { "text": "did", "forms": [] }
+      ],
+      "expected": ["discount"]
+    },
+    {
+      "id": 100,
+      "category": "have-irregular-forms",
+      "sentence": "She has a fever and already had some rest.",
+      "targetWords": [
+        { "text": "have", "forms": ["has", "had"] },
+        { "text": "fever", "forms": [] },
+        { "text": "rest", "forms": [] }
+      ],
+      "expected": ["have", "fever", "rest"]
+    }
+  ]
+}
