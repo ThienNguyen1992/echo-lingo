@@ -206,6 +206,17 @@ jobs:
             echo "::error title=Voice smoke test::${msg}"
             exit 1
           fi
+      - name: Library topic, vocab:used, own draft/save/start, My topics, delete and 404 privacy through the gateway (feature 005)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-topics.mjs 2>&1 | tee smoke-topics.log; then
+            msg=$(sed 's/%/%25/g' smoke-topics.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Topics smoke test::${msg}"
+            exit 1
+          fi
       - name: Sign-in, sessions, privacy, onboarding, settings, Google start and login limit through the gateway (feature 002 US1-US6)
         run: |
           export DEMO_EMAIL=$(grep '^DEMO_EMAIL=' .env | cut -d= -f2-)

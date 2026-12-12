@@ -4,7 +4,7 @@
 > Mục tiêu: Thư viện chủ đề soạn sẵn (có kịch bản nhập vai, từ vựng mục tiêu) và chủ đề người học tự nhập.
 > Phụ thuộc: feature 003, 004 (đọc từ mục tiêu bằng TTS, lượt nói cũng tick từ).
 > Xong khi: Chọn chủ đề có sẵn hoặc tự nhập → AI nhập vai đúng kịch bản → panel từ vựng tự tick khi người học dùng từ.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4–7 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4–8 đã commit, chưa push.
 
 ## Các phase
 
@@ -15,11 +15,11 @@
 | 01 | Setup: biến môi trường | T001–T002 | `feature-05-topic-modes-phase-01-setup` | `4ae80b6` | ✅ đã push 2026-12-12 |
 | 02 | Nền: contracts, migration `0003_topics`, repository, StructuredLlm, hook cho mode | T003–T016 | `feature-05-topic-modes-phase-02-foundational` | `ca2bbd6` | ✅ đã push 2026-12-12 |
 | 03 | US1 Luyện chủ đề có sẵn (MVP) | T017–T034 | `feature-05-topic-modes-phase-03-us1-library` | `161376b` | ✅ đã push 2026-12-12 |
-| 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | `d90a4b9` | 🟢 đã commit 2026-12-12, chưa push |
-| 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | `3c99254` | 🟢 đã commit 2026-12-12, chưa push |
-| 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | `88e2da3` | 🟢 đã commit 2026-12-12, chưa push |
-| 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | — | 🟢 đã commit 2026-12-12, chưa push |
-| 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | — | ⚪ |
+| 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | `d90a4b9` | ✅ đã push 2026-12-12 |
+| 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | `3c99254` | ✅ đã push 2026-12-12 |
+| 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | `88e2da3` | ✅ đã push 2026-12-12 |
+| 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | `eb1c8d9` | ✅ đã push 2026-12-12 |
+| 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | — | 🟢 đã commit 2026-12-12, chưa push (còn T073, T076) |
 
 ---
 
@@ -180,3 +180,26 @@
 | 7.4 | Build contracts, typecheck, ESLint, Prettier toàn monorepo | `npm.cmd run build --workspace=@echo-lingo/contracts; npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
 
 **Checkpoint**: 2026-12-12 — 7.1–7.4 đã chạy (pass). Chưa chạy thử với Gemini thật trên máy.
+
+---
+
+## Phase 8 — Polish ✅ (T067–T072, T074–T075; còn T073, T076)
+
+**Đã làm:**
+- ADR [0012-topic-modes-and-structured-output.md](../../docs/adr/0012-topic-modes-and-structured-output.md) (T067): ghi bối cảnh, 4 quyết định (snapshot theo phiên + `canonicalJson` do PostgreSQL JSONB đổi thứ tự khóa, `StructuredLlm` + kiểm duyệt gộp + chữ ký HMAC, `PresetTopicSeeder`, `TargetWordMatcher`), phương án khác và hệ quả.
+- Bổ sung [patterns.md](../../docs/patterns.md) (Strategy + Template Method cho modes, Factory Method + Adapter cho `StructuredLlm`, Decorator `TimedStructuredLlm`, Chain of Responsibility `TrackTargetWordsStep`) và [refactoring-log.md](../../docs/refactoring-log.md) (`R-010` + bằng chứng Open/Closed `git diff 264774e..HEAD -- apps/conversation-svc/src/modes/free-talk.mode.ts` rỗng); kiểm tra comment kèm link refactoring.guru ở các lớp pattern (T068).
+- Mở rộng [no-message-text.e2e-spec.ts](../../apps/conversation-svc/test/no-message-text.e2e-spec.ts) xác minh yêu cầu người học gõ, các trường bản nháp/kịch bản/từ mục tiêu, tên chủ đề cập nhật, lượt tick từ và `TOPIC_DRAFT_SECRET` không lọt vào log (T069).
+- Cập nhật [jest.config.cjs](../../apps/conversation-svc/jest.config.cjs) đưa `src/{topics,vocabulary}/**/*.ts` vào `collectCoverageFrom` giữ nguyên ngưỡng `70 %` (T070).
+- Tạo [smoke-topics.mjs](../../scripts/smoke-topics.mjs), thêm bước chạy tương ứng vào job `docker` trong [ci.yml](../../.github/workflows/ci.yml) (T071), tạo script đo [measure-topics.mjs](../../scripts/measure-topics.mjs) cho SC-002/003/005/006 (T072), và thêm 4 ảnh báo cáo `docs/report/figures/005-*.png` qua `CAPTURE_FIGURES=1` trong [topics.spec.ts](../../apps/web/e2e/topics.spec.ts) (T074).
+- Chạy các lệnh kiểm tra tự động của quickstart và ghi nhận điểm lệch (T075): History hiển thị `"Trò chuyện tự do"` thay vì `"Tự do"` để giữ nguyên test feature 003/004 (`FR-026`); `smoke-topics.mjs` & `measure-topics.mjs` chưa chạy trên stack thật vì Docker/WSL tắt.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 8.1 | Coverage `conversation-svc` gồm `src/{topics,vocabulary}` + test không-log mới | `npm.cmd run test:coverage --workspace=conversation-svc` | 47 suite, 434 test pass, 7 snapshot pass; 94,58 % Stmts / 81,81 % Branches / 89,92 % Funcs / 96,48 % Lines (≥ 70 %) |
+| 8.2 | Tích hợp DB PostgreSQL + Contracts + Gateway + Web unit + Script tests | `npm.cmd run test --workspace=@echo-lingo/contracts; npm.cmd run test --workspace=api-gateway; npm.cmd run test --workspace=web; npm.cmd run test:scripts; npm.cmd run test:int --workspace=conversation-svc` | 111 pass; 14 suite / 72 pass; 35 suite / 108 pass; 7 suite / 18 pass; 12 pass / 3 MinIO skipped |
+| 8.3 | Playwright + chụp ảnh báo cáo `005-*.png` | `cd apps/web; npx.cmd playwright test --workers=2` (`CAPTURE_FIGURES=1` cho `-g "figure"`) | 69 pass, 12 bỏ qua; chụp hình `CAPTURE_FIGURES=1` đạt 4 pass (`005-topic-*.png`, `005-vocabulary-panel.png`) |
+| 8.4 | Kiểm tra cú pháp, build, typecheck, ESLint, Prettier toàn monorepo | `node --check scripts/smoke-topics.mjs; node --check scripts/measure-topics.mjs; npm.cmd run build --workspace=@echo-lingo/contracts; npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
+
+**Checkpoint**: 2026-12-12 — 8.1–8.4 đã chạy (pass). `smoke-topics.mjs` và `measure-topics.mjs` chưa chạy trên stack (Docker/WSL tắt); còn **T073** (đo với Gemini thật, ghi `docs/metrics.md`) và **T076** (`/speckit-converge`).

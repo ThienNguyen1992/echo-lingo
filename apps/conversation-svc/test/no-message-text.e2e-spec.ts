@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { SessionDetail, USER_ID_HEADER } from '@echo-lingo/contracts';
+import { SessionDetail, Topic, TopicDraft, USER_ID_HEADER } from '@echo-lingo/contracts';
 import request from 'supertest';
 
 import { REPEAT_PHRASES } from '../src/speech/repeat-phrases';
@@ -9,6 +9,7 @@ import { postAudioTurn } from './support/audio';
 import { baseUrlOf, postTurn } from './support/sse';
 import { createTestApp } from './support/test-app';
 import type { TestApp } from './support/test-app';
+import { TEST_ENV } from './support/test-env';
 
 // T080 (feature 003, FR-027) and T097 (feature 004, FR-028): what learners say, what the partner answers and the model key never
 // reach the logs, in a full flow (start, turns, a failed turn, a stopped one, end).
@@ -122,5 +123,105 @@ describe('logs hold no message text and no model key (FR-027)', () => {
     expect(logs).not.toContain(key);
     expect(logs).not.toContain(`${userId}/${sessionId}`);
     t.learners.saveRecordings = false;
+  });
+
+  it('writes no typed topic request, draft fields, scenario, target words, or draft secret to logs (T069, FR-027)', async () => {
+    const userId = randomUUID();
+    const baseUrl = await baseUrlOf(t.app);
+    const typedRequest = 'secret-topic-request-about-vintage-guitar-repair';
+    const turnWithWord = 'Hello, can we check secretfret and secretbridge on my guitar today?';
+
+    const draftRes = await request(t.app.getHttpServer())
+      .post('/topics/drafts')
+      .set(USER_ID_HEADER, userId)
+      .send({ request: typedRequest, level: 'B1' })
+      .expect(200);
+    const draft = TopicDraft.parse(draftRes.body);
+
+    const createPayload = {
+      title: 'Secret Vintage Guitar Repair',
+      summaryVi: 'Bí mật sửa đàn guitar cổ',
+      category: draft.category,
+      level: draft.level,
+      request: typedRequest,
+      scenario: {
+        partnerRole: 'secret-luthier-partner',
+        learnerRole: 'secret-musician-learner',
+        setting: 'At secret-guitar-workshop by the river',
+        goals: ['secret-goal-explain-crack', 'secret-goal-ask-repair-time'],
+      },
+      targetWords: [
+        { text: 'secretfret', forms: [] },
+        { text: 'secretstrings', forms: [] },
+        { text: 'secrettuning', forms: [] },
+        { text: 'secretbridge', forms: ['secretbridges'] },
+        { text: 'secretneck', forms: [] },
+        { text: 'secretpick', forms: [] },
+      ],
+    };
+    const createdRes = await request(t.app.getHttpServer())
+      .post('/topics')
+      .set(USER_ID_HEADER, userId)
+      .send(createPayload)
+      .expect(201);
+    const created = Topic.parse(createdRes.body);
+
+    const patchPayload = {
+      ...createPayload,
+      title: 'Updated Secret Guitar Workshop',
+      summaryVi: 'Bí mật cập nhật tiệm đàn',
+      scenario: {
+        ...createPayload.scenario,
+        partnerRole: 'updated-secret-luthier-role',
+        goals: ['updated-secret-goal-acoustic', 'secret-goal-ask-repair-time'],
+      },
+    };
+    await request(t.app.getHttpServer())
+      .patch(`/topics/${created.id}`)
+      .set(USER_ID_HEADER, userId)
+      .send(patchPayload)
+      .expect(200);
+
+    await request(t.app.getHttpServer())
+      .get('/topics/mine')
+      .set(USER_ID_HEADER, userId)
+      .expect(200);
+
+    const sessionRes = await request(t.app.getHttpServer())
+      .post('/sessions')
+      .set(USER_ID_HEADER, userId)
+      .send({ mode: 'custom', topicId: created.id })
+      .expect(201);
+    const session = SessionDetail.parse(sessionRes.body);
+
+    const replySse = await (
+      await postTurn(baseUrl, userId, session.id, { text: turnWithWord })
+    ).text();
+    expect(replySse).toContain('event: vocab');
+
+    await request(t.app.getHttpServer())
+      .delete(`/topics/${created.id}`)
+      .set(USER_ID_HEADER, userId)
+      .expect(204);
+
+    const logs = t.logLines.join('\n');
+    const forbidden = [
+      typedRequest,
+      TEST_ENV.TOPIC_DRAFT_SECRET,
+      createPayload.title,
+      createPayload.summaryVi,
+      createPayload.scenario.partnerRole,
+      createPayload.scenario.learnerRole,
+      createPayload.scenario.setting,
+      ...createPayload.scenario.goals,
+      ...createPayload.targetWords.map((w) => w.text),
+      patchPayload.title,
+      patchPayload.summaryVi,
+      patchPayload.scenario.partnerRole,
+      ...patchPayload.scenario.goals,
+      turnWithWord,
+      ...session.messages.map((m) => m.content),
+    ];
+    for (const secret of forbidden) expect(logs).not.toContain(secret);
   });
 });
