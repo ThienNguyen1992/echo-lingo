@@ -4,7 +4,7 @@
 > Mục tiêu: Thư viện chủ đề soạn sẵn (có kịch bản nhập vai, từ vựng mục tiêu) và chủ đề người học tự nhập.
 > Phụ thuộc: feature 003, 004 (đọc từ mục tiêu bằng TTS, lượt nói cũng tick từ).
 > Xong khi: Chọn chủ đề có sẵn hoặc tự nhập → AI nhập vai đúng kịch bản → panel từ vựng tự tick khi người học dùng từ.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4–6 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4–7 đã commit, chưa push.
 
 ## Các phase
 
@@ -17,8 +17,8 @@
 | 03 | US1 Luyện chủ đề có sẵn (MVP) | T017–T034 | `feature-05-topic-modes-phase-03-us1-library` | `161376b` | ✅ đã push 2026-12-12 |
 | 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | `d90a4b9` | 🟢 đã commit 2026-12-12, chưa push |
 | 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | `3c99254` | 🟢 đã commit 2026-12-12, chưa push |
-| 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | — | 🟢 đã commit 2026-12-12, chưa push |
-| 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | — | ⚪ |
+| 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | `88e2da3` | 🟢 đã commit 2026-12-12, chưa push |
+| 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | — | 🟢 đã commit 2026-12-12, chưa push |
 | 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | — | ⚪ |
 
 ---
@@ -159,3 +159,24 @@
 | 6.5 | Build contracts, typecheck, ESLint, Prettier toàn monorepo | `npm.cmd run build --workspace=@echo-lingo/contracts; npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
 
 **Checkpoint**: 2026-12-12 — 6.1–6.5 đã chạy (pass). Chưa chạy thử với Gemini thật trên máy.
+
+---
+
+## Phase 7 — US5 Màn hình bắt đầu & History ✅ (T064–T066)
+
+**Đã làm:**
+- Màn hình bắt đầu `/talk` (`apps/web/src/components/conversation/start-talk.tsx`): mở rộng thành 3 thẻ ngang hàng (`grid md:grid-cols-3`, xếp dọc trên màn hình hẹp): **Trò chuyện tự do** (giữ nguyên nút Bắt đầu, gọi `POST /api/sessions {mode:'free'}` và xử lý lỗi như cũ), **Chủ đề có sẵn** (`<Link href="/topics">`), và **Tự tạo chủ đề** (`<Link href="/topics/new">` kèm lối tắt `<Link href="/topics?tab=mine">` tới Chủ đề của tôi).
+- Hàm thuần `sessionLabel` (`apps/web/src/lib/conversation/messages.ts`) + unit test (`messages.test.mjs`): đặt nhãn cho History gồm `"Chủ đề: <title>"`, `"Chủ đề của tôi: <title>"`, rơi về `MODE_LABEL` khi thiếu title, và giữ `"Trò chuyện tự do"` cho free talk để toàn bộ test feature 003/004 giữ nguyên kỳ vọng xanh (FR-026).
+- `SessionList` (`apps/web/src/components/conversation/session-list.tsx`): dùng `sessionLabel(session)` và cắt gọn tên chủ đề dài bằng CSS `truncate` (`min-w-0 flex-1`), giữ nguyên số đếm `x/y từ mục tiêu`.
+- Playwright (`apps/web/e2e/topics.spec.ts`, `history.spec.ts`, mở rộng `topic-fixtures.ts` hỗ trợ `mode: 'free'`): kiểm tra 3 thẻ điều hướng, đường dẫn từ `/talk` tới phòng chủ đề thư viện đang chạy trong 3 thao tác (`≤ 6`, SC-001), và hiển thị nhãn + `x/y từ mục tiêu` trong History mà không sửa kỳ vọng test cũ.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 7.1 | Web unit (`messages.test.mjs` — `sessionLabel` đủ 3 chế độ & thiếu title) | `npm.cmd run test --workspace=web` | 35 suite, 108 test pass |
+| 7.2 | Playwright: 3 thẻ `/talk`, luồng thư viện `≤ 6` thao tác (SC-001), nhãn History & test 003/004 không đổi | `cd apps/web; npx.cmd playwright test --workers=2` | 69 pass, 8 bỏ qua (chụp hình) |
+| 7.3 | Contracts, conversation-svc (+ `test:int` PostgreSQL), api-gateway | `npm.cmd run test --workspace=@echo-lingo/contracts; npm.cmd run test --workspace=conversation-svc; npm.cmd run test:int --workspace=conversation-svc; npm.cmd run test --workspace=api-gateway` | 111 pass; 47 suite / 433 pass; 12 pass / 3 MinIO skipped; 14 suite / 72 pass |
+| 7.4 | Build contracts, typecheck, ESLint, Prettier toàn monorepo | `npm.cmd run build --workspace=@echo-lingo/contracts; npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
+
+**Checkpoint**: 2026-12-12 — 7.1–7.4 đã chạy (pass). Chưa chạy thử với Gemini thật trên máy.

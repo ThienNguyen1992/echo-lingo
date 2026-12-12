@@ -1,7 +1,9 @@
 'use client';
 
 import { SessionDetail } from '@echo-lingo/contracts';
-import { MessagesSquare } from 'lucide-react';
+import { BookOpen, MessagesSquare, Sparkles } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -9,8 +11,38 @@ import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
 import { markOpenerToSpeak } from '@/lib/voice/replay';
 
-/** T040: the modes a learner can start; Free talk only in this release. */
+/** T065 (FR-025): three ways to start a conversation — free talk, library topic, or own topic. */
 export function StartTalk() {
+  return (
+    <section className="mx-auto flex max-w-5xl flex-col gap-6 py-10">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Luyện nói</h1>
+        <p className="text-muted-foreground">Chọn cách bạn muốn trò chuyện với người bạn AI.</p>
+      </header>
+      <div className="grid gap-4 md:grid-cols-3">
+        <FreeTalkCard />
+        <ModeLinkCard
+          icon={BookOpen}
+          title="Chủ đề có sẵn"
+          description="Nhập vai theo tình huống có sẵn và luyện từ vựng."
+          href="/topics"
+          ctaLabel="Chọn chủ đề"
+        />
+        <ModeLinkCard
+          icon={Sparkles}
+          title="Tự tạo chủ đề"
+          description="Nhập tình huống bạn muốn luyện, AI tạo kịch bản và từ vựng phù hợp trình độ của bạn."
+          href="/topics/new"
+          ctaLabel="Tạo chủ đề mới"
+          secondaryHref="/topics?tab=mine"
+          secondaryLabel="Chủ đề của tôi"
+        />
+      </div>
+    </section>
+  );
+}
+
+function FreeTalkCard() {
   const router = useRouter();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,20 +66,18 @@ export function StartTalk() {
   };
 
   return (
-    <section className="mx-auto flex max-w-2xl flex-col gap-6 py-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Luyện nói</h1>
-        <p className="text-muted-foreground">Chọn cách bạn muốn trò chuyện với người bạn AI.</p>
-      </header>
-      <article className="flex flex-col gap-3 rounded-lg border p-5">
+    <article className="flex flex-col justify-between gap-4 rounded-lg border p-5">
+      <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <MessagesSquare className="size-5" aria-hidden />
+          <MessagesSquare className="size-5 shrink-0" aria-hidden />
           <h2 className="text-lg font-medium">Trò chuyện tự do</h2>
         </div>
         <p className="text-sm text-muted-foreground">
           Nói về bất cứ điều gì bạn thích. Bạn AI nói theo trình độ của bạn và nhẹ nhàng sửa lỗi
           trong câu trả lời.
         </p>
+      </div>
+      <div className="flex flex-col gap-2">
         <button
           type="button"
           onClick={() => void start()}
@@ -61,7 +91,53 @@ export function StartTalk() {
             {error}
           </p>
         )}
-      </article>
-    </section>
+      </div>
+    </article>
+  );
+}
+
+function ModeLinkCard({
+  icon: Icon,
+  title,
+  description,
+  href,
+  ctaLabel,
+  secondaryHref,
+  secondaryLabel,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  href: string;
+  ctaLabel: string;
+  secondaryHref?: string;
+  secondaryLabel?: string;
+}) {
+  return (
+    <article className="flex flex-col justify-between gap-4 rounded-lg border p-5">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <Icon className="size-5 shrink-0" aria-hidden />
+          <h2 className="text-lg font-medium">{title}</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href={href}
+          className="w-fit rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {ctaLabel}
+        </Link>
+        {secondaryHref && secondaryLabel && (
+          <Link
+            href={secondaryHref}
+            className="text-sm text-muted-foreground underline hover:text-foreground"
+          >
+            {secondaryLabel}
+          </Link>
+        )}
+      </div>
+    </article>
   );
 }

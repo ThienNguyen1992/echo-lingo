@@ -8,7 +8,7 @@ import { useState } from 'react';
 
 import { DeleteRecordings } from '@/components/conversation/delete-recordings';
 import { apiAuthed, ApiError } from '@/lib/api-client';
-import { conversationErrorText, formatDuration, MODE_LABEL } from '@/lib/conversation/messages';
+import { conversationErrorText, formatDuration, sessionLabel } from '@/lib/conversation/messages';
 import { cn } from '@/lib/utils';
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
@@ -57,19 +57,22 @@ export function SessionList() {
 
 function SessionRow({ session }: { session: SessionSummary }) {
   const ended = session.status === 'ended';
+  const label = sessionLabel(session);
   return (
     <li>
       <Link
         href={`/talk/${session.id}`}
         className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-4 hover:bg-muted"
       >
-        <div className="flex flex-col gap-1">
-          <span className="font-medium">{MODE_LABEL[session.mode] ?? session.mode}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="truncate font-medium" title={label}>
+            {label}
+          </span>
           <time dateTime={session.startedAt} className="text-sm text-muted-foreground">
             {dateFormat.format(new Date(session.startedAt))}
           </time>
         </div>
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
           {session.targetWords && (
             <span>
               {session.targetWords.used}/{session.targetWords.total} từ mục tiêu

@@ -33,6 +33,23 @@ export const MODE_LABEL: Record<string, string> = {
   custom: 'Chủ đề của tôi',
 };
 
+/**
+ * T066 (FR-025): row label in History. Free talk keeps "Trò chuyện tự do" so FR-026 and
+ * feature 003/004 assertions stay unchanged; topics show their title or fall back to MODE_LABEL.
+ */
+export function sessionLabel(session: {
+  mode: string;
+  topicTitle?: string | null;
+  topicKind?: string | null;
+}): string {
+  if (session.mode === 'free') return MODE_LABEL.free ?? 'Trò chuyện tự do';
+  const title = session.topicTitle?.trim();
+  if (!title) return MODE_LABEL[session.mode] ?? session.mode;
+  const isOwn =
+    session.topicKind === 'own' || (session.topicKind == null && session.mode === 'custom');
+  return isOwn ? `Chủ đề của tôi: ${title}` : `Chủ đề: ${title}`;
+}
+
 /** Shown on a reply that was stopped (by the learner or by a failure). */
 export const STOPPED_LABEL = 'Đã dừng';
 

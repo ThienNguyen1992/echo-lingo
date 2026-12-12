@@ -7,6 +7,7 @@ import {
   endedSummary,
   formatDuration,
   segmentBySentences,
+  sessionLabel,
   STOPPED_LABEL,
 } from './messages.ts';
 
@@ -102,5 +103,35 @@ describe('segmentBySentences (T055)', () => {
   it('returns the whole text when there are no sentences yet', () => {
     assert.deepEqual(segmentBySentences('Hello', []), [{ text: 'Hello', index: null }]);
     assert.deepEqual(segmentBySentences('', []), []);
+  });
+});
+
+describe('sessionLabel (T066)', () => {
+  it('labels free, library, and own conversations', () => {
+    assert.equal(
+      sessionLabel({ mode: 'free', topicTitle: null, topicKind: null }),
+      'Trò chuyện tự do',
+    );
+    assert.equal(
+      sessionLabel({ mode: 'topic', topicTitle: 'Ordering food', topicKind: 'library' }),
+      'Chủ đề: Ordering food',
+    );
+    assert.equal(
+      sessionLabel({ mode: 'custom', topicTitle: 'Returning a phone', topicKind: 'own' }),
+      'Chủ đề của tôi: Returning a phone',
+    );
+  });
+
+  it('infers kind from mode when topicKind is missing and falls back to MODE_LABEL when title is empty', () => {
+    assert.equal(
+      sessionLabel({ mode: 'topic', topicTitle: 'At the hotel' }),
+      'Chủ đề: At the hotel',
+    );
+    assert.equal(
+      sessionLabel({ mode: 'custom', topicTitle: 'My interview' }),
+      'Chủ đề của tôi: My interview',
+    );
+    assert.equal(sessionLabel({ mode: 'topic', topicTitle: null }), 'Chủ đề có sẵn');
+    assert.equal(sessionLabel({ mode: 'custom', topicTitle: '   ' }), 'Chủ đề của tôi');
   });
 });

@@ -152,6 +152,36 @@ export const cardOf = ({
   createdAt,
 });
 
+export function freeSession(id = uuid(900)): SessionDetail {
+  return {
+    id,
+    mode: 'free',
+    status: 'open',
+    cefrLevel: 'B1',
+    startedAt: '2026-12-12T08:00:00.000Z',
+    endedAt: null,
+    durationSec: null,
+    turnCount: 0,
+    topicTitle: null,
+    topicKind: null,
+    targetWords: null,
+    topic: null,
+    usedWords: [],
+    messages: [
+      {
+        id: uuid(901),
+        seq: 1,
+        author: 'partner',
+        content: 'Hi there! What would you like to talk about today?',
+        state: 'complete',
+        createdAt: '2026-12-12T08:00:01.000Z',
+        hasRecording: false,
+        audioDurationMs: null,
+      },
+    ],
+  };
+}
+
 /** The session `POST /api/sessions` answers for a topic (and `GET /api/sessions/:id` after it). */
 export function topicSession(topic: Topic, id = uuid(900)): SessionDetail {
   return {
@@ -220,7 +250,7 @@ export interface TopicMocks {
   /** Topic ids passed to `DELETE /api/topics/:id`. */
   deletedIds: string[];
   /** Bodies of every `POST /api/sessions`. */
-  sessionBodies: { mode: string; topicId: string }[];
+  sessionBodies: { mode: string; topicId?: string }[];
   /** Texts sent to `/api/speech/tts`. */
   spoken: string[];
 }
@@ -485,7 +515,7 @@ class TopicGateway {
   }
 
   private start(body: unknown) {
-    const request = body as { mode: string; topicId: string };
+    const request = body as { mode: string; topicId?: string };
     this.mocks.sessionBodies.push(request);
     if (this.options.sessionFails) return { status: 404, json: NOT_FOUND };
     if (this.pendingStartFailure) {
@@ -494,6 +524,9 @@ class TopicGateway {
         status: 503,
         json: { code: 'LLM_UNAVAILABLE', message: 'no', requestId: 'req-00000002' },
       };
+    }
+    if (request.mode === 'free') {
+      return { status: 201, json: this.options.session ?? freeSession() };
     }
     const chosen = [...this.library, ...this.ownTopics].find((t) => t.id === request.topicId);
     if (!chosen) return { status: 404, json: NOT_FOUND };
@@ -526,6 +559,7 @@ class TopicGateway {
   private session() {
     if (this.options.session) return { status: 200, json: this.options.session };
     const started = this.mocks.sessionBodies.at(-1);
+    if (started?.mode === 'free') return { status: 200, json: freeSession() };
     const chosen = [...this.library, ...this.ownTopics].find((t) => t.id === started?.topicId);
     return chosen ? { status: 200, json: topicSession(chosen) } : { status: 404, json: NOT_FOUND };
   }

@@ -243,3 +243,45 @@ test('ended topic session reopened from History shows used ticks read-only and H
   await expect(panel.getByTestId('vocab-word-bill')).toHaveAttribute('data-used', 'true');
   await expect(panel.getByTestId('vocab-word-reservation')).toHaveAttribute('data-used', 'false');
 });
+
+test('start screen offers three modes and reaches a running library topic in <= 6 actions (T064, SC-001)', async ({
+  page,
+  context,
+}) => {
+  const mocks = await mockTopics(page, context, { me: learner('B1') });
+
+  // Card 1: Free talk starts right away.
+  await page.goto('/talk');
+  await expect(page.getByRole('heading', { level: 2, name: 'Trò chuyện tự do' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Chủ đề có sẵn' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Tự tạo chủ đề' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Chủ đề của tôi' })).toHaveAttribute(
+    'href',
+    '/topics?tab=mine',
+  );
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await expect(page).toHaveURL(new RegExp(`/talk/${uuid(900)}$`));
+  expect(mocks.sessionBodies[0]).toEqual({ mode: 'free' });
+
+  // Card 3: Tự tạo chủ đề navigates to /topics/new.
+  await page.goto('/talk');
+  await page.getByRole('link', { name: 'Tạo chủ đề mới' }).click();
+  await expect(page).toHaveURL(/\/topics\/new$/);
+
+  // Card 2 (SC-001): from /talk to a running library topic in <= 6 actions.
+  await page.goto('/talk');
+  let actions = 0;
+  await page.getByRole('link', { name: 'Chọn chủ đề' }).click();
+  actions++;
+  await expect(page).toHaveURL(/\/topics$/);
+
+  await cards(page).filter({ hasText: 'Ordering food at a restaurant' }).getByRole('link').click();
+  actions++;
+  await expect(page).toHaveURL(new RegExp(`/topics/${uuid(2)}$`));
+
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  actions++;
+  await expect(page).toHaveURL(new RegExp(`/talk/${uuid(900)}$`));
+  await expect(page.getByText('Ordering food at a restaurant')).toBeVisible();
+  expect(actions).toBeLessThanOrEqual(6);
+});

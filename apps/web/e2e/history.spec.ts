@@ -184,3 +184,34 @@ test('a missing or foreign conversation shows a not-found notice', async ({ page
   await expect(page.getByRole('alert').filter({ hasText: 'Không tìm thấy' })).toBeVisible();
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeHidden();
 });
+
+test('shows mode and topic title per row for free, library and own topics (T064, US5)', async ({
+  page,
+  context,
+}) => {
+  const sessions: SessionSummary[] = [
+    summary(1, { mode: 'free', topicTitle: null, topicKind: null }),
+    summary(2, {
+      mode: 'topic',
+      topicTitle: 'Ordering food at a restaurant',
+      topicKind: 'library',
+      targetWords: { used: 3, total: 6 },
+    }),
+    summary(3, {
+      mode: 'custom',
+      topicTitle: 'Returning a broken phone',
+      topicKind: 'own',
+      targetWords: { used: 5, total: 6 },
+    }),
+  ];
+  await signedIn(page, context, sessions);
+  await page.goto('/history');
+
+  const items = page.getByRole('list', { name: 'Các cuộc trò chuyện' }).getByRole('listitem');
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).toContainText('Trò chuyện tự do');
+  await expect(items.nth(1)).toContainText('Chủ đề: Ordering food at a restaurant');
+  await expect(items.nth(1)).toContainText('3/6 từ mục tiêu');
+  await expect(items.nth(2)).toContainText('Chủ đề của tôi: Returning a broken phone');
+  await expect(items.nth(2)).toContainText('5/6 từ mục tiêu');
+});
