@@ -3,7 +3,13 @@ import { randomUUID } from 'node:crypto';
 import type { NewMessage } from '../../src/persistence/message.repository';
 import { MessageRepository } from '../../src/persistence/message.repository';
 import { OutboxRepository } from '../../src/persistence/outbox.repository';
-import type { MessageRecord, OutboxRecord, SessionRecord } from '../../src/persistence/records';
+import type {
+  MessageRecord,
+  OutboxRecord,
+  SessionRecord,
+  TopicRecord,
+  WordUseRecord,
+} from '../../src/persistence/records';
 import type {
   EndResult,
   NewOutboxEvent,
@@ -11,6 +17,18 @@ import type {
   SessionPageRequest,
 } from '../../src/persistence/session.repository';
 import { durationSec, SessionRepository } from '../../src/persistence/session.repository';
+import { TopicRepository } from '../../src/topics/topic.repository';
+import type {
+  LibraryFilter,
+  LibraryTopicInput,
+  NewOwnTopic,
+  TopicContent,
+  TopicList,
+  TopicPageRequest,
+  UpsertOutcome,
+} from '../../src/topics/topic.repository';
+import { WordUseRepository } from '../../src/vocabulary/word-use.repository';
+import type { NewWordUse } from '../../src/vocabulary/word-use.repository';
 
 /**
  * In-memory adapters of the repository ports, with the same rules as the database (owner filter,
@@ -21,6 +39,8 @@ export class InMemoryStore {
   sessions = new Map<string, SessionRecord>();
   messages: MessageRecord[] = [];
   outbox: OutboxRecord[] = [];
+  topics = new Map<string, TopicRecord>();
+  wordUses: WordUseRecord[] = [];
 
   messagesOf(sessionId: string): MessageRecord[] {
     return this.messages.filter((m) => m.sessionId === sessionId).sort((a, b) => a.seq - b.seq);
@@ -43,9 +63,11 @@ export class InMemorySessionRepository extends SessionRepository {
     super();
   }
 
-  create(session: NewSession): Promise<SessionRecord> {
+  create({ topicId = null, topicSnapshot = null, ...session }: NewSession): Promise<SessionRecord> {
     const record: SessionRecord = {
       ...session,
+      topicId,
+      topicSnapshot,
       id: randomUUID(),
       status: 'open',
       startedAt: this.now(),
@@ -179,6 +201,136 @@ export class InMemoryOutboxRepository extends OutboxRepository {
   }
 }
 
+/** Same rules as PrismaTopicRepository: owner filter, library by title, own newest first. */
+export class InMemoryTopicRepository extends TopicRepository {
+  private readonly now = tick();
+
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  listLibrary(filter: LibraryFilter, page: TopicPageRequest): Promise<TopicList> {
+    const q = filter.q?.toLowerCase();
+    const items = this.all()
+      .filter((t) => t.kind === 'library')
+      .filter((t) => !filter.level || t.level === filter.level)
+      .filter((t) => !filter.category || t.category === filter.category)
+      .filter((t) => !q || t.title.toLowerCase().includes(q))
+      .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+    return Promise.resolve(paged(items, page));
+  }
+
+  findVisible(id: string, userId: string): Promise<TopicRecord | null> {
+    const topic = this.store.topics.get(id);
+    const visible = topic && (topic.kind === 'library' || topic.ownerId === userId);
+    return Promise.resolve(visible ? copy(topic) : null);
+  }
+
+  listOwn(userId: string, page: TopicPageRequest): Promise<TopicList> {
+    const items = this.all()
+      .filter((t) => t.kind === 'own' && t.ownerId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return Promise.resolve(paged(items, page));
+  }
+
+  createOwn(userId: string, topic: NewOwnTopic): Promise<TopicRecord> {
+    const at = this.now();
+    const record: TopicRecord = {
+      ...structuredClone(topic),
+      id: randomUUID(),
+      kind: 'own',
+      slug: null,
+      ownerId: userId,
+      contentHash: null,
+      createdAt: at,
+      updatedAt: at,
+    };
+    this.store.topics.set(record.id, record);
+    return Promise.resolve(copy(record));
+  }
+
+  updateOwn(id: string, userId: string, content: TopicContent): Promise<TopicRecord | null> {
+    const topic = this.store.topics.get(id);
+    if (!topic || topic.kind !== 'own' || topic.ownerId !== userId) return Promise.resolve(null);
+    Object.assign(topic, structuredClone(content), { updatedAt: this.now() });
+    return Promise.resolve(copy(topic));
+  }
+
+  deleteOwn(id: string, userId: string): Promise<boolean> {
+    const topic = this.store.topics.get(id);
+    if (!topic || topic.kind !== 'own' || topic.ownerId !== userId) return Promise.resolve(false);
+    this.store.topics.delete(id);
+    // sessions.topic_id is ON DELETE SET NULL; the snapshot stays.
+    for (const session of this.store.sessions.values()) {
+      if (session.topicId === id) session.topicId = null;
+    }
+    return Promise.resolve(true);
+  }
+
+  upsertLibrary({ slug, contentHash, ...content }: LibraryTopicInput): Promise<UpsertOutcome> {
+    const current = this.all().find((t) => t.slug === slug);
+    if (current?.contentHash === contentHash) return Promise.resolve('unchanged');
+    if (current) {
+      Object.assign(current, structuredClone(content), { contentHash, updatedAt: this.now() });
+      return Promise.resolve('updated');
+    }
+    const at = this.now();
+    const record: TopicRecord = {
+      ...structuredClone(content),
+      id: randomUUID(),
+      kind: 'library',
+      slug,
+      ownerId: null,
+      request: null,
+      contentHash,
+      createdAt: at,
+      updatedAt: at,
+    };
+    this.store.topics.set(record.id, record);
+    return Promise.resolve('created');
+  }
+
+  private all(): TopicRecord[] {
+    return [...this.store.topics.values()];
+  }
+}
+
+function copy(topic: TopicRecord): TopicRecord {
+  return structuredClone(topic);
+}
+
+function paged(items: TopicRecord[], { skip, take }: TopicPageRequest): TopicList {
+  return { items: items.slice(skip, skip + take).map(copy), total: items.length };
+}
+
+/** Same rule as the database: a word is stored once per session. */
+export class InMemoryWordUseRepository extends WordUseRepository {
+  private readonly now = tick();
+
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  insertNew(sessionId: string, uses: NewWordUse[]): Promise<string[]> {
+    const inserted: string[] = [];
+    for (const use of uses) {
+      const exists = this.store.wordUses.some(
+        (u) => u.sessionId === sessionId && u.word === use.word,
+      );
+      if (exists) continue;
+      this.store.wordUses.push({ sessionId, ...use, usedAt: this.now() });
+      inserted.push(use.word);
+    }
+    return Promise.resolve(inserted);
+  }
+
+  listBySession(sessionId: string): Promise<WordUseRecord[]> {
+    return Promise.resolve(
+      this.store.wordUses.filter((u) => u.sessionId === sessionId).map((u) => ({ ...u })),
+    );
+  }
+}
+
 /** Overrides for `Test.createTestingModule(...).overrideProvider(...)`. */
 export function inMemoryRepositories(store = new InMemoryStore()) {
   return {
@@ -187,6 +339,8 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [SessionRepository, new InMemorySessionRepository(store)],
       [MessageRepository, new InMemoryMessageRepository(store)],
       [OutboxRepository, new InMemoryOutboxRepository(store)],
+      [TopicRepository, new InMemoryTopicRepository(store)],
+      [WordUseRepository, new InMemoryWordUseRepository(store)],
     ] as const,
   };
 }

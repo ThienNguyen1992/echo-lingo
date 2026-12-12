@@ -4,6 +4,7 @@ import { Uuid } from './common.js';
 import { Message, RepeatNotice, SentenceAudio, TurnText } from './conversation.js';
 import { ImageResult, VideoResult } from './media.js';
 import { AUDIO_MAX_BYTES, AudioMime } from './speech.js';
+import { TargetWordCount } from './topics.js';
 
 /** Socket.IO namespace of the conversation screen (SD-09, SD-10). */
 export const SOCKET_NAMESPACE = '/conversation';
@@ -81,7 +82,8 @@ export const ServerPayloads = {
     step: z.int().min(0),
     totalSteps: z.int().min(1),
   }),
-  [SERVER_EVENTS.VOCAB_USED]: z.object({ words: z.array(z.string()) }),
+  /** Feature 005: target words used for the first time, to every tab of the session. */
+  [SERVER_EVENTS.VOCAB_USED]: SessionRef.extend({ words: z.array(z.string().min(1)).min(1) }),
   [SERVER_EVENTS.REPORT_READY]: SessionRef,
   [SERVER_EVENTS.ERROR]: z.object({
     code: z.string(),
@@ -91,6 +93,8 @@ export const ServerPayloads = {
   [SERVER_EVENTS.SESSION_ENDED]: SessionRef.extend({
     durationSec: z.int().min(0),
     turnCount: z.int().min(0),
+    /** Feature 005: target words used out of the total (null for free talk). */
+    targetWords: TargetWordCount.nullable().default(null),
   }),
 } as const;
 

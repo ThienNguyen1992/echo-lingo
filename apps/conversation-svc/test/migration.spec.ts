@@ -8,36 +8,65 @@ import { join } from 'node:path';
 const root = join(__dirname, '..');
 const prismaCli = require.resolve('prisma/build/index.js');
 const normalise = (sql: string) => sql.replace(/\r\n/g, '\n').trim();
+const migration = (name: string) =>
+  readFileSync(join(root, `prisma/migrations/${name}/migration.sql`), 'utf8');
+/** SQL statements without comment lines, in order, each ending with `;`. */
+const statements = (sql: string) =>
+  normalise(sql)
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('--'))
+    .join('\n')
+    .split(/;\s*(?:\n|$)/)
+    .map((statement) => statement.trim())
+    .filter(Boolean)
+    .map((statement) => `${statement};`);
 
 // T009 (feature 004): 0002_voice adds the three voice columns of Message; 0001 stays as it was.
 const VOICE_COLUMNS = ['"audio_key" TEXT', '"audio_duration_ms" INTEGER', '"words" JSONB'];
+// T007 (feature 005): 0003_topics adds the topic columns of Session, three tables, two enums.
+const TOPIC_COLUMNS = ['"topic_id" UUID', '"topic_snapshot" JSONB'];
+/** Statements of the topic tables and enums (not the `topic` value of ConversationMode). */
+const TOPIC_STATEMENT =
+  /"(?:topics|topic_generations|target_word_uses)"|"Topic(?:Kind|Category)"|"sessions_topic_id_fkey"/;
+const isColumn = (line: string, columns: string[]) =>
+  columns.some((column) => line.trim() === `${column},`);
 
-describe('prisma/migrations (0001_init + 0002_voice)', () => {
-  it('together match prisma/schema.prisma', () => {
-    const expected = execFileSync(
-      process.execPath,
-      [
-        prismaCli,
-        'migrate',
-        'diff',
-        '--from-empty',
-        '--to-schema',
-        'prisma/schema.prisma',
-        '--script',
-      ],
-      { cwd: root, encoding: 'utf8', env: { ...process.env, PRISMA_HIDE_UPDATE_MESSAGE: '1' } },
-    );
-    // 0001 is the schema of feature 003: the expected script without the voice columns.
-    const withoutVoice = normalise(expected)
-      .split('\n')
-      .filter((line) => !VOICE_COLUMNS.some((column) => line.trim() === `${column},`))
-      .join('\n');
-    const initial = readFileSync(join(root, 'prisma/migrations/0001_init/migration.sql'), 'utf8');
-    expect(normalise(initial)).toBe(withoutVoice);
+/** The whole schema as one script from an empty database. */
+function expectedScript(): string {
+  return execFileSync(
+    process.execPath,
+    [
+      prismaCli,
+      'migrate',
+      'diff',
+      '--from-empty',
+      '--to-schema',
+      'prisma/schema.prisma',
+      '--script',
+    ],
+    { cwd: root, encoding: 'utf8', env: { ...process.env, PRISMA_HIDE_UPDATE_MESSAGE: '1' } },
+  );
+}
 
-    // 0002 adds exactly those columns, as the schema defines them, and nothing else.
-    const voice = readFileSync(join(root, 'prisma/migrations/0002_voice/migration.sql'), 'utf8');
-    const statements = voice
+describe('prisma/migrations (0001_init + 0002_voice + 0003_topics)', () => {
+  let expected: string;
+  beforeAll(() => {
+    expected = expectedScript();
+  }, 60_000);
+
+  it('0001 is the schema without the voice and topic parts', () => {
+    // 0001 is the schema of feature 003: the expected script without later columns and statements.
+    const withoutLater = statements(
+      normalise(expected)
+        .split('\n')
+        .filter((line) => !isColumn(line, VOICE_COLUMNS) && !isColumn(line, TOPIC_COLUMNS))
+        .join('\n'),
+    ).filter((statement) => !TOPIC_STATEMENT.test(statement));
+    expect(statements(migration('0001_init'))).toEqual(withoutLater);
+  });
+
+  it('0002 adds exactly the voice columns, as the schema defines them', () => {
+    const statements = migration('0002_voice')
       .split('\n')
       .filter((line) => !line.trim().startsWith('--') && line.trim() !== '')
       .join(' ');
@@ -45,16 +74,59 @@ describe('prisma/migrations (0001_init + 0002_voice)', () => {
       `ALTER TABLE "messages" ADD COLUMN ${VOICE_COLUMNS.join(', ADD COLUMN ')};`,
     );
     for (const column of VOICE_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
-  }, 60_000);
+  });
 
-  it('creates the three tables of data-model.md with their indexes', () => {
-    const sql = readFileSync(join(root, 'prisma/migrations/0001_init/migration.sql'), 'utf8');
+  it('0003 adds exactly the topic statements of the schema, plus its check rules', () => {
+    const [header, ...rest] = migration('0003_topics').split('-- Rules Prisma cannot express');
+    const generated = statements(header ?? '');
+    const addColumns = generated.filter((statement) =>
+      statement.startsWith('ALTER TABLE "sessions" ADD COLUMN'),
+    );
+    expect(addColumns).toHaveLength(1);
+    expect(addColumns[0]?.replace(/\s+/g, ' ')).toBe(
+      `ALTER TABLE "sessions" ADD COLUMN ${TOPIC_COLUMNS.join(', ADD COLUMN ')};`.replace(
+        /\s+/g,
+        ' ',
+      ),
+    );
+    const schemaTopicStatements = statements(expected).filter((statement) =>
+      TOPIC_STATEMENT.test(statement),
+    );
+    const migrationStatements = generated.filter((statement) => !addColumns.includes(statement));
+    expect([...migrationStatements].sort()).toEqual([...schemaTopicStatements].sort());
+    for (const column of TOPIC_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
+
+    const checks = rest.join('');
+    for (const name of [
+      'topics_kind_owner_check',
+      'topics_level_check',
+      'topics_title_length_check',
+      'topics_summary_vi_length_check',
+      'topics_request_length_check',
+      'sessions_topic_snapshot_check',
+    ]) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
+  });
+
+  it('creates the tables of data-model.md with their indexes', () => {
+    const initial = migration('0001_init');
     for (const table of ['sessions', 'messages', 'outbox_events']) {
-      expect(sql).toContain(`CREATE TABLE "${table}"`);
+      expect(initial).toContain(`CREATE TABLE "${table}"`);
     }
     // History pages newest first; messages ordered and unique per session.
-    expect(sql).toContain('CREATE INDEX "sessions_user_id_started_at_idx"');
-    expect(sql).toContain('CREATE UNIQUE INDEX "messages_session_id_seq_key"');
-    expect(sql).toContain('ON DELETE CASCADE');
+    expect(initial).toContain('CREATE INDEX "sessions_user_id_started_at_idx"');
+    expect(initial).toContain('CREATE UNIQUE INDEX "messages_session_id_seq_key"');
+    expect(initial).toContain('ON DELETE CASCADE');
+
+    const topics = migration('0003_topics');
+    for (const table of ['topics', 'topic_generations', 'target_word_uses']) {
+      expect(topics).toContain(`CREATE TABLE "${table}"`);
+    }
+    expect(topics).toContain('CREATE UNIQUE INDEX "topics_slug_key"');
+    expect(topics).toContain(
+      'CONSTRAINT "target_word_uses_pkey" PRIMARY KEY ("session_id","word")',
+    );
+    expect(topics).toContain('REFERENCES "topics"("id") ON DELETE SET NULL');
   });
 });

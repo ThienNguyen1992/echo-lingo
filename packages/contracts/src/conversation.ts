@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { CefrLevel, ConversationMode, Uuid } from './common.js';
 import { SttWord } from './speech.js';
+import { TargetWordCount, TopicKind, TopicSnapshot, UsedWord } from './topics.js';
 
 /**
  * Conversation contracts (feature 003, specs/003-text-conversation/contracts/conversation-api.md
@@ -27,8 +28,12 @@ export type MessageState = z.infer<typeof MessageState>;
 export const TURN_TEXT_MAX = 1000;
 export const TurnText = z.string().trim().min(1).max(TURN_TEXT_MAX);
 
-/** Modes a learner can start in this release (Free talk only; later features add theirs). */
-export const AVAILABLE_MODES = ['free'] as const satisfies readonly ConversationMode[];
+/** Modes a learner can start: free talk (003), library topic and own topic (005). */
+export const AVAILABLE_MODES = [
+  'free',
+  'topic',
+  'custom',
+] as const satisfies readonly ConversationMode[];
 
 /** Error codes added by feature 003 (on top of ERROR_CODES). */
 export const CONVERSATION_ERROR_CODES = {
@@ -41,6 +46,9 @@ export const CONVERSATION_ERROR_CODES = {
   STT_UNAVAILABLE: 'STT_UNAVAILABLE',
   AUDIO_TOO_LARGE: 'AUDIO_TOO_LARGE',
   AUDIO_INVALID: 'AUDIO_INVALID',
+  // Feature 005 (topics-api.md "Error codes").
+  TOPIC_REJECTED: 'TOPIC_REJECTED',
+  TOPIC_LIMIT_REACHED: 'TOPIC_LIMIT_REACHED',
 } as const;
 export type ConversationErrorCode =
   (typeof CONVERSATION_ERROR_CODES)[keyof typeof CONVERSATION_ERROR_CODES];
@@ -57,8 +65,12 @@ export const MessageErrorCode = z.enum([
 ]);
 export type MessageErrorCode = z.infer<typeof MessageErrorCode>;
 
-/** `POST /api/sessions` body. */
-export const CreateSessionRequest = z.strictObject({ mode: ConversationMode });
+/** `POST /api/sessions` body: free talk, or a topic conversation with the topic to start (005). */
+export const CreateSessionRequest = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('free') }),
+  z.strictObject({ mode: z.literal('topic'), topicId: Uuid }),
+  z.strictObject({ mode: z.literal('custom'), topicId: Uuid }),
+]);
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequest>;
 
 /** One stored message (data-model.md Message). */
@@ -86,6 +98,11 @@ export const SessionSummary = z.object({
   endedAt: z.iso.datetime().nullable(),
   durationSec: z.int().min(0).nullable(),
   turnCount: z.int().min(0),
+  /** Feature 005: title and kind of the topic it was started with (null for free talk). */
+  topicTitle: z.string().nullable().default(null),
+  topicKind: TopicKind.nullable().default(null),
+  /** Feature 005: target words used out of the total (null for free talk). */
+  targetWords: TargetWordCount.nullable().default(null),
 });
 export type SessionSummary = z.infer<typeof SessionSummary>;
 
@@ -93,6 +110,9 @@ export type SessionSummary = z.infer<typeof SessionSummary>;
 export const SessionDetail = SessionSummary.extend({
   messages: z.array(Message),
   openerError: ConversationErrorCode.optional(),
+  /** Feature 005: the scenario the conversation started with, and the target words used so far. */
+  topic: TopicSnapshot.nullable().default(null),
+  usedWords: z.array(UsedWord).default([]),
 });
 export type SessionDetail = z.infer<typeof SessionDetail>;
 
@@ -148,6 +168,8 @@ export const TURN_STREAM_EVENTS = {
   SENTENCE: 'sentence',
   AUDIO: 'audio',
   REPEAT: 'repeat',
+  /** Feature 005: target words the learner used for the first time in this turn. */
+  VOCAB: 'vocab',
   DONE: 'done',
   ERROR: 'error',
 } as const;
@@ -163,6 +185,7 @@ export const TurnStreamPayloads = {
   [TURN_STREAM_EVENTS.SENTENCE]: z.object({ index: z.int().min(0), text: z.string() }),
   [TURN_STREAM_EVENTS.AUDIO]: SentenceAudio,
   [TURN_STREAM_EVENTS.REPEAT]: RepeatNotice,
+  [TURN_STREAM_EVENTS.VOCAB]: z.object({ words: z.array(z.string().min(1)).min(1) }),
   [TURN_STREAM_EVENTS.DONE]: z.object({ message: Message, turnCount: z.int().min(0) }),
   [TURN_STREAM_EVENTS.ERROR]: z.object({ code: ConversationErrorCode, message: z.string() }),
 } as const;
@@ -174,6 +197,7 @@ export const TurnStreamEvent = z.discriminatedUnion('event', [
   z.object({ event: z.literal('sentence'), data: TurnStreamPayloads.sentence }),
   z.object({ event: z.literal('audio'), data: TurnStreamPayloads.audio }),
   z.object({ event: z.literal('repeat'), data: TurnStreamPayloads.repeat }),
+  z.object({ event: z.literal('vocab'), data: TurnStreamPayloads.vocab }),
   z.object({ event: z.literal('done'), data: TurnStreamPayloads.done }),
   z.object({ event: z.literal('error'), data: TurnStreamPayloads.error }),
 ]);

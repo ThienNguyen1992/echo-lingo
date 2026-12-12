@@ -16,6 +16,7 @@ const UNREACHABLE = {
   MINIO_SECRET_KEY: 'secret-for-tests',
   USER_SVC_URL: 'http://127.0.0.1:9',
   SPEECH_SVC_URL: 'http://127.0.0.1:9',
+  TOPIC_DRAFT_SECRET: 'topic-draft-secret-for-tests-only-0123456789',
 };
 
 describe('conversation-svc', () => {

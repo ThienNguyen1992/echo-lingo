@@ -46,6 +46,16 @@ export const conversationEnvSchema = z.object({
   /** Per-call limits (research R5): recognition 20 s, one sentence of speech 10 s. */
   STT_TIMEOUT_MS: env.int({ min: 1000, max: 60_000, default: 20_000 }),
   TTS_TIMEOUT_MS: env.int({ min: 1000, max: 30_000, default: 10_000 }),
+
+  // Feature 005 (specs/005-topic-modes/contracts/topics-api.md "Settings").
+  /** Model that writes and checks own topics (structured output); empty = LLM_MODEL_CHAT. */
+  LLM_MODEL_ANALYSIS: z.string().optional(),
+  /** FR-023: own-topic drafts a learner may generate in any 24 hours. */
+  TOPIC_GENERATIONS_PER_DAY: env.int({ min: 1, max: 1000, default: 20 }),
+  /** FR-019: time for a draft (all attempts together) before the learner gets the retry message. */
+  TOPIC_GENERATION_TIMEOUT_MS: env.int({ min: 1000, max: 60_000, default: 10_000 }),
+  /** Signs generated drafts (research R7); a secret, never logged. */
+  TOPIC_DRAFT_SECRET: z.string().min(32, { error: 'must be at least 32 characters' }),
 });
 
 export type ConversationConfig = AppConfig<typeof conversationEnvSchema>;

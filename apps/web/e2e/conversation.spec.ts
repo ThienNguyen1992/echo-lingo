@@ -44,6 +44,11 @@ const SESSION: SessionDetail = {
   endedAt: null,
   durationSec: null,
   turnCount: 0,
+  topicTitle: null,
+  topicKind: null,
+  targetWords: null,
+  topic: null,
+  usedWords: [],
   messages: [
     {
       id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e12',

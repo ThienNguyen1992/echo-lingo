@@ -50,6 +50,9 @@ const summary = (n: number, over: Partial<SessionSummary> = {}): SessionSummary 
   endedAt: new Date(Date.UTC(2026, 11, 5, 8, 6, 0) - n * 3_600_000).toISOString(),
   durationSec: 342,
   turnCount: 3,
+  topicTitle: null,
+  topicKind: null,
+  targetWords: null,
   ...over,
 });
 
@@ -73,6 +76,8 @@ const ALL: SessionSummary[] = Array.from({ length: 25 }, (_, i) =>
 
 const OPEN_DETAIL: SessionDetail = {
   ...newest,
+  topic: null,
+  usedWords: [],
   messages: [
     message(1, 'partner', 'Hi, I am Sam! How is your day?'),
     message(2, 'learner', 'Good, thanks'),

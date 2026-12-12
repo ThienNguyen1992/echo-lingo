@@ -28,6 +28,8 @@ function context(recording: string): TurnContext {
       endedAt: null,
       durationSec: null,
       turnCount: 0,
+      topicId: null,
+      topicSnapshot: null,
     },
     body: undefined,
     audio: { data: Buffer.from(recording), mime: 'audio/webm' },

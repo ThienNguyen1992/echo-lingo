@@ -2,7 +2,7 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-12**, sau khi chạy Spec Kit (specify → analyze) cho feature 005.
+> Cập nhật lần cuối: **2026-12-12**, sau khi push phase 1 của feature 005.
 
 ## Tổng quan
 
@@ -12,7 +12,7 @@
 | [002 auth-user](002-auth-user.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 73 / 76 | 🟡 code xong; còn T052, T069, T070 (cần spike Kokoro, Google thật, Docker WSL) |
 | [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 9 / 9 | 86 / 86 | ✅ xong; đo Gemini thật đạt SC-002/004/005/006 (SC-002 ở nhịp gõ bình thường), converge: Converged |
 | [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 105 / 105 | ✅ xong; đã push 10 nhánh (2026-12-11); đã đo SC-001…006 bằng model thật (đạt); converge làm tay |
-| [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 0 / 8 | 0 / 76 | 🟡 đang làm phase 1 |
+| [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 1 / 8 | 2 / 76 | 🟡 phase 1 đã push (2026-12-12); tiếp theo phase 2 nền (T003–T016) |
 | [006 youtube-suggestion](006-youtube-suggestion.md) | ❌ | — | — | ⚪ |
 | [007 image-discussion](007-image-discussion.md) | ❌ | — | — | ⚪ |
 | [008 pronunciation-practice](008-pronunciation-practice.md) | ❌ | — | — | ⚪ |

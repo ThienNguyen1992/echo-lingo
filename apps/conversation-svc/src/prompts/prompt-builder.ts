@@ -1,6 +1,6 @@
 import type { CefrLevel } from '@echo-lingo/contracts';
 
-import type { ConversationModeStrategy } from '../modes/conversation-mode.strategy';
+import type { ConversationModeStrategy, ModeContext } from '../modes/conversation-mode.strategy';
 
 import type { PromptBundle } from './prompt-bundle';
 
@@ -15,15 +15,23 @@ export class PromptBuilder {
 
   constructor(private readonly bundle: PromptBundle) {}
 
-  /** The usual instruction for a learner level and a conversation mode. */
-  static standard(bundle: PromptBundle, level: CefrLevel, mode: ConversationModeStrategy): string {
+  /**
+   * The usual instruction for a learner level and a conversation mode; `context` lets the mode add
+   * its per-conversation text (feature 005). The level section always follows the learner's level.
+   */
+  static standard(
+    bundle: PromptBundle,
+    level: CefrLevel,
+    mode: ConversationModeStrategy,
+    context: ModeContext = { level },
+  ): string {
     return new PromptBuilder(bundle)
       .persona()
       .level(level)
       .correction()
       .length()
       .safety()
-      .mode(mode)
+      .mode(mode, { ...context, level })
       .build();
   }
 
@@ -52,8 +60,10 @@ export class PromptBuilder {
     return this.add(this.bundle.part('safety'));
   }
 
-  mode(strategy: ConversationModeStrategy): this {
+  /** The mode's prompt files, then its per-conversation text when a context is given. */
+  mode(strategy: ConversationModeStrategy, context?: ModeContext): this {
     for (const part of strategy.promptParts) this.add(this.bundle.part(part));
+    if (context) for (const section of strategy.instructions(context)) this.add(section);
     return this;
   }
 

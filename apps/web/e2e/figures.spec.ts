@@ -51,6 +51,11 @@ const open: SessionDetail = {
   endedAt: null,
   durationSec: null,
   turnCount: 0,
+  topicTitle: null,
+  topicKind: null,
+  targetWords: null,
+  topic: null,
+  usedWords: [],
   messages: [
     {
       id: uuid(101),
@@ -73,6 +78,9 @@ const history = Array.from({ length: 6 }, (_, i) => ({
   endedAt: i === 0 ? null : new Date(Date.UTC(2026, 11, 8, 8, 6) - i * 86_400_000).toISOString(),
   durationSec: i === 0 ? null : 240 + i * 37,
   turnCount: i === 0 ? 1 : 3 + i,
+  topicTitle: null,
+  topicKind: null,
+  targetWords: null,
 }));
 
 test.afterEach(async ({ page }) => {

@@ -1,4 +1,4 @@
-import type { CefrLevel, ConversationMode } from '@echo-lingo/contracts';
+import type { CefrLevel, ConversationMode, TopicSnapshot } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import type { Prisma } from '../generated/prisma/client';
@@ -11,6 +11,9 @@ export interface NewSession {
   mode: ConversationMode;
   cefrLevel: CefrLevel;
   promptVersion: string;
+  /** Feature 005: the topic and its copy, for topic and own-topic conversations only. */
+  topicId?: string | null;
+  topicSnapshot?: TopicSnapshot | null;
 }
 
 /** An event to write in the same transaction as the change (Transactional Outbox, R10). */
@@ -63,6 +66,13 @@ export function durationSec(startedAt: Date, endedAt: Date): number {
   return Math.max(0, Math.floor((endedAt.getTime() - startedAt.getTime()) / 1000));
 }
 
+type SessionRow = Omit<SessionRecord, 'topicSnapshot'> & { topicSnapshot: unknown };
+
+/** A Prisma row as a record: the JSON snapshot was written from a TopicSnapshot. */
+function toRecord(row: SessionRow): SessionRecord {
+  return { ...row, topicSnapshot: (row.topicSnapshot ?? null) as TopicSnapshot | null };
+}
+
 /** Adapter pattern: SessionRepository on the Prisma client. */
 @Injectable()
 export class PrismaSessionRepository extends SessionRepository {
@@ -70,12 +80,16 @@ export class PrismaSessionRepository extends SessionRepository {
     super();
   }
 
-  create(session: NewSession): Promise<SessionRecord> {
-    return this.prisma.session.create({ data: session });
+  async create({ topicSnapshot, ...session }: NewSession): Promise<SessionRecord> {
+    const row = await this.prisma.session.create({
+      data: { ...session, ...(topicSnapshot ? { topicSnapshot } : {}) },
+    });
+    return toRecord(row);
   }
 
-  findOwned(id: string, userId: string): Promise<SessionRecord | null> {
-    return this.prisma.session.findFirst({ where: { id, userId } });
+  async findOwned(id: string, userId: string): Promise<SessionRecord | null> {
+    const row = await this.prisma.session.findFirst({ where: { id, userId } });
+    return row ? toRecord(row) : null;
   }
 
   async listOwned(userId: string, { skip, take }: SessionPageRequest) {
@@ -88,7 +102,7 @@ export class PrismaSessionRepository extends SessionRepository {
       }),
       this.prisma.session.count({ where: { userId } }),
     ]);
-    return { items, total };
+    return { items: items.map(toRecord), total };
   }
 
   async incrementTurnCount(id: string): Promise<number> {
@@ -107,15 +121,16 @@ export class PrismaSessionRepository extends SessionRepository {
     event: (session: SessionRecord) => NewOutboxEvent,
   ): Promise<EndResult | null> {
     return this.prisma.$transaction(async (tx) => {
-      const current = await tx.session.findFirst({ where: { id, userId } });
-      if (!current) return null;
+      const found = await tx.session.findFirst({ where: { id, userId } });
+      if (!found) return null;
+      const current = toRecord(found);
       if (current.status === 'ended') return { session: current, ended: false };
       // Conditional update: of two concurrent calls, PostgreSQL lets only one see `open`.
       const { count } = await tx.session.updateMany({
         where: { id, status: 'open' },
         data: { status: 'ended', endedAt, durationSec: durationSec(current.startedAt, endedAt) },
       });
-      const session = await tx.session.findUniqueOrThrow({ where: { id } });
+      const session = toRecord(await tx.session.findUniqueOrThrow({ where: { id } }));
       if (count === 0) return { session, ended: false };
       const { eventId, type, envelope } = event(session);
       await tx.outboxEvent.create({

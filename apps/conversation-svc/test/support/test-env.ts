@@ -8,4 +8,5 @@ export const TEST_ENV = {
   USER_SVC_URL: 'http://127.0.0.1:9',
   SPEECH_SVC_URL: 'http://127.0.0.1:9',
   LLM_PROVIDER: 'fake',
+  TOPIC_DRAFT_SECRET: 'topic-draft-secret-for-tests-only-0123456789',
 };

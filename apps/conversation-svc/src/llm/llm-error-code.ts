@@ -30,4 +30,6 @@ export const LLM_ERROR_MESSAGES: Record<ConversationErrorCode, string> = {
   STT_UNAVAILABLE: 'Speech recognition is not available, please type your message',
   AUDIO_TOO_LARGE: 'The recording is too long, please keep it under a minute',
   AUDIO_INVALID: 'The recording could not be read, please try again',
+  TOPIC_REJECTED: 'This topic cannot be used for practice',
+  TOPIC_LIMIT_REACHED: 'You have made as many topics as you can today',
 };

@@ -18,7 +18,7 @@ export interface GeminiOptions {
 }
 
 /** Finish reasons that mean the model refused to write the reply. */
-const BLOCKED: ReadonlySet<string> = new Set([
+export const BLOCKED: ReadonlySet<string> = new Set([
   FinishReason.SAFETY,
   FinishReason.RECITATION,
   FinishReason.BLOCKLIST,

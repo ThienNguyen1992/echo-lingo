@@ -224,7 +224,7 @@ describe('Socket.IO /conversation (contracts/conversation-api.md)', () => {
     const ended2 = next<unknown>(tab2, 'session:ended');
     tab1.emit('session:end', { sessionId: SESSION });
 
-    const expected = { sessionId: SESSION, durationSec: 342, turnCount: 3 };
+    const expected = { sessionId: SESSION, durationSec: 342, turnCount: 3, targetWords: null };
     expect(await ended1).toEqual(expected);
     expect(await ended2).toEqual(expected);
     const call = endCalls.at(-1);

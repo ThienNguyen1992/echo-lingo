@@ -1,5 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 
+import { PrismaTopicRepository } from '../topics/prisma-topic.repository';
+import { TopicRepository } from '../topics/topic.repository';
+import { PrismaWordUseRepository } from '../vocabulary/prisma-word-use.repository';
+import { WordUseRepository } from '../vocabulary/word-use.repository';
+
 import { MessageRepository, PrismaMessageRepository } from './message.repository';
 import { OutboxRepository, PrismaOutboxRepository } from './outbox.repository';
 import { PrismaService } from './prisma.service';
@@ -13,7 +18,16 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     { provide: SessionRepository, useClass: PrismaSessionRepository },
     { provide: MessageRepository, useClass: PrismaMessageRepository },
     { provide: OutboxRepository, useClass: PrismaOutboxRepository },
+    // Feature 005.
+    { provide: TopicRepository, useClass: PrismaTopicRepository },
+    { provide: WordUseRepository, useClass: PrismaWordUseRepository },
   ],
-  exports: [SessionRepository, MessageRepository, OutboxRepository],
+  exports: [
+    SessionRepository,
+    MessageRepository,
+    OutboxRepository,
+    TopicRepository,
+    WordUseRepository,
+  ],
 })
 export class PersistenceModule {}

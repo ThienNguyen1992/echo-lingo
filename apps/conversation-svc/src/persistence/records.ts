@@ -6,6 +6,12 @@ import type {
   MessageState,
   SessionStatus,
   SttWord,
+  TargetWord,
+  TopicCategory,
+  TopicKind,
+  TopicLevel,
+  TopicScenario,
+  TopicSnapshot,
 } from '@echo-lingo/contracts';
 
 /**
@@ -24,6 +30,40 @@ export interface SessionRecord {
   endedAt: Date | null;
   durationSec: number | null;
   turnCount: number;
+  /** Feature 005 (data-model.md sessions.topic_id): null for free talk or once the topic is gone. */
+  topicId: string | null;
+  /** Feature 005 (data-model.md sessions.topic_snapshot): the topic as the session started it. */
+  topicSnapshot: TopicSnapshot | null;
+}
+
+/** Feature 005 data-model.md topics: a ready-made (library) or own role-play topic. */
+export interface TopicRecord {
+  id: string;
+  kind: TopicKind;
+  /** Library only. */
+  slug: string | null;
+  /** Own topics only. */
+  ownerId: string | null;
+  title: string;
+  summaryVi: string;
+  category: TopicCategory;
+  level: TopicLevel;
+  scenario: TopicScenario;
+  targetWords: TargetWord[];
+  /** Own topics only: what the learner typed. Never logged. */
+  request: string | null;
+  /** Library only: hash of the preset file. */
+  contentHash: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Feature 005 data-model.md target_word_uses: the first use of a target word in a session. */
+export interface WordUseRecord {
+  sessionId: string;
+  word: string;
+  messageId: string;
+  usedAt: Date;
 }
 
 export interface MessageRecord {

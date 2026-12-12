@@ -48,6 +48,11 @@ const session = (id: string): SessionDetail => ({
   endedAt: null,
   durationSec: null,
   turnCount: 0,
+  topicTitle: null,
+  topicKind: null,
+  targetWords: null,
+  topic: null,
+  usedWords: [],
   messages: [
     {
       id: `${id.slice(0, 24)}000000000001`,

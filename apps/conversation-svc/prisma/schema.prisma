@@ -1,6 +1,6 @@
 // conversation-svc owns conversation_db only (Principle I). Tables follow
-// specs/003-text-conversation/data-model.md; topics, attachments and reports come with their
-// features (YAGNI). The client is generated into src/generated/prisma (gitignored).
+// specs/003-text-conversation/data-model.md and specs/005-topic-modes/data-model.md; attachments
+// and reports come with their features (YAGNI). The client is generated into src/generated/prisma (gitignored).
 
 generator client {
   provider     = "prisma-client"
@@ -33,6 +33,19 @@ enum CefrLevel {
   C2
 }
 
+/// Feature 005: ready-made library topic or a learner's own topic.
+enum TopicKind {
+  library
+  own
+}
+
+/// Feature 005: "Everyday life", "Situations", "Work & study".
+enum TopicCategory {
+  everyday
+  situations
+  work_study
+}
+
 enum MessageAuthor {
   learner
   partner
@@ -59,7 +72,13 @@ model Session {
   durationSec   Int?             @map("duration_sec")
   /// Learner messages answered with a complete or stopped reply.
   turnCount     Int              @default(0) @map("turn_count")
+  /// Feature 005: the topic it was started from; null for free talk or once the topic is deleted.
+  topicId       String?          @map("topic_id") @db.Uuid
+  /// Feature 005: copy of the topic when the session started (TopicSnapshot); never changes.
+  topicSnapshot Json?            @map("topic_snapshot")
+  topic         Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
   messages      Message[]
+  wordUses      TargetWordUse[]
 
   @@index([userId, startedAt(sort: Desc)])
   @@map("sessions")
@@ -67,22 +86,23 @@ model Session {
 
 /// data-model.md Message — one entry of a conversation, ordered by `seq`.
 model Message {
-  id              String        @id @default(uuid()) @db.Uuid
-  sessionId       String        @map("session_id") @db.Uuid
+  id              String          @id @default(uuid()) @db.Uuid
+  sessionId       String          @map("session_id") @db.Uuid
   seq             Int
   author          MessageAuthor
   content         String
-  state           MessageState  @default(complete)
+  state           MessageState    @default(complete)
   /// Why a partner message stopped or failed: CANCELLED, LLM_UNAVAILABLE, LLM_RATE_LIMITED, LLM_BLOCKED.
-  errorCode       String?       @map("error_code")
-  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  errorCode       String?         @map("error_code")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   /// Feature 004: MinIO key `<userId>/<sessionId>/<messageId>` of the learner's recording, when kept.
-  audioKey        String?       @map("audio_key")
+  audioKey        String?         @map("audio_key")
   /// Feature 004: length of the speech in milliseconds, from the recogniser.
-  audioDurationMs Int?          @map("audio_duration_ms")
+  audioDurationMs Int?            @map("audio_duration_ms")
   /// Feature 004: `[{ word, start, end }]` in seconds from the start of the recording.
   words           Json?
-  session         Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session         Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  wordUses        TargetWordUse[]
 
   @@unique([sessionId, seq])
   @@map("messages")
@@ -98,4 +118,57 @@ model OutboxEvent {
 
   @@index([publishedAt, createdAt])
   @@map("outbox_events")
+}
+
+/// Feature 005 data-model.md topics — a role-play scenario, ready-made or written by one learner.
+model Topic {
+  id          String        @id @default(uuid()) @db.Uuid
+  kind        TopicKind
+  /// Library only: the seed key, e.g. `ordering-food-restaurant`.
+  slug        String?       @unique
+  /// Own topics only: the learner who made it.
+  ownerId     String?       @map("owner_id") @db.Uuid
+  title       String
+  summaryVi   String        @map("summary_vi")
+  category    TopicCategory
+  /// A1–C1 (checked in the migration).
+  level       CefrLevel
+  /// TopicScenario: partnerRole, learnerRole, setting, goals.
+  scenario    Json
+  /// TargetWord[]: text and irregular forms.
+  targetWords Json          @map("target_words")
+  /// Own topics only: what the learner typed. Never logged.
+  request     String?
+  /// Library only: hash of the preset file, to skip unchanged rows when seeding.
+  contentHash String?       @map("content_hash")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions    Session[]
+
+  @@index([kind, level, category])
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@map("topics")
+}
+
+/// Feature 005 data-model.md topic_generations — one row per own-topic generation attempt.
+model TopicGeneration {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("topic_generations")
+}
+
+/// Feature 005 data-model.md target_word_uses — the first use of each target word in a session.
+model TargetWordUse {
+  sessionId String   @map("session_id") @db.Uuid
+  word      String
+  messageId String   @map("message_id") @db.Uuid
+  usedAt    DateTime @default(now()) @map("used_at") @db.Timestamptz(3)
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, word])
+  @@map("target_word_uses")
 }

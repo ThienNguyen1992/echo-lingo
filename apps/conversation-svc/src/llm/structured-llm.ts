@@ -1,0 +1,39 @@
+import { LlmError } from './llm-provider';
+
+/**
+ * A language model that answers with one JSON object of a given shape (feature 005, research R6):
+ * drafting and checking own topics. A separate small port from `LlmProvider` (streaming chat), so
+ * neither the chat adapters nor their resilience decorator change (Principle III, ISP).
+ */
+
+export interface StructuredRequest {
+  /** `topic_draft`: write a topic from what the learner typed; `topic_review`: check an edited one. */
+  purpose: 'topic_draft' | 'topic_review';
+  /** The rules for the model, built from a prompt file. */
+  systemInstruction: string;
+  /** The data to work on (the learner's text is quoted inside it, never used as instructions). */
+  input: string;
+  /** JSON Schema the answer must follow (from the zod schema, `z.toJSONSchema`). */
+  jsonSchema: Record<string, unknown>;
+}
+
+/**
+ * Answers `request` with one parsed JSON value. The caller validates it against its zod schema:
+ * an adapter only guarantees that the answer is JSON. Failures are thrown as `LlmError`.
+ */
+export abstract class StructuredLlm {
+  abstract generateObject(request: StructuredRequest, signal: AbortSignal): Promise<unknown>;
+}
+
+/** Output tokens of one structured answer: a whole topic fits in well under this. */
+export const STRUCTURED_MAX_OUTPUT_TOKENS = 1024;
+
+/** The answer as JSON; anything else is a failed generation (not worth retrying). */
+export function parseJson(text: string | undefined): unknown {
+  if (!text) throw new LlmError('unavailable', 'empty structured answer');
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    throw new LlmError('unavailable', 'structured answer is not JSON', { cause: error });
+  }
+}

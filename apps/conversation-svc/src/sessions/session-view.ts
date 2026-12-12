@@ -31,9 +31,18 @@ export function toSummary(session: SessionRecord): SessionSummary {
     endedAt: session.endedAt?.toISOString() ?? null,
     durationSec: session.durationSec,
     turnCount: session.turnCount,
+    // Feature 005: filled for topic conversations (phase 3 onwards); free talk has none.
+    topicTitle: session.topicSnapshot?.title ?? null,
+    topicKind: session.topicSnapshot?.kind ?? null,
+    targetWords: null,
   };
 }
 
 export function toDetail(session: SessionRecord, messages: MessageRecord[]): SessionDetail {
-  return { ...toSummary(session), messages: messages.map((message) => toMessage(message)) };
+  return {
+    ...toSummary(session),
+    messages: messages.map((message) => toMessage(message)),
+    topic: session.topicSnapshot,
+    usedWords: [],
+  };
 }

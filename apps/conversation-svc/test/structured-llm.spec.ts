@@ -1,0 +1,227 @@
+import { ApiError, FinishReason } from '@google/genai';
+import type { GenerateContentParameters, GenerateContentResponse } from '@google/genai';
+
+import { FakeStructuredLlm, FAKE_TOPIC_DRAFT } from '../src/llm/fake-structured.llm';
+import { GeminiStructuredLlm } from '../src/llm/gemini-structured.llm';
+import { LlmError } from '../src/llm/llm-provider';
+import { createStructuredLlm } from '../src/llm/llm.module';
+import { OllamaStructuredLlm } from '../src/llm/ollama-structured.llm';
+import type { StructuredRequest } from '../src/llm/structured-llm';
+import { TimedStructuredLlm } from '../src/llm/timed-structured.llm';
+
+// T014 (feature 005): the structured-output adapters on a stubbed SDK / HTTP server, the scripted
+// fake and the factory. No network, no key.
+
+const REQUEST: StructuredRequest = {
+  purpose: 'topic_draft',
+  systemInstruction: 'Write a topic.',
+  input: 'Level: A2\nLearner text: """returning a broken phone"""',
+  jsonSchema: { type: 'object' },
+};
+const signal = () => new AbortController().signal;
+
+function geminiAnswer(over: Partial<GenerateContentResponse> = {}): GenerateContentResponse {
+  return {
+    candidates: [
+      { finishReason: FinishReason.STOP, content: { parts: [{ text: '{"ok":true}' }] } },
+    ],
+    usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 40 },
+    get text() {
+      return this.candidates?.[0]?.content?.parts?.[0]?.text;
+    },
+    ...over,
+  } as GenerateContentResponse;
+}
+
+describe('GeminiStructuredLlm', () => {
+  it('asks for JSON of the schema with the system instruction and parses the answer', async () => {
+    const calls: GenerateContentParameters[] = [];
+    const llm = new GeminiStructuredLlm(
+      {
+        generateContent: (params) => {
+          calls.push(params);
+          return Promise.resolve(geminiAnswer());
+        },
+      },
+      'gemini-2.5-flash',
+    );
+
+    await expect(llm.generateObject(REQUEST, signal())).resolves.toEqual({ ok: true });
+    const params = calls[0];
+    expect(params?.model).toBe('gemini-2.5-flash');
+    expect(params?.contents).toEqual([{ role: 'user', parts: [{ text: REQUEST.input }] }]);
+    expect(params?.config).toMatchObject({
+      systemInstruction: 'Write a topic.',
+      responseMimeType: 'application/json',
+      responseJsonSchema: { type: 'object' },
+      thinkingConfig: { thinkingBudget: 0 },
+    });
+  });
+
+  it.each([
+    [
+      'a blocked prompt',
+      geminiAnswer({ promptFeedback: { blockReason: 'SAFETY' } } as never),
+      'blocked',
+    ],
+    [
+      'a blocked answer',
+      geminiAnswer({ candidates: [{ finishReason: FinishReason.SAFETY }] }),
+      'blocked',
+    ],
+    [
+      'text that is not JSON',
+      geminiAnswer({ candidates: [{ content: { parts: [{ text: 'Sure! Here' }] } }] }),
+      'unavailable',
+    ],
+    ['an empty answer', geminiAnswer({ candidates: [] }), 'unavailable'],
+  ])('%s is an LlmError', async (_name, answer, kind) => {
+    const llm = new GeminiStructuredLlm(
+      { generateContent: () => Promise.resolve(answer) },
+      'gemini-pro',
+    );
+    await expect(llm.generateObject(REQUEST, signal())).rejects.toMatchObject({ kind });
+  });
+
+  it('a 429 is rate_limited and worth retrying', async () => {
+    const llm = new GeminiStructuredLlm(
+      {
+        generateContent: () => Promise.reject(new ApiError({ message: 'quota', status: 429 })),
+      },
+      'gemini-2.5-flash',
+    );
+    const error = await llm.generateObject(REQUEST, signal()).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(LlmError);
+    expect(error).toMatchObject({ kind: 'rate_limited', transient: true });
+  });
+});
+
+describe('OllamaStructuredLlm', () => {
+  it('sends the schema as `format`, not streamed, and parses message.content', async () => {
+    const bodies: unknown[] = [];
+    const llm = new OllamaStructuredLlm(
+      { baseUrl: 'http://ollama:11434', model: 'qwen2.5:7b' },
+      (url, init) => {
+        expect(url).toBe('http://ollama:11434/api/chat');
+        bodies.push(JSON.parse(init.body as string));
+        return Promise.resolve(
+          new Response(JSON.stringify({ message: { content: '{"ok":false,"reason":"hate"}' } })),
+        );
+      },
+    );
+
+    await expect(llm.generateObject(REQUEST, signal())).resolves.toEqual({
+      ok: false,
+      reason: 'hate',
+    });
+    expect(bodies[0]).toMatchObject({
+      model: 'qwen2.5:7b',
+      stream: false,
+      format: { type: 'object' },
+      messages: [
+        { role: 'system', content: 'Write a topic.' },
+        { role: 'user', content: REQUEST.input },
+      ],
+    });
+  });
+
+  it.each([
+    [503, 'unavailable', true],
+    [404, 'unavailable', false],
+    [429, 'rate_limited', true],
+  ])('HTTP %i is %s (transient %s)', async (status, kind, transient) => {
+    const llm = new OllamaStructuredLlm({ baseUrl: 'http://o', model: 'm' }, () =>
+      Promise.resolve(new Response('no', { status })),
+    );
+    await expect(llm.generateObject(REQUEST, signal())).rejects.toMatchObject({ kind, transient });
+  });
+
+  it('an error line or text that is not JSON is unavailable; a down server is transient', async () => {
+    const answer = (body: unknown) =>
+      new OllamaStructuredLlm({ baseUrl: 'http://o', model: 'm' }, () =>
+        Promise.resolve(new Response(JSON.stringify(body))),
+      );
+    await expect(
+      answer({ error: 'model not found' }).generateObject(REQUEST, signal()),
+    ).rejects.toMatchObject({ kind: 'unavailable' });
+    await expect(
+      answer({ message: { content: 'not json' } }).generateObject(REQUEST, signal()),
+    ).rejects.toMatchObject({ kind: 'unavailable' });
+    const down = new OllamaStructuredLlm({ baseUrl: 'http://o', model: 'm' }, () =>
+      Promise.reject(new TypeError('fetch failed')),
+    );
+    await expect(down.generateObject(REQUEST, signal())).rejects.toMatchObject({ transient: true });
+  });
+});
+
+describe('FakeStructuredLlm', () => {
+  const ask = (input: string, purpose: StructuredRequest['purpose'] = 'topic_draft') =>
+    new FakeStructuredLlm({ slowDelayMs: 50 }).generateObject(
+      { ...REQUEST, input, purpose },
+      signal(),
+    );
+
+  it('drafts the scripted topic at the requested level and approves reviews', async () => {
+    await expect(ask('Level: A2\nreturning a phone')).resolves.toEqual({
+      ok: true,
+      draft: { ...FAKE_TOPIC_DRAFT, level: 'A2' },
+    });
+    await expect(ask('no level here')).resolves.toMatchObject({ draft: { level: 'B1' } });
+    await expect(ask('edited draft', 'topic_review')).resolves.toEqual({ ok: true });
+  });
+
+  it('follows the triggers', async () => {
+    await expect(ask('x trigger:reject_violence')).resolves.toEqual({
+      ok: false,
+      reason: 'violence',
+    });
+    await expect(ask('x TRIGGER:REJECT_NOT_A_SITUATION', 'topic_review')).resolves.toEqual({
+      ok: false,
+      reason: 'not_a_situation',
+    });
+    await expect(ask('trigger:generation_fail')).rejects.toMatchObject({ kind: 'unavailable' });
+    await expect(ask('trigger:rate_limited')).rejects.toMatchObject({ kind: 'rate_limited' });
+    await expect(ask('trigger:invalid_shape')).resolves.toEqual({
+      ok: true,
+      draft: { title: 'x' },
+    });
+    await expect(ask('trigger:slow')).resolves.toMatchObject({ ok: true });
+  });
+
+  it('records each request', async () => {
+    const fake = new FakeStructuredLlm();
+    await fake.generateObject(REQUEST, signal());
+    expect(fake.requests).toEqual([REQUEST]);
+  });
+});
+
+describe('createStructuredLlm', () => {
+  const base = { LLM_MAX_OUTPUT_TOKENS: 256, TOPIC_GENERATION_TIMEOUT_MS: 10_000 };
+
+  it('wraps every adapter, the fake included, in the time budget', () => {
+    expect(createStructuredLlm({ ...base, LLM_PROVIDER: 'fake' })).toBeInstanceOf(
+      TimedStructuredLlm,
+    );
+    expect(
+      createStructuredLlm({ ...base, LLM_PROVIDER: 'ollama', LLM_MODEL_CHAT: 'qwen2.5:7b' }),
+    ).toBeInstanceOf(TimedStructuredLlm);
+    expect(
+      createStructuredLlm({
+        ...base,
+        LLM_PROVIDER: 'gemini',
+        GEMINI_API_KEY: 'key',
+        LLM_MODEL_CHAT: 'gemini-2.5-flash',
+        LLM_MODEL_ANALYSIS: 'gemini-2.5-pro',
+      }),
+    ).toBeInstanceOf(TimedStructuredLlm);
+  });
+
+  it('needs the same settings as the chat model', () => {
+    expect(() => createStructuredLlm({ ...base, LLM_PROVIDER: 'gemini' })).toThrow(
+      /GEMINI_API_KEY/,
+    );
+    expect(() => createStructuredLlm({ ...base, LLM_PROVIDER: 'ollama' })).toThrow(
+      /LLM_MODEL_CHAT/,
+    );
+  });
+});

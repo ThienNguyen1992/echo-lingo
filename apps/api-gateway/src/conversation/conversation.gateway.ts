@@ -224,11 +224,12 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
     if ('code' in result) {
       return sendError(toSender, result.code, 'The conversation could not be ended', sessionId);
     }
-    const { durationSec, turnCount } = result;
+    const { durationSec, turnCount, targetWords } = result;
     this.emitToRoom(sessionId, SERVER_EVENTS.SESSION_ENDED, {
       sessionId,
       durationSec: durationSec ?? 0,
       turnCount,
+      targetWords,
     });
   }
 

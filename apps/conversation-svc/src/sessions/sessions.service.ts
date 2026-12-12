@@ -59,15 +59,16 @@ export class SessionsService {
       cefrLevel: level,
       promptVersion: this.bundle.versionFor(mode),
     });
+    const context = { level };
     const signal = AbortSignal.timeout(OPENER_BUDGET_MS);
     try {
       const text = await collectText(
         this.llm.streamChat(
           {
             purpose: 'opener',
-            systemInstruction: PromptBuilder.standard(this.bundle, level, strategy),
+            systemInstruction: PromptBuilder.standard(this.bundle, level, strategy, context),
             history: [],
-            instruction: strategy.openingInstruction({ level }),
+            instruction: strategy.openingInstruction(context),
           },
           signal,
         ),

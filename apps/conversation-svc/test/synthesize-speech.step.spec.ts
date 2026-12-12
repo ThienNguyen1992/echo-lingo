@@ -32,6 +32,8 @@ function context(voice = true): {
       endedAt: null,
       durationSec: null,
       turnCount: 0,
+      topicId: null,
+      topicSnapshot: null,
     },
     body: undefined,
     voice,
