@@ -4,6 +4,7 @@ import { ConversationModeStrategy } from './conversation-mode.strategy';
 import { FreeTalkMode } from './free-talk.mode';
 import { LibraryTopicMode } from './library-topic.mode';
 import { ConversationModeRegistry, MODE_STRATEGIES } from './mode.registry';
+import { OwnTopicMode } from './own-topic.mode';
 
 /** Registers every mode strategy; later features add their mode class to `inject` and the list. */
 @Global()
@@ -11,9 +12,10 @@ import { ConversationModeRegistry, MODE_STRATEGIES } from './mode.registry';
   providers: [
     FreeTalkMode,
     LibraryTopicMode,
+    OwnTopicMode,
     {
       provide: MODE_STRATEGIES,
-      inject: [FreeTalkMode, LibraryTopicMode],
+      inject: [FreeTalkMode, LibraryTopicMode, OwnTopicMode],
       useFactory: (...strategies: ConversationModeStrategy[]) => strategies,
     },
     ConversationModeRegistry,

@@ -13,8 +13,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  * - 2: + `levels.v1.md` per CEFR level and `correction.v1.md` recasts (US3).
  * - 3: + `role-play.v1.md` and `library-topic.v1.md` for topic conversations (feature 005); the
  *   free-talk instruction is unchanged.
+ * - 4: + `own-topic.v1.md`, `topic-generator.v1.md`, `topic-review.v1.md` (feature 005, US3);
+ *   free-talk and library-topic instructions are unchanged.
  */
-export const PROMPT_VERSION = 3;
+export const PROMPT_VERSION = 4;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

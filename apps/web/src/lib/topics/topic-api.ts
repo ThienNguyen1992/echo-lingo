@@ -1,5 +1,10 @@
-import { SessionDetail, Topic, TopicPage } from '@echo-lingo/contracts';
-import type { TopicCategory, TopicLevel } from '@echo-lingo/contracts';
+import { SessionDetail, Topic, TopicDraft, TopicPage } from '@echo-lingo/contracts';
+import type {
+  CreateTopicDraftRequest,
+  CreateTopicRequest,
+  TopicCategory,
+  TopicLevel,
+} from '@echo-lingo/contracts';
 
 import { apiAuthed } from '@/lib/api-client';
 import { markOpenerToSpeak } from '@/lib/voice/replay';
@@ -25,6 +30,24 @@ export function fetchLibrary(filter: LibraryFilter): Promise<TopicPage> {
 /** `GET /api/topics/:id`. */
 export function fetchTopic(id: string): Promise<Topic> {
   return apiAuthed(`/api/topics/${id}`, Topic);
+}
+
+/** `POST /api/topics/drafts`: turns a learner idea into an editable draft without saving. */
+export function createTopicDraft(body: CreateTopicDraftRequest): Promise<TopicDraft> {
+  return apiAuthed('/api/topics/drafts', TopicDraft, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+/** `POST /api/topics`: saves an own topic (reviewed if edited). */
+export function createTopic(body: CreateTopicRequest): Promise<Topic> {
+  return apiAuthed('/api/topics', Topic, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json' },
+  });
 }
 
 /**

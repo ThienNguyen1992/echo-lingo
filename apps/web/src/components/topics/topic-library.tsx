@@ -3,6 +3,7 @@
 import type { TopicCategory, TopicLevel, TopicPage } from '@echo-lingo/contracts';
 import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { TopicCard } from '@/components/topics/topic-card';
@@ -49,11 +50,19 @@ export function TopicLibrary() {
 
   return (
     <section className="mx-auto flex max-w-4xl flex-col gap-6 py-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Chủ đề</h1>
-        <p className="text-muted-foreground">
-          Chọn một tình huống để nhập vai với bạn AI và luyện những từ vựng quan trọng.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Chủ đề</h1>
+          <p className="text-muted-foreground">
+            Chọn một tình huống để nhập vai với bạn AI và luyện những từ vựng quan trọng.
+          </p>
+        </div>
+        <Link
+          href="/topics/new"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Tạo chủ đề của riêng bạn
+        </Link>
       </header>
       <TopicFilters
         level={level}

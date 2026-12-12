@@ -4,7 +4,7 @@
 > Mục tiêu: Thư viện chủ đề soạn sẵn (có kịch bản nhập vai, từ vựng mục tiêu) và chủ đề người học tự nhập.
 > Phụ thuộc: feature 003, 004 (đọc từ mục tiêu bằng TTS, lượt nói cũng tick từ).
 > Xong khi: Chọn chủ đề có sẵn hoặc tự nhập → AI nhập vai đúng kịch bản → panel từ vựng tự tick khi người học dùng từ.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4–5 đã commit, chưa push.
 
 ## Các phase
 
@@ -15,8 +15,8 @@
 | 01 | Setup: biến môi trường | T001–T002 | `feature-05-topic-modes-phase-01-setup` | `4ae80b6` | ✅ đã push 2026-12-12 |
 | 02 | Nền: contracts, migration `0003_topics`, repository, StructuredLlm, hook cho mode | T003–T016 | `feature-05-topic-modes-phase-02-foundational` | `ca2bbd6` | ✅ đã push 2026-12-12 |
 | 03 | US1 Luyện chủ đề có sẵn (MVP) | T017–T034 | `feature-05-topic-modes-phase-03-us1-library` | `161376b` | ✅ đã push 2026-12-12 |
-| 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | — | 🟢 đã commit 2026-12-12, chưa push |
-| 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | — | ⚪ |
+| 04 | US2 Panel từ mục tiêu tự tick | T035–T046 | `feature-05-topic-modes-phase-04-us2-target-words` | `d90a4b9` | 🟢 đã commit 2026-12-12, chưa push |
+| 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | — | 🟢 đã commit 2026-12-12, chưa push |
 | 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | — | ⚪ |
 | 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | — | ⚪ |
 | 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | — | ⚪ |
@@ -114,3 +114,26 @@
 | 4.6 | Typecheck, ESLint, Prettier toàn monorepo | `npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
 
 **Checkpoint**: 2026-12-12 — 4.1–4.6 đã chạy (pass). Chưa chạy thử với Gemini thật trên máy.
+
+---
+
+## Phase 5 — US3 Tự tạo chủ đề ✅ (T047–T058)
+
+**Đã làm:**
+- Prompt mới `topic-generator.v1.md`, `topic-review.v1.md` và `own-topic.v1.md` (bump `PROMPT_VERSION` lên `4`, văn bản người học luôn nằm trong khối dữ liệu, không phải lệnh).
+- `TopicGenerator.generate` & `.review` (`apps/conversation-svc/src/topics/topic-generator.ts`, `refusals.ts`): dùng `StructuredLlm` (parse lại bằng zod, giữ đúng level người học chọn, `LlmError('blocked')` ánh xạ sang `422 TOPIC_REJECTED`).
+- `DraftFingerprint` (HMAC-SHA256 + `timingSafeEqual`) và `GenerationLimit` + `TopicGenerationRepository` (Prisma + in-memory): ghi nhận mỗi lần gọi sinh nháp trước khi gọi model (tính cả thất bại/từ chối), cửa sổ trượt 24 h trả `429 TOPIC_LIMIT_REACHED { retryAfterSec }`.
+- API `POST /topics/drafts` (200 bản nháp có chữ ký, không lưu DB) và `POST /topics` (bỏ qua review nếu khớp fingerprint chưa sửa hoặc bản sao thư viện nguyên văn qua `copiedFrom`; review lại nếu có chỉnh sửa); `OwnTopicMode` (`mode = 'custom'`) đăng ký trong `ModesModule`.
+- Web: `refusal-text.ts` (câu từ chối tiếng Việt lịch sự cho từng `TopicRefusal` và thông báo hết lượt), trang `/topics/new` + `TopicEditor` (chọn trình độ mặc định từ hồ sơ / B1 / C1 cho C2, sửa toàn bộ trường với gợi ý lỗi theo `TOPIC_LIMITS`, giữ văn bản khi bị từ chối/lỗi và cho phép thử lại), lối vào từ `/topics`.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 5.1 | `TopicGenerator`, `DraftFingerprint`, `GenerationLimit`, `topics-own.e2e-spec` (`POST /topics/drafts`, `POST /topics`, `custom` mode, không log request) | `npm.cmd run test --workspace=conversation-svc` | 46 suite, 427 test pass |
+| 5.2 | `PrismaTopicGenerationRepository` trên PostgreSQL thật | `$env:CONVERSATION_DB_TEST_URL = "<CONVERSATION_DB_URL>"; npm.cmd run test:int --workspace=conversation-svc` | 12 pass, 3 MinIO bị bỏ qua |
+| 5.3 | Web unit (`refusal-text.test.mjs`, `conversation-store.test.mjs`, …) | `npm.cmd run test --workspace=web` | 106 pass |
+| 5.4 | Playwright: tạo nháp, validate sửa, Start `custom`, từ chối giữ text, thử lại khi lỗi, thông báo giới hạn | `cd apps/web; npx.cmd playwright test --workers=2` | 62 pass, 8 bỏ qua (4 pass ở `e2e/topics-create.spec.ts`) |
+| 5.5 | Typecheck, ESLint, Prettier toàn monorepo | `npm.cmd run typecheck; npx.cmd eslint .; npx.cmd prettier --check .` | 0 lỗi |
+
+**Checkpoint**: 2026-12-12 — 5.1–5.5 đã chạy (pass). Chưa chạy thử với Gemini thật trên máy.

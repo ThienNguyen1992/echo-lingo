@@ -1,11 +1,15 @@
 import type {
   AuthResponse,
+  CreateTopicDraftRequest,
+  CreateTopicRequest,
   Me,
   SessionDetail,
   Topic,
   TopicCard,
   TopicCategory,
+  TopicDraft,
   TopicLevel,
+  TopicRefusal,
 } from '@echo-lingo/contracts';
 import type { BrowserContext, Page } from '@playwright/test';
 
@@ -198,9 +202,19 @@ const SILENCE = Buffer.concat([
   Buffer.alloc(0x800),
 ]);
 
+export type DraftAnswer =
+  | { status: 200; draft?: Partial<TopicDraft> }
+  | { status: 422; reason: TopicRefusal }
+  | { status: 429; retryAfterSec: number }
+  | { status: 503; code?: 'LLM_UNAVAILABLE' | 'LLM_RATE_LIMITED' };
+
 export interface TopicMocks {
   /** Query strings of every `GET /api/topics` call, newest last. */
   listCalls: string[];
+  /** Bodies of every `POST /api/topics/drafts`. */
+  draftBodies: CreateTopicDraftRequest[];
+  /** Bodies of every `POST /api/topics`. */
+  createdBodies: CreateTopicRequest[];
   /** Bodies of every `POST /api/sessions`. */
   sessionBodies: { mode: string; topicId: string }[];
   /** Texts sent to `/api/speech/tts`. */
@@ -212,19 +226,30 @@ interface MockOptions {
   library?: Topic[];
   sessionFails?: boolean;
   session?: SessionDetail;
+  draftAnswers?: DraftAnswer[];
+  createRefusal?: TopicRefusal;
 }
 
 const NOT_FOUND = { code: 'NOT_FOUND', message: 'no', requestId: 'req-00000001' };
 
 /** The scripted gateway of the topic screens: one method per route, `null` = not mine. */
 class TopicGateway {
-  readonly mocks: TopicMocks = { listCalls: [], sessionBodies: [], spoken: [] };
+  readonly mocks: TopicMocks = {
+    listCalls: [],
+    draftBodies: [],
+    createdBodies: [],
+    sessionBodies: [],
+    spoken: [],
+  };
   private readonly me: Me;
   private readonly library: Topic[];
+  private readonly ownTopics: Topic[] = [];
+  private readonly draftQueue: DraftAnswer[];
 
   constructor(private readonly options: MockOptions) {
     this.me = options.me ?? learner();
     this.library = options.library ?? LIBRARY;
+    this.draftQueue = [...(options.draftAnswers ?? [])];
   }
 
   /** Status and JSON body of a REST call, or the SILENCE sound for the speech route. */
@@ -242,13 +267,21 @@ class TopicGateway {
       this.mocks.spoken.push((body as { text: string }).text);
       return { status: 200, sound: true };
     }
-    return this.answerTopic(method, url) ?? this.answerSession(method, url, body);
+    return this.answerTopic(method, url, body) ?? this.answerSession(method, url, body);
   }
 
-  private answerTopic(method: string, url: URL): { status: number; json?: unknown } | null {
+  private answerTopic(
+    method: string,
+    url: URL,
+    body: unknown,
+  ): { status: number; json?: unknown } | null {
     const { pathname } = url;
     if (pathname === '/api/topics' && method === 'GET') return this.list(url);
-    const topic = this.library.find((t) => pathname === `/api/topics/${t.id}`);
+    if (pathname === '/api/topics/drafts' && method === 'POST') return this.draft(body);
+    if (pathname === '/api/topics' && method === 'POST') return this.createOwn(body);
+    const topic = [...this.library, ...this.ownTopics].find(
+      (t) => pathname === `/api/topics/${t.id}`,
+    );
     return topic ? { status: 200, json: topic } : null;
   }
 
@@ -263,6 +296,99 @@ class TopicGateway {
     const sessionId = this.options.session?.id ?? uuid(900);
     if (pathname === `/api/sessions/${sessionId}`) return this.session();
     return { status: 404, json: NOT_FOUND };
+  }
+
+  private draft(body: unknown) {
+    const req = body as CreateTopicDraftRequest;
+    this.mocks.draftBodies.push(req);
+    const next = this.draftQueue.shift() ?? { status: 200 };
+    if (next.status === 422) {
+      return {
+        status: 422,
+        json: {
+          code: 'TOPIC_REJECTED',
+          message: 'rejected',
+          requestId: 'req-00000001',
+          details: { reason: next.reason },
+        },
+      };
+    }
+    if (next.status === 429) {
+      return {
+        status: 429,
+        json: {
+          code: 'TOPIC_LIMIT_REACHED',
+          message: 'limit',
+          requestId: 'req-00000001',
+          details: { retryAfterSec: next.retryAfterSec },
+        },
+      };
+    }
+    if (next.status === 503) {
+      return {
+        status: 503,
+        json: {
+          code: next.code ?? 'LLM_UNAVAILABLE',
+          message: 'unavailable',
+          requestId: 'req-00000001',
+        },
+      };
+    }
+    const base: TopicDraft = {
+      title: 'Returning a broken phone',
+      summaryVi: 'Trả lại chiếc điện thoại bị hỏng ở cửa hàng.',
+      category: 'situations',
+      level: req.level,
+      scenario: {
+        partnerRole: 'a helpful shop assistant',
+        learnerRole: 'a customer with a broken phone',
+        setting: 'At the customer service desk of a phone shop.',
+        goals: ['Explain the issue', 'Ask for a refund'],
+      },
+      targetWords: [
+        { text: 'receipt', forms: [] },
+        { text: 'refund', forms: [] },
+        { text: 'warranty', forms: [] },
+        { text: 'screen', forms: [] },
+        { text: 'exchange', forms: [] },
+        { text: 'buy', forms: ['bought'] },
+      ],
+      request: req.request,
+      fingerprint: 'mock-fingerprint',
+      ...next.draft,
+    };
+    return { status: 200, json: base };
+  }
+
+  private createOwn(body: unknown) {
+    const req = body as CreateTopicRequest;
+    this.mocks.createdBodies.push(req);
+    if (this.options.createRefusal) {
+      return {
+        status: 422,
+        json: {
+          code: 'TOPIC_REJECTED',
+          message: 'rejected',
+          requestId: 'req-00000001',
+          details: { reason: this.options.createRefusal },
+        },
+      };
+    }
+    const own: Topic = {
+      id: uuid(700 + this.ownTopics.length),
+      kind: 'own',
+      title: req.title,
+      summaryVi: req.summaryVi,
+      category: req.category,
+      level: req.level,
+      targetWordCount: req.targetWords.length,
+      createdAt: '2026-12-12T08:00:00.000Z',
+      scenario: req.scenario,
+      targetWords: req.targetWords,
+      request: req.request ?? null,
+    };
+    this.ownTopics.push(own);
+    return { status: 201, json: own };
   }
 
   private list(url: URL) {
@@ -284,7 +410,7 @@ class TopicGateway {
     const request = body as { mode: string; topicId: string };
     this.mocks.sessionBodies.push(request);
     if (this.options.sessionFails) return { status: 404, json: NOT_FOUND };
-    const chosen = this.library.find((t) => t.id === request.topicId);
+    const chosen = [...this.library, ...this.ownTopics].find((t) => t.id === request.topicId);
     if (!chosen) return { status: 404, json: NOT_FOUND };
     const session = this.options.session ?? topicSession(chosen);
     return { status: 201, json: session };
@@ -315,7 +441,7 @@ class TopicGateway {
   private session() {
     if (this.options.session) return { status: 200, json: this.options.session };
     const started = this.mocks.sessionBodies.at(-1);
-    const chosen = this.library.find((t) => t.id === started?.topicId);
+    const chosen = [...this.library, ...this.ownTopics].find((t) => t.id === started?.topicId);
     return chosen ? { status: 200, json: topicSession(chosen) } : { status: 404, json: NOT_FOUND };
   }
 }

@@ -17,6 +17,7 @@ import type {
   SessionPageRequest,
 } from '../../src/persistence/session.repository';
 import { durationSec, SessionRepository } from '../../src/persistence/session.repository';
+import { TopicGenerationRepository } from '../../src/topics/topic-generation.repository';
 import { TopicRepository } from '../../src/topics/topic.repository';
 import type {
   LibraryFilter,
@@ -40,6 +41,7 @@ export class InMemoryStore {
   messages: MessageRecord[] = [];
   outbox: OutboxRecord[] = [];
   topics = new Map<string, TopicRecord>();
+  topicGenerations: { id: string; userId: string; createdAt: Date }[] = [];
   wordUses: WordUseRecord[] = [];
 
   messagesOf(sessionId: string): MessageRecord[] {
@@ -341,6 +343,26 @@ export class InMemoryWordUseRepository extends WordUseRepository {
   }
 }
 
+export class InMemoryTopicGenerationRepository extends TopicGenerationRepository {
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  recordAttempt(userId: string, at: Date): Promise<void> {
+    this.store.topicGenerations.push({ id: randomUUID(), userId, createdAt: at });
+    return Promise.resolve();
+  }
+
+  recentAttempts(userId: string, since: Date): Promise<Date[]> {
+    return Promise.resolve(
+      this.store.topicGenerations
+        .filter((row) => row.userId === userId && row.createdAt.getTime() > since.getTime())
+        .map((row) => row.createdAt)
+        .sort((a, b) => a.getTime() - b.getTime()),
+    );
+  }
+}
+
 /** Overrides for `Test.createTestingModule(...).overrideProvider(...)`. */
 export function inMemoryRepositories(store = new InMemoryStore()) {
   return {
@@ -350,6 +372,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [MessageRepository, new InMemoryMessageRepository(store)],
       [OutboxRepository, new InMemoryOutboxRepository(store)],
       [TopicRepository, new InMemoryTopicRepository(store)],
+      [TopicGenerationRepository, new InMemoryTopicGenerationRepository(store)],
       [WordUseRepository, new InMemoryWordUseRepository(store)],
     ] as const,
   };

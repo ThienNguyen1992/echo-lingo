@@ -13,8 +13,9 @@ export const KIND_LABEL = { library: 'Chủ đề có sẵn', own: 'Chủ đề 
 
 const ERROR_TEXT: Record<string, string> = {
   NOT_FOUND: 'Không tìm thấy chủ đề này.',
-  VALIDATION_FAILED: 'Không bắt đầu được với chủ đề này.',
-  LLM_UNAVAILABLE: 'Bạn AI chưa mở được cuộc trò chuyện. Thử lại sau nhé.',
+  VALIDATION_FAILED: 'Dữ liệu chủ đề chưa hợp lệ. Hãy kiểm tra lại các trường bên dưới nhé.',
+  LLM_UNAVAILABLE: 'Chưa tạo được bản nháp lúc này. Bạn thử lại nhé.',
+  LLM_RATE_LIMITED: 'Hệ thống đang bận, bạn thử lại sau ít giây nhé.',
   UPSTREAM_UNAVAILABLE: 'Không kết nối được tới máy chủ. Thử lại sau nhé.',
   UNAUTHENTICATED: 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.',
 };

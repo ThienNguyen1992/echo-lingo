@@ -1,6 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 
+import { PrismaTopicGenerationRepository } from '../topics/prisma-topic-generation.repository';
 import { PrismaTopicRepository } from '../topics/prisma-topic.repository';
+import { TopicGenerationRepository } from '../topics/topic-generation.repository';
 import { TopicRepository } from '../topics/topic.repository';
 import { PrismaWordUseRepository } from '../vocabulary/prisma-word-use.repository';
 import { WordUseRepository } from '../vocabulary/word-use.repository';
@@ -20,6 +22,7 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     { provide: OutboxRepository, useClass: PrismaOutboxRepository },
     // Feature 005.
     { provide: TopicRepository, useClass: PrismaTopicRepository },
+    { provide: TopicGenerationRepository, useClass: PrismaTopicGenerationRepository },
     { provide: WordUseRepository, useClass: PrismaWordUseRepository },
   ],
   exports: [
@@ -27,6 +30,7 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     MessageRepository,
     OutboxRepository,
     TopicRepository,
+    TopicGenerationRepository,
     WordUseRepository,
   ],
 })

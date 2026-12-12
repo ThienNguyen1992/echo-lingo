@@ -5,6 +5,7 @@ import type { TopicSnapshot } from '@echo-lingo/contracts';
 import { PrismaMessageRepository } from '../src/persistence/message.repository';
 import { PrismaService } from '../src/persistence/prisma.service';
 import { PrismaSessionRepository } from '../src/persistence/session.repository';
+import { PrismaTopicGenerationRepository } from '../src/topics/prisma-topic-generation.repository';
 import { PrismaTopicRepository } from '../src/topics/prisma-topic.repository';
 import type { NewOwnTopic, TopicContent } from '../src/topics/topic.repository';
 import { PrismaWordUseRepository } from '../src/vocabulary/prisma-word-use.repository';
@@ -41,6 +42,7 @@ describe('topic repositories on PostgreSQL', () => {
   const sessions = new PrismaSessionRepository(prisma);
   const messages = new PrismaMessageRepository(prisma);
   const uses = new PrismaWordUseRepository(prisma);
+  const generations = new PrismaTopicGenerationRepository(prisma);
 
   afterAll(async () => {
     await prisma.topic.deleteMany({ where: { title: { contains: RUN } } });
@@ -168,5 +170,22 @@ describe('topic repositories on PostgreSQL', () => {
     expect(await uses.countBySessions([session.id, randomUUID()])).toEqual(
       new Map([[session.id, 2]]),
     );
+  });
+
+  it('records generation attempts and queries attempts within the 24 h window oldest first', async () => {
+    const userId = randomUUID();
+    const oldAttempt = new Date('2026-12-10T08:00:00.000Z');
+    const firstRecent = new Date('2026-12-12T08:00:00.000Z');
+    const secondRecent = new Date('2026-12-12T09:30:00.000Z');
+    try {
+      await generations.recordAttempt(userId, oldAttempt);
+      await generations.recordAttempt(userId, secondRecent);
+      await generations.recordAttempt(userId, firstRecent);
+
+      const recent = await generations.recentAttempts(userId, new Date('2026-12-11T09:30:00.000Z'));
+      expect(recent).toEqual([firstRecent, secondRecent]);
+    } finally {
+      await prisma.topicGeneration.deleteMany({ where: { userId } });
+    }
   });
 });
