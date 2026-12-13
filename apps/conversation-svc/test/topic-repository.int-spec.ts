@@ -188,4 +188,21 @@ describe('topic repositories on PostgreSQL', () => {
       await prisma.topicGeneration.deleteMany({ where: { userId } });
     }
   });
+
+  it('tryRecordAttempt keeps parallel attempts within the limit (advisory lock)', async () => {
+    const userId = '00000000-0000-4000-8000-0000000000a9';
+    const now = new Date('2026-12-12T10:00:00.000Z');
+    const since = new Date('2026-12-11T10:00:00.000Z');
+    try {
+      const outcomes = await Promise.all(
+        Array.from({ length: 8 }, () => generations.tryRecordAttempt(userId, now, since, 3)),
+      );
+      expect(outcomes.filter((o) => o.recorded)).toHaveLength(3);
+      const blocked = outcomes.find((o) => !o.recorded);
+      expect(blocked).toEqual({ recorded: false, oldest: now });
+      expect(await generations.recentAttempts(userId, since)).toHaveLength(3);
+    } finally {
+      await prisma.topicGeneration.deleteMany({ where: { userId } });
+    }
+  });
 });

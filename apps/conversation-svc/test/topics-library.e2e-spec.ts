@@ -46,9 +46,9 @@ describe('library topics', () => {
   };
 
   describe('GET /topics', () => {
-    it('lists the 15 library topics by title with their cards', async () => {
+    it('lists the 17 library topics by title with their cards', async () => {
       const page = TopicPage.parse((await list().expect(200)).body);
-      expect(page).toMatchObject({ page: 1, pageSize: TOPIC_PAGE_SIZE, total: 15 });
+      expect(page).toMatchObject({ page: 1, pageSize: TOPIC_PAGE_SIZE, total: 17 });
       const titles = page.items.map((item) => item.title);
       expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b)));
       expect(page.items.every((item) => item.kind === 'library')).toBe(true);
@@ -61,10 +61,11 @@ describe('library topics', () => {
       expect(b1.items.every((item) => item.level === 'B1')).toBe(true);
 
       const situations = TopicPage.parse((await list('?category=situations').expect(200)).body);
-      expect(situations.total).toBe(5);
+      expect(situations.total).toBe(7);
 
       const both = TopicPage.parse((await list('?level=B1&category=situations').expect(200)).body);
       expect(both.items.map((item) => item.title).sort()).toEqual([
+        'Checking in at the airport',
         'Ordering food at a restaurant',
         'Shopping for clothes',
       ]);
@@ -76,13 +77,13 @@ describe('library topics', () => {
       expect(TopicPage.parse((await list('?q=zzzz').expect(200)).body).total).toBe(0);
     });
 
-    it('pages 24 at a time: page 2 of 15 topics is empty but keeps the total', async () => {
+    it('pages 24 at a time: page 2 of 17 topics is empty but keeps the total', async () => {
       const page = TopicPage.parse((await list('?page=2').expect(200)).body);
-      expect(page).toMatchObject({ page: 2, total: 15, items: [] });
+      expect(page).toMatchObject({ page: 2, total: 17, items: [] });
     });
 
     it('never lists another learner’s own topic', async () => {
-      expect(t.store.topics.size).toBe(15);
+      expect(t.store.topics.size).toBe(17);
       t.store.topics.set('00000000-0000-4000-8000-000000000001', {
         ...anyTopic(),
         id: '00000000-0000-4000-8000-000000000001',
@@ -91,7 +92,7 @@ describe('library topics', () => {
         ownerId: randomUUID(),
         title: 'Secret own topic',
       });
-      expect(TopicPage.parse((await list().expect(200)).body).total).toBe(15);
+      expect(TopicPage.parse((await list().expect(200)).body).total).toBe(17);
       t.store.topics.delete('00000000-0000-4000-8000-000000000001');
     });
 

@@ -18,6 +18,7 @@ import type {
 } from '../../src/persistence/session.repository';
 import { durationSec, SessionRepository } from '../../src/persistence/session.repository';
 import { TopicGenerationRepository } from '../../src/topics/topic-generation.repository';
+import type { AttemptOutcome } from '../../src/topics/topic-generation.repository';
 import { TopicRepository } from '../../src/topics/topic.repository';
 import type {
   LibraryFilter,
@@ -360,6 +361,18 @@ export class InMemoryTopicGenerationRepository extends TopicGenerationRepository
         .map((row) => row.createdAt)
         .sort((a, b) => a.getTime() - b.getTime()),
     );
+  }
+
+  /** Synchronous check-and-insert: atomic in a single Node.js tick, like the database lock. */
+  tryRecordAttempt(userId: string, at: Date, since: Date, limit: number): Promise<AttemptOutcome> {
+    const recent = this.store.topicGenerations
+      .filter((row) => row.userId === userId && row.createdAt.getTime() > since.getTime())
+      .map((row) => row.createdAt)
+      .sort((a, b) => a.getTime() - b.getTime());
+    if (recent.length >= limit)
+      return Promise.resolve({ recorded: false, oldest: recent[0] ?? at });
+    this.store.topicGenerations.push({ id: randomUUID(), userId, createdAt: at });
+    return Promise.resolve({ recorded: true });
   }
 }
 

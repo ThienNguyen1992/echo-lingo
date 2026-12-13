@@ -223,6 +223,14 @@ io.of('/conversation').on('connection', (socket) => {
     socket.emit('turn:transcript', { text: MOCK_TRANSCRIPT });
     await new Promise((resolve) => setTimeout(resolve, 150));
     socket.emit('turn:accepted', { message: message(sessionId, 'learner', MOCK_TRANSCRIPT) });
+    // A topic conversation ticks target words found in what was heard, like a typed message.
+    if (vocabSessions.has(sessionId)) {
+      emitScriptedVocab(
+        io.of('/conversation').to(`session:${sessionId}`),
+        sessionId,
+        MOCK_TRANSCRIPT,
+      );
+    }
     const turn = { stopped: false };
     running.set(socket.id, turn);
     await streamReply(

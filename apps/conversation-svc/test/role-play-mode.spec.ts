@@ -68,6 +68,7 @@ describe('library topic instruction', () => {
   it('hints only the words not used yet', () => {
     const text = build('B1', restaurant, ['bill', 'tip']);
     expect(text).toContain('Words the learner has not used yet: bill, tip.');
+    expect(text).toContain('a concrete question whose natural answer needs it');
     expect(text).not.toContain('Words the learner has not used yet: menu');
     expect(build('B1', restaurant, [])).not.toContain('has not used yet');
   });

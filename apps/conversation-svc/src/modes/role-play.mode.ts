@@ -43,7 +43,8 @@ export function unusedWordsHint(words: readonly string[]): string {
   const list = words.map((word) => scenarioText(word, LIMITS.word)).join(', ');
   return (
     `Words the learner has not used yet: ${list}. Create a natural chance for one of them in your ` +
-    'next reply; never list them or quiz the learner.'
+    'next reply, for example a concrete question whose natural answer needs it; never list them or ' +
+    'quiz the learner.'
   );
 }
 

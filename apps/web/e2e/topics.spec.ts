@@ -209,6 +209,55 @@ test('vocabulary panel ticks in two tabs, congratulates when all used, and shows
   }
 });
 
+test('speaking one turn in a topic conversation ticks the heard target words and gets the reply (T082, FR-010)', async ({
+  page,
+  context,
+}) => {
+  const base = LIBRARY[1];
+  if (!base) throw new Error('missing library fixture');
+  // Words that occur in the mock recogniser's fixed transcript
+  // ("Hello Sam, I would like to practise speaking.").
+  const topic = {
+    ...base,
+    targetWords: ['practise', 'speaking', 'menu', 'bill', 'tip', 'starter'].map((text) => ({
+      text,
+      forms: [],
+    })),
+  };
+  const sessionId = uuid(951);
+  const session = topicSession(topic, sessionId);
+  await fetch(
+    `${MOCK_SOCKET}/__vocab?session=${sessionId}&words=${encodeURIComponent('practise,speaking,menu,bill,tip,starter')}&total=6`,
+  );
+  await mockTopics(page, context, { session });
+
+  await page.goto(`/talk/${sessionId}`);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  const panel = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
+  await expect(panel).toContainText('0/6 từ mục tiêu');
+
+  const speak = page.getByRole('button', { name: 'Giữ để nói' });
+  const box = await speak.boundingBox();
+  if (!box) throw new Error('no speak button');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  await expect(messages.locator('[data-author="learner"]')).toHaveText(
+    /Hello Sam, I would like to practise speaking\./,
+  );
+  await expect(panel.getByTestId('vocab-word-practise')).toHaveAttribute('data-used', 'true');
+  await expect(panel.getByTestId('vocab-word-speaking')).toHaveAttribute('data-used', 'true');
+  await expect(panel.getByTestId('vocab-word-menu')).toHaveAttribute('data-used', 'false');
+  await expect(panel).toContainText('2/6 từ mục tiêu');
+  await expect(
+    messages.locator('[data-author="partner"]').getByText(/What do you like to do on weekends\?/),
+  ).toBeVisible();
+});
+
 test('ended topic session reopened from History shows used ticks read-only and History shows x/y count (T039)', async ({
   page,
   context,

@@ -195,6 +195,8 @@ describe('TrackTargetWordsStep', () => {
 
     expect(next).toHaveBeenCalledTimes(1);
     expect(vocabEvents).toEqual([]);
+    // No nudge instead of an undefined list (which would list every word as unused).
+    expect(ctx.unusedWords).toEqual([]);
     expect(loggerWarn).toHaveBeenCalledTimes(1);
     const [logged] = loggerWarn.mock.calls[0] as [string];
     expect(logged).toContain('session-1');

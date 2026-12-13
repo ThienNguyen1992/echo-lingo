@@ -17,8 +17,11 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   free-talk and library-topic instructions are unchanged.
  * - 5: `role-play.v5.md` (return to the scene after off-topic messages, never comment on vocabulary
  *   used); free-talk, library-topic and own-topic instructions are unchanged.
+ * - 6: `role-play.v6.md` (take the lead with a concrete question when the learner is passive) and
+ *   `topic-generator.v6.md` (the Vietnamese summary keeps its diacritics); the other parts are
+ *   unchanged.
  */
-export const PROMPT_VERSION = 5;
+export const PROMPT_VERSION = 6;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

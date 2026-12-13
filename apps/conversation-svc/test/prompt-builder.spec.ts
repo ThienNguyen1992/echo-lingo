@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, level, new FreeTalkMode());
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 5 (role-play.v5 added; free-talk text is unchanged)', () => {
-    expect(PROMPT_VERSION).toBe(5);
-    expect(bundle.versionFor('free')).toBe('free@5');
+  it('uses bundle version 6 (role-play.v6 and topic-generator.v6 added; free-talk text is unchanged)', () => {
+    expect(PROMPT_VERSION).toBe(6);
+    expect(bundle.versionFor('free')).toBe('free@6');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {
@@ -92,5 +92,19 @@ describe('PromptBundle versions', () => {
     expect(v5.part('role-play')).toContain('always return immediately to the scene');
     expect(v5.part('role-play')).toContain('Never praise, compliment, or comment on the words');
     expect(v5.part('free-talk')).toBe(v4.part('free-talk'));
+  });
+
+  it('loads role-play.v6 and topic-generator.v6 at bundle version 6 while v5 keeps the older parts', () => {
+    const v5 = PromptBundle.load(PROMPTS_DIR, 5);
+    const v6 = PromptBundle.load(PROMPTS_DIR, 6);
+    expect(v5.part('role-play')).not.toContain('passive');
+    expect(v6.part('role-play')).toContain('take the lead');
+    expect(v6.part('role-play').replace(/\s+/g, ' ')).toContain(
+      'Never stay on the same goal for more than two turns',
+    );
+    expect(v6.part('role-play')).toContain('Never praise, compliment, or comment on the words');
+    expect(v5.part('topic-generator')).not.toContain('diacritics');
+    expect(v6.part('topic-generator')).toContain('with all diacritics');
+    expect(v6.part('free-talk')).toBe(v5.part('free-talk'));
   });
 });

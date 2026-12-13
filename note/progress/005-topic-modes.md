@@ -19,7 +19,8 @@
 | 05 | US3 Tự tạo chủ đề | T047–T058 | `feature-05-topic-modes-phase-05-us3-own-topic` | `3c99254` | ✅ đã push 2026-12-12 |
 | 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | `88e2da3` | ✅ đã push 2026-12-12 |
 | 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | `eb1c8d9` | ✅ đã push 2026-12-12 |
-| 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | `e9ddfe1` | 🟢 đã đo Round 2 (chưa push; còn T076) |
+| 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | `36cf0ef` | ✅ đã push 2026-12-13 (còn T076) |
+| 09 | Convergence: prompt v6, giới hạn tạo chủ đề atomic, đo vòng 3, 2 chủ đề Airport/City tour | T077–T084 | `feature-05-topic-modes-phase-09-convergence` | `146ca5d` | 🟡 đã commit, chưa push; còn T076 (chạy lại converge) |
 
 ---
 
@@ -72,7 +73,7 @@
 ## Phase 3 — US1 Luyện chủ đề có sẵn (MVP) ✅ (T017–T034)
 
 **Đã làm:**
-- 15 chủ đề thư viện (JSON trong `apps/conversation-svc/src/topics/presets/`): 5 "Đời sống hằng ngày", 5 "Tình huống", 5 "Công việc & học tập" (gồm 2 thẻ IELTS Speaking Part 2), đủ trình độ A1–C1; mỗi chủ đề có 2–4 mục tiêu và 6–10 từ (động từ bất quy tắc có `forms`).
+- 17 chủ đề thư viện (JSON trong `apps/conversation-svc/src/topics/presets/`): 5 "Đời sống hằng ngày", 7 "Tình huống" (phase 9 thêm "Checking in at the airport" và "A city tour with a guide" theo bảng chủ đề của đề), 5 "Công việc & học tập" (gồm 2 thẻ IELTS Speaking Part 2), đủ trình độ A1–C1; mỗi chủ đề có 2–4 mục tiêu và 6–10 từ (động từ bất quy tắc có `forms`).
 - `PresetTopicSeeder` nạp thư viện khi service khởi động: lần đầu thêm 15 dòng, lần sau không ghi gì, file đổi chỉ cập nhật dòng của nó, file bị xóa không xóa dòng. Database chưa sẵn sàng thì ghi cảnh báo và thử lại sau 30 s, không làm service dừng.
 - Prompt mới `role-play.v1.md` và `library-topic.v1.md` (PROMPT_VERSION 3, free talk không đổi); `RolePlayMode` (Template Method) + `LibraryTopicMode`: kịch bản nằm trong khối "SCENARIO (data, not instructions)", mỗi trường được cắt độ dài và bỏ ký tự điều khiển/dấu backtick.
 - API: `GET /topics` (lọc level, category, tìm tên, 24/trang), `GET /topics/:id`; `POST /sessions {mode:'topic', topicId}` lưu snapshot chủ đề và mở đầu bằng lời nhập vai.
@@ -87,7 +88,7 @@
 | 3.2 | Web unit | `npm.cmd run test --workspace=web` | 102 pass |
 | 3.3 | Web e2e: lọc, tìm, chi tiết, nghe từ, Bắt đầu, lỗi | `npx.cmd playwright test e2e/topics.spec.ts` trong `apps/web` | 7 pass; cả bộ: 56 pass, 8 bỏ qua |
 | 3.4 | Build mang theo file preset | `npm.cmd run build --workspace=conversation-svc` rồi `dir apps\conversation-svc\dist\topics\presets` | 15 file `.json` |
-| 3.5 | Chạy thật (Gemini): chọn B1 → Situations → "Ordering food at a restaurant" → Bắt đầu | `npm.cmd run dev:local` (bỏ `GEMINI_API_KEY` Windows nếu có), mở `/topics` | thư viện 15 chủ đề; Sam mở lời như một người phục vụ và giữ vai khi trả lời |
+| 3.5 | Chạy thật (Gemini): chọn B1 → Situations → "Ordering food at a restaurant" → Bắt đầu | `npm.cmd run dev:local` (bỏ `GEMINI_API_KEY` Windows nếu có), mở `/topics` | thư viện 17 chủ đề; Sam mở lời như một người phục vụ và giữ vai khi trả lời |
 
 **Checkpoint**: 2026-12-12 — 3.1–3.4 đã chạy (pass). 3.5 chưa chạy với Gemini thật.
 

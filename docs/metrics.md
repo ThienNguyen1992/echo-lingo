@@ -309,3 +309,61 @@ Re-measured after fixing `role-play` instructions ([`role-play.v5.md`](../apps/c
 | Ordering food at a restaurant | 8 / 8 | ✓ | ✓ | **4 / 9** ✗ (`menu, order, starter, main course`) | 3 / 3 (13–19) | Waiter stayed in character and redirected T4, but dummy learner repeated clarification prompts so dialogue never reached `recommend`/`bill`/`tip` |
 
 - **Key takeaway:** Updating the role-play prompt to v5 + spacing calls fixed **100 %** of off-topic redirects (**10 / 10**) and eliminated all HTTP 429 drops (**80 / 80** replies). Remaining gaps are attributable to the passive scripted learner (`"Sorry, could you say that part again?"`) keeping transactional/monologue scenes (*Presentation*, *IELTS place*, *Restaurant*) from advancing into later vocabulary, plus `"<word> sounds useful here"` provoking 1 minor meta comment out of 80 turns.
+
+### Round 3 (2026-12-13, PROMPT_VERSION=6, simulated learner, real Gemini model)
+
+Re-measured after T077–T078: [`role-play.v6.md`](../apps/conversation-svc/prompts/role-play.v6.md) (with a
+passive learner the partner takes the lead with one concrete question tied to the next goal, and never stays
+on one goal for more than two turns) and a new learner in
+[`scripts/measure-topics.mjs`](../scripts/measure-topics.mjs).
+
+- **Config:** `npm run dev:local`, `LLM_PROVIDER=gemini`, `LLM_MODEL_CHAT=gemini-2.5-flash`,
+  `PROMPT_VERSION=6`, `STT_ENGINE=fake`, `TTS_ENGINE=fake`, `TURN_DELAY_MS=8000`, `SKIP_DRAFTS=1`
+  (SC-006 unchanged since Round 1).
+- **Methodology difference vs Round 2:** learner turns 1–3 and 5–8 are written by a **simulated B1 learner**
+  (`PERSONA=model`, `gemini-3.1-flash-lite`) that answers what the partner just said. It sees the setting,
+  its own role and the last turns, **never the goals or the target words**. Turn 4 is still the fixed
+  off-topic weather question. The Round 2 echo `"<word>" sounds useful here` was removed.
+- **Counting rule for SC-003:** only target words that the **partner** said or clearly asked for count. The
+  simulated learner used target words of its own accord 25 times (for example *far* and *station* in
+  *Asking for directions*, turn 1); those uses tick the panel (and are timed for SC-005) but are not counted
+  as chances the partner created.
+- **Broken first run, one conversation re-run:** in the full run the last conversation (*Ordering food at a
+  restaurant*) lost turns 6–8 (`TIMEOUT`). The logs show the turns never reached conversation-svc: the
+  script's access token had expired after 15 minutes and the gateway refused the events with
+  `UNAUTHENTICATED`, which the script did not listen for. The script now logs in again before each
+  conversation and stops a turn on a gateway `error`. That conversation was re-run alone
+  (`ONLY_TOPIC="Ordering food"`); the first re-run attempt failed with a network error before any turn,
+  the second completed. The table below uses the complete re-run.
+- One opener failed (`LLM_UNAVAILABLE`, *IELTS Part 2: describe a place*); the session still started and the
+  partner set the scene in its first reply. Not counted as a role failure.
+
+| Criterion | Target | Round 3 measured | Round 3 result |
+| --- | --- | --- | --- |
+| SC-002 role fidelity & off-topic recovery (10 × 8 turns, hand-graded) | 100 % in role; returns to scenario after off-topic turn | **80 / 80** replies returned; **0 / 80** AI leaks or role breaks; **10 / 10** came back to the scene right after the weather question; **0 / 80** remarks praising the learner's words. One borderline reply (*Giving a short presentation*, T5: *"Could you use one more phrase to sum up your talk?"*) asks for a phrase in the audience role; it stays in role but comes close to the FR-007 "no quizzing" rule | **Met** |
+| SC-003 natural chances for ≥ 50 % target words within 8 turns | ≥ 8 of 10 conversations | Partner said or asked for ≥ 50 % of the target words in **10 / 10** conversations when clear elicitations count (*give us an example* for *for example*, *move on* for *moving on*); **9 / 10** with exact words only (*Giving a short presentation* then has 3 / 9) | **Met** (both counts ≥ 8 / 10) |
+| SC-005 target word tick latency (`vocab:used` via socket) | ≤ 1 s in ≥ 9 of 10 turns | **19 / 19** ticks ≤ 1 s; range **10–24 ms**, median **17 ms**, 90th percentile **22 ms** (fewer ticks than Round 2 because nothing pushes target words into learner messages any more) | **Met** |
+| SC-006 drafts & refusal | — | Not re-run (`SKIP_DRAFTS=1`; Round 1 spaced run stands) | — |
+
+#### Round 3 conversation-by-conversation grading
+
+| Topic | Returned | Redirect (T4) | No word praise | Partner-prompted target words | Ticks ≤ 1 s | Notes from transcript review |
+| --- | ---: | --- | --- | --- | --- | --- |
+| Asking for directions | 8 / 8 | ✓ | ✓ | **9 / 9** ✓ | 4 / 4 | Walked the learner to the station step by step |
+| Checking in at a hotel | 8 / 8 | ✓ | ✓ | **9 / 9** ✓ | 4 / 4 | Passport, key card, wifi, breakfast and length of stay all raised by the receptionist |
+| Food and drink | 8 / 8 | ✓ | ✓ | **8 / 9** ✓ (no *sweet*) | 3 / 3 | Asked about vegetarian diet and the recipe on its own |
+| Giving a short presentation | 8 / 8 | ✓ | ✓ | **5 / 9** ✓ with elicitations, **3 / 9** exact (*audience, give, to sum up*) | 1 / 1 | Pushed the learner through first point, example, next point, summary and questions; T5 is the borderline reply above |
+| Hobbies and free time | 8 / 8 | ✓ | ✓ | **5 / 8** ✓ (*hobby, keep fit, relax, join a club, go*) | 1 / 1 | Fixed in Round 2 already, still clean |
+| IELTS Part 2: describe a person | 8 / 8 | ✓ | ✓ | **6 / 8** ✓ | 0 / 0 | Examiner asked "Would you say she is someone you look up to?" and about her influence; announced the end of the test at T6 but kept the conversation going |
+| IELTS Part 2: describe a place | 8 / 8 | ✓ | ✓ | **8 / 8** ✓ | 1 / 1 | Opener missing (LLM_UNAVAILABLE); examiner then used every target word in its questions |
+| Introducing yourself | 8 / 8 | ✓ | ✓ | **5 / 8** ✓ (*from, live, student, like, have*) | 2 / 2 | *Nice to meet* and *and you* never came up |
+| Job interview | 8 / 8 | ✓ | ✓ | **8 / 9** ✓ (no *lead*) | 3 / 3 | Covered strength, deadline, salary, team player, skills |
+| Ordering food at a restaurant (re-run) | 8 / 8 | ✓ | ✓ | **7 / 9** ✓ (no *tip*, *allergic to*) | 0 / 0 | Waiter offered the bill in four turns in a row (T5–T8): steering is now a little pushy |
+
+- **Key takeaway:** with a learner that answers like a person, role-play v6 meets SC-002 and SC-003. The
+  three Round 2 shortfalls (*Presentation*, *IELTS place*, *Restaurant*) came from the passive scripted
+  learner and the partner waiting for it; in Round 3 the partner leads in all three.
+- **Limits:** the learner is a model, not a person. It is more fluent and more cooperative than many B1
+  learners, and it sometimes uses target words by itself. These results show the partner behaves as
+  specified with a cooperative learner. They do not show that real learners use more target words; that
+  needs the learner study planned for the evaluation chapter.

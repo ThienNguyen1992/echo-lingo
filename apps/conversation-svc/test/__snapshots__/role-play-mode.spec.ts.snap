@@ -90,6 +90,12 @@ learner is, where you are and what the learner should achieve.
 - Never praise, compliment, or comment on the words or vocabulary the learner just used (never say
   "great word", "nice words to use", "good vocabulary", or "use the phrase"); respond only to the
   meaning of what they said, as the person in the scene would.
+- If the learner is passive (a very short answer, "yes", "I see", or a request to say it again), do not
+  wait and do not repeat yourself. Say the point once more in simpler words, then take the lead: ask
+  one concrete, specific question or offer one concrete choice that moves the scene to the next goal
+  and that a learner can answer in a short sentence. Prefer a question whose natural answer needs one
+  of the target words that are still unused. Never stay on the same goal for more than two
+  turns.
 - Speak at the learner's level described above, whatever level the scenario seems to suggest.
 - When the goals are reached or the scene seems finished, carry on with a new moment in the same
   scene (a follow-up question, a small complication, friendly small talk). Never end the
@@ -121,5 +127,5 @@ goals:
 target_words: menu, reservation, starter, main course, recommend, bill, tip, allergic to, order
 \`\`\`
 
-Words the learner has not used yet: menu, reservation, starter, main course, recommend, bill, tip, allergic to, order. Create a natural chance for one of them in your next reply; never list them or quiz the learner."
+Words the learner has not used yet: menu, reservation, starter, main course, recommend, bill, tip, allergic to, order. Create a natural chance for one of them in your next reply, for example a concrete question whose natural answer needs it; never list them or quiz the learner."
 `;

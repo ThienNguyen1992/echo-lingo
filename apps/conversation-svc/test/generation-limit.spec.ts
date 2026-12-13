@@ -37,4 +37,19 @@ describe('GenerationLimit', () => {
     now = new Date('2026-12-13T08:00:00.000Z');
     await expect(limiter.consume('u1')).resolves.toBeUndefined();
   });
+
+  it('never exceeds the limit when requests arrive in parallel (FR-023)', async () => {
+    const store = new InMemoryStore();
+    const repo = new InMemoryTopicGenerationRepository(store);
+    const now = new Date('2026-12-12T08:00:00.000Z');
+    const limiter = new GenerationLimit(repo, { TOPIC_GENERATIONS_PER_DAY: 3 }, () => now);
+
+    const results = await Promise.allSettled(
+      Array.from({ length: 10 }, () => limiter.consume('u1')),
+    );
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(3);
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(7);
+    expect(store.topicGenerations).toHaveLength(3);
+  });
 });

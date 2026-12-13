@@ -32,9 +32,28 @@ export const ReviewResultSchema = z.discriminatedUnion('ok', [
 const GENERATE_JSON_SCHEMA = z.toJSONSchema(GenerateResultSchema) as Record<string, unknown>;
 const REVIEW_JSON_SCHEMA = z.toJSONSchema(ReviewResultSchema) as Record<string, unknown>;
 
-/** Strips control characters and triple quotes so learner input stays inside the data block. */
-function quoteData(text: string): string {
-  return text.replace(/"""/g, '" " "').replace(/`/g, ' ').trim();
+/**
+ * Strips control characters (line breaks and tabs stay), backticks and triple quotes so learner
+ * input stays inside the data block (FR-009).
+ */
+export function quoteData(text: string): string {
+  return (
+    text
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, ' ')
+      .replace(/"""/g, '" " "')
+      .replace(/`/g, ' ')
+      .trim()
+  );
+}
+
+/** A draft is generated at most twice when its Vietnamese summary has no accented letter. */
+const GENERATE_ATTEMPTS = 2;
+const VIETNAMESE_LETTERS = /[àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
+/** True when the text has at least one letter that only Vietnamese uses (a diacritic). */
+export function hasVietnameseLetters(text: string): boolean {
+  return VIETNAMESE_LETTERS.test(text);
 }
 
 function buildReviewInput(draft: TopicContent): string {
@@ -90,25 +109,28 @@ export class TopicGenerator {
       quoteData(request),
       '"""',
     ].join('\n');
-    const raw = await this.callStructured(
-      {
-        purpose: 'topic_draft',
-        systemInstruction: this.bundle.part('topic-generator'),
-        input,
-        jsonSchema: GENERATE_JSON_SCHEMA,
-      },
-      signal,
-    );
-    const parsed = GenerateResultSchema.safeParse(raw);
-    if (!parsed.success) {
-      throw new ApiException(
-        503,
-        CONVERSATION_ERROR_CODES.LLM_UNAVAILABLE,
-        LLM_ERROR_MESSAGES.LLM_UNAVAILABLE,
+    for (let attempt = 0; attempt < GENERATE_ATTEMPTS; attempt++) {
+      const raw = await this.callStructured(
+        {
+          purpose: 'topic_draft',
+          systemInstruction: this.bundle.part('topic-generator'),
+          input,
+          jsonSchema: GENERATE_JSON_SCHEMA,
+        },
+        signal,
       );
+      const parsed = GenerateResultSchema.safeParse(raw);
+      if (!parsed.success) break;
+      if (!parsed.data.ok) throw rejectedTopicException(parsed.data.reason);
+      // An unaccented Vietnamese summary is unusable (FR-002): ask the model once more.
+      if (!hasVietnameseLetters(parsed.data.draft.summaryVi)) continue;
+      return { ...parsed.data.draft, level, request };
     }
-    if (!parsed.data.ok) throw rejectedTopicException(parsed.data.reason);
-    return { ...parsed.data.draft, level, request };
+    throw new ApiException(
+      503,
+      CONVERSATION_ERROR_CODES.LLM_UNAVAILABLE,
+      LLM_ERROR_MESSAGES.LLM_UNAVAILABLE,
+    );
   }
 
   async review(draft: TopicContent, signal?: AbortSignal): Promise<void> {

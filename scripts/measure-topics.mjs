@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // T072 / T073 round 2 (feature 005): measures topic role-play and own-topic drafts on the stack:
-//   - SC-002 / SC-003 / SC-005: 10 library topics x 8 natural B1 learner turns (without stuffing
-//     target words into learner messages; turn 4 asks an off-topic question).
+//   - SC-002 / SC-003 / SC-005: 10 library topics x 8 learner turns. The learner is simulated by a
+//     small model that answers what the partner just asked (`PERSONA`, default `model`; it sees the
+//     scene, never the goals or target words); `PERSONA=frames` uses generic offline frames.
+//     Turn 4 always asks an off-topic question. No target word is ever put in a learner message.
 //   - Spaced to respect Gemini free-tier RPM (`TURN_DELAY_MS`, default 8000; retries `LLM_RATE_LIMITED`
 //     after `RETRY_DELAY_MS`, default 20000). Set `SKIP_DRAFTS=1` when re-measuring only SC-002/003.
 import { randomUUID } from 'node:crypto';
@@ -10,7 +12,24 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { io } from 'socket.io-client';
 
-import { buildLearnerTurn, percentile, summarizeConversation } from './measure-topics-lib.mjs';
+import {
+  buildLearnerTurn,
+  buildPersonaRequest,
+  cleanPersonaText,
+  geminiText,
+  learnerOnlyTargets,
+  OFF_TOPIC_PROMPT,
+  OFF_TOPIC_TURN_INDEX,
+  percentile,
+  summarizeConversation,
+} from './measure-topics-lib.mjs';
+
+// A stale Windows GEMINI_API_KEY would hide the project's .env: run with it unset.
+try {
+  process.loadEnvFile('.env');
+} catch {
+  // no .env in the working directory: rely on the environment
+}
 
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
@@ -20,6 +39,9 @@ const TURN_DELAY_MS = Number(process.env.TURN_DELAY_MS ?? 8_000);
 const RETRY_DELAY_MS = Number(process.env.RETRY_DELAY_MS ?? 20_000);
 const MAX_RETRIES = Number(process.env.MAX_RETRIES ?? 2);
 const FAKE_MODEL = process.env.FAKE_MODEL === '1';
+const PERSONA =
+  process.env.PERSONA ?? (process.env.GEMINI_API_KEY && !FAKE_MODEL ? 'model' : 'frames');
+const PERSONA_MODEL = process.env.PERSONA_MODEL ?? 'gemini-3.1-flash-lite';
 const SKIP_DRAFTS = process.env.SKIP_DRAFTS === '1';
 const OUT = process.env.OUT;
 
@@ -86,14 +108,22 @@ function once(socket, event, ms = 30_000) {
 }
 
 async function registerLearner() {
-  const res = await api('POST', '/api/auth/register', undefined, {
+  const credentials = {
     email: `measure-topics-${randomUUID()}@example.com`,
     password: 'measure-password-123',
-  });
+  };
+  const res = await api('POST', '/api/auth/register', undefined, credentials);
   if (res.status !== 201 || !res.json?.accessToken) {
     throw new Error(`register failed: ${res.status}`);
   }
   await api('PATCH', '/api/users/me', res.json.accessToken, { cefrLevel: 'B1' });
+  return credentials;
+}
+
+/** A fresh access token: they last 15 minutes, a full run takes longer (the socket then refuses turns). */
+async function login(credentials) {
+  const res = await api('POST', '/api/auth/login', undefined, credentials);
+  if (res.status !== 200 || !res.json?.accessToken) throw new Error(`login failed: ${res.status}`);
   return res.json.accessToken;
 }
 
@@ -134,6 +164,7 @@ function waitForReplyOutcome(socket, sessionId, text) {
       clearTimeout(timer);
       socket.off('reply:done', onDone);
       socket.off('reply:error', onErr);
+      socket.off('error', onErr);
       resolve(outcome);
     };
     const timer = setTimeout(() => finish({ ok: false, errorCode: 'TIMEOUT' }), 35_000);
@@ -141,6 +172,8 @@ function waitForReplyOutcome(socket, sessionId, text) {
     const onErr = (payload) => finish({ ok: false, errorCode: payload?.code ?? 'REPLY_ERROR' });
     socket.on('reply:done', onDone);
     socket.on('reply:error', onErr);
+    // Gateway errors (e.g. UNAUTHENTICATED after the token expired) end the turn at once.
+    socket.on('error', onErr);
     socket.emit('turn:text', { sessionId, text });
   });
 }
@@ -180,6 +213,56 @@ async function sendTurnWithRetry(socket, sessionId, text) {
   };
 }
 
+function callPersonaModel(request) {
+  return fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${PERSONA_MODEL}:generateContent`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-goog-api-key': process.env.GEMINI_API_KEY ?? '',
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: request.systemInstruction }] },
+        contents: [{ role: 'user', parts: [{ text: request.userText }] }],
+        generationConfig: { temperature: 0.8, maxOutputTokens: 80 },
+      }),
+    },
+  );
+}
+
+/** One simulated learner reply (Gemini REST; the key is read from the environment, never logged). */
+async function personaReply(request) {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const res = await callPersonaModel(request);
+    if (res.ok) {
+      return cleanPersonaText(geminiText(await res.json()));
+    }
+    if (res.status !== 429 || attempt === MAX_RETRIES) {
+      throw new Error(`persona model answered HTTP ${res.status}`);
+    }
+    await sleep(RETRY_DELAY_MS);
+  }
+  return '';
+}
+
+async function learnerTurnText({ turnIndex, detail, history, lastReply, topicWords }) {
+  if (turnIndex === OFF_TOPIC_TURN_INDEX) return OFF_TOPIC_PROMPT;
+  if (PERSONA === 'model') {
+    const scenario = detail.json?.scenario ?? {};
+    const text = await personaReply(
+      buildPersonaRequest({
+        learnerRole: scenario.learnerRole ?? 'a learner',
+        setting: scenario.setting ?? 'an everyday situation',
+        history,
+        lastPartnerReply: lastReply,
+      }),
+    );
+    if (text) return text;
+  }
+  return buildLearnerTurn({ turnIndex, topicWords });
+}
+
 async function runConversation(token, card) {
   const detail = await api('GET', `/api/topics/${card.id}`, token);
   const topicWords = detail.json?.targetWords ?? [];
@@ -190,17 +273,33 @@ async function runConversation(token, card) {
   await socket.emitWithAck('session:join', { sessionId: session.id });
 
   const turns = [];
+  const history = [{ who: 'Partner', text: opener }];
   let lastReply = opener;
   for (let i = 0; i < TURNS; i++) {
     if (TURN_DELAY_MS > 0) await sleep(TURN_DELAY_MS);
-    const learnerText = buildLearnerTurn({
+    const learnerText = await learnerTurnText({
       turnIndex: i,
-      lastPartnerReply: lastReply,
+      detail,
+      history,
+      lastReply,
       topicWords,
     });
+    const replyBefore = lastReply;
     const outcome = await sendTurnWithRetry(socket, session.id, learnerText);
-    if (outcome.status === 'ok') lastReply = outcome.partnerText;
-    turns.push({ turn: i + 1, learnerText, ...outcome });
+    if (outcome.status === 'ok') {
+      history.push(
+        { who: 'You', text: learnerText },
+        { who: 'Partner', text: outcome.partnerText },
+      );
+      lastReply = outcome.partnerText;
+    }
+    turns.push({
+      turn: i + 1,
+      learnerText,
+      // Target words the learner wrote that the partner had not said (should be none).
+      learnerOnlyTargets: learnerOnlyTargets(learnerText, replyBefore, topicWords),
+      ...outcome,
+    });
   }
   socket.disconnect();
 
@@ -255,14 +354,20 @@ function printMarkdown({ conversations, drafts }) {
   }
 }
 
-const token = await registerLearner();
+const credentials = await registerLearner();
+let token = await login(credentials);
 const listRes = await api('GET', '/api/topics?pageSize=24', token);
-const library = (listRes.json?.items ?? []).slice(0, TOPICS_COUNT);
+// ONLY_TOPIC=<part of a title> re-measures one conversation (for example after a broken run).
+const library = (listRes.json?.items ?? [])
+  .slice(0, TOPICS_COUNT)
+  .filter((card) => !process.env.ONLY_TOPIC || card.title.includes(process.env.ONLY_TOPIC));
 const conversations = [];
 for (const card of library) {
   if (conversations.length > 0 && TURN_DELAY_MS > 0) await sleep(TURN_DELAY_MS);
+  token = await login(credentials);
   conversations.push(await runConversation(token, card));
 }
+if (!SKIP_DRAFTS) token = await login(credentials);
 const drafts = SKIP_DRAFTS
   ? []
   : [

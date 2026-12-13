@@ -20,17 +20,17 @@ function setup() {
 describe('PresetTopicSeeder', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('first start inserts the 15 topics, the second writes nothing', async () => {
+  it('first start inserts the 17 topics, the second writes nothing', async () => {
     const { store, topics, seeder } = setup();
     const upsert = jest.spyOn(topics, 'upsertLibrary');
     await seeder.onModuleInit();
-    expect([...store.topics.values()].filter((t) => t.kind === 'library')).toHaveLength(15);
-    expect(upsert.mock.results.map((r) => r.value)).toHaveLength(15);
+    expect([...store.topics.values()].filter((t) => t.kind === 'library')).toHaveLength(17);
+    expect(upsert.mock.results.map((r) => r.value)).toHaveLength(17);
     const before = structuredClone([...store.topics.values()]);
 
     await seeder.onModuleInit();
     expect([...store.topics.values()]).toEqual(before);
-    const outcomes = await Promise.all(upsert.mock.results.slice(15).map((r) => r.value));
+    const outcomes = await Promise.all(upsert.mock.results.slice(17).map((r) => r.value));
     expect(outcomes.every((o) => o === 'unchanged')).toBe(true);
   });
 
@@ -53,7 +53,7 @@ describe('PresetTopicSeeder', () => {
 
     const updated = [...store.topics.values()].find((t) => t.slug === first.slug);
     expect(updated?.title).toBe('A new title');
-    expect(store.topics.size).toBe(15);
+    expect(store.topics.size).toBe(17);
     const others = [...store.topics.values()].filter((t) => t.slug !== first.slug);
     expect(others).toEqual(before);
   });
@@ -68,7 +68,7 @@ describe('PresetTopicSeeder', () => {
       await seeder.onModuleInit();
       expect(store.topics.size).toBe(0);
       await jest.advanceTimersByTimeAsync(30_000);
-      expect(store.topics.size).toBe(15);
+      expect(store.topics.size).toBe(17);
       seeder.onModuleDestroy();
     } finally {
       jest.useRealTimers();

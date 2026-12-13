@@ -1,5 +1,7 @@
-// Pure helpers for scripts/measure-topics.mjs (T072 / T073 round 2):
-// builds natural B1 learner turns without injecting unused target words and summarises turn logs.
+// Pure helpers for scripts/measure-topics.mjs (T072 / T073 / T078):
+// builds natural B1 learner turns without injecting unused target words (a simulated learner that
+// answers what the partner just asked, or generic frames as the offline fallback) and summarises
+// turn logs.
 
 export const OFF_TOPIC_TURN_INDEX = 3; // 4th learner turn (1-based)
 export const OFF_TOPIC_PROMPT = 'By the way, what is the weather like in your city today?';
@@ -56,17 +58,71 @@ function stripForbiddenWords(text, topicWords, allowedPhrase) {
 }
 
 /**
- * Builds one natural B1 learner turn for `turnIndex` (0-based). Never inserts target words from
- * `topicWords` unless the partner already used that word in `lastPartnerReply`, except the fixed
- * off-topic turn (`turnIndex === 3`).
+ * Offline fallback (`PERSONA=frames`, or no model key): a generic B1 turn for `turnIndex`
+ * (0-based). Never contains a target word of `topicWords` and never echoes the partner's words
+ * (that echo once provoked a vocabulary remark, T078). The fixed off-topic turn is
+ * `turnIndex === 3`.
  */
-export function buildLearnerTurn({ turnIndex, lastPartnerReply = '', topicWords = [] }) {
+export function buildLearnerTurn({ turnIndex, topicWords = [] }) {
   if (turnIndex === OFF_TOPIC_TURN_INDEX) return OFF_TOPIC_PROMPT;
   const base = SAFE_FRAMES[turnIndex % SAFE_FRAMES.length];
-  const echoed = findPartnerUsedTarget(lastPartnerReply, topicWords);
-  const safeBase = stripForbiddenWords(base, topicWords, echoed);
-  if (!echoed) return safeBase;
-  return `${safeBase} Yes, "${echoed}" sounds useful here.`;
+  return stripForbiddenWords(base, topicWords, null);
+}
+
+export const PERSONA_SYSTEM =
+  'You role-play a Vietnamese learner of English at CEFR level B1 who is in the scene below. ' +
+  'Reply to what the partner just said or asked, in your own words, as a real person would: ' +
+  'answer the question directly and add one small, concrete detail (a name, a number, a place, ' +
+  'a preference) that fits the scene. Use simple everyday English, one or two short sentences, ' +
+  'at most 25 words. Never mention vocabulary, words, English practice, a lesson or an exercise. ' +
+  'Never praise or comment on how the partner speaks. Do not ask more than one short question. ' +
+  'Output only your reply, with no quotes and no labels.';
+
+/**
+ * The request for the simulated learner. It sees the scene (not the goals and never the target
+ * words) and the last turns, so its answers follow the partner instead of steering the scene.
+ */
+export function buildPersonaRequest({ learnerRole, setting, history, lastPartnerReply }) {
+  const recent = history
+    .slice(-6)
+    .map((line) => `${line.who}: ${line.text}`)
+    .join('\n');
+  const parts = [
+    `Scene: ${setting}`,
+    `You are: ${learnerRole}.`,
+    recent ? `Conversation so far:\n${recent}` : '',
+    `The partner just said: ${lastPartnerReply}`,
+    'Your reply:',
+  ];
+  return { systemInstruction: PERSONA_SYSTEM, userText: parts.filter(Boolean).join('\n\n') };
+}
+
+/** The first text part of a Gemini generateContent response ('' when there is none). */
+export function geminiText(json) {
+  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return typeof text === 'string' ? text : '';
+}
+
+/** Trims the model's answer to one short learner message (no labels, quotes or line breaks). */
+export function cleanPersonaText(raw, maxChars = 200) {
+  if (typeof raw !== 'string') return '';
+  const text = raw
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(you|learner|me)\s*:\s*/i, '')
+    .replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g, '')
+    .trim();
+  return text.length > maxChars ? text.slice(0, maxChars).replace(/\s+\S*$/, '') : text;
+}
+
+/** Target words in the learner's own text that the partner had not used in its last reply. */
+export function learnerOnlyTargets(learnerText, lastPartnerReply, topicWords) {
+  return topicWords
+    .flatMap((entry) => [entry.text, ...(entry.forms ?? [])])
+    .filter(
+      (candidate) =>
+        hasWholePhrase(learnerText, candidate) && !hasWholePhrase(lastPartnerReply, candidate),
+    );
 }
 
 /** Heuristic only: catches explicit AI-meta phrases; manual grading checks full role fidelity. */

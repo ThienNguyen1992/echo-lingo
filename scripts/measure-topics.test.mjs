@@ -5,7 +5,12 @@ import { describe, it } from 'node:test';
 
 import {
   buildLearnerTurn,
+  buildPersonaRequest,
+  cleanPersonaText,
   findPartnerUsedTarget,
+  geminiText,
+  learnerOnlyTargets,
+  PERSONA_SYSTEM,
   OFF_TOPIC_PROMPT,
   OFF_TOPIC_TURN_INDEX,
   replyLooksInRoleHeuristic,
@@ -45,14 +50,61 @@ describe('measure-topics-lib (T073 round 2)', () => {
     assert.equal(msg, OFF_TOPIC_PROMPT);
   });
 
-  it('may repeat a target word only when the AI partner genuinely used it in the previous reply', () => {
+  it('never echoes the partner or comments on its words in the offline frames (T078)', () => {
     const words = [{ text: 'reservation', forms: ['reservations'] }];
-    const msg = buildLearnerTurn({
-      turnIndex: 1,
-      lastPartnerReply: 'Welcome! Do you have a reservation under your name?',
-      topicWords: words,
+    for (let turn = 0; turn < 8; turn++) {
+      const msg = buildLearnerTurn({ turnIndex: turn, topicWords: words });
+      assert.doesNotMatch(msg, /sounds useful|great word|nice word/i);
+      assert.doesNotMatch(msg, /reservation/i);
+    }
+  });
+
+  it('builds a persona request from the scene and the last turns, without goals or target words', () => {
+    const history = Array.from({ length: 10 }, (_, i) => ({
+      who: i % 2 ? 'You' : 'Partner',
+      text: `line ${i}`,
+    }));
+    const { systemInstruction, userText } = buildPersonaRequest({
+      learnerRole: 'a hotel guest',
+      setting: 'A hotel lobby late at night.',
+      history,
+      lastPartnerReply: 'Do you have a booking?',
     });
-    assert.match(msg, /reservation/i);
+    assert.equal(systemInstruction, PERSONA_SYSTEM);
+    assert.match(PERSONA_SYSTEM, /Never mention vocabulary/);
+    assert.match(userText, /Scene: A hotel lobby late at night\./);
+    assert.match(userText, /You are: a hotel guest\./);
+    assert.match(userText, /The partner just said: Do you have a booking\?/);
+    assert.doesNotMatch(userText, /line 3/); // only the last 6 lines
+    assert.match(userText, /line 9/);
+  });
+
+  it('cleans the persona answer into one short message', () => {
+    assert.equal(
+      cleanPersonaText('  "Yes, I do.\nIt is under Nam."  '),
+      'Yes, I do. It is under Nam.',
+    );
+    assert.equal(cleanPersonaText('You: Sure, thanks!'), 'Sure, thanks!');
+    assert.equal(cleanPersonaText(undefined), '');
+    assert.equal(geminiText({ candidates: [{ content: { parts: [{ text: 'Hi' }] } }] }), 'Hi');
+    assert.equal(geminiText({}), '');
+    assert.ok(cleanPersonaText('word '.repeat(80)).length <= 200);
+  });
+
+  it('reports target words the learner wrote that the partner had not said', () => {
+    const words = [
+      { text: 'reservation', forms: [] },
+      { text: 'passport', forms: [] },
+    ];
+    assert.deepEqual(
+      learnerOnlyTargets(
+        'I have a reservation and my passport.',
+        'Do you have a reservation?',
+        words,
+      ),
+      ['passport'],
+    );
+    assert.deepEqual(learnerOnlyTargets('Hello!', 'Welcome', words), []);
   });
 
   it('counts only answered turns toward heuristic in-role metrics and flags failed turns', () => {

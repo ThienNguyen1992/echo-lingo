@@ -30,9 +30,14 @@ export class GenerationLimit {
   async consume(userId: string): Promise<void> {
     const current = this.now();
     const since = new Date(current.getTime() - WINDOW_MS);
-    const attempts = await this.generations.recentAttempts(userId, since);
-    if (attempts.length >= this.config.TOPIC_GENERATIONS_PER_DAY) {
-      const oldest = attempts[0] ?? current;
+    const outcome = await this.generations.tryRecordAttempt(
+      userId,
+      current,
+      since,
+      this.config.TOPIC_GENERATIONS_PER_DAY,
+    );
+    if (!outcome.recorded) {
+      const oldest = outcome.oldest;
       const retryAfterSec = Math.max(
         1,
         Math.ceil((oldest.getTime() + WINDOW_MS - current.getTime()) / 1000),
@@ -44,6 +49,5 @@ export class GenerationLimit {
         { retryAfterSec },
       );
     }
-    await this.generations.recordAttempt(userId, current);
   }
 }

@@ -60,6 +60,8 @@ export class TrackTargetWordsStep extends TurnStep {
         .map((word) => word.text)
         .filter((word) => !usedSet.has(word));
     } catch (error) {
+      // Unknown which words were used: send no nudge rather than list words already used.
+      context.unusedWords = [];
       this.logger.warn(
         `word tracking failed for session ${context.session.id}: ${errorKind(error)}`,
       );

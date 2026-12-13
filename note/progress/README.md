@@ -12,7 +12,7 @@
 | [002 auth-user](002-auth-user.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 73 / 76 | 🟡 code xong; còn T052, T069, T070 (cần spike Kokoro, Google thật, Docker WSL) |
 | [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 9 / 9 | 86 / 86 | ✅ xong; đo Gemini thật đạt SC-002/004/005/006 (SC-002 ở nhịp gõ bình thường), converge: Converged |
 | [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 105 / 105 | ✅ xong; đã push 10 nhánh (2026-12-11); đã đo SC-001…006 bằng model thật (đạt); converge làm tay |
-| [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 8 / 8 | 75 / 76 | 🟡 phase 8 (polish) đã push + T073 đo bằng Gemini thật (chưa push, 2026-12-12); còn T076 converge |
+| [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 9 / 9 | 83 / 84 | 🟡 phase 9 (convergence: prompt v6, đo vòng 3, 17 chủ đề) đã commit, chưa push; còn T076 chạy lại converge |
 | [006 youtube-suggestion](006-youtube-suggestion.md) | ❌ | — | — | ⚪ |
 | [007 image-discussion](007-image-discussion.md) | ❌ | — | — | ⚪ |
 | [008 pronunciation-practice](008-pronunciation-practice.md) | ❌ | — | — | ⚪ |
