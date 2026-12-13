@@ -6,7 +6,7 @@ import { CEFR_LEVELS } from '@echo-lingo/contracts';
 
 import { FreeTalkMode } from '../src/modes/free-talk.mode';
 import { PromptBuilder } from '../src/prompts/prompt-builder';
-import { PROMPT_VERSION, PromptBundle } from '../src/prompts/prompt-bundle';
+import { PROMPT_VERSION, PROMPTS_DIR, PromptBundle } from '../src/prompts/prompt-bundle';
 
 // T054 (feature 003, US3): the partner's system instruction for every CEFR level. A snapshot change
 // means the instructions changed meaning: review it and bump PROMPT_VERSION.
@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, level, new FreeTalkMode());
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 4 (own-topic prompts added; free-talk text is unchanged)', () => {
-    expect(PROMPT_VERSION).toBe(4);
-    expect(bundle.versionFor('free')).toBe('free@4');
+  it('uses bundle version 5 (role-play.v5 added; free-talk text is unchanged)', () => {
+    expect(PROMPT_VERSION).toBe(5);
+    expect(bundle.versionFor('free')).toBe('free@5');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {
@@ -83,5 +83,14 @@ describe('PromptBundle versions', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('loads role-play.v5 at bundle version 5 while v4 keeps role-play.v1', () => {
+    const v4 = PromptBundle.load(PROMPTS_DIR, 4);
+    const v5 = PromptBundle.load(PROMPTS_DIR, 5);
+    expect(v4.part('role-play')).not.toContain('off-topic');
+    expect(v5.part('role-play')).toContain('always return immediately to the scene');
+    expect(v5.part('role-play')).toContain('Never praise, compliment, or comment on the words');
+    expect(v5.part('free-talk')).toBe(v4.part('free-talk'));
   });
 });

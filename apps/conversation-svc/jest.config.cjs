@@ -16,7 +16,7 @@ module.exports = {
   // layers. Persistence adapters are covered by `test:int` on PostgreSQL instead; Nest modules
   // are wiring only.
   collectCoverageFrom: [
-    'src/{sessions,turns,modes,prompts,llm,speech,recordings}/**/*.ts',
+    'src/{sessions,turns,modes,prompts,llm,speech,recordings,topics,vocabulary}/**/*.ts',
     '!src/**/*.module.ts',
     // The MinIO adapter runs against a real server in test:int (minio-recording.int-spec.ts).
     '!src/recordings/minio-recording.storage.ts',

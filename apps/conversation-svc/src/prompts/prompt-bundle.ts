@@ -15,8 +15,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   free-talk instruction is unchanged.
  * - 4: + `own-topic.v1.md`, `topic-generator.v1.md`, `topic-review.v1.md` (feature 005, US3);
  *   free-talk and library-topic instructions are unchanged.
+ * - 5: `role-play.v5.md` (return to the scene after off-topic messages, never comment on vocabulary
+ *   used); free-talk, library-topic and own-topic instructions are unchanged.
  */
-export const PROMPT_VERSION = 4;
+export const PROMPT_VERSION = 5;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

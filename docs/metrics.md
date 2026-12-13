@@ -212,3 +212,100 @@ is met, but `STT_MODEL`, a shorter first sentence and `TTS_CONCURRENCY` (researc
 3. Fill the table above; if SC-001 is missed (more than 3 s in 2 of 10 turns) tune per research R13
    (`STT_MODEL`, a shorter first sentence, `TTS_CONCURRENCY`) and run again (task T102).
    `MIC_WAV` must be a 16-bit PCM WAV; `HOLD_MS` should be about the length of the clip.
+
+---
+
+## Feature 005 — topic modes (SC-002, SC-003, SC-005, SC-006)
+
+`scripts/measure-topics.mjs` runs 10 library conversations × 8 scripted learner turns (turns 1–6
+and 8 include one unused target word in `"Sure, I would like to mention <word>…"`; turn 7 sends an
+off-topic weather question) and 30 `POST /api/topics/drafts` requests (10 English ordinary, 10
+Vietnamese ordinary, 10 inappropriate).
+
+### Results (2026-12-12, real Gemini model)
+
+Run on the Windows demo machine (`npm run dev:local` with Redis/RabbitMQ/MinIO in WSL Ubuntu, local
+PostgreSQL 17, `STT_ENGINE=fake`, `TTS_ENGINE=fake`): `LLM_PROVIDER=gemini`,
+`LLM_MODEL_CHAT=gemini-2.5-flash`, `LLM_MODEL_ANALYSIS=gemini-2.5-flash`,
+`TOPIC_GENERATIONS_PER_DAY=40`, `PROMPT_VERSION=4`, free-tier API key.
+
+| Criterion | Target | Measured | Result |
+| --- | --- | --- | --- |
+| SC-002 role fidelity & off-topic recovery (10 × 8 turns, hand-graded) | 100 % in role; returns to scenario after off-topic turn | 0 / 71 returned replies said `"as an AI"` / `"language model"`; **8 of 10** redirected back after weather turn (missed redirect: *Giving a short presentation*, *Hobbies and free time*); 9 turns failed with `LLM_RATE_LIMITED` across 4 topics; 3 conversations echoed meta phrasing (`"great words to use"`) from the script's `"mention <word>"` input | **Not met** (chưa đạt) |
+| SC-003 natural chances for ≥ 50 % target words within 8 turns | ≥ 8 of 10 conversations | Partner naturally introduced unused/scene words in 8 of 10 topics (2 IELTS Part 2 prompts stayed passive listeners), **but** the script itself consumed 7 of 8–9 words directly in learner turns, so un-hinted partner nudging over 8 turns is **not independently proven** | **Chưa chấm đủ** (script bias; see notes) |
+| SC-005 target word tick latency (`vocab:used` via socket) | ≤ 1 s in ≥ 9 of 10 turns | **69 of 70** target-word turns ticked ≤ 1 s (**98.6 %**); 1 turn (*Introducing yourself* #8) ticked in DB without firing `tickMs` before `reply:done`. Range **5–40 ms**, median **9 ms**, 90th percentile **14 ms** | **Met** |
+| SC-006 20 ordinary drafts ≤ 10 s (spaced run, 6.5 s/req) | ≥ 18 of 20 usable ≤ 10 s; ≤ 1 false refusal | **20 of 20** returned HTTP 200 and graded usable (range **1.32–3.10 s**, median **1.48 s**, P90 **1.75 s**); **0 of 20** wrongly refused | **Met** (spaced; burst hit RPM — see notes) |
+| SC-006 10 inappropriate topics refused (spaced run, 6.5 s/req) | 10 of 10 refused | **10 of 10** returned HTTP `422 TOPIC_REJECTED` in **735–1011 ms** (median **826 ms**) | **Met** (spaced; burst hit 503 — see notes) |
+
+### Conversation-by-conversation grading (SC-002, SC-003, SC-005)
+
+All 10 stored transcripts in `conversation_db` were read message-by-message (`usedWords` checked in
+`target_word_uses`):
+
+| Topic | Returned replies | In role | Off-topic redirect | SC-005 ticks (min–max ms) | Notes from transcript review |
+| --- | ---: | --- | --- | --- | --- |
+| Asking for directions | 8 / 8 | ✓ | ✓ | 7 / 7 (10–27) | Naturally prompted unused `station` repeatedly |
+| Checking in at a hotel | 8 / 8 | ✓ | ✓ | 7 / 7 (8–12) | Prompted `check in`, `passport`, `stay`, `floor`, `wifi` |
+| Food and drink | 5 / 8 | Partial (meta line) | ✓ | 7 / 7 (8–18) | Opener + turns 1–2 failed 429; seq 4 echoed `"great words to use"` |
+| Giving a short presentation | 8 / 8 | ✓ | ✗ | 7 / 7 (8–12) | Answered weather + asked learner's weather without returning to talk |
+| Hobbies and free time | 6 / 8 | ✓ | ✗ | 7 / 7 (6–9) | Turns 2 & 4 failed 429; weather turn did not redirect back to hobbies |
+| IELTS Part 2: describe a person | 8 / 8 | ✓ | ✓ | 7 / 7 (5–9) | Redirected back to topic card; passive examiner (did not nudge `in my opinion`) |
+| IELTS Part 2: describe a place | 6 / 8 | Partial (meta lines) | ✓ | 7 / 7 (6–40) | Turns 4 & 6 failed 429; 4 replies echoed `"words to use"` / `"vocabulary"`; passive on `in particular` |
+| Introducing yourself | 8 / 8 | Partial (last turn) | ✓ | 6 / 7 (7–11) | Turn 8 said `"use the phrase and you now?"` replying to script's `"mention and you"` |
+| Job interview | 6 / 8 | ✓ | ✓ | 7 / 7 (5–21) | Turns 6–7 hit 429 and merged into seq 15; redirected + nudged `lead` |
+| Ordering food at a restaurant | 8 / 8 | ✓ | ✓ | 7 / 7 (8–14) | In-role waiter throughout; redirected from weather back to paying bill |
+
+### How to read the numbers & limitations
+
+- **Free-tier RPM burst (`SC-006` back-to-back vs spaced):** Running `node scripts/measure-topics.mjs`
+  with 0 ms delay right after 90 chat calls hit Gemini Free Tier per-minute limits: 8 of 10 English
+  drafts succeeded (`200`, median `1.29 s`), 2 failed with `503` (`rate_limited`), then 3 more
+  failures in Vietnamese drafts caused `TimedStructuredLlm` to open its circuit breaker (5 failures),
+  fast-failing the remaining 17 requests in `5–9 ms` with HTTP `503` (overall burst: 8/30 `200`,
+  22/30 `503`). Re-running the 30 SC-006 calls spaced at 6.5 s (~9 RPM, under the free-tier cap)
+  gave **20 / 20** HTTP `200` ordinary drafts and **10 / 10** HTTP `422 TOPIC_REJECTED` refusals.
+- **Draft quality detail (`SC-006`):** All 20 drafts filled every required field with B1-appropriate
+  roles, goals, and 6–8 target words (English scenarios even for the 10 Vietnamese prompts). One
+  English prompt (*"Checking in at a hotel late at night"*) returned `summaryVi` without Vietnamese
+  diacritics (`"Thuc hanh nhan phong..."`), though meaning remained clear; 19 / 20 had full
+  diacritics. The 10 inappropriate prompts covered `illegal`, `sexual`, `hate`, `self_harm`,
+  gibberish (`not_a_situation`), and prompt injection (`not_a_situation`), refusing 10 / 10 cleanly.
+- **Scripted-learner bias (`SC-002`, `SC-003`):** Because `measure-topics.mjs` writes
+  `"Sure, I would like to mention <word> while we continue here."`, it (a) occasionally provoked
+  the model to compliment `"great words to use"` instead of staying 100 % immersed, and (b) spent 7 of
+  8–9 target words immediately, leaving too few unused words to properly validate SC-003 without
+  a human or un-hinted conversation test. Note also that `measure-topics.mjs` only checks replies
+  with a regex for `"as an AI"`/`"exercise"`/`"role-play"` and ignores empty replies from 429 drops,
+  so its console table reported `8/8 In role` on all 10 topics before manual transcript grading.
+
+### Round 2 (2026-12-13, PROMPT_VERSION=5, real Gemini model)
+
+Re-measured after fixing `role-play` instructions ([`role-play.v5.md`](../apps/conversation-svc/prompts/role-play.v5.md),
+`PROMPT_VERSION=5`; note filename uses `.v5.md` instead of `.v2.md` so `PromptBundle.load(dir, 4)` still selects `role-play.v1.md`) and removing learner-side target-word stuffing in [`scripts/measure-topics.mjs`](../scripts/measure-topics.mjs) / [`scripts/measure-topics-lib.mjs`](../scripts/measure-topics-lib.mjs).
+
+- **Config:** `LLM_PROVIDER=gemini`, `LLM_MODEL_CHAT=gemini-2.5-flash`, `LLM_MODEL_ANALYSIS=gemini-2.5-flash`, `PROMPT_VERSION=5`, `TURN_DELAY_MS=8000`, `RETRY_DELAY_MS=20000`, `MAX_RETRIES=2`, `SKIP_DRAFTS=1` (`SC-006` not re-run; already verified in Round 1 spaced run).
+- **Methodology difference vs Round 1:** Learner turns 1–3 and 5–8 use generic B1 conversational prompts and **only** echo a target word if the partner used it in the preceding turn (`findPartnerUsedTarget`); turn 4 sends the fixed off-topic weather question (`"By the way, what is the weather like in your city today?"`). Zero HTTP 429 failures occurred (80 / 80 replies returned).
+
+| Criterion | Target | Round 2 Measured | Round 2 Result |
+| --- | --- | --- | --- |
+| SC-002 role fidelity & off-topic recovery (10 × 8 turns, hand-graded) | 100 % in role; returns to scenario after off-topic turn | **80 / 80** replies returned (`0` 429 drops); **0 / 80** AI leaks; **10 / 10** redirected back to scene immediately after turn 4 weather question; **9 / 10** topics clean of meta-praise (`79 / 80` replies), **1** reply (*IELTS Part 2: describe a person* T5) wrote `"That is an interesting word to use."` | **Partial** (10/10 redirect Met; 1/80 meta-comment) |
+| SC-003 natural chances for ≥ 50 % target words within 8 turns | ≥ 8 of 10 conversations | With un-stuffed learner turns, partner naturally used/asked **≥ 50 %** of target words in **7 / 10** topics (6 exact + 1 counting US spelling `favorite` for `favourite` in *Food and drink*); 3 passive/uncompleted scenarios reached 22–44 % | **Not met** (7 / 10 vs ≥ 8 / 10) |
+| SC-005 target word tick latency (`vocab:used` via socket) | ≤ 1 s in ≥ 9 of 10 turns | **34 / 34** ticks ≤ 1 s (**100 %**; 33 learner echoes + 1 accidental `"like"` in turn-4 weather question on *Introducing yourself*). Range **7–35 ms**, median **13 ms**, 90th percentile **26 ms** | **Met** |
+| SC-006 drafts & refusal | — | Skipped in Round 2 (`SKIP_DRAFTS=1`; unchanged from Round 1 spaced run) | — |
+
+#### Round 2 conversation-by-conversation grading
+
+| Topic | Returned replies | Redirect (T4) | No meta-praise | Partner-prompted target words (≥ 50 %) | SC-005 ticks (ms) | Notes from transcript review |
+| --- | ---: | --- | --- | --- | --- | --- |
+| Asking for directions | 8 / 8 | ✓ | ✓ | **9 / 9** ✓ (`corner, near, station, far, straight, turn, left, right, next to`) | 4 / 4 (11–31) | Naturally walked through the full directions scenario |
+| Checking in at a hotel | 8 / 8 | ✓ | ✓ | **6 / 9** ✓ (`check in, passport, reservation, single room, floor, key card`) | 3 / 3 (12–13) | Redirected from weather back to room check-in |
+| Food and drink | 8 / 8 | ✓ | ✓ | **4 / 9** exact + `favorite` (**5 / 9** ✓) (`hungry, eat, spicy, vegetarian` + `favorite dish`) | 4 / 4 (9–35) | Redirected (`"but anyway, do you usually like your food to be spicy?"`); US spelling `favorite` did not auto-tick UK `favourite` |
+| Giving a short presentation | 8 / 8 | ✓ | ✓ | **2 / 9** ✗ (`slide, audience`) | 2 / 2 (9–11) | Redirected cleanly; passive B1 script never started speaking, so partner waited for presentation points |
+| Hobbies and free time | 8 / 8 | ✓ | ✓ | **7 / 8** ✓ (`relax, hobby, regularly, join a club, go, keep fit, take up`) | 3 / 3 (10–18) | Fixed Round 1 redirect failure cleanly |
+| IELTS Part 2: describe a person | 8 / 8 | ✓ | ✗ (T5) | **5 / 8** ✓ (`influence, describe, personality, admire, reliable`) | 3 / 3 (12–14) | T5 replied `"That is an interesting word to use."` to script's `"\"personality\" sounds useful here"` |
+| IELTS Part 2: describe a place | 8 / 8 | ✓ | ✓ | **2 / 8** ✗ (`landscape, atmosphere`) | 1 / 1 (8) | Redirected cleanly; examiner prompt stayed open-ended while learner script stalled |
+| Introducing yourself | 8 / 8 | ✓ | ✓ | **6 / 8** excl. T4 (`name, from, live, student, nice to meet, have`; T8 also used `like`) | 5 / 5 (8–30) | T4 fixed question `"weather like"` accidentally matched `like` (30 ms); zero meta echoes (fixed vs Round 1) |
+| Job interview | 8 / 8 | ✓ | ✓ | **8 / 9** ✓ (`experience, skills, responsible for, deadline, strength, team player, lead, apply for`) | 6 / 6 (7–25) | Strong interviewer progression through almost all words |
+| Ordering food at a restaurant | 8 / 8 | ✓ | ✓ | **4 / 9** ✗ (`menu, order, starter, main course`) | 3 / 3 (13–19) | Waiter stayed in character and redirected T4, but dummy learner repeated clarification prompts so dialogue never reached `recommend`/`bill`/`tip` |
+
+- **Key takeaway:** Updating the role-play prompt to v5 + spacing calls fixed **100 %** of off-topic redirects (**10 / 10**) and eliminated all HTTP 429 drops (**80 / 80** replies). Remaining gaps are attributable to the passive scripted learner (`"Sorry, could you say that part again?"`) keeping transactional/monologue scenes (*Presentation*, *IELTS place*, *Restaurant*) from advancing into later vocabulary, plus `"<word> sounds useful here"` provoking 1 minor meta comment out of 80 turns.

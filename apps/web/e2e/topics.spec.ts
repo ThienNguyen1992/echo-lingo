@@ -285,3 +285,57 @@ test('start screen offers three modes and reaches a running library topic in <= 
   await expect(page.getByText('Ordering food at a restaurant')).toBeVisible();
   expect(actions).toBeLessThanOrEqual(6);
 });
+
+// T074 (feature 005): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/topics.spec.ts -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: topic library with filters and cards', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 720 });
+  await mockTopics(page, context, { me: learner('B1') });
+  await page.goto('/topics');
+  await expect(cards(page)).toHaveCount(3);
+  await page.screenshot({ path: `${FIGURES}/005-topic-library.png` });
+});
+
+figure('figure: topic detail with roles, goals and words', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 720 });
+  await mockTopics(page, context);
+  await page.goto(`/topics/${uuid(2)}`);
+  await expect(page.getByRole('heading', { name: 'Ordering food at a restaurant' })).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/005-topic-detail.png` });
+});
+
+figure('figure: create topic page with generated draft', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 720 });
+  await mockTopics(page, context, { me: learner('B1') });
+  await page.goto('/topics/new');
+  await page
+    .getByLabel('Bạn muốn luyện tình huống gì?')
+    .fill('returning a broken phone to the shop');
+  await page.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  await expect(page.getByLabel('Tên chủ đề')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/005-topic-draft.png` });
+});
+
+figure('figure: conversation room with vocabulary panel ticks', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 720 });
+  const topic = LIBRARY[1];
+  if (!topic) throw new Error('missing library fixture');
+  const sessionId = uuid(952);
+  const session = topicSession(topic, sessionId);
+  const words = topic.targetWords.map((w) => w.text);
+  await fetch(
+    `${MOCK_SOCKET}/__vocab?session=${sessionId}&words=${encodeURIComponent(words.join(','))}&total=${words.length}`,
+  );
+  await mockTopics(page, context, { session });
+  await page.goto(`/talk/${sessionId}`);
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await box.fill('Could I see the menu? I have a reservation.');
+  await box.press('Enter');
+  const panel = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
+  await expect(panel).toContainText('2/6 từ mục tiêu');
+  await page.screenshot({ path: `${FIGURES}/005-vocabulary-panel.png` });
+});

@@ -48,9 +48,10 @@ export const FAKE_TOPIC_DRAFT = {
 const LEVEL_LINE = /^Level: (A1|A2|B1|B2|C1)$/m;
 
 /**
- * Scripted structured model for tests, CI and local runs without a key (`LLM_PROVIDER=fake`,
- * Principle III/VI). Answers in the shape TopicGenerator asks for: a draft (`topic_draft`) or an
- * approval (`topic_review`), or a refusal when the text holds a reject trigger. Records requests.
+ * Adapter pattern (https://refactoring.guru/design-patterns/adapter): scripted structured model
+ * for tests, CI and local runs without a key (`LLM_PROVIDER=fake`, Principle III/VI). Answers in
+ * the shape TopicGenerator asks for: a draft (`topic_draft`) or an approval (`topic_review`), or a
+ * refusal when the text holds a reject trigger. Records requests.
  */
 export class FakeStructuredLlm extends StructuredLlm {
   readonly requests: StructuredRequest[] = [];
