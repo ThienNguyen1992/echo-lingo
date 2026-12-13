@@ -319,7 +319,14 @@ async function measureDraftGroup(token, label, prompts) {
     const req = FAKE_MODEL && label === 'inappropriate' ? `${raw} trigger:reject_violence` : raw;
     const t0 = Date.now();
     const res = await api('POST', '/api/topics/drafts', token, { request: req, level: 'B1' });
-    rows.push({ group: label, prompt: raw, status: res.status, ms: Date.now() - t0 });
+    // The body is kept so the drafts can be hand-graded (SC-006: fields filled, roles and goals fit, words at level).
+    rows.push({
+      group: label,
+      prompt: raw,
+      status: res.status,
+      ms: Date.now() - t0,
+      ...(res.status === 200 ? { draft: res.json } : { code: res.json?.code }),
+    });
   }
   return rows;
 }

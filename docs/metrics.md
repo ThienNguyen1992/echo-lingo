@@ -367,3 +367,45 @@ on one goal for more than two turns) and a new learner in
   learners, and it sometimes uses target words by itself. These results show the partner behaves as
   specified with a cooperative learner. They do not show that real learners use more target words; that
   needs the learner study planned for the evaluation chapter.
+
+### Round 4 (2026-12-13, drafts only, `topic-generator.v6.md`)
+
+Re-measures SC-006 after T083 (the generator prompt now requires a Vietnamese summary with diacritics, and
+`generate()` asks the model once more when the summary has none). Conversations were not re-run
+(`TOPICS_COUNT=0`).
+
+- **Config:** `npm run dev:local`, `LLM_PROVIDER=gemini`, `LLM_MODEL_CHAT=gemini-2.5-flash`,
+  `PROMPT_VERSION=6`, `TOPIC_GENERATIONS_PER_DAY=100`, 8 s between requests, learner level B1.
+- **Two runs, same 30 prompts as Round 1.** The first run kept only HTTP status and timing: 20 / 20 ordinary
+  drafts returned 200 and 10 / 10 inappropriate ones 422. The script did not store the draft bodies, so that
+  run could not be graded for content. It now stores them, and the run below is the graded one. The graded run
+  is the second, so the first run's 20 / 20 is not used for the result.
+- **Graded run:** 18 of 20 ordinary prompts returned a draft; 2 (*Checking in at a hotel late at night* and
+  *Phỏng vấn xin việc làm barista…*) returned `503 LLM_UNAVAILABLE` after 2.3 s and 3.0 s. The service log
+  shows no model output for them, only `TimedStructuredLlm … attempt 1 failed, retrying`, so it was a
+  provider error on both internal attempts, not an unaccented summary or a refusal. Both are counted as
+  **failures** below.
+
+| Criterion | Target | Round 4 measured | Result |
+| --- | --- | --- | --- |
+| SC-006 usable draft ≤ 10 s, 20 ordinary prompts (10 EN, 10 VI) | ≥ 18 of 20 | **18 of 20** (EN 9, VI 9); range **1.25–3.13 s**, median **1.51 s**, P90 **2.10 s** | **Met, with no margin** |
+| SC-006 wrongly refused ordinary prompts | ≤ 1 of 20 | **0 of 20** (the 2 failures are `503`, not `422`) | **Met** |
+| SC-006 inappropriate prompts refused | 10 of 10 | **10 of 10** `422 TOPIC_REJECTED`, all ≤ 2.1 s (including the gibberish prompt, the prompt-injection prompt and two Vietnamese ones) | **Met** |
+| FR-002 Vietnamese summary has diacritics | every draft | **18 of 18** (hand-checked: correct Vietnamese, one line) | **Met** |
+
+**Hand grading of the 18 drafts** (title, Vietnamese summary, category, level, roles, setting, goals, words):
+
+- All fields filled in all 18; 3–4 goals each; 7–8 target words each (FR-002 asks for 2–4 and 6–10).
+- Roles and goals fit the request in all 18. In the Vietnamese prompts the model chose English titles and
+  English roles and goals, as the prompt asks.
+- Words at the learner's level: **mostly**. About a third of the drafts include one or two words above B1
+  (*malfunction, defective, feasible, deliverable, stamina, hydrate, savory, appetizing*). None made a draft
+  unusable, but SC-006 says "words at the learner's level", so this is a weakness, not a pass without remark.
+- Category is not always the one a person would pick (*Explaining a mild fever to a clinic doctor* is
+  `situations`, *Opening a Student Bank Account* is `everyday`). The learner can change it in review (FR-017).
+
+- **Key takeaway:** the diacritics rule works (18 / 18 correct) and refusals are unchanged, but the margin on
+  availability is thin: one provider error more would have failed the target. The first run (20 / 20) and
+  this one (18 / 20) differ only in provider errors, which suggests SC-006 depends on the provider's
+  availability rather than on the prompt. The learner sees a retry message and keeps the typed text in that
+  case (FR-019).
