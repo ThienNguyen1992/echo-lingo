@@ -63,7 +63,7 @@ export function VocabularyPanel({
         className={cn('flex flex-col gap-4', !open && 'hidden md:flex')}
       >
         {allUsed && (
-          <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
             Tuyệt vời! Bạn đã dùng hết tất cả từ mục tiêu.
           </p>
         )}

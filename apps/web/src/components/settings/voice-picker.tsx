@@ -55,7 +55,7 @@ export function VoicePicker({
               type="button"
               onClick={() => void play(voice)}
               aria-label={`Nghe thử ${VOICE_COPY[voice]}`}
-              className="rounded-md border p-2 hover:bg-accent"
+              className="rounded-lg border bg-card p-2 hover:bg-accent"
             >
               <Volume2 aria-hidden className="size-4" />
             </button>

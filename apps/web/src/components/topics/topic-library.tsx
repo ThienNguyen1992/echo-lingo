@@ -49,17 +49,17 @@ export function TopicLibrary() {
   };
 
   return (
-    <section className="mx-auto flex max-w-4xl flex-col gap-6 py-10">
+    <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-10">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Chủ đề</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Chủ đề</h1>
           <p className="text-muted-foreground">
             Chọn một tình huống để nhập vai với bạn AI và luyện những từ vựng quan trọng.
           </p>
         </div>
         <Link
           href="/topics/new"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
         >
           Tạo chủ đề của riêng bạn
         </Link>
@@ -120,12 +120,12 @@ function Results({
   const { items, total, pageSize } = topics.data;
   if (total === 0) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-lg border p-5">
+      <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
         <p className="text-muted-foreground">Không có chủ đề nào phù hợp với bộ lọc này.</p>
         <button
           type="button"
           onClick={onClear}
-          className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
+          className="rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
         >
           Xem tất cả chủ đề
         </button>
@@ -160,7 +160,7 @@ function Pager({
         type="button"
         onClick={() => onPage(page - 1)}
         disabled={page <= 1}
-        className="rounded-md border px-3 py-1.5 disabled:opacity-50"
+        className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
       >
         Trang trước
       </button>
@@ -171,7 +171,7 @@ function Pager({
         type="button"
         onClick={() => onPage(page + 1)}
         disabled={page >= pages}
-        className="rounded-md border px-3 py-1.5 disabled:opacity-50"
+        className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
       >
         Trang sau
       </button>

@@ -17,8 +17,8 @@ export function SaveRow({
         disabled={state === 'saving'}
         className={
           primary
-            ? 'w-fit rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50'
-            : 'w-fit rounded-md border px-4 py-2 hover:bg-accent disabled:opacity-50'
+            ? 'w-fit rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50'
+            : 'w-fit rounded-lg border bg-card px-4 py-2 hover:bg-accent disabled:opacity-50'
         }
       >
         {state === 'saving' ? 'Đang lưu…' : label}

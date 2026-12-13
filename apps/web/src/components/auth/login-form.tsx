@@ -40,9 +40,12 @@ export function LoginForm() {
       />
       {serverError ? <ServerError>{serverError}</ServerError> : null}
       <SubmitButton busy={isSubmitting} label="Đăng nhập" busyLabel="Đang đăng nhập…" />
-      <p className="text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground">
         Chưa có tài khoản?{' '}
-        <Link href="/register" className="font-medium text-foreground underline">
+        <Link
+          href="/register"
+          className="font-semibold text-brand-ink underline underline-offset-4"
+        >
           Đăng ký
         </Link>
       </p>

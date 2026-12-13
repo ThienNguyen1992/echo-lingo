@@ -62,7 +62,7 @@ function SessionRow({ session }: { session: SessionSummary }) {
     <li>
       <Link
         href={`/talk/${session.id}`}
-        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-4 hover:bg-muted"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-4 hover:bg-accent"
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate font-medium" title={label}>
@@ -85,7 +85,7 @@ function SessionRow({ session }: { session: SessionSummary }) {
           <span
             className={cn(
               'rounded-full border px-2 py-0.5 text-xs',
-              ended ? 'text-muted-foreground' : 'border-primary text-primary',
+              ended ? 'text-muted-foreground' : 'border-brand-ink text-brand-ink',
             )}
           >
             {ended ? 'Đã kết thúc' : 'Đang mở'}
@@ -111,7 +111,7 @@ function Pager({
         type="button"
         onClick={() => onPage(page - 1)}
         disabled={page <= 1}
-        className="rounded-md border px-3 py-1.5 disabled:opacity-50"
+        className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
       >
         Trang trước
       </button>
@@ -122,7 +122,7 @@ function Pager({
         type="button"
         onClick={() => onPage(page + 1)}
         disabled={page >= pages}
-        className="rounded-md border px-3 py-1.5 disabled:opacity-50"
+        className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
       >
         Trang sau
       </button>
@@ -132,11 +132,11 @@ function Pager({
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border p-5">
+    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
       <p className="text-muted-foreground">Bạn chưa có cuộc trò chuyện nào.</p>
       <Link
         href="/talk"
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
       >
         Bắt đầu trò chuyện tự do
       </Link>

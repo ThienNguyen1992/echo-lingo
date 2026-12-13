@@ -1,13 +1,20 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Be_Vietnam_Pro } from 'next/font/google';
 import type { ReactNode } from 'react';
 
-import { AccountNav } from '@/components/account-nav';
-import { SidebarNav } from '@/components/sidebar-nav';
+import { AppShell } from '@/components/app-shell';
 import { AuthProvider } from '@/lib/auth/auth-provider';
 import { QueryProvider } from '@/lib/query-provider';
 
 import './globals.css';
+
+// Be Vietnam Pro: the Skillbridge typeface, designed for Vietnamese diacritics.
+const beVietnam = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-be-vietnam',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: { default: 'EchoLingo', template: '%s · EchoLingo' },
@@ -16,23 +23,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi">
+    // Browser extensions (e.g. screen recorders) add attributes to <html> before React loads;
+    // this only silences that one-level mismatch, not the rest of the tree.
+    <html lang="vi" suppressHydrationWarning className={beVietnam.variable}>
       <body className="flex min-h-screen flex-col">
         <AuthProvider>
-          <header className="flex h-14 items-center justify-between border-b px-4">
-            <Link href="/" className="text-lg font-semibold tracking-tight">
-              EchoLingo
-            </Link>
-            <AccountNav />
-          </header>
-          <div className="flex flex-1">
-            <aside className="w-56 shrink-0 border-r">
-              <SidebarNav />
-            </aside>
-            <main className="flex-1 px-6">
-              <QueryProvider>{children}</QueryProvider>
-            </main>
-          </div>
+          <AppShell>
+            <QueryProvider>{children}</QueryProvider>
+          </AppShell>
         </AuthProvider>
       </body>
     </html>

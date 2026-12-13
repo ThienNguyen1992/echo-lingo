@@ -18,7 +18,7 @@ const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' });
 export function TopicsTabs({ initialTab = 'library' }: { initialTab?: 'library' | 'mine' }) {
   const [tab, setTab] = useState<'library' | 'mine'>(initialTab);
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-2 pt-8">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 pt-8">
       <div role="tablist" aria-label="Chế độ danh sách chủ đề" className="flex gap-2 border-b pb-3">
         <TabButton active={tab === 'library'} onClick={() => setTab('library')}>
           Thư viện
@@ -48,8 +48,8 @@ function TabButton({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        'rounded-md px-3 py-1.5 text-sm font-medium',
-        active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+        'rounded-lg px-3 py-1.5 text-sm font-medium',
+        active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent',
       )}
     >
       {children}
@@ -99,14 +99,14 @@ export function MyTopics() {
     <section className="flex flex-col gap-6 py-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Chủ đề của tôi</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Chủ đề của tôi</h1>
           <p className="text-sm text-muted-foreground">
             Các chủ đề bạn đã tự tạo hoặc sao chép để luyện tập lại bất cứ lúc nào.
           </p>
         </div>
         <Link
           href="/topics/new"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
         >
           Tạo chủ đề của riêng bạn
         </Link>
@@ -134,11 +134,11 @@ export function MyTopics() {
 
 function EmptyOwnTopics() {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border p-5">
+    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
       <p className="text-sm text-muted-foreground">Bạn chưa có chủ đề riêng nào.</p>
       <Link
         href="/topics/new"
-        className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
+        className="rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
       >
         Tạo chủ đề của riêng bạn
       </Link>
@@ -174,7 +174,7 @@ function OwnTopicList({
             type="button"
             onClick={() => onPage(page - 1)}
             disabled={page <= 1}
-            className="rounded-md border px-3 py-1.5 disabled:opacity-50"
+            className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
           >
             Trang trước
           </button>
@@ -185,7 +185,7 @@ function OwnTopicList({
             type="button"
             onClick={() => onPage(page + 1)}
             disabled={page >= pages}
-            className="rounded-md border px-3 py-1.5 disabled:opacity-50"
+            className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
           >
             Trang sau
           </button>
@@ -236,14 +236,16 @@ function OwnTopicRow({
   };
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
+    <li className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <Link href={`/topics/${topic.id}`} className="font-medium hover:underline">
           {topic.title}
         </Link>
         <p className="text-sm text-muted-foreground">{topic.summaryVi}</p>
         <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
-          <span className="rounded-full border px-2 py-0.5">{topic.level}</span>
+          <span className="rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand-ink">
+            {topic.level}
+          </span>
           <span>{CATEGORY_LABEL[topic.category]}</span>
           <span>{wordCountLabel(topic.targetWordCount)}</span>
           <time dateTime={topic.createdAt}>{dateFormat.format(new Date(topic.createdAt))}</time>
@@ -254,13 +256,13 @@ function OwnTopicRow({
           type="button"
           onClick={() => void start()}
           disabled={busy !== 'idle'}
-          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {busy === 'starting' ? 'Đang bắt đầu…' : 'Bắt đầu'}
         </button>
         <Link
           href={`/topics/new?edit=${topic.id}`}
-          className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+          className="rounded-lg border bg-card px-3 py-1.5 text-sm hover:bg-accent"
         >
           Sửa
         </Link>
@@ -268,7 +270,7 @@ function OwnTopicRow({
           type="button"
           onClick={() => dialog.current?.showModal()}
           disabled={busy !== 'idle'}
-          className="rounded-md border px-3 py-1.5 text-sm text-destructive hover:bg-muted disabled:opacity-50"
+          className="rounded-lg border bg-card px-3 py-1.5 text-sm text-destructive hover:bg-accent disabled:opacity-50"
         >
           Xóa
         </button>
@@ -295,7 +297,7 @@ function DeleteConfirmDialog({
     <dialog
       ref={dialog}
       aria-labelledby="delete-topic-title"
-      className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border bg-background p-5 text-foreground shadow-lg backdrop:bg-black/40"
+      className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border bg-card p-5 text-foreground shadow-lg backdrop:bg-black/40"
     >
       <h2 id="delete-topic-title" className="font-semibold">
         Xóa chủ đề này?
@@ -309,14 +311,14 @@ function DeleteConfirmDialog({
           type="button"
           autoFocus
           onClick={() => dialog.current?.close()}
-          className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+          className="rounded-lg border bg-card px-3 py-1.5 text-sm hover:bg-accent"
         >
           Hủy
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-destructive-foreground hover:opacity-90"
+          className="rounded-lg bg-destructive px-3 py-1.5 text-sm font-medium text-destructive-foreground hover:opacity-90"
         >
           Xác nhận xóa
         </button>

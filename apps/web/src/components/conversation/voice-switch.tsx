@@ -16,7 +16,7 @@ export function VoiceSwitch({ on, onChange }: { on: boolean; onChange: (on: bool
       title={on ? 'Tắt giọng nói của bạn AI' : 'Bật giọng nói của bạn AI'}
       onClick={() => onChange(!on)}
       className={cn(
-        'flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium hover:bg-accent',
+        'flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-xs font-medium hover:bg-accent',
         !on && 'text-muted-foreground',
       )}
     >

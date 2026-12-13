@@ -28,7 +28,7 @@ export function DeleteRecordings() {
         type="button"
         onClick={() => dialog.current?.showModal()}
         disabled={state === 'deleting'}
-        className="rounded-md border px-3 py-1.5 hover:bg-muted disabled:opacity-50"
+        className="rounded-lg border bg-card px-3 py-1.5 hover:bg-accent disabled:opacity-50"
       >
         Xoá tất cả bản ghi giọng của tôi
       </button>
@@ -41,7 +41,7 @@ export function DeleteRecordings() {
       <dialog
         ref={dialog}
         aria-labelledby="delete-recordings-title"
-        className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border bg-background p-5 text-foreground shadow-lg backdrop:bg-black/40"
+        className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border bg-card p-5 text-foreground shadow-lg backdrop:bg-black/40"
       >
         <h2 id="delete-recordings-title" className="font-semibold">
           Xoá tất cả bản ghi giọng?
@@ -55,14 +55,14 @@ export function DeleteRecordings() {
             type="button"
             autoFocus
             onClick={() => dialog.current?.close()}
-            className="rounded-md border px-3 py-1.5 hover:bg-muted"
+            className="rounded-lg border bg-card px-3 py-1.5 hover:bg-accent"
           >
             Giữ lại
           </button>
           <button
             type="button"
             onClick={() => void confirm()}
-            className="rounded-md bg-destructive px-3 py-1.5 font-medium text-white hover:opacity-90"
+            className="rounded-lg bg-destructive px-3 py-1.5 font-medium text-white hover:opacity-90"
           >
             Xoá tất cả
           </button>

@@ -58,7 +58,7 @@ export function OnboardingForm() {
       <button
         type="submit"
         disabled={!level || goals.length === 0 || busy}
-        className="w-fit rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+        className="w-fit rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
       >
         {busy ? 'Đang lưu…' : 'Bắt đầu luyện nói'}
       </button>

@@ -59,7 +59,7 @@ export function Composer({
           placeholder="Viết bằng tiếng Anh… (Enter để gửi, Shift+Enter để xuống dòng)"
           aria-invalid={tooLong}
           aria-describedby="composer-hint"
-          className="min-h-[3rem] flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm"
+          className="min-h-[3rem] flex-1 resize-none rounded-lg border bg-card px-3 py-2 text-sm"
         />
         {speak}
         {onStop ? (
@@ -67,7 +67,7 @@ export function Composer({
             type="button"
             onClick={onStop}
             disabled={stopping}
-            className="h-10 rounded-md border px-4 text-sm font-medium hover:bg-accent disabled:opacity-50"
+            className="h-10 rounded-lg border bg-card px-4 text-sm font-medium hover:bg-accent disabled:opacity-50"
           >
             {stopping ? 'Đang dừng…' : 'Dừng'}
           </button>
@@ -75,7 +75,7 @@ export function Composer({
           <button
             type="submit"
             disabled={!canSend}
-            className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className="h-10 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
             Gửi
           </button>

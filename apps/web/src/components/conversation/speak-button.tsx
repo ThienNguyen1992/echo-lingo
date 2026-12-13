@@ -128,7 +128,7 @@ export function SpeakButton({ disabled, connected, onRecorded, onInterrupt }: Sp
         onPointerCancel={stop}
         onContextMenu={(event) => event.preventDefault()}
         className={cn(
-          'flex h-10 touch-none select-none items-center gap-2 rounded-md border px-4 text-sm font-medium disabled:opacity-50',
+          'flex h-10 touch-none select-none items-center gap-2 rounded-lg border bg-card px-4 text-sm font-medium disabled:opacity-50',
           recording ? 'border-destructive bg-destructive text-white' : 'hover:bg-accent',
         )}
       >

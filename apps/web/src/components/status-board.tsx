@@ -73,7 +73,7 @@ export function StatusBoard() {
   if (isPending) return <p className="text-muted-foreground">Đang kiểm tra…</p>;
   if (error && !data) {
     return (
-      <p data-testid="status-error" className="rounded-md bg-red-100 px-4 py-3 text-red-900">
+      <p data-testid="status-error" className="rounded-lg bg-red-100 px-4 py-3 text-red-900">
         Không kết nối được tới API gateway. Hệ thống có thể chưa khởi động.
       </p>
     );
@@ -84,11 +84,11 @@ export function StatusBoard() {
     <div className="flex flex-col gap-4">
       <div
         data-testid="overall-status"
-        className={cn('rounded-md px-4 py-3 font-medium', overall.className)}
+        className={cn('rounded-lg px-4 py-3 font-medium', overall.className)}
       >
         {overall.label}
       </div>
-      <ul className="divide-y rounded-md border px-4">
+      <ul className="divide-y rounded-lg border bg-card px-4">
         {data.components.map((component) => (
           <ComponentRow key={component.service} component={component} />
         ))}

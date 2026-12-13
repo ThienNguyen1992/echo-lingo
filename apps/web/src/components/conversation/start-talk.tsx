@@ -16,7 +16,7 @@ export function StartTalk() {
   return (
     <section className="mx-auto flex max-w-5xl flex-col gap-6 py-10">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Luyện nói</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Luyện nói</h1>
         <p className="text-muted-foreground">Chọn cách bạn muốn trò chuyện với người bạn AI.</p>
       </header>
       <div className="grid gap-4 md:grid-cols-3">
@@ -66,7 +66,7 @@ function FreeTalkCard() {
   };
 
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-lg border p-5">
+    <article className="flex flex-col justify-between gap-4 rounded-lg border bg-card p-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <MessagesSquare className="size-5 shrink-0" aria-hidden />
@@ -82,7 +82,7 @@ function FreeTalkCard() {
           type="button"
           onClick={() => void start()}
           disabled={starting}
-          className="w-fit rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          className="w-fit rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {starting ? 'Đang bắt đầu…' : 'Bắt đầu'}
         </button>
@@ -114,7 +114,7 @@ function ModeLinkCard({
   secondaryLabel?: string;
 }) {
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-lg border p-5">
+    <article className="flex flex-col justify-between gap-4 rounded-lg border bg-card p-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <Icon className="size-5 shrink-0" aria-hidden />
@@ -125,7 +125,7 @@ function ModeLinkCard({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href={href}
-          className="w-fit rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-fit rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {ctaLabel}
         </Link>

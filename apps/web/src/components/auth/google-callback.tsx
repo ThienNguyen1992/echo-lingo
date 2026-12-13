@@ -27,7 +27,10 @@ export function GoogleCallbackView({ query }: { query: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="status" className="flex flex-col gap-2 rounded-md border px-4 py-3 text-sm">
+      <div
+        role="status"
+        className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-sm"
+      >
         <p className="font-medium">Đã liên kết Google với tài khoản {user.email}.</p>
         <p className="text-muted-foreground">
           Hồ sơ và tiến độ học của bạn vẫn được giữ nguyên. Để bảo vệ tài khoản, mật khẩu cũ đã bị
@@ -38,11 +41,14 @@ export function GoogleCallbackView({ query }: { query: string }) {
       <div className="flex flex-wrap gap-3">
         <Link
           href={next}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
         >
           Tiếp tục
         </Link>
-        <Link href="/settings" className="rounded-md border px-4 py-2 text-sm hover:bg-accent">
+        <Link
+          href="/settings"
+          className="rounded-lg border bg-card px-4 py-2 text-sm hover:bg-accent"
+        >
           Tạo mật khẩu mới
         </Link>
       </div>

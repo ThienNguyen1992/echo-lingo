@@ -26,7 +26,7 @@ export function GoogleSignInButton({ mode }: { mode: keyof typeof LABELS }) {
   return (
     <a
       href={href}
-      className="flex h-10 items-center justify-center gap-3 rounded-md border border-[#747775] bg-white px-3 text-sm font-medium text-[#1f1f1f] hover:bg-[#f8f9fa] focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="flex h-11 items-center justify-center gap-3 rounded-lg border border-[#747775] bg-white px-3 text-sm font-medium text-[#1f1f1f] hover:bg-[#f8f9fa] focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       <GoogleLogo />
       <span>{LABELS[mode]}</span>

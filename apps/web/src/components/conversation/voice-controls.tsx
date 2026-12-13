@@ -61,7 +61,7 @@ export function VoiceControls() {
         aria-expanded={open}
         aria-controls="voice-controls-panel"
         onClick={() => setOpen(!open)}
-        className="flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium hover:bg-accent"
+        className="flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-xs font-medium hover:bg-accent"
       >
         <SlidersHorizontal className="size-4" aria-hidden />
         Giọng và tốc độ
@@ -71,7 +71,7 @@ export function VoiceControls() {
           id="voice-controls-panel"
           role="group"
           aria-label="Giọng và tốc độ của bạn AI"
-          className="absolute right-0 z-10 mt-2 flex w-72 flex-col gap-3 rounded-md border bg-background p-3 text-sm shadow-md"
+          className="absolute right-0 z-10 mt-2 flex w-72 flex-col gap-3 rounded-lg border bg-card p-3 text-sm shadow-md"
         >
           <VoiceChoice
             value={preferredVoice}
@@ -129,7 +129,7 @@ function VoiceChoice({
             type="button"
             onClick={() => onPlay(voice)}
             aria-label={`Nghe thử ${VOICE_COPY[voice]}`}
-            className="rounded-md border p-1.5 hover:bg-accent"
+            className="rounded-lg border bg-card p-1.5 hover:bg-accent"
           >
             <Volume2 className="size-4" aria-hidden />
           </button>

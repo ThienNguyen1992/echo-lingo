@@ -50,9 +50,9 @@ export function RegisterForm() {
       />
       {serverError ? <ServerError>{serverError}</ServerError> : null}
       <SubmitButton busy={isSubmitting} label="Tạo tài khoản" busyLabel="Đang tạo tài khoản…" />
-      <p className="text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground">
         Đã có tài khoản?{' '}
-        <Link href="/login" className="font-medium text-foreground underline">
+        <Link href="/login" className="font-semibold text-brand-ink underline underline-offset-4">
           Đăng nhập
         </Link>
       </p>

@@ -10,7 +10,7 @@ export function ConnectionBanner() {
     <div
       role="status"
       data-testid="connection-banner"
-      className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+      className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
     >
       <WifiOff className="size-4 shrink-0" aria-hidden />
       <span>Mất kết nối. Đang thử kết nối lại…</span>

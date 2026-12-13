@@ -277,7 +277,7 @@ function FooterNotices({
       {state.error && (
         <div
           role="alert"
-          className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+          className="flex items-center justify-between rounded-lg border bg-card px-3 py-2 text-sm"
         >
           <span>{conversationErrorText(state.error)}</span>
           <button type="button" onClick={onDismissError} className="text-xs underline">
@@ -289,7 +289,7 @@ function FooterNotices({
         <button
           type="button"
           onClick={onUnlockSound}
-          className="flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent"
+          className="flex items-center justify-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-accent"
         >
           <Play className="size-4" aria-hidden />
           {PLAY_REPLY_LABEL}
@@ -298,7 +298,7 @@ function FooterNotices({
       {state.voiceNote === 'show' && (
         <div
           role="status"
-          className="flex items-center justify-between rounded-md border px-3 py-2 text-sm text-muted-foreground"
+          className="flex items-center justify-between rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground"
         >
           <span>{VOICE_UNAVAILABLE_NOTE}</span>
           <button type="button" onClick={onDismissVoiceNote} className="text-xs underline">

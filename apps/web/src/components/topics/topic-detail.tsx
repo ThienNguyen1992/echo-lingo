@@ -68,10 +68,12 @@ function Detail({ topic }: { topic: Topic }) {
         ← Tất cả chủ đề
       </Link>
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{topic.title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{topic.title}</h1>
         <p className="text-muted-foreground">{topic.summaryVi}</p>
         <p className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-          <span className="rounded-full border px-2 py-0.5">{topic.level}</span>
+          <span className="rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand-ink">
+            {topic.level}
+          </span>
           <span>{CATEGORY_LABEL[topic.category]}</span>
           <span>{KIND_LABEL[topic.kind]}</span>
         </p>
@@ -86,14 +88,14 @@ function Detail({ topic }: { topic: Topic }) {
             type="button"
             onClick={() => void start()}
             disabled={starting}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
             {starting ? 'Đang bắt đầu…' : 'Bắt đầu'}
           </button>
           {topic.kind === 'library' && (
             <Link
               href={`/topics/new?from=${topic.id}`}
-              className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
+              className="rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
             >
               Tạo bản của tôi
             </Link>
@@ -112,7 +114,7 @@ function Detail({ topic }: { topic: Topic }) {
 function ScenarioPanel({ scenario }: { scenario: Topic['scenario'] }) {
   return (
     <>
-      <dl className="grid gap-3 rounded-lg border p-5 text-sm sm:grid-cols-[10rem_1fr]">
+      <dl className="grid gap-3 rounded-lg border bg-card p-5 text-sm sm:grid-cols-[10rem_1fr]">
         <dt className="text-muted-foreground">{PARTNER_NAME} đóng vai</dt>
         <dd>{scenario.partnerRole}</dd>
         <dt className="text-muted-foreground">Bạn đóng vai</dt>
@@ -145,7 +147,7 @@ function Words({ words }: { words: Topic['targetWords'] }) {
         {words.map((word) => (
           <li
             key={word.text}
-            className="flex items-center gap-1 rounded-full border py-0.5 pl-3 pr-1 text-sm"
+            className="flex items-center gap-1 rounded-full border bg-card py-0.5 pl-3 pr-1 text-sm"
           >
             <span>{word.text}</span>
             <WordSpeaker word={word.text} />

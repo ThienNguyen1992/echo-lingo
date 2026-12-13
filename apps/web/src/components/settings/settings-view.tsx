@@ -38,7 +38,7 @@ export function SettingsView() {
         <button
           type="button"
           onClick={() => void signOut().then(() => router.push('/login'))}
-          className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
+          className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm hover:bg-accent"
         >
           <LogOut aria-hidden className="size-4" />
           Đăng xuất

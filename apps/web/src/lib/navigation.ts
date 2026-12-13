@@ -15,8 +15,14 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
   { href: '/status', label: 'Trạng thái hệ thống' },
 ];
 
-/** Header links for visitors who are not signed in yet. */
-export const ACCOUNT_ITEMS: readonly NavItem[] = [
-  { href: '/login', label: 'Đăng nhập' },
-  { href: '/register', label: 'Đăng ký' },
-];
+/**
+ * Pages of the public site (landing, sign in, sign up, Google callback): full width, no sidebar.
+ * Everything else is the learner area with the sidebar.
+ */
+const PUBLIC_PATHS = ['/', '/login', '/register', '/auth/callback'];
+
+export function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.some(
+    (path) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`)),
+  );
+}

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 /** Choice cards shared by onboarding (T046) and settings (T053). */
 export const card =
-  'flex cursor-pointer gap-3 rounded-lg border p-3 hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-accent';
+  'flex cursor-pointer gap-3 rounded-lg border bg-card p-3 hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-accent';
 
 export function LevelChoice({
   value: selected,

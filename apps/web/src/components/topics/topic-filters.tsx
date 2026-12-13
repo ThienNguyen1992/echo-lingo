@@ -46,8 +46,10 @@ function Chips<T extends string>({
 
 function chip(active: boolean): string {
   return cn(
-    'rounded-full border px-3 py-1 text-sm',
-    active ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted',
+    'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+    active
+      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+      : 'bg-card hover:border-primary hover:bg-accent',
   );
 }
 
@@ -89,7 +91,7 @@ export function TopicFilters({
           maxLength={60}
           onChange={(event) => onQuery(event.target.value)}
           placeholder="Ví dụ: hotel"
-          className="w-full max-w-sm rounded-md border bg-background px-3 py-2"
+          className="w-full max-w-sm rounded-lg border bg-card px-3 py-2"
         />
       </label>
     </div>

@@ -26,14 +26,14 @@ export function EndConversationButton({
         type="button"
         onClick={() => dialog.current?.showModal()}
         disabled={ending}
-        className="ml-auto rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
+        className="ml-auto rounded-lg border bg-card px-3 py-1.5 text-sm font-medium hover:bg-accent disabled:opacity-50"
       >
         {ending ? 'Đang kết thúc…' : 'Kết thúc'}
       </button>
       <dialog
         ref={dialog}
         aria-labelledby="end-dialog-title"
-        className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border bg-background p-5 text-foreground shadow-lg backdrop:bg-black/40"
+        className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border bg-card p-5 text-foreground shadow-lg backdrop:bg-black/40"
       >
         <h2 id="end-dialog-title" className="font-semibold">
           Kết thúc cuộc trò chuyện?
@@ -46,14 +46,14 @@ export function EndConversationButton({
             type="button"
             autoFocus
             onClick={() => dialog.current?.close()}
-            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+            className="rounded-lg border bg-card px-3 py-1.5 text-sm hover:bg-accent"
           >
             Tiếp tục nói
           </button>
           <button
             type="button"
             onClick={confirm}
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             Kết thúc
           </button>

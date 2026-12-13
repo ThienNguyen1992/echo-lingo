@@ -40,7 +40,7 @@ export function ServerError({ children }: { children: ReactNode }) {
   return (
     <p
       role="alert"
-      className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive"
+      className="rounded-lg border border-destructive bg-destructive/5 px-3 py-2 text-sm text-destructive"
     >
       {children}
     </p>
@@ -60,7 +60,7 @@ export function SubmitButton({
     <button
       type="submit"
       disabled={busy}
-      className="h-10 rounded-md bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60"
+      className="h-11 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 disabled:opacity-60"
     >
       {busy ? busyLabel : label}
     </button>

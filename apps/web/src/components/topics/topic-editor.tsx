@@ -141,7 +141,7 @@ export function TopicEditor({ editId, fromId }: { editId?: string; fromId?: stri
         ← Tất cả chủ đề
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{copy.title}</h1>
         <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
       </header>
       {targetId ? (
@@ -211,7 +211,7 @@ function PrefilledEditor({ targetId, mode }: { targetId: string; mode: 'edit' | 
   }
   if (isError || !data || (mode === 'edit' && data.kind !== 'own')) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border p-5">
+      <div className="flex flex-col gap-3 rounded-lg border bg-card p-5">
         <p className="text-sm text-destructive">Không tìm thấy chủ đề này.</p>
         <Link href="/topics" className="w-fit text-sm underline">
           Quay lại danh sách chủ đề
@@ -272,7 +272,7 @@ function RequestForm({
 }) {
   return (
     <form
-      className="flex flex-col gap-4 rounded-lg border p-5"
+      className="flex flex-col gap-4 rounded-lg border bg-card p-5"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
@@ -288,7 +288,7 @@ function RequestForm({
           value={request}
           onChange={(e) => onRequest(e.target.value)}
           placeholder="Ví dụ: trả lại điện thoại bị hỏng ở cửa hàng"
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1.5 sm:w-44">
@@ -299,7 +299,7 @@ function RequestForm({
           id="topic-level"
           value={level}
           onChange={(e) => onLevel(e.target.value as TopicLevel)}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         >
           {TOPIC_LEVELS.map((lv) => (
             <option key={lv} value={lv}>
@@ -321,7 +321,7 @@ function RequestForm({
       <button
         type="submit"
         disabled={generating}
-        className="w-fit rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+        className="w-fit rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
       >
         {generating ? 'Đang tạo bản nháp…' : 'Tạo bản nháp'}
       </button>
@@ -380,7 +380,7 @@ function DraftForm({
 
   return (
     <form
-      className="flex flex-col gap-5 rounded-lg border p-5"
+      className="flex flex-col gap-5 rounded-lg border bg-card p-5"
       onSubmit={(e) => {
         e.preventDefault();
         void start();
@@ -399,7 +399,7 @@ function DraftForm({
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {saving ? 'Đang bắt đầu…' : submitLabel}
         </button>
@@ -408,7 +408,7 @@ function DraftForm({
             type="button"
             onClick={onBack}
             disabled={saving}
-            className="rounded-md border px-4 py-2 text-sm hover:bg-muted disabled:opacity-50"
+            className="rounded-lg border bg-card px-4 py-2 text-sm hover:bg-accent disabled:opacity-50"
           >
             Đổi ý tưởng khác
           </button>
@@ -441,7 +441,7 @@ function BasicFields({
           id="draft-title"
           value={draft.title}
           onChange={(e) => onChange({ ...draft, title: e.target.value })}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         />
         <FieldHint error={errors.title} />
       </div>
@@ -453,7 +453,7 @@ function BasicFields({
           id="draft-summary"
           value={draft.summaryVi}
           onChange={(e) => onChange({ ...draft, summaryVi: e.target.value })}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         />
         <FieldHint error={errors.summaryVi} />
       </div>
@@ -465,7 +465,7 @@ function BasicFields({
           id="draft-level"
           value={draft.level}
           onChange={(e) => onChange({ ...draft, level: e.target.value as TopicLevel })}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         >
           {TOPIC_LEVELS.map((lv) => (
             <option key={lv} value={lv}>
@@ -484,7 +484,7 @@ function BasicFields({
           onChange={(e) =>
             onChange({ ...draft, category: e.target.value as TopicDraft['category'] })
           }
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         >
           {TOPIC_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
@@ -519,7 +519,7 @@ function ScenarioFields({
           id="draft-partner-role"
           value={scenario.partnerRole}
           onChange={(e) => setScenario({ partnerRole: e.target.value })}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         />
         <FieldHint error={errors.partnerRole} />
       </div>
@@ -531,7 +531,7 @@ function ScenarioFields({
           id="draft-learner-role"
           value={scenario.learnerRole}
           onChange={(e) => setScenario({ learnerRole: e.target.value })}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         />
         <FieldHint error={errors.learnerRole} />
       </div>
@@ -544,7 +544,7 @@ function ScenarioFields({
           rows={2}
           value={scenario.setting}
           onChange={(e) => setScenario({ setting: e.target.value })}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border bg-card px-3 py-2 text-sm"
         />
         <FieldHint error={errors.setting} />
       </div>
@@ -586,13 +586,13 @@ function GoalsField({
               aria-label={`Mục tiêu ${i + 1}`}
               value={goal}
               onChange={(e) => setGoals(goals.map((g, j) => (j === i ? e.target.value : g)))}
-              className="flex-1 rounded-md border bg-background px-3 py-1.5 text-sm"
+              className="flex-1 rounded-lg border bg-card px-3 py-1.5 text-sm"
             />
             {goals.length > TOPIC_LIMITS.goals.min && (
               <button
                 type="button"
                 onClick={() => setGoals(goals.filter((_, j) => j !== i))}
-                className="rounded-md border px-2.5 text-xs text-muted-foreground hover:bg-muted"
+                className="rounded-lg border bg-card px-2.5 text-xs text-muted-foreground hover:bg-accent"
               >
                 Xóa
               </button>
@@ -641,7 +641,7 @@ function WordsField({
               onChange={(e) =>
                 setWords(words.map((w, j) => (j === i ? { ...w, text: e.target.value } : w)))
               }
-              className="min-w-36 flex-1 rounded-md border bg-background px-3 py-1.5 text-sm"
+              className="min-w-36 flex-1 rounded-lg border bg-card px-3 py-1.5 text-sm"
             />
             <input
               aria-label={`Biến thể ${i + 1}`}
@@ -651,13 +651,13 @@ function WordsField({
                 const forms = e.target.value.split(',').map((s) => s.trimStart());
                 setWords(words.map((w, j) => (j === i ? { ...w, forms } : w)));
               }}
-              className="min-w-44 flex-1 rounded-md border bg-background px-3 py-1.5 text-sm"
+              className="min-w-44 flex-1 rounded-lg border bg-card px-3 py-1.5 text-sm"
             />
             {words.length > TOPIC_LIMITS.words.min && (
               <button
                 type="button"
                 onClick={() => setWords(words.filter((_, j) => j !== i))}
-                className="rounded-md border px-2.5 text-xs text-muted-foreground hover:bg-muted"
+                className="rounded-lg border bg-card px-2.5 text-xs text-muted-foreground hover:bg-accent"
               >
                 Xóa
               </button>
