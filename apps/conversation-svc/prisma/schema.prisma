@@ -46,6 +46,39 @@ enum TopicCategory {
   work_study
 }
 
+/// Feature 012: how and when the partner corrects; copied onto each mistake (the learner's own
+/// setting lives in user-svc).
+enum CorrectionMode {
+  fluency_first
+  balanced
+  accuracy_first
+}
+
+/// Feature 012: `pronunciation` exists for feature 010; the text analysis only makes the other two.
+enum MistakeKind {
+  grammar
+  wording
+  pronunciation
+}
+
+/// Feature 012: closed list used to decide "the same kind of mistake again" (research R3).
+enum MistakeCategory {
+  tense
+  subject_verb_agreement
+  article
+  preposition
+  word_order
+  plural_noun
+  pronoun
+  word_choice
+  collocation
+  conjunction
+  modal_verb
+  comparison
+  question_form
+  other
+}
+
 enum MessageAuthor {
   learner
   partner
@@ -79,6 +112,7 @@ model Session {
   topic         Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
   messages      Message[]
   wordUses      TargetWordUse[]
+  mistakes      Mistake[]
 
   @@index([userId, startedAt(sort: Desc)])
   @@map("sessions")
@@ -103,6 +137,7 @@ model Message {
   words           Json?
   session         Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   wordUses        TargetWordUse[]
+  mistakes        Mistake[]
 
   @@unique([sessionId, seq])
   @@map("messages")
@@ -171,4 +206,37 @@ model TargetWordUse {
 
   @@id([sessionId, word])
   @@map("target_word_uses")
+}
+
+/// Feature 012 data-model.md Mistake — one problem found in one learner message, whether or not a
+/// card was shown. Never logged (FR-028); removed with its session or message.
+model Mistake {
+  id             String          @id @default(uuid()) @db.Uuid
+  sessionId      String          @map("session_id") @db.Uuid
+  messageId      String          @map("message_id") @db.Uuid
+  /// Order inside the message, from 0.
+  position       Int
+  kind           MistakeKind
+  category       MistakeCategory
+  changesMeaning Boolean         @map("changes_meaning")
+  /// The part of the message that is wrong (1–300 characters, checked in the application).
+  wrong          String
+  /// The whole message corrected (1–1000).
+  corrected      String
+  /// A more natural way to say it (1–1000).
+  natural        String
+  /// Why, in Vietnamese (1–400).
+  explanationVi  String          @map("explanation_vi")
+  /// The correction mode in force when the message was sent.
+  mode           CorrectionMode
+  cardShown      Boolean         @default(false) @map("card_shown")
+  dismissedAt    DateTime?       @map("dismissed_at") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  session        Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  message        Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, position])
+  @@index([sessionId, createdAt])
+  @@index([sessionId, category])
+  @@map("mistakes")
 }

@@ -2,12 +2,15 @@ import { randomUUID } from 'node:crypto';
 
 import type { NewMessage } from '../../src/persistence/message.repository';
 import { MessageRepository } from '../../src/persistence/message.repository';
+import { MistakeRepository } from '../../src/persistence/mistake.repository';
+import type { NewMistake } from '../../src/persistence/mistake.repository';
 import { OutboxRepository } from '../../src/persistence/outbox.repository';
 import type {
   MessageRecord,
   OutboxRecord,
   SessionRecord,
   TopicRecord,
+  MistakeRecord,
   WordUseRecord,
 } from '../../src/persistence/records';
 import type {
@@ -44,6 +47,7 @@ export class InMemoryStore {
   topics = new Map<string, TopicRecord>();
   topicGenerations: { id: string; userId: string; createdAt: Date }[] = [];
   wordUses: WordUseRecord[] = [];
+  mistakes: MistakeRecord[] = [];
 
   messagesOf(sessionId: string): MessageRecord[] {
     return this.messages.filter((m) => m.sessionId === sessionId).sort((a, b) => a.seq - b.seq);
@@ -376,6 +380,79 @@ export class InMemoryTopicGenerationRepository extends TopicGenerationRepository
   }
 }
 
+/** Same rules as the database: owner filter, unique (message, position), cascade is done by the caller. */
+export class InMemoryMistakeRepository extends MistakeRepository {
+  private readonly now = tick();
+  private nextId = 1;
+
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  saveAll(items: NewMistake[]): Promise<MistakeRecord[]> {
+    const saved: MistakeRecord[] = [];
+    for (const item of items) {
+      const exists = this.store.mistakes.some(
+        (m) => m.messageId === item.messageId && m.position === item.position,
+      );
+      if (exists) continue;
+      const id = `c${String(this.nextId++).padStart(7, '0')}-0000-4000-8000-000000000000`;
+      const record: MistakeRecord = { ...item, id, dismissedAt: null, createdAt: this.now() };
+      this.store.mistakes.push(record);
+      saved.push({ ...record });
+    }
+    return Promise.resolve(saved);
+  }
+
+  listBySession(userId: string, sessionId: string): Promise<MistakeRecord[]> {
+    if (this.store.sessions.get(sessionId)?.userId !== userId) return Promise.resolve([]);
+    const seq = (messageId: string) =>
+      this.store.messages.find((m) => m.id === messageId)?.seq ?? 0;
+    return Promise.resolve(
+      this.store.mistakes
+        .filter((m) => m.sessionId === sessionId)
+        .sort((a, b) => seq(a.messageId) - seq(b.messageId) || a.position - b.position)
+        .map((m) => ({ ...m })),
+    );
+  }
+
+  cardsOfMessages(messageIds: string[]): Promise<Map<string, MistakeRecord[]>> {
+    const cards = new Map<string, MistakeRecord[]>();
+    for (const m of this.store.mistakes) {
+      if (!m.cardShown || !messageIds.includes(m.messageId)) continue;
+      cards.set(m.messageId, [...(cards.get(m.messageId) ?? []), { ...m }]);
+    }
+    for (const list of cards.values()) list.sort((a, b) => a.position - b.position);
+    return Promise.resolve(cards);
+  }
+
+  countCategoriesBefore(
+    sessionId: string,
+    beforeSeq: number,
+  ): Promise<Map<MistakeRecord['category'], number>> {
+    const counts = new Map<MistakeRecord['category'], number>();
+    for (const m of this.store.mistakes) {
+      const message = this.store.messages.find((x) => x.id === m.messageId);
+      if (m.sessionId !== sessionId || m.dismissedAt || !message || message.seq >= beforeSeq) {
+        continue;
+      }
+      counts.set(m.category, (counts.get(m.category) ?? 0) + 1);
+    }
+    return Promise.resolve(counts);
+  }
+
+  dismiss(userId: string, sessionId: string, mistakeId: string, now: Date): Promise<boolean> {
+    const mistake = this.store.mistakes.find(
+      (m) => m.id === mistakeId && m.sessionId === sessionId,
+    );
+    if (!mistake || this.store.sessions.get(sessionId)?.userId !== userId) {
+      return Promise.resolve(false);
+    }
+    mistake.dismissedAt ??= now;
+    return Promise.resolve(true);
+  }
+}
+
 /** Overrides for `Test.createTestingModule(...).overrideProvider(...)`. */
 export function inMemoryRepositories(store = new InMemoryStore()) {
   return {
@@ -387,6 +464,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [TopicRepository, new InMemoryTopicRepository(store)],
       [TopicGenerationRepository, new InMemoryTopicGenerationRepository(store)],
       [WordUseRepository, new InMemoryWordUseRepository(store)],
+      [MistakeRepository, new InMemoryMistakeRepository(store)],
     ] as const,
   };
 }

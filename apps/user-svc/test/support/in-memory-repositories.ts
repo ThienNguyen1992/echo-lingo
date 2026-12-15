@@ -88,6 +88,7 @@ export class InMemoryUserRepository extends UserRepository {
       preferredVoice: DEFAULT_VOICE_ID,
       speechRate: 'normal',
       saveRecordings: true,
+      correctionMode: 'balanced',
       nativeLanguage: 'vi',
       avatarUrl: input.avatarUrl ?? null,
       onboardingCompleted: false,

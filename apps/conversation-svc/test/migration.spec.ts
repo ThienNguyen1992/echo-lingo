@@ -28,6 +28,9 @@ const TOPIC_COLUMNS = ['"topic_id" UUID', '"topic_snapshot" JSONB'];
 /** Statements of the topic tables and enums (not the `topic` value of ConversationMode). */
 const TOPIC_STATEMENT =
   /"(?:topics|topic_generations|target_word_uses)"|"Topic(?:Kind|Category)"|"sessions_topic_id_fkey"/;
+// T008 (feature 012): 0004_corrections adds the mistakes table and its three enums.
+const MISTAKE_STATEMENT =
+  /"mistakes"|"(?:CorrectionMode|MistakeKind|MistakeCategory)"|"mistakes_(?:session|message)_id_/;
 const isColumn = (line: string, columns: string[]) =>
   columns.some((column) => line.trim() === `${column},`);
 
@@ -48,7 +51,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init + 0002_voice + 0003_topics)', () => {
+describe('prisma/migrations (0001_init + 0002_voice + 0003_topics + 0004_corrections)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -61,7 +64,7 @@ describe('prisma/migrations (0001_init + 0002_voice + 0003_topics)', () => {
         .split('\n')
         .filter((line) => !isColumn(line, VOICE_COLUMNS) && !isColumn(line, TOPIC_COLUMNS))
         .join('\n'),
-    ).filter((statement) => !TOPIC_STATEMENT.test(statement));
+    ).filter((statement) => !TOPIC_STATEMENT.test(statement) && !MISTAKE_STATEMENT.test(statement));
     expect(statements(migration('0001_init'))).toEqual(withoutLater);
   });
 
@@ -107,6 +110,34 @@ describe('prisma/migrations (0001_init + 0002_voice + 0003_topics)', () => {
     ]) {
       expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
     }
+  });
+
+  it('0004 adds exactly the mistake statements of the schema, plus its check rules', () => {
+    const [header, ...rest] = migration('0004_corrections').split('-- Rules Prisma cannot express');
+    const schemaStatements = statements(expected).filter((statement) =>
+      MISTAKE_STATEMENT.test(statement),
+    );
+    expect([...statements(header ?? '')].sort()).toEqual([...schemaStatements].sort());
+    const checks = rest.join('');
+    for (const name of [
+      'mistakes_position_check',
+      'mistakes_wrong_length_check',
+      'mistakes_corrected_length_check',
+      'mistakes_natural_length_check',
+      'mistakes_explanation_vi_length_check',
+    ]) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
+    // A learner's mistakes go with the session or the message.
+    expect(migration('0004_corrections')).toContain(
+      '"mistakes_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "sessions"("id") ON DELETE CASCADE',
+    );
+    expect(migration('0004_corrections')).toContain(
+      '"mistakes_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "messages"("id") ON DELETE CASCADE',
+    );
+    expect(migration('0004_corrections')).toContain(
+      'CREATE UNIQUE INDEX "mistakes_message_id_position_key"',
+    );
   });
 
   it('creates the tables of data-model.md with their indexes', () => {

@@ -43,6 +43,7 @@ export type MistakeCategory = z.infer<typeof MistakeCategory>;
 
 /** Length limits of the saved texts (data-model.md `Mistake.*`). */
 export const MISTAKE_LIMITS = {
+  said: { min: 1, max: 1000 },
   wrong: { min: 1, max: 300 },
   corrected: { min: 1, max: 1000 },
   natural: { min: 1, max: 1000 },
@@ -61,9 +62,11 @@ export const Correction = z.object({
   messageId: Uuid,
   kind: MistakeKind,
   category: MistakeCategory,
-  /** The part of the message that is wrong. */
+  /** What the learner said: their message (copied from it, not stored with the mistake). */
+  said: text(MISTAKE_LIMITS.said),
+  /** The part of the message that is wrong (shown highlighted in `said`). */
   wrong: text(MISTAKE_LIMITS.wrong),
-  /** The whole message, corrected (English). */
+  /** The message with this one mistake fixed (English). */
   corrected: text(MISTAKE_LIMITS.corrected),
   /** A more natural way to say it (English). */
   natural: text(MISTAKE_LIMITS.natural),

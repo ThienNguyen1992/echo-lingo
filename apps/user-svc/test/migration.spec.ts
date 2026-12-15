@@ -45,11 +45,32 @@ describe('prisma/migrations', () => {
       ],
       { cwd: root, encoding: 'utf8', env: { ...process.env, PRISMA_HIDE_UPDATE_MESSAGE: '1' } },
     );
+    // 0003 adds a column to a table 0001 created, so the diff from empty has it inside CREATE TABLE.
+    const withoutLater = expected
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('"correction_mode"'))
+      .join('\n');
     const committed = migrationFolders()
+      .filter((folder) => folder !== '0003_correction_mode')
       .map((folder) => read(`prisma/migrations/${folder}/migration.sql`))
       .join('\n');
-    expect(statements(committed)).toEqual(statements(expected));
+    expect(statements(committed)).toEqual(
+      statements(withoutLater).filter((statement) => !statement.includes('"CorrectionMode"')),
+    );
   }, 60_000);
+
+  // T005 (feature 012): the mode is a new enum and one profile column, Balanced for every old row.
+  it('0003_correction_mode adds the enum and the profile column', () => {
+    const sql = read('prisma/migrations/0003_correction_mode/migration.sql')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--') && line.trim() !== '')
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(sql).toBe(
+      `CREATE TYPE "CorrectionMode" AS ENUM ('fluency_first', 'balanced', 'accuracy_first'); ` +
+        `ALTER TABLE "profiles" ADD COLUMN "correction_mode" "CorrectionMode" NOT NULL DEFAULT 'balanced';`,
+    );
+  });
 
   it('0001_init creates the four tables with their unique indexes', () => {
     const sql = read('prisma/migrations/0001_init/migration.sql');

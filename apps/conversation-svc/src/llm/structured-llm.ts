@@ -7,8 +7,11 @@ import { LlmError } from './llm-provider';
  */
 
 export interface StructuredRequest {
-  /** `topic_draft`: write a topic from what the learner typed; `topic_review`: check an edited one. */
-  purpose: 'topic_draft' | 'topic_review';
+  /**
+   * `topic_draft`: write a topic from what the learner typed; `topic_review`: check an edited one;
+   * `correction_analysis`: list the mistakes of one learner message (feature 012).
+   */
+  purpose: 'topic_draft' | 'topic_review' | 'correction_analysis';
   /** The rules for the model, built from a prompt file. */
   systemInstruction: string;
   /** The data to work on (the learner's text is quoted inside it, never used as instructions). */
@@ -25,7 +28,7 @@ export abstract class StructuredLlm {
   abstract generateObject(request: StructuredRequest, signal: AbortSignal): Promise<unknown>;
 }
 
-/** Output tokens of one structured answer: a whole topic fits in well under this. */
+/** Output tokens of one structured answer: a whole topic, or five mistakes, fit in well under this. */
 export const STRUCTURED_MAX_OUTPUT_TOKENS = 1024;
 
 /** The answer as JSON; anything else is a failed generation (not worth retrying). */

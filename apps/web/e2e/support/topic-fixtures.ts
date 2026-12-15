@@ -41,6 +41,7 @@ export function learner(cefrLevel: Me['profile']['cefrLevel'] = 'B1'): Me {
       preferredVoice: 'af_heart',
       speechRate: 'normal',
       saveRecordings: false,
+      correctionMode: 'balanced',
       nativeLanguage: 'vi',
       avatarUrl: null,
       onboardingCompleted: true,

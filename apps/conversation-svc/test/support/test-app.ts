@@ -1,4 +1,4 @@
-import type { CefrLevel, SpeechRate, VoiceId } from '@echo-lingo/contracts';
+import type { CefrLevel, CorrectionMode, SpeechRate, VoiceId } from '@echo-lingo/contracts';
 import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -23,6 +23,7 @@ export class FakeLearnerProfileClient {
   preferredVoice: VoiceId = 'af_heart';
   speechRate: SpeechRate = 'normal';
   saveRecordings = false;
+  correctionMode: CorrectionMode = 'balanced';
 
   level(): Promise<CefrLevel> {
     return Promise.resolve(this.currentLevel);
@@ -34,6 +35,7 @@ export class FakeLearnerProfileClient {
       preferredVoice: this.preferredVoice,
       speechRate: this.speechRate,
       saveRecordings: this.saveRecordings,
+      correctionMode: this.correctionMode,
     });
   }
 }

@@ -34,6 +34,13 @@ enum SpeechRate {
   normal
 }
 
+/// Feature 012: how and when the partner corrects (spec 012 FR-001).
+enum CorrectionMode {
+  fluency_first
+  balanced
+  accuracy_first
+}
+
 enum AuthProvider {
   google
 }
@@ -68,6 +75,8 @@ model Profile {
   preferredVoice      String         @default("af_heart") @map("preferred_voice") @db.VarChar(32)
   speechRate          SpeechRate     @default(normal) @map("speech_rate")
   saveRecordings      Boolean        @default(true) @map("save_recordings")
+  /// Feature 012: Balanced until the learner chooses another mode.
+  correctionMode      CorrectionMode @default(balanced) @map("correction_mode")
   nativeLanguage      String         @default("vi") @map("native_language") @db.VarChar(8)
   avatarUrl           String?        @map("avatar_url")
   onboardingCompleted Boolean        @default(false) @map("onboarding_completed")

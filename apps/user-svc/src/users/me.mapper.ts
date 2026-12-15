@@ -21,6 +21,7 @@ export function toMe(user: UserWithProfile): Me {
       preferredVoice: voice.success ? voice.data : DEFAULT_VOICE_ID,
       speechRate: profile.speechRate,
       saveRecordings: profile.saveRecordings,
+      correctionMode: profile.correctionMode,
       nativeLanguage: 'vi',
       avatarUrl: profile.avatarUrl,
       onboardingCompleted: profile.onboardingCompleted,

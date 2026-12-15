@@ -1,9 +1,12 @@
 import type {
   CefrLevel,
   ConversationMode,
+  CorrectionMode,
   MessageAuthor,
   MessageErrorCode,
   MessageState,
+  MistakeCategory,
+  MistakeKind,
   SessionStatus,
   SttWord,
   TargetWord,
@@ -89,4 +92,25 @@ export interface OutboxRecord {
   envelope: unknown;
   createdAt: Date;
   publishedAt: Date | null;
+}
+
+/** Feature 012 data-model.md mistakes: one problem found in one learner message. Never logged. */
+export interface MistakeRecord {
+  id: string;
+  sessionId: string;
+  messageId: string;
+  /** Order inside the message, from 0. */
+  position: number;
+  kind: MistakeKind;
+  category: MistakeCategory;
+  changesMeaning: boolean;
+  wrong: string;
+  corrected: string;
+  natural: string;
+  explanationVi: string;
+  /** The correction mode in force when the message was sent. */
+  mode: CorrectionMode;
+  cardShown: boolean;
+  dismissedAt: Date | null;
+  createdAt: Date;
 }

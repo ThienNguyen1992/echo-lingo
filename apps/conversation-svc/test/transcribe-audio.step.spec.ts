@@ -13,6 +13,7 @@ const PROFILE = {
   preferredVoice: 'af_heart',
   speechRate: 'normal',
   saveRecordings: false,
+  correctionMode: 'balanced',
 } as const;
 
 function context(recording: string): TurnContext {

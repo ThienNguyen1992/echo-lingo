@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CefrLevel, Uuid } from './common.js';
+import { CorrectionMode, DEFAULT_CORRECTION_MODE } from './corrections.js';
 import { ERROR_CODES } from './errors.js';
 
 /**
@@ -74,6 +75,7 @@ export const UpdateProfileRequest = z
     preferredVoice: VoiceId,
     speechRate: SpeechRate,
     saveRecordings: z.boolean(),
+    correctionMode: CorrectionMode,
   })
   .partial();
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
@@ -111,6 +113,8 @@ export const Me = z.object({
     preferredVoice: VoiceId,
     speechRate: SpeechRate,
     saveRecordings: z.boolean(),
+    /** Feature 012: Balanced when the learner never chose (and for older payloads). */
+    correctionMode: CorrectionMode.default(DEFAULT_CORRECTION_MODE),
     nativeLanguage: z.literal('vi'),
     avatarUrl: z.url().nullable(),
     onboardingCompleted: z.boolean(),

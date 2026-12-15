@@ -9,7 +9,12 @@ const USER_ID = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c11';
 
 function me(
   cefrLevel: string | null,
-  extra: { preferredVoice?: string; speechRate?: string; saveRecordings?: boolean } = {},
+  extra: {
+    preferredVoice?: string;
+    speechRate?: string;
+    saveRecordings?: boolean;
+    correctionMode?: string;
+  } = {},
 ) {
   return {
     id: USER_ID,
@@ -24,6 +29,7 @@ function me(
       preferredVoice: 'af_heart',
       speechRate: 'normal',
       saveRecordings: false,
+      correctionMode: 'balanced',
       ...extra,
       nativeLanguage: 'vi',
       avatarUrl: null,
@@ -84,6 +90,7 @@ describe('LearnerProfileClient.profile (feature 004)', () => {
       preferredVoice: 'am_michael',
       speechRate: 'slow',
       saveRecordings: true,
+      correctionMode: 'balanced',
     });
     expect(requests).toHaveLength(1);
   });
@@ -107,6 +114,24 @@ describe('LearnerProfileClient.profile (feature 004)', () => {
       preferredVoice: 'af_heart',
       saveRecordings: false,
     });
+  });
+
+  it('reads the correction mode on every call, never cached (feature 012)', async () => {
+    let answer = me('B1', { correctionMode: 'balanced' });
+    const { client, requests } = clientAnswering(() => Promise.resolve(Response.json(answer)));
+    await expect(client.profile(USER_ID)).resolves.toMatchObject({ correctionMode: 'balanced' });
+    answer = me('B1', { correctionMode: 'accuracy_first' });
+    await expect(client.profile(USER_ID)).resolves.toMatchObject({
+      correctionMode: 'accuracy_first',
+    });
+    expect(requests).toHaveLength(2);
+  });
+
+  it('falls back to Balanced when user-svc does not send a mode (older user-svc)', async () => {
+    const body = me('B1');
+    delete (body.profile as { correctionMode?: string }).correctionMode;
+    const { client } = clientAnswering(() => Promise.resolve(Response.json(body)));
+    await expect(client.profile(USER_ID)).resolves.toMatchObject({ correctionMode: 'balanced' });
   });
 
   it('answers 503 UPSTREAM_UNAVAILABLE when user-svc is down', async () => {

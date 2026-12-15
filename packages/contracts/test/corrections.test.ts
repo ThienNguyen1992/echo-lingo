@@ -28,6 +28,7 @@ const CARD = {
   messageId: MESSAGE_ID,
   kind: 'grammar',
   category: 'tense',
+  said: 'Yesterday I go to the supermarket.',
   wrong: 'I go',
   corrected: 'Yesterday I went to the supermarket.',
   natural: 'I went grocery shopping yesterday.',
@@ -72,7 +73,7 @@ describe('Correction (the card)', () => {
     expect(Correction.parse(CARD)).toEqual(CARD);
   });
 
-  it.each(['wrong', 'corrected', 'natural', 'explanationVi'] as const)(
+  it.each(['said', 'wrong', 'corrected', 'natural', 'explanationVi'] as const)(
     'refuses an empty or too long %s',
     (field) => {
       expect(Correction.safeParse({ ...CARD, [field]: '   ' }).success).toBe(false);

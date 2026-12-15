@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { TOPIC_REFUSALS } from '@echo-lingo/contracts';
 
+import { fakeAnalysis } from './fake-analysis';
 import { LlmError } from './llm-provider';
 import { StructuredLlm } from './structured-llm';
 import type { StructuredRequest } from './structured-llm';
@@ -65,6 +66,14 @@ export class FakeStructuredLlm extends StructuredLlm {
   async generateObject(request: StructuredRequest, signal: AbortSignal): Promise<unknown> {
     this.requests.push(request);
     const text = request.input.toLowerCase();
+    await this.scriptedFailure(text, signal);
+    return request.purpose === 'correction_analysis'
+      ? fakeAnalysis(request.input)
+      : topicAnswer(request, text);
+  }
+
+  /** The failures and the delay a trigger asks for (any purpose). */
+  private async scriptedFailure(text: string, signal: AbortSignal): Promise<void> {
     if (text.includes(FAKE_STRUCTURED_TRIGGERS.FAIL)) {
       throw new LlmError('unavailable', 'scripted failure');
     }
@@ -75,15 +84,19 @@ export class FakeStructuredLlm extends StructuredLlm {
       await sleep(this.slowDelayMs, undefined, { signal }).catch(() => undefined);
       if (signal.aborted) throw new LlmError('unavailable', 'aborted', { transient: true });
     }
-    const reason = TOPIC_REFUSALS.find((r) =>
-      text.includes(`${FAKE_STRUCTURED_TRIGGERS.REJECT}${r}`),
-    );
-    if (reason) return { ok: false, reason };
-    if (text.includes(FAKE_STRUCTURED_TRIGGERS.INVALID_SHAPE)) {
-      return { ok: true, draft: { title: 'x' } };
-    }
-    if (request.purpose === 'topic_review') return { ok: true };
-    const level = LEVEL_LINE.exec(request.input)?.[1] ?? 'B1';
-    return { ok: true, draft: { ...structuredClone(FAKE_TOPIC_DRAFT), level } };
   }
+}
+
+/** The answer for a topic draft or review (feature 005). */
+function topicAnswer(request: StructuredRequest, text: string): unknown {
+  const reason = TOPIC_REFUSALS.find((r) =>
+    text.includes(`${FAKE_STRUCTURED_TRIGGERS.REJECT}${r}`),
+  );
+  if (reason) return { ok: false, reason };
+  if (text.includes(FAKE_STRUCTURED_TRIGGERS.INVALID_SHAPE)) {
+    return { ok: true, draft: { title: 'x' } };
+  }
+  if (request.purpose === 'topic_review') return { ok: true };
+  const level = LEVEL_LINE.exec(request.input)?.[1] ?? 'B1';
+  return { ok: true, draft: { ...structuredClone(FAKE_TOPIC_DRAFT), level } };
 }

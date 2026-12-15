@@ -28,6 +28,7 @@ const LEARNER: Me = {
     preferredVoice: 'af_heart',
     speechRate: 'normal',
     saveRecordings: true,
+    correctionMode: 'balanced',
     nativeLanguage: 'vi',
     avatarUrl: null,
     onboardingCompleted: true,

@@ -40,6 +40,7 @@ describe('Prisma repositories on PostgreSQL', () => {
       preferredVoice: 'af_heart',
       speechRate: 'normal',
       saveRecordings: true,
+      correctionMode: 'balanced',
       nativeLanguage: 'vi',
       onboardingCompleted: false,
     });

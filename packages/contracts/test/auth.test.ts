@@ -143,12 +143,45 @@ describe('Me', () => {
         preferredVoice: VOICE_IDS[0],
         speechRate: 'normal',
         saveRecordings: true,
+        correctionMode: 'balanced',
         nativeLanguage: 'vi',
         avatarUrl: null,
         onboardingCompleted: false,
       },
     };
     expect(Me.parse(me)).toEqual(me);
+  });
+
+  it('reads an older payload without correctionMode as Balanced (feature 012)', () => {
+    const profile = {
+      displayName: 'an',
+      cefrLevel: null,
+      goals: [],
+      preferredVoice: VOICE_IDS[0],
+      speechRate: 'normal',
+      saveRecordings: true,
+      nativeLanguage: 'vi',
+      avatarUrl: null,
+      onboardingCompleted: false,
+    };
+    const parsed = Me.parse({
+      id: '7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10',
+      email: 'an@example.com',
+      emailVerified: false,
+      hasPassword: true,
+      linkedProviders: [],
+      profile,
+    });
+    expect(parsed.profile.correctionMode).toBe('balanced');
+  });
+});
+
+describe('UpdateProfileRequest.correctionMode (feature 012)', () => {
+  it('accepts one of the three modes and refuses anything else', () => {
+    for (const mode of ['fluency_first', 'balanced', 'accuracy_first']) {
+      expect(UpdateProfileRequest.safeParse({ correctionMode: mode }).success).toBe(true);
+    }
+    expect(UpdateProfileRequest.safeParse({ correctionMode: 'strict' }).success).toBe(false);
   });
 });
 

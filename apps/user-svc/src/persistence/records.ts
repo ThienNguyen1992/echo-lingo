@@ -1,4 +1,10 @@
-import type { AuthProvider, CefrLevel, LearningGoal, SpeechRate } from '@echo-lingo/contracts';
+import type {
+  AuthProvider,
+  CefrLevel,
+  CorrectionMode,
+  LearningGoal,
+  SpeechRate,
+} from '@echo-lingo/contracts';
 
 /**
  * Rows of user_db as the rest of user-svc sees them (data-model.md). Plain data with the shared
@@ -23,6 +29,8 @@ export interface ProfileRecord {
   preferredVoice: string;
   speechRate: SpeechRate;
   saveRecordings: boolean;
+  /** Feature 012: Balanced by default. */
+  correctionMode: CorrectionMode;
   nativeLanguage: string;
   avatarUrl: string | null;
   onboardingCompleted: boolean;

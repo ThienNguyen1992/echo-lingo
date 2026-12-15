@@ -11,6 +11,7 @@ const PROFILE = {
   preferredVoice: 'am_michael',
   speechRate: 'slow',
   saveRecordings: false,
+  correctionMode: 'balanced',
 } as const;
 
 function context(voice = true): {

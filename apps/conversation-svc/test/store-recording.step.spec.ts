@@ -20,6 +20,7 @@ const profile = (saveRecordings: boolean): LearnerProfile => ({
   preferredVoice: 'af_heart',
   speechRate: 'normal',
   saveRecordings,
+  correctionMode: 'balanced',
 });
 
 function setup() {

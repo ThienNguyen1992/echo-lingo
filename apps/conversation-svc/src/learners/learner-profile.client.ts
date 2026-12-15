@@ -1,5 +1,5 @@
 import { ERROR_CODES, Me, USER_ID_HEADER } from '@echo-lingo/contracts';
-import type { CefrLevel, SpeechRate, VoiceId } from '@echo-lingo/contracts';
+import type { CefrLevel, CorrectionMode, SpeechRate, VoiceId } from '@echo-lingo/contracts';
 import { APP_CONFIG, ApiException, HTTP_CLIENT } from '@echo-lingo/nest-common';
 import type { HttpClient } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -17,6 +17,8 @@ export interface LearnerProfile {
   speechRate: SpeechRate;
   /** Opt-in: keep the learner's recordings for 30 days (data-model.md Message.audio_key). */
   saveRecordings: boolean;
+  /** Feature 012: how the partner's corrections are shown, read on every turn (Balanced if unset). */
+  correctionMode: CorrectionMode;
 }
 
 /**
@@ -59,8 +61,15 @@ export class LearnerProfileClient {
     }
     const me = Me.safeParse(await response.json());
     if (!me.success) throw unavailable();
-    const { cefrLevel, preferredVoice, speechRate, saveRecordings } = me.data.profile;
-    return { cefrLevel: cefrLevel ?? FALLBACK_LEVEL, preferredVoice, speechRate, saveRecordings };
+    const { cefrLevel, preferredVoice, speechRate, saveRecordings, correctionMode } =
+      me.data.profile;
+    return {
+      cefrLevel: cefrLevel ?? FALLBACK_LEVEL,
+      preferredVoice,
+      speechRate,
+      saveRecordings,
+      correctionMode,
+    };
   }
 }
 

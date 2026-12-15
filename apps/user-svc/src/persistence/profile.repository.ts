@@ -13,6 +13,7 @@ export type ProfileChanges = Partial<
     | 'preferredVoice'
     | 'speechRate'
     | 'saveRecordings'
+    | 'correctionMode'
     | 'avatarUrl'
     | 'onboardingCompleted'
   >

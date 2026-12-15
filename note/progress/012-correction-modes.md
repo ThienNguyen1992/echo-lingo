@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–2 đã commit, chưa push.
 
 ## Các phase
 
@@ -12,8 +12,8 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Setup: contracts, biến môi trường, khung bộ câu có đáp án | T001–T004 | `feature-12-correction-modes-phase-01-setup` | (điền sau commit) | 🟡 đã commit, chưa push |
-| 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | — | ⚪ |
+| 01 | Setup: contracts, biến môi trường, khung bộ câu có đáp án | T001–T004 | `feature-12-correction-modes-phase-01-setup` | `1d1076e` | 🟡 đã commit, chưa push |
+| 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | (điền sau commit) | 🟡 đã commit, chưa push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -39,3 +39,27 @@
 | 1.4 | Toàn bộ conversation-svc không hỏng | `npm run test --workspace=conversation-svc` | 49 suite, 449 test pass |
 
 **Checkpoint:** contracts build được và export `corrections`; chưa có hành vi nào thay đổi cho người dùng. Đã chạy ngày 2026-12-15: pass (eslint 0 lỗi, prettier sạch, typecheck web sạch).
+
+## Phase 2 — Foundational 🟡 (T005–T014)
+
+**Đã làm:**
+- `user-svc`: cột `profiles.correction_mode` (migration `0003_correction_mode`, mặc định `balanced`); `GET` và `PATCH /users/me` đọc và ghi `correctionMode`; contracts `Me.correctionMode` (thiếu thì coi là `balanced`) và `UpdateProfileRequest.correctionMode`.
+- `conversation-svc`: bảng `mistakes` (migration `0004_corrections`: 3 enum, khoá ngoại xoá theo buổi và theo tin nhắn, unique `(message_id, position)`, các ràng buộc độ dài); `MistakeRepository` (Prisma và bản in-memory cho test).
+- `LearnerProfileClient` đọc thêm `correctionMode` ở mỗi lượt (không cache).
+- `MistakeAnalyser`: gọi `StructuredLlm` với mục đích mới `correction_analysis`, hạn 4 giây (`CORRECTION_ANALYSIS_TIMEOUT_MS`), bỏ mục không hợp lệ hoặc bịa (phần sai không có trong tin nhắn), tối đa 5 lỗi theo thứ tự trong câu, không gọi model nếu tin nhắn dưới 2 từ; prompt `correction-analysis.v1.md`; fake có bảng câu mẫu.
+- Hợp đồng thẻ có thêm `said` (câu người học nói, lấy từ tin nhắn, không có cột riêng); `corrected` là tin nhắn chỉ sửa đúng lỗi của thẻ đó.
+
+**Chuẩn bị:** áp migration vào DB local: `npm run db:migrate:local --workspace=user-svc` và `--workspace=conversation-svc` (đã chạy trên máy này).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 2.1 | Chế độ trong hồ sơ: mặc định, đổi, giá trị sai, không đụng người khác (T005–T007, FR-001, FR-003) | `cd apps/user-svc; node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --forceExit` | 20 suite, 149 test pass |
+| 2.2 | Migration khớp schema (T005, T008) | `npm run test --workspace=conversation-svc -- migration` | pass, gồm `0004 adds exactly the mistake statements` |
+| 2.3 | Repository trên PostgreSQL thật (T010, FR-019–FR-021) | `cd apps/conversation-svc; $env:CONVERSATION_DB_TEST_URL = (Select-String -Path ../../.env -Pattern '^CONVERSATION_DB_URL=').Line.Split('=',2)[1]; npm run test:int -- mistake` | 9 test pass (cascade, unique, chủ sở hữu, đếm loại lỗi, bỏ lỗi đã bỏ qua) |
+| 2.4 | Schema và bộ phân tích (T011–T014, FR-009, FR-011, FR-026, FR-028) | `npm run test --workspace=conversation-svc -- analysis-schema mistake-analyser prompt-builder structured-llm` | pass: lỗi bịa bị bỏ, `pronunciation` bị từ chối, timeout, log không có nội dung tin nhắn |
+| 2.5 | Toàn bộ không hỏng | `npm run test --workspace=conversation-svc` | 51 suite, 503 test pass |
+| 2.6 | Contracts, gateway, web | `npm run test --workspace=@echo-lingo/contracts; npm run test --workspace=api-gateway; npm run test --workspace=web` | 139, 78, 159 test pass |
+
+**Checkpoint:** chọn chế độ lưu được ở hồ sơ, bảng `mistakes` và bộ phân tích sẵn sàng; chưa có bước nào trong lượt hội thoại gọi bộ phân tích nên người dùng chưa thấy thẻ. Đã chạy ngày 2026-12-15: pass (eslint 0 lỗi, prettier sạch, typecheck sạch, 3 spec Playwright settings/onboarding/conversation 13 pass). Chưa chạy: Gemini thật, Docker CI.
