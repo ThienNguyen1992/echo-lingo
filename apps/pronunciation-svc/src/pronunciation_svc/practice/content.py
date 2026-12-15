@@ -1,0 +1,132 @@
+"""Practice content: sound groups and their sentences (data-model.md, research R7).
+
+The files are read once at start-up; a malformed file stops the service with a message that names
+the file and the problem, so a typo never reaches a learner. Shipping the right amount of content
+(8 groups, 5-8 sentences each) is checked by the content tests of the phases that add it.
+"""
+
+import json
+import re
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+DATA_DIR = Path(__file__).parent / "data"
+_KEBAB = r"^[a-z0-9]+(-[a-z0-9]+)*$"
+_PUNCTUATION = re.compile(r'[.,!?;:"“”]')
+_ENDS_WITH_PUNCTUATION = re.compile(r"[.!?]$")
+
+Kebab = Annotated[str, Field(pattern=_KEBAB, max_length=40)]
+
+
+class ContentError(ValueError):
+    """A content file that cannot be used."""
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class PracticeCategory(_Strict):
+    id: Kebab
+    nameVi: str = Field(min_length=1, max_length=60)  # noqa: N815
+    descriptionVi: str = Field(min_length=1, max_length=200)  # noqa: N815
+    exampleSound: str = Field(min_length=1, max_length=12)  # noqa: N815
+    tipVi: str = Field(min_length=1, max_length=600)  # noqa: N815
+    mouthVi: str = Field(min_length=1, max_length=300)  # noqa: N815
+    illustration: str = Field(min_length=5, max_length=80, pattern=r"^[A-Za-z0-9._-]+\.svg$")
+    order: int = Field(ge=1, le=9)
+
+
+class PracticeWord(_Strict):
+    text: str = Field(min_length=1, max_length=30)
+    ipa: str = Field(min_length=1, max_length=40)
+    focus: bool
+
+
+class PracticeSentence(_Strict):
+    id: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*-\d{2}$")
+    category: Kebab
+    text: str = Field(min_length=10, max_length=120)
+    words: list[PracticeWord] = Field(min_length=3, max_length=12)
+    focus: list[str] = Field(default_factory=list, max_length=3)
+
+    @field_validator("text")
+    @classmethod
+    def _ends_with_punctuation(cls, text: str) -> str:
+        if not _ENDS_WITH_PUNCTUATION.search(text):
+            raise ValueError("must end with . ! or ?")
+        return text
+
+    @model_validator(mode="after")
+    def _words_match_text(self) -> "PracticeSentence":
+        spoken = " ".join(_PUNCTUATION.sub("", self.text).split())
+        listed = " ".join(word.text for word in self.words)
+        if spoken != listed:
+            raise ValueError(f"words ({listed!r}) do not match the text ({spoken!r})")
+        if not self.id.startswith(f"{self.category}-"):
+            raise ValueError("id must start with the category id")
+        return self
+
+
+class PracticeContent:
+    """Immutable view of the loaded files, in display order."""
+
+    def __init__(
+        self, categories: list[PracticeCategory], sentences: list[PracticeSentence]
+    ) -> None:
+        self.categories = tuple(sorted(categories, key=lambda c: c.order))
+        self.sentences = tuple(sentences)
+        self._category_by_id = {c.id: c for c in self.categories}
+        self._sentence_by_id = {s.id: s for s in self.sentences}
+
+    def category(self, category_id: str) -> PracticeCategory | None:
+        return self._category_by_id.get(category_id)
+
+    def sentence(self, sentence_id: str) -> PracticeSentence | None:
+        return self._sentence_by_id.get(sentence_id)
+
+    def sentences_in(self, category_id: str) -> tuple[PracticeSentence, ...]:
+        return tuple(s for s in self.sentences if s.category == category_id)
+
+
+def _read[ModelT: _Strict](path: Path, model: type[ModelT]) -> list[ModelT]:
+    try:
+        raw = json.loads(path.read_text("utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ContentError(f"{path.name}: cannot be read ({error})") from None
+    if not isinstance(raw, list):
+        raise ContentError(f"{path.name}: must be a list")
+    items: list[ModelT] = []
+    for position, entry in enumerate(raw, start=1):
+        try:
+            items.append(model.model_validate(entry))
+        except ValidationError as error:
+            first = error.errors(include_input=False, include_url=False)[0]
+            where = ".".join(str(part) for part in first["loc"])
+            raise ContentError(f"{path.name}: item {position} {where}: {first['msg']}") from None
+    return items
+
+
+def _check_unique(path_name: str, ids: list[str]) -> None:
+    seen: set[str] = set()
+    for item_id in ids:
+        if item_id in seen:
+            raise ContentError(f"{path_name}: duplicate id {item_id!r}")
+        seen.add(item_id)
+
+
+def load_content(directory: Path = DATA_DIR) -> PracticeContent:
+    categories = _read(directory / "categories.json", PracticeCategory)
+    sentences = _read(directory / "sentences.json", PracticeSentence)
+    _check_unique("categories.json", [c.id for c in categories])
+    _check_unique("categories.json", [str(c.order) for c in categories])
+    _check_unique("sentences.json", [s.id for s in sentences])
+    known = {c.id for c in categories}
+    for sentence in sentences:
+        if sentence.category not in known:
+            raise ContentError(
+                f"sentences.json: {sentence.id!r} uses the unknown category {sentence.category!r}"
+            )
+    return PracticeContent(categories, sentences)

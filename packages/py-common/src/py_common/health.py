@@ -59,6 +59,28 @@ class HealthCheck:
     timeout_s: float = DEPENDENCY_TIMEOUT_S
 
 
+class WarmUp:
+    """Readiness flag of a service that loads models at start-up (`starting` until it is ready)."""
+
+    def __init__(self) -> None:
+        self._ready = False
+
+    @property
+    def ready(self) -> bool:
+        return self._ready
+
+    def mark_ready(self) -> None:
+        self._ready = True
+
+    def models_check(self) -> HealthCheck:
+        async def probe() -> None:
+            if not self._ready:
+                raise RuntimeError("warming up")
+
+        # Optional: models still loading means `starting`, not `down`.
+        return HealthCheck("models", probe, required=False)
+
+
 def describe_error(error: BaseException) -> str:
     """Short, safe text for DependencyCheck.error (no credentials, no stack trace)."""
     if isinstance(error, OSError):

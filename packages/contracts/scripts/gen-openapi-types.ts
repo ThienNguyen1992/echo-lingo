@@ -22,6 +22,7 @@ const SERVICES = [
   },
   {
     name: 'pronunciation-svc',
+    snapshot: true,
     // Settings are only needed to build the app; nothing connects while exporting the schema.
     code: "from pronunciation_svc.main import create_app; from pronunciation_svc.settings import PronunciationSettings as S; app = create_app(S(RABBITMQ_URL='amqp://openapi:export@localhost:5672'))",
   },

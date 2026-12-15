@@ -1,0 +1,54 @@
+"""The scoring engine behind a port (research R1): the rest of the service sees only this.
+
+`RawAssessment` is engine-neutral: the OpenPronounce adapter (phase 3) and the fake both fill it,
+and `rating.py` turns it into the `AssessmentResult` the browser receives. Confidence here is the
+engine's confidence that a word was mispronounced, 0 (clearly fine) to 1 (clearly wrong).
+"""
+
+from dataclasses import dataclass
+from typing import Protocol
+
+import numpy as np
+
+from pronunciation_svc.assessment.model import PhoneStatus
+from pronunciation_svc.practice.content import PracticeSentence
+
+F0_HOP_SEC = 0.02  # the spacing of the pitch frames every engine reports
+
+
+@dataclass(frozen=True)
+class RawPhone:
+    expected: str
+    heard: str | None
+    status: PhoneStatus
+
+
+@dataclass(frozen=True)
+class RawWord:
+    text: str
+    error_confidence: float
+    missing: bool
+    expected: str
+    heard: str
+    phones: tuple[RawPhone, ...]
+
+
+@dataclass(frozen=True)
+class RawAssessment:
+    overall: float
+    accuracy: float
+    fluency: float
+    prosody: float
+    words: tuple[RawWord, ...]
+    issues: tuple[str, ...]  # audio quality codes: silent, too_short, too_quiet, noisy, clipped
+    reliable: bool
+    reasons: tuple[str, ...]  # engine-level codes such as `mismatch`
+    f0: tuple[float | None, ...]  # Hz per frame of F0_HOP_SEC, None where unvoiced
+
+
+class PronunciationAssessor(Protocol):
+    """Scores one recording against the sentence it should contain (blocking, CPU-bound)."""
+
+    def warm_up(self) -> None: ...
+
+    def assess(self, samples: np.ndarray, sentence: PracticeSentence) -> RawAssessment: ...

@@ -9,6 +9,7 @@ dependencies = [
   "structlog>=25.1",
   "pydantic-settings>=2.6",
   "aio-pika>=9.5",
+  "numpy>=2.0",
 ]
 
 [project.optional-dependencies]
