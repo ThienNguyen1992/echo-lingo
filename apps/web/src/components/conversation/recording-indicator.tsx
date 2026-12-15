@@ -5,13 +5,15 @@ interface RecordingIndicatorProps {
   level: number;
   /** Whole seconds recorded so far. */
   seconds: number;
+  /** The longest recording in seconds (default: the 60 s of a spoken turn). */
+  limitSeconds?: number;
 }
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 /** T035: shown while the speak button is held — a level bar and the seconds against the 60 s limit. */
-export function RecordingIndicator({ level, seconds }: RecordingIndicatorProps) {
-  const limit = MAX_RECORDING_MS / 1000;
+export function RecordingIndicator({ level, seconds, limitSeconds }: RecordingIndicatorProps) {
+  const limit = limitSeconds ?? MAX_RECORDING_MS / 1000;
   return (
     <div role="status" aria-label="Đang ghi âm" className="flex items-center gap-3 text-sm">
       <span className="relative flex size-2.5" aria-hidden>

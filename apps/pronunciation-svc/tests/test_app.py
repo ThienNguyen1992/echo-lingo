@@ -26,7 +26,7 @@ def _app_with_probe_routes(settings, **ports) -> FastAPI:
             "engine": type(services.assessor).__name__,
             "reference": services.reference is not None,
             "reporter": services.reporter is not None,
-            "categories": len(services.content.categories),
+            "has_content": len(services.content.categories) > 0,
         }
 
     @app.get("/_busy")
@@ -56,7 +56,7 @@ def test_services_are_built_once_the_engine_is_loaded(settings) -> None:
         "engine": "ConcurrencyLimitedAssessor",
         "reference": True,
         "reporter": True,
-        "categories": 0,
+        "has_content": True,
     }
 
 

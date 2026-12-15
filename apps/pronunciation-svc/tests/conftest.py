@@ -5,8 +5,12 @@ import wave
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
+from pronunciation_svc.assessment.fake_assessor import FakeAssessor
+from pronunciation_svc.main import create_app
 from pronunciation_svc.practice.content import PracticeSentence, PracticeWord
+from pronunciation_svc.reporting.fake import FakeAttemptReporter
 from pronunciation_svc.settings import PronunciationSettings
 
 AMQP = "amqp://echo:pw@rabbitmq:5672"
@@ -72,3 +76,32 @@ def _make_wav(seconds: float, *, level: float = 0.3, rate: int = 16_000) -> byte
 def make_wav():
     """Builds a PCM WAV: `make_wav(seconds, level=0.3, rate=16000)`."""
     return _make_wav
+
+
+async def _rabbit_ok() -> None:
+    return None
+
+
+@pytest.fixture
+def reporter() -> FakeAttemptReporter:
+    return FakeAttemptReporter()
+
+
+@pytest.fixture
+def make_client(settings, reporter):
+    """`make_client(assessor=None, **setting_changes)` -> TestClient on the shipped content."""
+
+    def build(assessor=None, **changes) -> TestClient:
+        chosen = settings.model_copy(update=changes) if changes else settings
+        app = create_app(
+            chosen, assessor=assessor or FakeAssessor(), reporter=reporter, probe=_rabbit_ok
+        )
+        return TestClient(app)
+
+    return build
+
+
+@pytest.fixture
+def client(make_client):
+    with make_client() as running:
+        yield running

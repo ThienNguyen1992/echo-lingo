@@ -13,9 +13,9 @@
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Setup: biến môi trường, compose, phụ thuộc Python, recharts | T001–T004 | `feature-08-pronunciation-practice-phase-01-setup` | `1080470` | 🟡 đã commit, chưa push |
-| 02 | Nền: chuyển bộ giải mã audio sang py-common, engine giả, khung service | T005–T016 | `feature-08-pronunciation-practice-phase-02-foundational` | (commit phase 2) | 🟡 đã commit, chưa push |
+| 02 | Nền: chuyển bộ giải mã audio sang py-common, engine giả, khung service | T005–T016 | `feature-08-pronunciation-practice-phase-02-foundational` | `dd37355` | 🟡 đã commit, chưa push |
 | 03 | Engine thật (cần máy chủ repo, tải 2,4 GB) | T017–T022 | `feature-08-pronunciation-practice-phase-03-real-engine` | | ⚪ |
-| 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | | ⚪ |
+| 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | (commit phase 4) | 🟡 đã commit, chưa push |
 | 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | | ⚪ |
 | 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | | ⚪ |
 | 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | | ⚪ |
@@ -63,3 +63,26 @@
 | 2.6 | Lint Python | `& $env:USERPROFILE\.venvs\tools\Scripts\ruff.exe check apps packages` | All checks passed |
 
 **Checkpoint (tasks.md)**: engine giả chạy qua `create_app` với cổng tiêm vào; `/health` báo `starting` rồi `up` sau khi nạp engine (đã chạy 2026-12-15, pass). Chưa chạy với service thật hay RabbitMQ thật (test dùng probe giả), chưa chạy compose, chưa chạy CI.
+
+## Phase 4 — US1 Đọc câu và xem điểm 🟡 (T023–T034)
+
+**Đã làm:**
+- `pronunciation-svc`: `POST /assess` (multipart `audio` + `sentenceId`, cần header `x-user-id`), `GET /practice/categories`, `GET /practice/sentences?category=`. Bản ghi không dùng được (`unusable`) trả `words: []` và điểm `null`; bản ghi ồn (`warning`) vẫn có điểm. Log chỉ ghi chất lượng, nhóm và thời gian, không ghi từ hay âm của người học; âm thanh không bao giờ được ghi ra đĩa.
+- Nội dung mẫu: 2 nhóm âm (`final-consonants`, `th-sounds`), mỗi nhóm 6 câu có IPA từng từ.
+- `api-gateway`: chặn body `/api/pronunciation/assess` quá 10 MB bằng 413 trước khi chuyển tiếp; giới hạn 20 lần/phút theo IP cho riêng đường này (429).
+- `apps/web`: trang `/pronunciation` liệt kê nhóm âm; `/pronunciation/[category]` mở câu đầu tiên của nhóm: nghe mẫu bình thường và chậm, ghi âm bằng bộ ghi sẵn có (tối đa 30 giây), điểm tổng dạng vòng + 3 phần (chính xác, trôi chảy, ngữ điệu), từng từ là một nút có màu + biểu tượng + kiểu viền + `aria-label`, nghe lại hoặc bỏ bản ghi của mình. Nhóm không tồn tại hiện thông báo tiếng Việt và đường quay lại.
+- `RecordingIndicator` nhận thêm `limitSeconds` (mặc định vẫn 60 giây cho hội thoại).
+- Chưa có engine thật (phase 3): kết quả hiện chỉ đi qua engine giả trong test, chưa có điểm thật trên máy.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 4.1 | API chấm và luyện, riêng tư (FR-001..005, FR-013, FR-024) | `uv run --package pronunciation-svc pytest apps/pronunciation-svc -q` | 125 passed |
+| 4.2 | Cổng: 413 và 429 cho `/assess` | `npm.cmd run test --workspace=api-gateway -- pronunciation` | pass (cả bộ gateway 78 test) |
+| 4.3 | Nhãn điểm, quy tắc quyết định trạng thái trang | `npm.cmd run test --workspace=web` | 120 pass |
+| 4.4 | Màn hình luyện (mic giả của Chrome, cổng giả) | `npm.cmd run test:e2e --workspace=web -- e2e/pronunciation.spec.ts` | 8 passed |
+| 4.5 | Typecheck web | `npm.cmd run typecheck --workspace=web` | sạch |
+| 4.6 | Bằng mắt (cần engine thật, phase 3) | mở `/pronunciation/th-sounds`, bấm Nghe mẫu, Ghi âm, đọc câu, Dừng | thấy điểm tổng, 3 phần, từ sai tô đỏ có biểu tượng ✕ |
+
+**Checkpoint**: toàn bộ chạy với cổng giả và engine giả. Chạy cả bộ Playwright song song thì 6 test cũ của voice/topics thỉnh thoảng lỗi do dùng chung mock socket; chạy `--workers=1` thì pass hết (không liên quan thay đổi này). Chưa chạy compose, chưa có điểm từ engine thật.

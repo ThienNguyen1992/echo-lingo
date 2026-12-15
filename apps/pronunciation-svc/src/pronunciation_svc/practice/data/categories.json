@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "id": "final-consonants",
+    "nameVi": "Âm cuối",
+    "descriptionVi": "Người Việt hay nuốt âm cuối như /t/, /d/, /k/, /s/. Luyện đọc rõ phần cuối của từ.",
+    "exampleSound": "/t/ /k/ /s/",
+    "tipVi": "Đừng dừng ở nguyên âm: hãy khép lưỡi hoặc môi vào đúng vị trí của âm cuối rồi bật nhẹ hơi ra. Với /t/ và /d/, đầu lưỡi chạm lợi trên; với /k/ và /g/, cuống lưỡi chạm vòm mềm; với /p/ và /b/, hai môi khép lại; với /s/ và /z/, hơi thổi liên tục qua kẽ răng. Đọc chậm một từ như \"cap\" cho tới khi nghe thấy tiếng bật /p/ ở cuối.",
+    "mouthVi": "Âm cuối cần một động tác nữa: lưỡi hoặc môi chạm đúng chỗ rồi bật hơi, chứ không dừng ở nguyên âm.",
+    "illustration": "final-consonants.svg",
+    "order": 1
+  },
+  {
+    "id": "th-sounds",
+    "nameVi": "Âm th",
+    "descriptionVi": "Tiếng Việt không có âm /θ/ và /ð/, nên hay bị đọc thành /t/, /d/ hoặc /s/. Luyện đặt lưỡi đúng.",
+    "exampleSound": "/θ/ /ð/",
+    "tipVi": "Đặt đầu lưỡi nhẹ giữa hai hàm răng rồi thổi hơi ra: đó là /θ/ (think, three, path). Giữ nguyên vị trí lưỡi nhưng rung dây thanh là /ð/ (this, the, mother). Đừng ép lưỡi vào vòm miệng như khi đọc /t/ hoặc /d/, và đừng để hơi rít qua răng như /s/. Soi gương: lưỡi phải thấy được giữa hai hàng răng.",
+    "mouthVi": "Đầu lưỡi đặt nhẹ giữa răng trên và răng dưới, hơi đi qua khe nhỏ giữa lưỡi và răng.",
+    "illustration": "th-sounds.svg",
+    "order": 2
+  }
+]

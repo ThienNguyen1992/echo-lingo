@@ -42,6 +42,10 @@ def from_audio_error(error: AudioError, limit_bytes: int) -> PronunciationError:
     return audio_invalid(error.message)
 
 
+def unauthenticated() -> PronunciationError:
+    return PronunciationError(401, "UNAUTHENTICATED", "Sign in to practise")
+
+
 def sentence_not_found() -> PronunciationError:
     return PronunciationError(404, "SENTENCE_NOT_FOUND", "There is no such practice sentence")
 

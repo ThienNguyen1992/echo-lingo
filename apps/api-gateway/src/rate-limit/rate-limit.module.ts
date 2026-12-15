@@ -34,9 +34,23 @@ export const AUTH_LIMIT = {
   ],
 } as const;
 
-function isAuthLimited(method: string | undefined, url: string): boolean {
+/**
+ * Feature 008: one scored attempt every few seconds is plenty for a person, and scoring is the
+ * most expensive call of the platform, so it has its own counter: 20 per minute per client IP.
+ */
+export const ASSESS_LIMIT = {
+  name: 'assess',
+  perMinute: 20,
+  routes: [{ method: 'POST', path: '/api/pronunciation/assess' }],
+} as const;
+
+const NAMED_LIMITS = [AUTH_LIMIT, ASSESS_LIMIT] as const;
+
+function namedLimitsFor(method: string | undefined, url: string) {
   const path = pathOf(url);
-  return AUTH_LIMIT.routes.some((route) => route.method === method && route.path === path);
+  return NAMED_LIMITS.filter((limit) =>
+    limit.routes.some((route) => route.method === method && route.path === path),
+  );
 }
 
 type ClientRequest = IncomingMessage & { ip?: string; originalUrl?: string };
@@ -62,8 +76,8 @@ export class RateLimitMiddleware implements NestMiddleware, OnApplicationShutdow
     if (url.startsWith('/health')) return next();
     const ip = req.ip ?? req.socket.remoteAddress ?? 'unknown';
     const limits = [{ key: `rate-limit:${ip}`, perMinute: this.options.perMinute }];
-    if (isAuthLimited(req.method, url)) {
-      limits.push({ key: `rate-limit:${AUTH_LIMIT.name}:${ip}`, perMinute: AUTH_LIMIT.perMinute });
+    for (const named of namedLimitsFor(req.method, url)) {
+      limits.push({ key: `rate-limit:${named.name}:${ip}`, perMinute: named.perMinute });
     }
     try {
       for (const { key, perMinute } of limits) {

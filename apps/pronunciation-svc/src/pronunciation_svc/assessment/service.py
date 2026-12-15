@@ -1,0 +1,103 @@
+"""One scoring from start to finish (Facade): decode, score, rate, report.
+
+Nothing about the audio, the sentence words or the recognised sounds is logged or kept: the objects
+here live for one request (spec FR-017, SC-005). Hints and the pitch comparison are added by the
+phases of user stories 2 and 3.
+"""
+
+import time
+
+from fastapi import BackgroundTasks
+from starlette.concurrency import run_in_threadpool
+
+from pronunciation_svc.assessment.model import AssessmentResult, Pitch, Timings
+from pronunciation_svc.assessment.rating import (
+    assess_quality,
+    sentence_scores,
+    to_word_results,
+)
+from pronunciation_svc.errors import from_audio_error
+from pronunciation_svc.practice.content import PracticeSentence
+from pronunciation_svc.reporting.port import AttemptScores
+from pronunciation_svc.services import Services
+from py_common import get_logger
+from py_common.audio import AudioError, decode_audio
+
+_log = get_logger("pronunciation-svc.assessment")
+
+
+def _elapsed_ms(started: float) -> int:
+    return round((time.perf_counter() - started) * 1000)
+
+
+class AssessmentService:
+    def __init__(self, services: Services) -> None:
+        self._services = services
+
+    async def assess(
+        self,
+        data: bytes,
+        sentence: PracticeSentence,
+        user_id: str,
+        background: BackgroundTasks,
+    ) -> AssessmentResult:
+        settings = self._services.settings
+        started = time.perf_counter()
+        try:
+            decoded = await run_in_threadpool(
+                decode_audio,
+                data,
+                max_bytes=settings.AUDIO_MAX_BYTES,
+                max_seconds=settings.ASSESS_MAX_SECONDS,
+            )
+        except AudioError as error:
+            raise from_audio_error(error, settings.AUDIO_MAX_BYTES) from None
+        decode_ms = _elapsed_ms(started)
+
+        started = time.perf_counter()
+        raw = await self._services.assessor.assess(decoded.samples, sentence)
+        assess_ms = _elapsed_ms(started)
+
+        verdict = assess_quality(raw)
+        usable = verdict.quality != "unusable"
+        scores = sentence_scores(raw) if usable else None
+        words = (
+            to_word_results(raw, yellow=settings.RATING_YELLOW, red=settings.RATING_RED)
+            if usable
+            else []
+        )
+        result = AssessmentResult(
+            sentenceId=sentence.id,
+            quality=verdict.quality,
+            reasons=list(verdict.reasons),
+            overall=scores.overall if scores else None,
+            accuracy=scores.accuracy if scores else None,
+            fluency=scores.fluency if scores else None,
+            prosody=scores.prosody if scores else None,
+            words=words,
+            hints=[],
+            pitch=Pitch(learner=[], reference=None),
+            durationSec=round(decoded.duration_sec, 3),
+            timingsMs=Timings(decode=decode_ms, assess=assess_ms, reference=0),
+        )
+        # Counts and timings only: never the sentence, the words or the sounds heard.
+        _log.info(
+            "attempt scored",
+            quality=result.quality,
+            category=sentence.category,
+            decodeMs=decode_ms,
+            assessMs=assess_ms,
+        )
+        if result.quality == "ok" and scores is not None and self._services.reporter is not None:
+            background.add_task(
+                self._services.reporter.report,
+                user_id,
+                sentence.category,
+                AttemptScores(
+                    overall=scores.overall,
+                    accuracy=scores.accuracy,
+                    fluency=scores.fluency,
+                    prosody=scores.prosody,
+                ),
+            )
+        return result

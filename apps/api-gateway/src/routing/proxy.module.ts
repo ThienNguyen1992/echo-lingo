@@ -1,7 +1,12 @@
 import type { ClientRequest, IncomingMessage, ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 
-import { ERROR_CODES, REQUEST_ID_HEADER } from '@echo-lingo/contracts';
+import {
+  AUDIO_MAX_BYTES,
+  CONVERSATION_ERROR_CODES,
+  ERROR_CODES,
+  REQUEST_ID_HEADER,
+} from '@echo-lingo/contracts';
 import { APP_CONFIG, ensureRequestId, sendErrorResponse } from '@echo-lingo/nest-common';
 import type { NestMiddleware } from '@nestjs/common';
 import { Inject, Injectable, Module } from '@nestjs/common';
@@ -50,12 +55,9 @@ export class ProxyMiddleware implements NestMiddleware {
   }
 
   use(req: ProxiedRequest, res: ServerResponse, next: (error?: unknown) => void): void {
-    // Turns go through the socket only (research R12); the internal SSE route is not public.
-    if (isInternalOnly(req.method, req.originalUrl ?? req.url ?? '')) {
-      sendErrorResponse(req, res, 404, ERROR_CODES.NOT_FOUND, 'Not found');
-      return;
-    }
-    const match = matchRoute(req.originalUrl ?? req.url ?? '');
+    const url = req.originalUrl ?? req.url ?? '';
+    if (refuseBeforeProxy(req, res, url)) return;
+    const match = matchRoute(url);
     const proxy = match && this.proxies.get(match.route.service);
     if (!match || !proxy) {
       next();
@@ -108,11 +110,46 @@ export class ProxyMiddleware implements NestMiddleware {
   }
 }
 
+/**
+ * Answers 404 for a route that is not public (turns go through the socket only, research R12) and
+ * 413 for a recording that is too big (feature 008: none of it reaches pronunciation-svc).
+ * Returns true when it answered.
+ */
+function refuseBeforeProxy(req: ProxiedRequest, res: ServerResponse, url: string): boolean {
+  if (isInternalOnly(req.method, url)) {
+    sendErrorResponse(req, res, 404, ERROR_CODES.NOT_FOUND, 'Not found');
+    return true;
+  }
+  if (!isOversizedAssess(req.method, url, req.headers)) return false;
+  sendErrorResponse(
+    req,
+    res,
+    413,
+    CONVERSATION_ERROR_CODES.AUDIO_TOO_LARGE,
+    `Audio is larger than ${AUDIO_MAX_BYTES / (1024 * 1024)} MB`,
+  );
+  return true;
+}
+
 /** `POST /api/sessions/:id/turns` (feature 003): reachable from the gateway's relay only. */
 const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/turns\/?(\?.*)?$/;
 
 function isSessionStart(method: string | undefined, url: string): boolean {
   return method === 'POST' && /^\/api\/sessions\/?(\?.*)?$/.test(url);
+}
+
+/** `POST /api/pronunciation/assess` takes one recording: 10 MB plus room for the form framing. */
+const ASSESS_PATH = /^\/api\/pronunciation\/assess\/?(\?.*)?$/;
+export const ASSESS_MAX_BODY_BYTES = AUDIO_MAX_BYTES + 64 * 1024;
+
+export function isOversizedAssess(
+  method: string | undefined,
+  url: string,
+  headers: IncomingMessage['headers'],
+): boolean {
+  if (method !== 'POST' || !ASSESS_PATH.test(url)) return false;
+  const length = Number(headers['content-length']);
+  return Number.isFinite(length) && length > ASSESS_MAX_BODY_BYTES;
 }
 
 export function isInternalOnly(method: string | undefined, url: string): boolean {

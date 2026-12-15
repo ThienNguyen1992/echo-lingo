@@ -1,0 +1,132 @@
+/**
+ * Vietnamese words and rules of the pronunciation page (feature 008, FR-004..FR-006, FR-020).
+ * No imports, so `node --test` can load it. Colour is never the only signal: every rating also has
+ * an icon and a text (`RATING_INFO`), and a word's `aria-label` names its rating and score.
+ */
+
+export type Rating = 'good' | 'understandable' | 'wrong' | 'missing';
+export type Quality = 'ok' | 'warning' | 'unusable';
+export type ScoreTone = 'good' | 'fair' | 'low';
+export type RatingIcon = 'check' | 'minus' | 'x' | 'ellipsis';
+
+/** Good from 80, Fair from 60, otherwise needs work (decided here: presentation, research R5). */
+export function scoreLabel(score: number): { label: string; tone: ScoreTone } {
+  if (score >= 80) return { label: 'Tốt', tone: 'good' };
+  if (score >= 60) return { label: 'Khá', tone: 'fair' };
+  return { label: 'Cần cải thiện', tone: 'low' };
+}
+
+export interface RatingInfo {
+  label: string;
+  icon: RatingIcon;
+  /** Tailwind classes of the word chip: colour plus a border pattern that shows without colour. */
+  chip: string;
+}
+
+export const RATING_INFO: Record<Rating, RatingInfo> = {
+  good: {
+    label: 'Phát âm tốt',
+    icon: 'check',
+    chip: 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100',
+  },
+  understandable: {
+    label: 'Nghe được nhưng chưa chuẩn',
+    icon: 'minus',
+    chip: 'border-dashed border-amber-600 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100',
+  },
+  wrong: {
+    label: 'Cần sửa',
+    icon: 'x',
+    chip: 'border-2 border-red-600 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100',
+  },
+  missing: {
+    label: 'Chưa nghe thấy từ này',
+    icon: 'ellipsis',
+    chip: 'border-dotted border-slate-500 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  },
+};
+
+/** What a screen reader hears on a word button. */
+export function wordAriaLabel(text: string, rating: Rating, score: number): string {
+  return `${text}, ${RATING_INFO[rating].label}, ${score} điểm`;
+}
+
+export interface ScorePart {
+  key: 'accuracy' | 'fluency' | 'prosody';
+  label: string;
+  hint: string;
+}
+
+export const SCORE_PARTS: readonly ScorePart[] = [
+  { key: 'accuracy', label: 'Độ chính xác', hint: 'Các âm có đúng như bản mẫu không' },
+  { key: 'fluency', label: 'Độ trôi chảy', hint: 'Đọc liền mạch, ít ngắt quãng' },
+  { key: 'prosody', label: 'Ngữ điệu', hint: 'Lên xuống giọng và nhấn từ' },
+];
+
+const UNUSABLE_ADVICE: Record<string, string> = {
+  silent: 'Không nghe thấy tiếng nói. Kiểm tra micro rồi ghi âm lại, đọc to và rõ hơn.',
+  too_short: 'Bản ghi quá ngắn. Hãy đọc hết cả câu rồi mới dừng.',
+  mismatch:
+    'Có vẻ bạn đọc một câu khác với câu mẫu. Hãy đọc đúng câu đang hiển thị rồi ghi âm lại.',
+};
+const UNUSABLE_DEFAULT = 'Chưa chấm được bản ghi này. Hãy ghi âm lại ở nơi yên tĩnh hơn.';
+
+/** Advice when no score can be given: the first reason we know how to explain. */
+export function unusableAdvice(reasons: readonly string[]): string {
+  for (const reason of reasons) {
+    const text = UNUSABLE_ADVICE[reason];
+    if (text) return text;
+  }
+  return UNUSABLE_DEFAULT;
+}
+
+export const WARNING_NOTE =
+  'Bản ghi hơi ồn hoặc nhỏ nên điểm có thể chưa chính xác. Hãy thử lại ở nơi yên tĩnh hơn.';
+
+export const FIRST_HINT = 'Nghe câu mẫu, bấm Ghi âm rồi đọc cả câu. Điểm hiện ra khi bạn dừng ghi.';
+export const MODEL_UNAVAILABLE = 'Chưa nghe được giọng mẫu lúc này. Bạn vẫn có thể ghi âm.';
+export const NOT_FOUND_CATEGORY = 'Không tìm thấy nhóm âm này. Hãy chọn lại từ danh sách.';
+export const LOAD_FAILED = 'Chưa tải được bài luyện. Hãy thử tải lại trang.';
+export const UNSUPPORTED_RECORDING =
+  'Trình duyệt này chưa hỗ trợ ghi âm nên chưa luyện nói được. Hãy thử Chrome, Edge hoặc Safari mới.';
+export const MAX_RECORD_SECONDS = 30;
+
+export type MicProblemKey = 'denied' | 'no-device' | 'busy' | 'failed';
+
+const MIC_PROBLEM: Record<MicProblemKey, string> = {
+  denied:
+    'Trình duyệt đang chặn micro. Bấm biểu tượng ổ khóa cạnh thanh địa chỉ, cho phép Micro rồi tải lại trang.',
+  'no-device': 'Không tìm thấy micro. Hãy cắm micro hoặc tai nghe rồi thử lại.',
+  busy: 'Micro đang được ứng dụng khác dùng. Đóng ứng dụng đó rồi thử lại.',
+  failed: 'Không bật được micro. Hãy thử lại.',
+};
+
+export function micProblemMessage(problem: MicProblemKey): string {
+  return MIC_PROBLEM[problem];
+}
+
+const ASSESS_BY_CODE: Record<string, string> = {
+  ASSESS_BUSY: 'Hệ thống chấm đang bận. Bạn thử lại sau vài giây nhé.',
+};
+const ASSESS_BY_STATUS: Record<number, string> = {
+  0: 'Không kết nối được tới máy chủ. Kiểm tra mạng rồi chấm lại.',
+  400: 'Không đọc được bản ghi. Hãy ghi âm lại.',
+  413: 'Bản ghi quá lớn (tối đa 10 MB). Hãy ghi ngắn hơn.',
+  429: 'Bạn thử hơi nhanh. Đợi một chút rồi chấm lại.',
+  503: 'Bộ chấm phát âm chưa sẵn sàng. Hãy thử lại sau ít phút.',
+  504: 'Chấm điểm mất quá lâu. Hãy thử lại sau một lát.',
+};
+const ASSESS_TOO_LONG = `Bản ghi quá dài (tối đa ${MAX_RECORD_SECONDS} giây). Hãy đọc từng câu một.`;
+const ASSESS_DEFAULT = 'Chưa chấm được lúc này. Hãy thử lại.';
+
+/** What to tell the learner when the scoring call failed. */
+export function assessErrorMessage(status: number, code?: string, message?: string): string {
+  if (status === 400 && /longer than/.test(message ?? '')) return ASSESS_TOO_LONG;
+  return (code && ASSESS_BY_CODE[code]) || ASSESS_BY_STATUS[status] || ASSESS_DEFAULT;
+}
+
+/** `3` → "0:03" for the recording timer. */
+export function clock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}

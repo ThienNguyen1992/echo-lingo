@@ -1,0 +1,76 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { modelAudio } from '@/lib/pronunciation/api';
+
+export type ModelSpeed = 'normal' | 'slow';
+export type ModelState = 'idle' | 'loading' | 'playing' | 'failed';
+
+/**
+ * Plays the model reading of a text (sentence or word) at normal or slow speed. Each speed is made
+ * once and kept for the visit (speech-svc caches too); everything is released on leaving.
+ */
+export function useModelAudio(text: string) {
+  const [state, setState] = useState<ModelState>('idle');
+  const [speed, setSpeed] = useState<ModelSpeed | null>(null);
+  const urls = useRef(new Map<ModelSpeed, string>());
+  const playing = useRef<HTMLAudioElement | null>(null);
+  const request = useRef(0);
+
+  const stop = useCallback(() => {
+    request.current += 1;
+    playing.current?.pause();
+    playing.current = null;
+    setState('idle');
+    setSpeed(null);
+  }, []);
+
+  useEffect(() => {
+    const kept = urls.current;
+    return () => {
+      request.current += 1;
+      playing.current?.pause();
+      for (const url of kept.values()) URL.revokeObjectURL(url);
+      kept.clear();
+    };
+  }, []);
+
+  const play = useCallback(
+    async (wanted: ModelSpeed) => {
+      playing.current?.pause();
+      const mine = ++request.current;
+      setSpeed(wanted);
+      let url = urls.current.get(wanted);
+      if (!url) {
+        setState('loading');
+        url = (await modelAudio(text, wanted)) ?? undefined;
+        if (mine !== request.current) {
+          if (url) URL.revokeObjectURL(url);
+          return;
+        }
+        if (!url) return setState('failed');
+        urls.current.set(wanted, url);
+      }
+      const audio = new Audio(url);
+      playing.current = audio;
+      const done = () => {
+        if (mine === request.current) {
+          setState('idle');
+          setSpeed(null);
+        }
+      };
+      audio.onended = done;
+      audio.onerror = () => mine === request.current && setState('failed');
+      try {
+        setState('playing');
+        await audio.play();
+      } catch {
+        if (mine === request.current) setState('failed');
+      }
+    },
+    [text],
+  );
+
+  return { state, speed, play, stop };
+}

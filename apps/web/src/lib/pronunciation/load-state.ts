@@ -1,0 +1,34 @@
+import type { PracticeCategory, PracticeSentence } from './api.ts';
+
+/** What a query looks like to the page; only the parts the decision needs. */
+export interface QueryLike<T> {
+  data?: T;
+  isError: boolean;
+  isSuccess: boolean;
+  /** The HTTP status of the failure when it came from the gateway. */
+  errorStatus?: number;
+}
+
+export type LoadState =
+  | { kind: 'missing' }
+  | { kind: 'failed' }
+  | { kind: 'loading' }
+  | { kind: 'ready'; category: PracticeCategory; sentence: PracticeSentence };
+
+/**
+ * What the practice page shows for a sound group: a notice when the group does not exist, a notice
+ * when loading failed, a waiting line, or the first sentence (T034).
+ */
+export function loadState(
+  categoryId: string,
+  categories: QueryLike<PracticeCategory[]>,
+  sentences: QueryLike<PracticeSentence[]>,
+): LoadState {
+  const category = categories.data?.find((c) => c.id === categoryId);
+  const unknownGroup = sentences.errorStatus === 404 || (categories.isSuccess && !category);
+  if (unknownGroup) return { kind: 'missing' };
+  if (categories.isError || sentences.isError) return { kind: 'failed' };
+  const sentence = sentences.data?.[0];
+  if (category && sentence) return { kind: 'ready', category, sentence };
+  return { kind: 'loading' };
+}

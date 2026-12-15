@@ -1,1 +1,171 @@
-[]
+[
+  {
+    "id": "final-consonants-01",
+    "category": "final-consonants",
+    "text": "Put the red cap back.",
+    "words": [
+      { "text": "Put", "ipa": "pʊt", "focus": true },
+      { "text": "the", "ipa": "ðə", "focus": false },
+      { "text": "red", "ipa": "rɛd", "focus": true },
+      { "text": "cap", "ipa": "kæp", "focus": true },
+      { "text": "back", "ipa": "bæk", "focus": true }
+    ],
+    "focus": ["t", "p", "k"]
+  },
+  {
+    "id": "final-consonants-02",
+    "category": "final-consonants",
+    "text": "He looked at the black bag.",
+    "words": [
+      { "text": "He", "ipa": "hiː", "focus": false },
+      { "text": "looked", "ipa": "lʊkt", "focus": true },
+      { "text": "at", "ipa": "æt", "focus": true },
+      { "text": "the", "ipa": "ðə", "focus": false },
+      { "text": "black", "ipa": "blæk", "focus": true },
+      { "text": "bag", "ipa": "bæɡ", "focus": true }
+    ],
+    "focus": ["t", "k", "ɡ"]
+  },
+  {
+    "id": "final-consonants-03",
+    "category": "final-consonants",
+    "text": "We need food and some milk.",
+    "words": [
+      { "text": "We", "ipa": "wiː", "focus": false },
+      { "text": "need", "ipa": "niːd", "focus": true },
+      { "text": "food", "ipa": "fuːd", "focus": true },
+      { "text": "and", "ipa": "ænd", "focus": true },
+      { "text": "some", "ipa": "sʌm", "focus": false },
+      { "text": "milk", "ipa": "mɪlk", "focus": true }
+    ],
+    "focus": ["d", "k"]
+  },
+  {
+    "id": "final-consonants-04",
+    "category": "final-consonants",
+    "text": "She lost her bus pass.",
+    "words": [
+      { "text": "She", "ipa": "ʃiː", "focus": false },
+      { "text": "lost", "ipa": "lɔːst", "focus": true },
+      { "text": "her", "ipa": "hɜːr", "focus": false },
+      { "text": "bus", "ipa": "bʌs", "focus": true },
+      { "text": "pass", "ipa": "pæs", "focus": true }
+    ],
+    "focus": ["s", "t"]
+  },
+  {
+    "id": "final-consonants-05",
+    "category": "final-consonants",
+    "text": "Please write the next page.",
+    "words": [
+      { "text": "Please", "ipa": "pliːz", "focus": true },
+      { "text": "write", "ipa": "raɪt", "focus": true },
+      { "text": "the", "ipa": "ðə", "focus": false },
+      { "text": "next", "ipa": "nɛkst", "focus": true },
+      { "text": "page", "ipa": "peɪdʒ", "focus": true }
+    ],
+    "focus": ["z", "t", "kst"]
+  },
+  {
+    "id": "final-consonants-06",
+    "category": "final-consonants",
+    "text": "Ask Kate to sit on the mat.",
+    "words": [
+      { "text": "Ask", "ipa": "æsk", "focus": true },
+      { "text": "Kate", "ipa": "keɪt", "focus": true },
+      { "text": "to", "ipa": "tuː", "focus": false },
+      { "text": "sit", "ipa": "sɪt", "focus": true },
+      { "text": "on", "ipa": "ɑːn", "focus": false },
+      { "text": "the", "ipa": "ðə", "focus": false },
+      { "text": "mat", "ipa": "mæt", "focus": true }
+    ],
+    "focus": ["sk", "t"]
+  },
+  {
+    "id": "th-sounds-01",
+    "category": "th-sounds",
+    "text": "I think this is the right path.",
+    "words": [
+      { "text": "I", "ipa": "aɪ", "focus": false },
+      { "text": "think", "ipa": "θɪŋk", "focus": true },
+      { "text": "this", "ipa": "ðɪs", "focus": true },
+      { "text": "is", "ipa": "ɪz", "focus": false },
+      { "text": "the", "ipa": "ðə", "focus": true },
+      { "text": "right", "ipa": "raɪt", "focus": false },
+      { "text": "path", "ipa": "pæθ", "focus": true }
+    ],
+    "focus": ["θ", "ð"]
+  },
+  {
+    "id": "th-sounds-02",
+    "category": "th-sounds",
+    "text": "Thank you for the three gifts.",
+    "words": [
+      { "text": "Thank", "ipa": "θæŋk", "focus": true },
+      { "text": "you", "ipa": "juː", "focus": false },
+      { "text": "for", "ipa": "fɔːr", "focus": false },
+      { "text": "the", "ipa": "ðə", "focus": true },
+      { "text": "three", "ipa": "θriː", "focus": true },
+      { "text": "gifts", "ipa": "ɡɪfts", "focus": false }
+    ],
+    "focus": ["θ", "ð"]
+  },
+  {
+    "id": "th-sounds-03",
+    "category": "th-sounds",
+    "text": "My mother and father are there.",
+    "words": [
+      { "text": "My", "ipa": "maɪ", "focus": false },
+      { "text": "mother", "ipa": "mʌðər", "focus": true },
+      { "text": "and", "ipa": "ænd", "focus": false },
+      { "text": "father", "ipa": "fɑːðər", "focus": true },
+      { "text": "are", "ipa": "ɑːr", "focus": false },
+      { "text": "there", "ipa": "ðɛr", "focus": true }
+    ],
+    "focus": ["ð"]
+  },
+  {
+    "id": "th-sounds-04",
+    "category": "th-sounds",
+    "text": "Both of them think that is true.",
+    "words": [
+      { "text": "Both", "ipa": "boʊθ", "focus": true },
+      { "text": "of", "ipa": "ʌv", "focus": false },
+      { "text": "them", "ipa": "ðɛm", "focus": true },
+      { "text": "think", "ipa": "θɪŋk", "focus": true },
+      { "text": "that", "ipa": "ðæt", "focus": true },
+      { "text": "is", "ipa": "ɪz", "focus": false },
+      { "text": "true", "ipa": "truː", "focus": false }
+    ],
+    "focus": ["θ", "ð"]
+  },
+  {
+    "id": "th-sounds-05",
+    "category": "th-sounds",
+    "text": "The weather is nice on Thursday.",
+    "words": [
+      { "text": "The", "ipa": "ðə", "focus": true },
+      { "text": "weather", "ipa": "wɛðər", "focus": true },
+      { "text": "is", "ipa": "ɪz", "focus": false },
+      { "text": "nice", "ipa": "naɪs", "focus": false },
+      { "text": "on", "ipa": "ɑːn", "focus": false },
+      { "text": "Thursday", "ipa": "θɜːrzdeɪ", "focus": true }
+    ],
+    "focus": ["ð", "θ"]
+  },
+  {
+    "id": "th-sounds-06",
+    "category": "th-sounds",
+    "text": "Those thin books are worth thirty dollars.",
+    "words": [
+      { "text": "Those", "ipa": "ðoʊz", "focus": true },
+      { "text": "thin", "ipa": "θɪn", "focus": true },
+      { "text": "books", "ipa": "bʊks", "focus": false },
+      { "text": "are", "ipa": "ɑːr", "focus": false },
+      { "text": "worth", "ipa": "wɜːrθ", "focus": true },
+      { "text": "thirty", "ipa": "θɜːrti", "focus": true },
+      { "text": "dollars", "ipa": "dɑːlərz", "focus": false }
+    ],
+    "focus": ["θ", "ð"]
+  }
+]

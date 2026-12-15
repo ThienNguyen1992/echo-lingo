@@ -1,4 +1,4 @@
-"""pronunciation-svc entrypoint: GET /health now; practice and scoring routes follow (feature 008).
+"""pronunciation-svc entrypoint: GET /health, GET /practice/*, POST /assess (feature 008).
 
 Start with `pronunciation-svc` (validates settings, then serves) or, for reload in development,
 `uvicorn pronunciation_svc.main:create_app --factory --reload`.
@@ -20,6 +20,8 @@ from pronunciation_svc.health import Probe, rabbitmq_check, rabbitmq_probe
 from pronunciation_svc.practice.content import load_content
 from pronunciation_svc.reference.port import ReferenceAudio
 from pronunciation_svc.reporting.port import AttemptReporter
+from pronunciation_svc.routes import assess as assess_routes
+from pronunciation_svc.routes import practice as practice_routes
 from pronunciation_svc.services import Services
 from pronunciation_svc.settings import PronunciationSettings
 from py_common import (
@@ -82,6 +84,8 @@ def create_app(
     install_correlation(app)
     install_error_handlers(app)
     install_pronunciation_error_handlers(app)
+    app.include_router(assess_routes.router)
+    app.include_router(practice_routes.router)
     checks = [
         rabbitmq_check(probe or rabbitmq_probe(str(settings.RABBITMQ_URL))),
         warm_up.models_check(),
