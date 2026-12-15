@@ -2,7 +2,7 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-12**, sau khi commit phase 8 của feature 005.
+> Cập nhật lần cuối: **2026-12-15**, sau khi commit phase 1 của feature 008.
 
 ## Tổng quan
 
@@ -12,13 +12,17 @@
 | [002 auth-user](002-auth-user.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 73 / 76 | 🟡 code xong; còn T052, T069, T070 (cần spike Kokoro, Google thật, Docker WSL) |
 | [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 9 / 9 | 86 / 86 | ✅ xong; đo Gemini thật đạt SC-002/004/005/006 (SC-002 ở nhịp gõ bình thường), converge: Converged |
 | [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 105 / 105 | ✅ xong; đã push 10 nhánh (2026-12-11); đã đo SC-001…006 bằng model thật (đạt); converge làm tay |
-| [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 85 / 86 | 🟡 phase 9 (prompt v6, đo vòng 3, 17 chủ đề) và phase 10 (đo SC-006 vòng 4) đã commit, chưa push; còn T076 chạy lại converge |
+| [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 86 / 86 | 🟡 phase 9 (prompt v6, đo vòng 3, 17 chủ đề) đã push 2026-12-13; phase 10 (đo SC-006 vòng 4) đã commit, chưa push; converge: Converged |
 | [006 youtube-suggestion](006-youtube-suggestion.md) | ❌ | — | — | ⚪ |
 | [007 image-discussion](007-image-discussion.md) | ❌ | — | — | ⚪ |
-| [008 pronunciation-practice](008-pronunciation-practice.md) | ❌ | — | — | ⚪ |
+| [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 4 / 92 | 🟡 phase 1 (setup) đã commit, chưa push; tự làm theo `tasks.md` |
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |
 | [010 session-feedback](010-session-feedback.md) | ❌ | — | — | ⚪ |
 | [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | ❌ | — | — | ⚪ |
+| 012 correction-modes | ❌ | — | — | ⚪ (mới theo đề: 3 chế độ sửa lỗi; làm trước 010) |
+| 013 custom-topic-documents | ❌ | — | — | ⚪ (mới theo đề: chủ đề từ tài liệu đính kèm) |
+| 014 weakness-practice | ❌ | — | — | ⚪ (nâng cao, nếu còn thời gian) |
+| 015 account-deletion | ❌ | — | — | ⚪ (mới: xóa tài khoản và dữ liệu) |
 
 Ký hiệu: ✅ xong và đã push · 🟡 đang làm · ⚪ chưa làm.
 

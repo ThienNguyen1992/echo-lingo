@@ -20,8 +20,8 @@
 | 06 | US4 Quản lý chủ đề của tôi, tạo bản sao | T059–T063 | `feature-05-topic-modes-phase-06-us4-my-topics` | `88e2da3` | ✅ đã push 2026-12-12 |
 | 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | `eb1c8d9` | ✅ đã push 2026-12-12 |
 | 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | `36cf0ef` | ✅ đã push 2026-12-13 (còn T076) |
-| 09 | Convergence: prompt v6, giới hạn tạo chủ đề atomic, đo vòng 3, 2 chủ đề Airport/City tour | T077–T084 | `feature-05-topic-modes-phase-09-convergence` | `a69626d` | 🟡 đã commit, chưa push |
-| 10 | Convergence: đo lại SC-006 với prompt tạo chủ đề v6 (Vòng 4) | T085 | `feature-05-topic-modes-phase-10-convergence` | (commit phase 10) | 🟡 đã commit, chưa push; còn T076 (chạy lại converge lần 3) |
+| 09 | Convergence: prompt v6, giới hạn tạo chủ đề atomic, đo vòng 3, 2 chủ đề Airport/City tour | T077–T084 | `feature-05-topic-modes-phase-09-convergence` | `a69626d` | ✅ đã push 2026-12-13 (cùng nhánh `ui-skillbridge-redesign`, commit `d65809a`, đẩy kèm) |
+| 10 | Convergence: đo lại SC-006 với prompt tạo chủ đề v6 (Vòng 4) | T085 | `feature-05-topic-modes-phase-10-convergence` | `748f92f` | 🟡 đã commit, chưa push; converge lần 3: Converged (T076 xong) |
 
 ---
 

@@ -321,13 +321,29 @@ services:
       PORT: 8002
       MODEL_CACHE_DIR: /models
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-echo}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      # Feature 008: scoring engine (fake = no model, for CI) and its settings.
+      NODE_ENV: ${NODE_ENV:-development}
+      SPEECH_SVC_URL: http://speech-svc:8001
+      ASSESSOR_ENGINE: ${ASSESSOR_ENGINE:-openpronounce}
+      ASSESS_CONCURRENCY: ${ASSESS_CONCURRENCY:-1}
+      ASSESS_QUEUE_MAX: ${ASSESS_QUEUE_MAX:-2}
+      ASSESS_TIMEOUT_SEC: ${ASSESS_TIMEOUT_SEC:-20}
+      ASSESS_MAX_SECONDS: ${ASSESS_MAX_SECONDS:-30}
+      RATING_YELLOW: ${RATING_YELLOW:-0.35}
+      RATING_RED: ${RATING_RED:-0.60}
+      REFERENCE_VOICE: ${REFERENCE_VOICE:-af_heart}
+      SPEECH_TIMEOUT_SEC: ${SPEECH_TIMEOUT_SEC:-10}
+      PRONUNCIATION_FAST: ${PRONUNCIATION_FAST:-false}
     volumes:
       - model-cache:/models
     healthcheck:
       test: *python-health
       <<: *healthcheck-timing
+      # The first start downloads the scoring models (about 2.4 GB) into the cache volume.
+      start_period: 900s
     depends_on:
       rabbitmq: { condition: service_healthy }
+      speech-svc: { condition: service_healthy }
 
   # ---------------------------------------------------------------- web client --------------
   web:
