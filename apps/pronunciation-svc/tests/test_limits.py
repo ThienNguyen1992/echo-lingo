@@ -66,8 +66,9 @@ class _Exploding:
 async def test_the_slot_is_freed_after_an_error(sentence, speech) -> None:
     limited = _limited(_Exploding(), concurrency=1, queue_max=0)
     for _ in range(3):  # a leaked slot would turn the second call into ASSESS_BUSY
-        with pytest.raises(RuntimeError, match="engine crashed"):
+        with pytest.raises(PronunciationError) as failed:  # a message, not a made-up score
             await limited.assess(speech, sentence)
+        assert (failed.value.status, failed.value.code) == (503, "UPSTREAM_UNAVAILABLE")
 
 
 async def test_the_slot_is_freed_after_a_timeout_too(sentence, speech) -> None:

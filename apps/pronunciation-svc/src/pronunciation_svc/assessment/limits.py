@@ -12,8 +12,11 @@ import numpy as np
 from starlette.concurrency import run_in_threadpool
 
 from pronunciation_svc.assessment.assessor import PronunciationAssessor, RawAssessment
-from pronunciation_svc.errors import assess_busy, timed_out
+from pronunciation_svc.errors import assess_busy, engine_failed, timed_out
 from pronunciation_svc.practice.content import PracticeSentence
+from py_common import get_logger
+
+_log = get_logger("pronunciation-svc.limits")
 
 
 class ConcurrencyLimitedAssessor:
@@ -49,5 +52,9 @@ class ConcurrencyLimitedAssessor:
                     )
                 except TimeoutError:
                     raise timed_out() from None
+                except Exception as error:  # noqa: BLE001 - whatever the engine raised
+                    # Only the kind of failure is logged: never the audio, words or sounds.
+                    _log.error("scoring engine failed", reason=type(error).__name__)
+                    raise engine_failed() from None
         finally:
             self._in_flight -= 1

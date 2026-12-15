@@ -124,6 +124,20 @@ export const FINAL_CATEGORY: Schemas['PracticeCategory'] = {
   order: 1,
 };
 
+const pair = (n: number, a: [string, string, string], b: [string, string, string]) => ({
+  id: `th-sounds-pair-0${n}`,
+  category: 'th-sounds',
+  a: { text: a[0], ipa: a[1], meaningVi: a[2] },
+  b: { text: b[0], ipa: b[1], meaningVi: b[2] },
+});
+
+/** Minimal pairs of "Hear and choose": three for the th group, none for the final-consonants one. */
+export const PAIRS: Schemas['MinimalPair'][] = [
+  pair(1, ['think', 'θɪŋk', 'nghĩ'], ['sink', 'sɪŋk', 'bồn rửa']),
+  pair(2, ['thank', 'θæŋk', 'cảm ơn'], ['sank', 'sæŋk', 'đã chìm']),
+  pair(3, ['three', 'θriː', 'số ba'], ['tree', 'triː', 'cái cây']),
+];
+
 /** A pitch line: `count` points, a swing of `swing` Hz around `centre`, the ends unvoiced. */
 const contour = (count: number, centre: number, swing: number): Schemas['PitchPoint'][] =>
   Array.from({ length: count }, (_, i) => ({
@@ -258,6 +272,10 @@ interface MockOptions {
   /** The progress read: an answer body, or a status to fail with (default: 404, not there yet). */
   progress?: unknown;
   progressStatus?: number;
+  /** The pairs of the th group (default: PAIRS); [] is a group that offers none. */
+  pairs?: Schemas['MinimalPair'][];
+  /** Status of the pairs call when it should fail (default: it works). */
+  pairsStatus?: number;
   /** Status of the model voice call (default 200). */
   ttsStatus?: number;
 }
@@ -274,6 +292,17 @@ function sentencesAnswer(category: string | null, items: Schemas['PracticeSenten
     });
   }
   return json(200, { category: CATEGORY.id, items });
+}
+
+function pairsAnswer(category: string | null, options: MockOptions) {
+  if (options.pairsStatus && options.pairsStatus >= 400) return json(options.pairsStatus, {});
+  const all = options.pairs ?? PAIRS;
+  if (category === null) return json(200, { items: all });
+  if (category === FINAL_CATEGORY.id) return json(200, { items: [] });
+  if (category !== CATEGORY.id) {
+    return json(404, { code: 'CATEGORY_NOT_FOUND', message: 'no', requestId: REQUEST_ID });
+  }
+  return json(200, { items: all });
 }
 
 function assessAnswer(options: MockOptions) {
@@ -303,6 +332,7 @@ export async function mockPronunciationGateway(
         json(200, { items: [FINAL_CATEGORY, CATEGORY] }),
       '/api/pronunciation/practice/sentences': () =>
         sentencesAnswer(searchParams.get('category'), options.sentences ?? [SENTENCE]),
+      '/api/pronunciation/practice/pairs': () => pairsAnswer(searchParams.get('category'), options),
       '/api/users/me/pronunciation-progress': () =>
         options.progress === undefined
           ? json(options.progressStatus ?? 404, { code: 'NOT_FOUND', message: 'no' })

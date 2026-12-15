@@ -1,15 +1,18 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { Headphones } from 'lucide-react';
 import Link from 'next/link';
 
-import { fetchCategories } from '@/lib/pronunciation/api';
+import { BUTTON } from '@/components/pronunciation/styles';
+import { fetchCategories, fetchPairs } from '@/lib/pronunciation/api';
 import type { PracticeCategory } from '@/lib/pronunciation/api';
 import {
   CATEGORIES_INTRO,
   LATEST_SCORE,
   LOAD_FAILED,
   NOT_TRIED,
+  PAIRS_ENTRY,
   scoreLabel,
 } from '@/lib/pronunciation/labels';
 import { usePronunciationProgress } from '@/lib/pronunciation/use-pronunciation-progress';
@@ -26,14 +29,25 @@ function LatestBadge({ score }: { score: number | undefined }) {
   );
 }
 
-function Card({ category, score }: { category: PracticeCategory; score: number | undefined }) {
+function Card({
+  category,
+  score,
+  hasPairs,
+}: {
+  category: PracticeCategory;
+  score: number | undefined;
+  hasPairs: boolean;
+}) {
+  const titleId = `pronunciation-card-${category.id}`;
   return (
-    <li>
+    <li className="flex flex-col gap-2">
       <Link
         href={`/pronunciation/${category.id}`}
-        className="flex h-full flex-col gap-2 rounded-xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="flex flex-1 flex-col gap-2 rounded-xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        <span className="text-lg font-semibold">{category.nameVi}</span>
+        <span id={titleId} className="text-lg font-semibold">
+          {category.nameVi}
+        </span>
         <span className="text-sm text-muted-foreground">{category.descriptionVi}</span>
         <span className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
           <span className="w-fit rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-ink">
@@ -42,6 +56,16 @@ function Card({ category, score }: { category: PracticeCategory; score: number |
           <LatestBadge score={score} />
         </span>
       </Link>
+      {hasPairs && (
+        <Link
+          href={`/pronunciation/${category.id}/listen`}
+          aria-describedby={titleId}
+          className={`${BUTTON} w-fit`}
+        >
+          <Headphones className="size-4" aria-hidden />
+          {PAIRS_ENTRY}
+        </Link>
+      )}
     </li>
   );
 }
@@ -56,6 +80,13 @@ export function CategoryGrid() {
     queryFn: fetchCategories,
   });
   const scores = usePronunciationProgress();
+  // Only the groups that have pairs get the "Hear and choose" entry; a failed read hides it.
+  const pairs = useQuery({
+    queryKey: ['pronunciation', 'pairs'],
+    queryFn: () => fetchPairs(),
+    retry: 1,
+  });
+  const withPairs = new Set(pairs.data?.map((pair) => pair.category));
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-10">
       <header className="flex flex-col gap-2">
@@ -74,7 +105,12 @@ export function CategoryGrid() {
       )}
       <ul aria-label="Các nhóm âm" className="grid gap-4 sm:grid-cols-2">
         {categories.data?.map((category) => (
-          <Card key={category.id} category={category} score={scores[category.id]} />
+          <Card
+            key={category.id}
+            category={category}
+            score={scores[category.id]}
+            hasPairs={withPairs.has(category.id)}
+          />
         ))}
       </ul>
     </section>

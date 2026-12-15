@@ -36,9 +36,10 @@ def _sentence(**changes) -> dict:
     return base | changes
 
 
-def _write(tmp_path: Path, categories: list, sentences: list) -> Path:
+def _write(tmp_path: Path, categories: list, sentences: list, pairs: list | None = None) -> Path:
     (tmp_path / "categories.json").write_text(json.dumps(categories), "utf-8")
     (tmp_path / "sentences.json").write_text(json.dumps(sentences), "utf-8")
+    (tmp_path / "pairs.json").write_text(json.dumps(pairs or []), "utf-8")
     return tmp_path
 
 

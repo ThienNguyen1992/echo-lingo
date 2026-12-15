@@ -67,6 +67,13 @@ def not_ready() -> PronunciationError:
     return PronunciationError(503, "UPSTREAM_UNAVAILABLE", "The scoring engine is still loading")
 
 
+def engine_failed() -> PronunciationError:
+    """The engine raised while scoring: the learner gets a message, never a made-up score."""
+    return PronunciationError(
+        503, "UPSTREAM_UNAVAILABLE", "The scoring engine could not score this"
+    )
+
+
 def timed_out() -> PronunciationError:
     return PronunciationError(504, "UPSTREAM_TIMEOUT", "Scoring took too long")
 

@@ -11,6 +11,9 @@ class EngineUnavailableError(RuntimeError):
 
 def create_assessor(settings: PronunciationSettings) -> PronunciationAssessor:
     if settings.ASSESSOR_ENGINE == "fake":
+        # The settings already refuse this; checked again so no other caller can slip past it.
+        if settings.NODE_ENV == "production":
+            raise EngineUnavailableError("the fake engine is not allowed when NODE_ENV=production")
         return FakeAssessor(wrong_words=settings.fake_wrong_words)
     try:
         # Imported here so the fake (tests, CI) never loads the model libraries.

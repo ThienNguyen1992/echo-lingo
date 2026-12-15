@@ -1,4 +1,4 @@
-"""GET /practice/categories and /practice/sentences: the content of the practice page."""
+"""GET /practice/categories, /practice/sentences and /practice/pairs: the practice content."""
 
 from typing import Annotated
 
@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
 
 from pronunciation_svc.errors import category_not_found
-from pronunciation_svc.practice.content import PracticeCategory, PracticeSentence
+from pronunciation_svc.practice.content import MinimalPair, PracticeCategory, PracticeSentence
 from pronunciation_svc.services import Services, get_services
 
 router = APIRouter(prefix="/practice")
@@ -21,6 +21,10 @@ class CategoriesOut(BaseModel):
 class SentencesOut(BaseModel):
     category: str
     items: list[PracticeSentence]
+
+
+class PairsOut(BaseModel):
+    items: list[MinimalPair]
 
 
 @router.get("/categories", response_model=CategoriesOut, summary="Sound groups, in display order")
@@ -46,3 +50,24 @@ async def list_sentences(
         raise category_not_found()
     response.headers["Cache-Control"] = _CACHE
     return SentencesOut(category=category, items=list(services.content.sentences_in(category)))
+
+
+@router.get(
+    "/pairs",
+    response_model=PairsOut,
+    responses={404: {"description": "CATEGORY_NOT_FOUND"}},
+    summary='Minimal pairs for "Hear and choose", of one group or of every group',
+)
+async def list_pairs(
+    response: Response,
+    services: Annotated[Services, Depends(get_services)],
+    category: Annotated[str | None, Query(min_length=1, max_length=40)] = None,
+) -> PairsOut:
+    if category is None:
+        items = list(services.content.pairs)
+    elif services.content.category(category) is None:
+        raise category_not_found()
+    else:
+        items = list(services.content.pairs_in(category))
+    response.headers["Cache-Control"] = _CACHE
+    return PairsOut(items=items)

@@ -1,4 +1,4 @@
-"""Practice content: sound groups and their sentences (data-model.md, research R7).
+"""Practice content: sound groups, their sentences and minimal pairs (data-model.md, research R7).
 
 The files are read once at start-up; a malformed file stops the service with a message that names
 the file and the problem, so a typo never reaches a learner. Shipping the right amount of content
@@ -70,14 +70,40 @@ class PracticeSentence(_Strict):
         return self
 
 
+class PairWord(_Strict):
+    text: str = Field(min_length=1, max_length=20, pattern=r"^[a-z]+$")
+    ipa: str = Field(min_length=1, max_length=30)
+    meaningVi: str = Field(min_length=1, max_length=40)  # noqa: N815
+
+
+class MinimalPair(_Strict):
+    id: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*-pair-\d{2}$")
+    category: Kebab
+    a: PairWord
+    b: PairWord
+
+    @model_validator(mode="after")
+    def _two_different_words(self) -> "MinimalPair":
+        if self.a.text == self.b.text or self.a.ipa == self.b.ipa:
+            raise ValueError("a and b must be different words with different sounds")
+        if not self.id.startswith(f"{self.category}-pair-"):
+            raise ValueError("id must be <category>-pair-<nn>")
+        return self
+
+
 class PracticeContent:
     """Immutable view of the loaded files, in display order."""
 
     def __init__(
-        self, categories: list[PracticeCategory], sentences: list[PracticeSentence]
+        self,
+        categories: list[PracticeCategory],
+        sentences: list[PracticeSentence],
+        pairs: list[MinimalPair] | None = None,
     ) -> None:
         self.categories = tuple(sorted(categories, key=lambda c: c.order))
         self.sentences = tuple(sentences)
+        # Ordered by group, then id, as GET /practice/pairs lists them.
+        self.pairs = tuple(sorted(pairs or (), key=lambda p: (p.category, p.id)))
         self._category_by_id = {c.id: c for c in self.categories}
         self._sentence_by_id = {s.id: s for s in self.sentences}
 
@@ -89,6 +115,9 @@ class PracticeContent:
 
     def sentences_in(self, category_id: str) -> tuple[PracticeSentence, ...]:
         return tuple(s for s in self.sentences if s.category == category_id)
+
+    def pairs_in(self, category_id: str) -> tuple[MinimalPair, ...]:
+        return tuple(p for p in self.pairs if p.category == category_id)
 
 
 def _read[ModelT: _Strict](path: Path, model: type[ModelT]) -> list[ModelT]:
@@ -120,13 +149,20 @@ def _check_unique(path_name: str, ids: list[str]) -> None:
 def load_content(directory: Path = DATA_DIR) -> PracticeContent:
     categories = _read(directory / "categories.json", PracticeCategory)
     sentences = _read(directory / "sentences.json", PracticeSentence)
+    pairs = _read(directory / "pairs.json", MinimalPair)
     _check_unique("categories.json", [c.id for c in categories])
     _check_unique("categories.json", [str(c.order) for c in categories])
     _check_unique("sentences.json", [s.id for s in sentences])
+    _check_unique("pairs.json", [p.id for p in pairs])
     known = {c.id for c in categories}
     for sentence in sentences:
         if sentence.category not in known:
             raise ContentError(
                 f"sentences.json: {sentence.id!r} uses the unknown category {sentence.category!r}"
             )
-    return PracticeContent(categories, sentences)
+    for pair in pairs:
+        if pair.category not in known:
+            raise ContentError(
+                f"pairs.json: {pair.id!r} uses the unknown category {pair.category!r}"
+            )
+    return PracticeContent(categories, sentences, pairs)

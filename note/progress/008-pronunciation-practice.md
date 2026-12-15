@@ -19,8 +19,8 @@
 | 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | `719deae` | 🟡 đã commit, chưa push |
 | 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | `5fdaba5` | 🟡 đã commit, chưa push |
 | 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | `002a216` | 🟡 đã commit, chưa push |
-| 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | (điền sau commit) | 🟡 đã commit, chưa push |
-| 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | | ⚪ |
+| 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | `1883a46` | 🟡 đã commit, chưa push |
+| 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | (điền sau commit) | 🟡 đã commit, chưa push |
 | 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | | ⚪ |
 
 ## Phase 1 — Setup 🟡 (T001–T004)
@@ -174,3 +174,28 @@
 | 8.7 | Bằng mắt | đăng nhập, đọc một câu ở nhóm bất kỳ, quay về `/pronunciation` | thẻ nhóm hiện "Lần gần nhất: N/100" |
 
 **Checkpoint**: điểm đã chấm đi từ pronunciation-svc qua RabbitMQ vào user-svc và hiện lại trên thẻ nhóm. Đã chạy smoke trên máy 3 lần liên tiếp đều qua (engine giả); **chưa chạy** trên stack Docker đầy đủ (CI sẽ chạy bước mới). Migration 0002 đã áp vào `user_db` cục bộ. user-svc giờ cần RabbitMQ lúc khởi động (compose đã `depends_on` rabbitmq khỏe; chạy local nhớ `npm run infra:up` trước).
+
+## Phase 9 — US6 Nghe và chọn cặp âm 🟡 (T078–T084)
+
+**Đã làm:**
+- Nội dung: `practice/data/pairs.json` có 32 cặp (ship/sheep, think/sink, bad/bed…) ở 8 nhóm, mỗi nhóm 4 cặp, mỗi từ có IPA và nghĩa tiếng Việt. Nhóm `word-stress` không có cặp. IPA và nghĩa là văn bản của tôi, **chờ bạn xem lại** (như 42 câu ở phase 7).
+- `pronunciation-svc`: `MinimalPair` và `PairWord` trong `practice/content.py` (mọi cặp được kiểm khi khởi động: hai từ khác nhau, id đúng dạng `<nhóm>-pair-<nn>`, nhóm tồn tại, id không trùng). `GET /practice/pairs` (cả bộ, hoặc `?category=`; nhóm không có cặp → danh sách rỗng; nhóm lạ → 404). OpenAPI snapshot và kiểu TypeScript đã sinh lại.
+- Điểm không bao giờ là số bịa (FR-024): `create_assessor` từ chối engine `fake` khi `NODE_ENV=production` (settings đã chặn, giờ factory chặn thêm lớp nữa). Engine lỗi lúc chấm giờ trả 503 `UPSTREAM_UNAVAILABLE` và không có điểm, màu hay gợi ý (trước đó lỗi lọt thành 500); log chỉ ghi tên loại lỗi.
+- Web: trang `/pronunciation/<nhóm>/listen` (`PairTrainer`). Bấm "Nghe từ" để phát một từ ngẫu nhiên của một cặp ngẫu nhiên (cặp không lặp liền nhau), hai ô chọn hiện chữ, IPA và nghĩa; ô chỉ bấm được sau khi đã nghe. Đúng/sai hiện ngay (có biểu tượng và chữ, không chỉ màu), nghe lại cả hai từ, "Cặp tiếp theo", "Luyện câu của nhóm này". Số câu đúng chỉ nằm trong bộ nhớ của lần xem trang: không lưu, không gửi, không vào tiến độ.
+- Thẻ nhóm chỉ có nút "Nghe và chọn" khi nhóm có cặp. Dòng IPA của câu trên trang luyện đã có từ phase 5 (FR-002).
+- `scripts/check-practice-ipa.py` giờ so cả từ của các cặp với espeak-ng (chưa chạy được: máy chưa cài).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 9.1 | Nội dung cặp: ≥ 20 cặp, ≥ 6 nhóm, ≥ 3 cặp mỗi nhóm có cặp, `a` ≠ `b`, có IPA và nghĩa; file hỏng báo đúng chỗ | `uv run --package pronunciation-svc --extra test pytest apps/pronunciation-svc -q` | 326 pass |
+| 9.2 | `GET /practice/pairs`: cả bộ, theo nhóm, nhóm rỗng, 404, header cache, chưa sẵn sàng → 503, không có route nhận đáp án | (cùng lệnh trên) | pass |
+| 9.3 | Không điểm bịa: factory chặn `fake` ở production; engine chưa sẵn sàng hoặc lỗi → 503 không có điểm/màu/gợi ý và không báo tiến độ; không có mã nào chấm từ chữ nhận dạng | (cùng lệnh trên) | pass |
+| 9.4 | Logic một lượt: chọn từ phát ngẫu nhiên, cặp không lặp liền nhau, đếm đúng, bấm lần hai không đổi, mỗi lần xem bắt đầu từ 0 | `npm.cmd run test --workspace=web` | 158 pass |
+| 9.5 | Trình duyệt: nút chỉ ở nhóm có cặp, IPA + nghĩa, phản hồi tức thì, nghe lại cả hai, 8 cặp liên tiếp không trùng, sang câu luyện, không lưu gì (storage, cookie) và không POST gì ngoài giọng mẫu, giọng mẫu hỏng → thông báo, nhóm không cặp, nhóm lạ | `cd apps/web; npx.cmd playwright test e2e/pronunciation.spec.ts --workers=1` | 39 pass |
+| 9.6 | Hợp đồng | `npm.cmd run test --workspace=@echo-lingo/contracts` | 122 pass |
+| 9.7 | Bằng mắt (cần chạy dịch vụ thật) | mở `/pronunciation`, bấm "Nghe và chọn" ở nhóm "th", nghe 5 cặp | từ phát ra đúng là từ trong cặp, đúng/sai hiện ngay, nghe lại được cả hai |
+| 9.8 | IPA so với espeak-ng | cài `espeak-ng`, `python scripts/check-practice-ipa.py` | liệt kê từ khác nhau để xem tay |
+
+**Checkpoint**: "Nghe và chọn" chạy được trên dữ liệu giả và engine giả không chạy được ở production. Chưa thử với giọng mẫu thật (speech-svc) và chưa đối chiếu IPA 32 cặp với espeak-ng.

@@ -52,6 +52,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/practice/pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Minimal pairs for "Hear and choose", of one group or of every group */
+        get: operations["list_pairs_practice_pairs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -150,6 +167,29 @@ export interface components {
             messageVi: string;
             /** Titlevi */
             titleVi: string;
+        };
+        /** MinimalPair */
+        MinimalPair: {
+            /** Id */
+            id: string;
+            /** Category */
+            category: string;
+            a: components["schemas"]["PairWord"];
+            b: components["schemas"]["PairWord"];
+        };
+        /** PairWord */
+        PairWord: {
+            /** Text */
+            text: string;
+            /** Ipa */
+            ipa: string;
+            /** Meaningvi */
+            meaningVi: string;
+        };
+        /** PairsOut */
+        PairsOut: {
+            /** Items */
+            items: components["schemas"]["MinimalPair"][];
         };
         /** PhoneResult */
         PhoneResult: {
@@ -410,6 +450,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SentencesOut"];
+                };
+            };
+            /** @description CATEGORY_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pairs_practice_pairs_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairsOut"];
                 };
             };
             /** @description CATEGORY_NOT_FOUND */

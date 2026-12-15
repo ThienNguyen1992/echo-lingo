@@ -6,6 +6,7 @@ import {
   mockPronunciationGateway,
   NO_MODEL,
   NO_PITCH,
+  PAIRS,
   SCORED,
   SENTENCES,
   UNUSABLE,
@@ -521,4 +522,210 @@ test('from the list to the first score takes at most six actions', async ({ page
 test('a visitor without a session is sent to sign in', async ({ page }) => {
   await page.goto('/pronunciation');
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fpronunciation$/);
+});
+
+// T080 (feature 008, US6): "Hear and choose" on minimal pairs. Nothing is stored or sent.
+
+const pairWords = PAIRS.flatMap((p) => [p.a.text, p.b.text]);
+
+/** Everything the page could have kept for later: both storages and the cookies. */
+const storageOf = (page: Page) =>
+  page.evaluate(() => [
+    JSON.stringify({ ...localStorage }),
+    JSON.stringify({ ...sessionStorage }),
+    document.cookie,
+  ]);
+
+async function openListening(page: Page) {
+  await page.goto('/pronunciation/th-sounds/listen');
+  await expect(page.getByRole('heading', { name: /Nghe và chọn/ })).toBeVisible();
+}
+
+/** The word just played is the last text the model voice was asked for. */
+async function playAndAnswer(page: Page, calls: { tts: { text: string }[] }, rightAnswer: boolean) {
+  const before = calls.tts.length;
+  await page.getByRole('button', { name: 'Nghe từ' }).click();
+  await expect.poll(() => calls.tts.length).toBe(before + 1);
+  const played = calls.tts[before]?.text ?? '';
+  const pair = PAIRS.find((p) => p.a.text === played || p.b.text === played);
+  const side = pair?.a.text === played ? 'a' : 'b';
+  const pick = rightAnswer ? side : side === 'a' ? 'b' : 'a';
+  const word = pair?.[pick];
+  await page.getByRole('button', { name: new RegExp(`^${word?.text}, `) }).click();
+  return { played, pair };
+}
+
+test('only a group that has pairs gets the "Hear and choose" entry on its card', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation');
+  await expect(page.getByRole('link', { name: /Âm "th"/ })).toBeVisible();
+  const entries = page.getByRole('link', { name: 'Nghe và chọn' });
+  await expect(entries).toHaveCount(1);
+  await expect(entries).toHaveAttribute('href', '/pronunciation/th-sounds/listen');
+});
+
+test('both words show with IPA and meaning, and the sound is the model voice saying one of them', async ({
+  page,
+  context,
+}) => {
+  const calls = await mockPronunciationGateway(page, context);
+  await openListening(page);
+  const card = page.getByRole('group', { name: 'Bạn vừa nghe từ nào?' });
+  const pairId = await page.locator('[data-pair-id]').getAttribute('data-pair-id');
+  const pair = PAIRS.find((p) => p.id === pairId);
+  if (!pair) throw new Error(`unknown pair ${pairId}`);
+  for (const word of [pair.a, pair.b]) {
+    for (const text of [word.text, `/${word.ipa}/`, word.meaningVi]) {
+      await expect(card).toContainText(text);
+    }
+  }
+  await page.getByRole('button', { name: 'Nghe từ' }).click();
+  await expect.poll(() => calls.tts.length).toBe(1);
+  expect([pair.a.text, pair.b.text]).toContain(calls.tts[0]?.text);
+  expect(calls.tts[0]?.speed).toBe('normal');
+});
+
+test('the choices wait until the word has been played', async ({ page, context }) => {
+  await mockPronunciationGateway(page, context);
+  await openListening(page);
+  await expect(page.getByText('Bấm "Nghe từ" rồi chọn từ bạn vừa nghe.')).toBeVisible();
+  for (const choice of await page
+    .getByRole('group', { name: 'Bạn vừa nghe từ nào?' })
+    .getByRole('button')
+    .all()) {
+    await expect(choice).toBeDisabled();
+  }
+});
+
+test('a right answer is told at once, a wrong one names the word played, and both can be replayed', async ({
+  page,
+  context,
+}) => {
+  const calls = await mockPronunciationGateway(page, context);
+  await openListening(page);
+  const first = await playAndAnswer(page, calls, true);
+  await expect(page.getByText('Đúng rồi!')).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Số câu đúng trong buổi này' })).toHaveText(
+    'Đúng 1/1',
+  );
+
+  // Both words are replayable: two more sounds are asked for, one of each word.
+  const replayFrom = calls.tts.length;
+  await page.getByRole('button', { name: `Nghe lại ${first.pair?.a.text}` }).click();
+  await page.getByRole('button', { name: `Nghe lại ${first.pair?.b.text}` }).click();
+  await expect.poll(() => calls.tts.length).toBe(replayFrom + 2);
+  expect(
+    calls.tts
+      .slice(replayFrom)
+      .map((c) => c.text)
+      .sort(),
+  ).toEqual([first.pair?.a.text, first.pair?.b.text].sort());
+
+  await page.getByRole('button', { name: 'Cặp tiếp theo' }).click();
+  const second = await playAndAnswer(page, calls, false);
+  await expect(page.getByText(`Chưa đúng, từ vừa phát là "${second.played}".`)).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Số câu đúng trong buổi này' })).toHaveText(
+    'Đúng 1/2',
+  );
+});
+
+test('the next pair is never the one just played', async ({ page, context }) => {
+  const calls = await mockPronunciationGateway(page, context);
+  await openListening(page);
+  let previous = await page.locator('[data-pair-id]').getAttribute('data-pair-id');
+  for (let round = 0; round < 8; round += 1) {
+    await playAndAnswer(page, calls, true);
+    await page.getByRole('button', { name: 'Cặp tiếp theo' }).click();
+    const current = await page.locator('[data-pair-id]').getAttribute('data-pair-id');
+    expect(current).not.toBe(previous);
+    previous = current;
+  }
+  await expect(page.getByRole('status', { name: 'Số câu đúng trong buổi này' })).toHaveText(
+    'Đúng 8/8',
+  );
+});
+
+test('from a pair the learner can go to the practice sentences of the same group', async ({
+  page,
+  context,
+}) => {
+  const calls = await mockPronunciationGateway(page, context);
+  await openListening(page);
+  await playAndAnswer(page, calls, true);
+  await page.getByRole('link', { name: 'Luyện câu của nhóm này' }).click();
+  await expect(page).toHaveURL(/\/pronunciation\/th-sounds$/);
+});
+
+test('answers are kept only for the visit: nothing is stored and nothing is sent', async ({
+  page,
+  context,
+}) => {
+  const calls = await mockPronunciationGateway(page, context);
+  const posted: string[] = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST') posted.push(new URL(req.url()).pathname);
+  });
+  await openListening(page);
+  const storageBefore = await storageOf(page);
+  await playAndAnswer(page, calls, true);
+  await page.getByRole('button', { name: 'Cặp tiếp theo' }).click();
+  await playAndAnswer(page, calls, false);
+
+  expect(await storageOf(page)).toEqual(storageBefore);
+  // Only the model voice and the session's own refresh: no answer is ever posted.
+  expect(new Set(posted.filter((path) => path !== '/api/auth/refresh'))).toEqual(
+    new Set(['/api/speech/tts']),
+  );
+  expect(pairWords).toContain(calls.tts[0]?.text);
+
+  // Leaving and coming back starts the count again.
+  await page.goto('/pronunciation');
+  await openListening(page);
+  await expect(page.getByRole('status', { name: 'Số câu đúng trong buổi này' })).toHaveText(
+    'Đúng 0/0',
+  );
+});
+
+test('when the model voice is unavailable the learner is told, and no answer can be given', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { ttsStatus: 503 });
+  await openListening(page);
+  await page.getByRole('button', { name: 'Nghe từ' }).click();
+  await expect(page.getByText(/Chưa nghe được giọng mẫu/)).toBeVisible();
+  for (const choice of await page
+    .getByRole('group', { name: 'Bạn vừa nghe từ nào?' })
+    .getByRole('button')
+    .all()) {
+    await expect(choice).toBeDisabled();
+  }
+});
+
+test('a group without pairs says so and leads to its sentences', async ({ page, context }) => {
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/final-consonants/listen');
+  await expect(page.getByText(/chưa có bài nghe và chọn/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nghe từ' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Luyện câu của nhóm này' })).toHaveAttribute(
+    'href',
+    '/pronunciation/final-consonants',
+  );
+});
+
+test('an unknown group and a failed load both get a notice, never a blank page', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/nope/listen');
+  await expect(page.getByText(/Không tìm thấy nhóm âm này/)).toBeVisible();
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+  await mockPronunciationGateway(page, context, { pairsStatus: 500 });
+  await page.goto('/pronunciation/th-sounds/listen');
+  await expect(page.getByText(/Chưa tải được bài luyện/)).toBeVisible();
 });

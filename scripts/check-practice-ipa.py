@@ -1,4 +1,4 @@
-"""Compare the IPA of every practice word with what espeak-ng says (developer tool, T064).
+"""Compare the IPA of every practice word and minimal-pair word with espeak-ng (T064, T084).
 
     python scripts/check-practice-ipa.py [--all]
 
@@ -25,6 +25,7 @@ DATA = (
     / "data"
     / "sentences.json"
 )
+PAIRS = DATA.with_name("pairs.json")
 DROP = "ˈˌ‿ː.ʲ"
 # Sounds that espeak-ng and the engine write differently on purpose.
 SAME = {"ɚ": "ər", "ɝ": "ɜr", "ɹ": "r", "g": "ɡ", "ɐ": "ə", "ᵻ": "ɪ", "ɜː": "ɜ", "oː": "oʊ"}
@@ -57,6 +58,10 @@ def main() -> int:
         (word["text"].lower(), word["ipa"])
         for sentence in json.loads(DATA.read_text(encoding="utf-8"))
         for word in sentence["words"]
+    } | {
+        (word["text"].lower(), word["ipa"])
+        for pair in json.loads(PAIRS.read_text(encoding="utf-8"))
+        for word in (pair["a"], pair["b"])
     }
     different = 0
     for text, ipa in sorted(words):

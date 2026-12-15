@@ -13,6 +13,8 @@ export type PracticeWord = Schemas['PracticeWord'];
 export type AssessmentResult = Schemas['AssessmentResult'];
 export type WordResult = Schemas['WordResult'];
 export type Hint = Schemas['Hint'];
+export type MinimalPair = Schemas['MinimalPair'];
+export type PairWord = Schemas['PairWord'];
 
 /** The service already validated these bodies; the client only checks they are objects. */
 const body = <T>() =>
@@ -35,6 +37,16 @@ export async function fetchSentences(category: string): Promise<PracticeSentence
   const result = await apiAuthed(
     `/api/pronunciation/practice/sentences?category=${encodeURIComponent(category)}`,
     body<Schemas['SentencesOut']>(),
+  );
+  return result.items;
+}
+
+/** The minimal pairs of one group, or of every group without `category` (empty: none offered). */
+export async function fetchPairs(category?: string): Promise<MinimalPair[]> {
+  const query = category === undefined ? '' : `?category=${encodeURIComponent(category)}`;
+  const result = await apiAuthed(
+    `/api/pronunciation/practice/pairs${query}`,
+    body<Schemas['PairsOut']>(),
   );
   return result.items;
 }

@@ -178,5 +178,23 @@ export const NEXT_SENTENCE = 'Câu sau';
 export const PICKER_LABEL = 'Chọn câu trong nhóm';
 export const CATEGORIES_INTRO =
   'Chọn nhóm âm người Việt hay gặp khó, nghe câu mẫu, đọc lại và xem từ nào cần sửa.';
+export const PAIRS_ENTRY = 'Nghe và chọn';
+export const PAIRS_TITLE = 'Nghe và chọn';
+export const PAIRS_INTRO =
+  'Nghe một từ, chọn xem đó là từ nào trong hai từ. Kết quả chỉ để bạn tự luyện tai, không được lưu lại.';
+export const PAIRS_PLAY = 'Nghe từ';
+export const PAIRS_PLAY_FIRST = 'Bấm "Nghe từ" rồi chọn từ bạn vừa nghe.';
+export const PAIRS_RIGHT = 'Đúng rồi!';
+export const PAIRS_NEXT = 'Cặp tiếp theo';
+export const PAIRS_PRACTISE = 'Luyện câu của nhóm này';
+export const PAIRS_NONE =
+  'Nhóm âm này chưa có bài nghe và chọn. Bạn có thể luyện đọc câu của nhóm.';
+export const PAIRS_QUESTION = 'Bạn vừa nghe từ nào?';
+
+/** "Chưa đúng, từ vừa phát là ship." */
+export const pairsWrong = (played: string) => `Chưa đúng, từ vừa phát là "${played}".`;
+/** "Đúng 3/5" for the visit. */
+export const pairsScore = (right: number, answered: number) => `Đúng ${right}/${answered}`;
+
 export const LATEST_SCORE = 'Lần gần nhất';
 export const NOT_TRIED = 'Chưa luyện';

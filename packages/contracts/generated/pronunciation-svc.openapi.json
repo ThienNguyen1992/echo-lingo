@@ -258,6 +258,83 @@
         "title": "Hint",
         "type": "object"
       },
+      "MinimalPair": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/PairWord"
+          },
+          "b": {
+            "$ref": "#/components/schemas/PairWord"
+          },
+          "category": {
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*-pair-\\d{2}$",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "a",
+          "b"
+        ],
+        "title": "MinimalPair",
+        "type": "object"
+      },
+      "PairWord": {
+        "additionalProperties": false,
+        "properties": {
+          "ipa": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Ipa",
+            "type": "string"
+          },
+          "meaningVi": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Meaningvi",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 20,
+            "minLength": 1,
+            "pattern": "^[a-z]+$",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "ipa",
+          "meaningVi"
+        ],
+        "title": "PairWord",
+        "type": "object"
+      },
+      "PairsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MinimalPair"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PairsOut",
+        "type": "object"
+      },
       "PhoneResult": {
         "properties": {
           "expected": {
@@ -793,6 +870,57 @@
           }
         },
         "summary": "Sound groups, in display order"
+      }
+    },
+    "/practice/pairs": {
+      "get": {
+        "operationId": "list_pairs_practice_pairs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "CATEGORY_NOT_FOUND"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Minimal pairs for \"Hear and choose\", of one group or of every group"
       }
     },
     "/practice/sentences": {
