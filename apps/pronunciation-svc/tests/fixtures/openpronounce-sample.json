@@ -1,0 +1,589 @@
+{
+  "_note": "Trimmed results of OpenPronounce 1.1.0 (fast mode) on three clips of 'I think this is the right path.' read by the offline Windows voice Microsoft David: clean, th-as-t ('I tink dis is de right pat.'), dropped-final ('I thin thi i the righ pa.'). Text and numbers only: no audio, no pitch, no learner's voice (feature 008, T019).",
+  "clean": {
+    "scores": {
+      "total": 79.2,
+      "accuracy": 86.2,
+      "fluency": 87.2,
+      "prosodic": 86.1
+    },
+    "reliable": true,
+    "reasons": [],
+    "audio_quality": {
+      "duration": 2.44,
+      "level_db": -16.4,
+      "clipping_ratio": 0.0,
+      "snr_db": 103.6,
+      "issues": []
+    },
+    "differences": {
+      "words": [
+        {
+          "position": 0,
+          "word": "i",
+          "expected": ["aɪ"],
+          "actual": ["aɪ"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "aɪ",
+              "heard": "aɪ",
+              "confidence": 0.015
+            }
+          ],
+          "missing_confidence": 0.001
+        },
+        {
+          "position": 1,
+          "word": "think",
+          "expected": ["θ", "ɪ", "ŋ", "k"],
+          "actual": ["θ", "ɪ", "ŋ", "k"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "θ",
+              "heard": "θ",
+              "confidence": 0.037
+            },
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.001
+            },
+            {
+              "expected": "ŋ",
+              "heard": "ŋ",
+              "confidence": 0.001
+            },
+            {
+              "expected": "k",
+              "heard": "k",
+              "confidence": 0.009
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 2,
+          "word": "this",
+          "expected": ["ð", "ɪ", "s"],
+          "actual": ["ð", "ɪ", "s"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ð",
+              "heard": "ð",
+              "confidence": 0.219
+            },
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.001
+            },
+            {
+              "expected": "s",
+              "heard": "s",
+              "confidence": 0.007
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 3,
+          "word": "is",
+          "expected": ["ɪ", "z"],
+          "actual": ["ɪ", "z"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.002
+            },
+            {
+              "expected": "z",
+              "heard": "",
+              "confidence": 0.832
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 4,
+          "word": "the",
+          "expected": ["ð", "ə"],
+          "actual": ["ð", "ə"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ð",
+              "heard": "ð",
+              "confidence": 0.059
+            },
+            {
+              "expected": "ə",
+              "heard": "ə",
+              "confidence": 0.023
+            }
+          ],
+          "missing_confidence": 0.001
+        },
+        {
+          "position": 5,
+          "word": "right",
+          "expected": ["ɹ", "aɪ", "t"],
+          "actual": ["ɹ", "aɪ", "t"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ɹ",
+              "heard": "ɹ",
+              "confidence": 0.02
+            },
+            {
+              "expected": "aɪ",
+              "heard": "aɪ",
+              "confidence": 0.013
+            },
+            {
+              "expected": "t",
+              "heard": "t",
+              "confidence": 0.016
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 6,
+          "word": "path",
+          "expected": ["p", "æ", "θ"],
+          "actual": ["p", "æ", "θ"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "p",
+              "heard": "p",
+              "confidence": 0.002
+            },
+            {
+              "expected": "æ",
+              "heard": "æ",
+              "confidence": 0.021
+            },
+            {
+              "expected": "θ",
+              "heard": "θ",
+              "confidence": 0.075
+            }
+          ],
+          "missing_confidence": 0.0
+        }
+      ],
+      "extra": [],
+      "alignment": {
+        "log_likelihood_per_phone": -0.055,
+        "plausible_phone_ratio": 1.0,
+        "reliable": true,
+        "sentence_probability": 0.999
+      }
+    }
+  },
+  "th-as-t": {
+    "scores": {
+      "total": 73.5,
+      "accuracy": 79.4,
+      "fluency": 79.5,
+      "prosodic": 77.2
+    },
+    "reliable": true,
+    "reasons": [],
+    "audio_quality": {
+      "duration": 2.44,
+      "level_db": -16.5,
+      "clipping_ratio": 0.0,
+      "snr_db": 103.5,
+      "issues": []
+    },
+    "differences": {
+      "words": [
+        {
+          "position": 0,
+          "word": "i",
+          "expected": ["aɪ"],
+          "actual": ["aɪ"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "aɪ",
+              "heard": "aɪ",
+              "confidence": 0.027
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 1,
+          "word": "think",
+          "expected": ["θ", "ɪ", "ŋ", "k"],
+          "actual": ["t", "ɪ", "ŋ", "k"],
+          "confidence": 0.006,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "θ",
+              "heard": "t",
+              "confidence": 0.603
+            },
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.006
+            },
+            {
+              "expected": "ŋ",
+              "heard": "ŋ",
+              "confidence": 0.003
+            },
+            {
+              "expected": "k",
+              "heard": "k",
+              "confidence": 0.01
+            }
+          ],
+          "missing_confidence": 0.002
+        },
+        {
+          "position": 2,
+          "word": "this",
+          "expected": ["ð", "ɪ", "s"],
+          "actual": ["ð", "ɪ", "s"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ð",
+              "heard": "ð",
+              "confidence": 0.103
+            },
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.003
+            },
+            {
+              "expected": "s",
+              "heard": "s",
+              "confidence": 0.013
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 3,
+          "word": "is",
+          "expected": ["ɪ", "z"],
+          "actual": ["ɪ", "z"],
+          "confidence": 0.003,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.003
+            },
+            {
+              "expected": "z",
+              "heard": "",
+              "confidence": 0.581
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 4,
+          "word": "the",
+          "expected": ["ð", "ə"],
+          "actual": ["ð", "ə"],
+          "confidence": 0.002,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ð",
+              "heard": "ð",
+              "confidence": 0.091
+            },
+            {
+              "expected": "ə",
+              "heard": "ə",
+              "confidence": 0.013
+            }
+          ],
+          "missing_confidence": 0.001
+        },
+        {
+          "position": 5,
+          "word": "right",
+          "expected": ["ɹ", "aɪ", "t"],
+          "actual": ["ɹ", "aɪ", "t"],
+          "confidence": 0.027,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ɹ",
+              "heard": "ɹ",
+              "confidence": 0.094
+            },
+            {
+              "expected": "aɪ",
+              "heard": "aɪ",
+              "confidence": 0.047
+            },
+            {
+              "expected": "t",
+              "heard": "t",
+              "confidence": 0.131
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 6,
+          "word": "path",
+          "expected": ["p", "æ", "θ"],
+          "actual": ["p", "æ", "t"],
+          "confidence": 0.056,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "p",
+              "heard": "p",
+              "confidence": 0.01
+            },
+            {
+              "expected": "æ",
+              "heard": "æ",
+              "confidence": 0.151
+            },
+            {
+              "expected": "θ",
+              "heard": "t",
+              "confidence": 0.549
+            }
+          ],
+          "missing_confidence": 0.009
+        }
+      ],
+      "extra": [],
+      "alignment": {
+        "log_likelihood_per_phone": -0.793,
+        "plausible_phone_ratio": 0.889,
+        "reliable": true,
+        "sentence_probability": 0.991
+      }
+    }
+  },
+  "dropped-final": {
+    "scores": {
+      "total": 47.5,
+      "accuracy": 40.0,
+      "fluency": 61.4,
+      "prosodic": 59.9
+    },
+    "reliable": false,
+    "reasons": ["not said: this"],
+    "audio_quality": {
+      "duration": 2.17,
+      "level_db": -15.9,
+      "clipping_ratio": 0.0,
+      "snr_db": 104.1,
+      "issues": []
+    },
+    "differences": {
+      "words": [
+        {
+          "position": 0,
+          "word": "i",
+          "expected": ["aɪ"],
+          "actual": ["aɪ"],
+          "confidence": 0.001,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "aɪ",
+              "heard": "aɪ",
+              "confidence": 0.001
+            }
+          ],
+          "missing_confidence": 0.0
+        },
+        {
+          "position": 1,
+          "word": "think",
+          "expected": ["θ", "ɪ", "ŋ", "k"],
+          "actual": ["θ", "ɛ", "n", "t"],
+          "confidence": 0.18,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "θ",
+              "heard": "θ",
+              "confidence": 0.321
+            },
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.092
+            },
+            {
+              "expected": "ŋ",
+              "heard": "ŋ",
+              "confidence": 0.334
+            },
+            {
+              "expected": "k",
+              "heard": "t",
+              "confidence": 0.786
+            }
+          ],
+          "missing_confidence": 0.021
+        },
+        {
+          "position": 2,
+          "word": "this",
+          "expected": ["ð", "ɪ", "s"],
+          "actual": ["i"],
+          "confidence": 0.819,
+          "mispronounced": true,
+          "phones": [
+            {
+              "expected": "ð",
+              "heard": "",
+              "confidence": 0.9
+            },
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.405
+            },
+            {
+              "expected": "s",
+              "heard": "",
+              "confidence": 0.953
+            }
+          ],
+          "missing_confidence": 0.953,
+          "missing": true
+        },
+        {
+          "position": 3,
+          "word": "is",
+          "expected": ["ɪ", "z"],
+          "actual": ["aɪ"],
+          "confidence": 0.733,
+          "mispronounced": true,
+          "phones": [
+            {
+              "expected": "ɪ",
+              "heard": "ɪ",
+              "confidence": 0.354
+            },
+            {
+              "expected": "z",
+              "heard": "aɪ",
+              "confidence": 0.983
+            }
+          ],
+          "missing_confidence": 0.517
+        },
+        {
+          "position": 4,
+          "word": "the",
+          "expected": ["ð", "ə"],
+          "actual": ["ð", "ə"],
+          "confidence": 0.004,
+          "mispronounced": false,
+          "phones": [
+            {
+              "expected": "ð",
+              "heard": "ð",
+              "confidence": 0.146
+            },
+            {
+              "expected": "ə",
+              "heard": "ə",
+              "confidence": 0.003
+            }
+          ],
+          "missing_confidence": 0.005
+        },
+        {
+          "position": 5,
+          "word": "right",
+          "expected": ["ɹ", "aɪ", "t"],
+          "actual": ["ɹ", "aɪ"],
+          "confidence": 0.385,
+          "mispronounced": true,
+          "phones": [
+            {
+              "expected": "ɹ",
+              "heard": "ɹ",
+              "confidence": 0.029
+            },
+            {
+              "expected": "aɪ",
+              "heard": "aɪ",
+              "confidence": 0.15
+            },
+            {
+              "expected": "t",
+              "heard": "",
+              "confidence": 0.825
+            }
+          ],
+          "missing_confidence": 0.036
+        },
+        {
+          "position": 6,
+          "word": "path",
+          "expected": ["p", "æ", "θ"],
+          "actual": ["p", "ɑ", "t"],
+          "confidence": 0.725,
+          "mispronounced": true,
+          "phones": [
+            {
+              "expected": "p",
+              "heard": "p",
+              "confidence": 0.095
+            },
+            {
+              "expected": "æ",
+              "heard": "ɑ",
+              "confidence": 0.903
+            },
+            {
+              "expected": "θ",
+              "heard": "t",
+              "confidence": 0.935
+            }
+          ],
+          "missing_confidence": 0.095
+        }
+      ],
+      "extra": [],
+      "alignment": {
+        "log_likelihood_per_phone": -3.913,
+        "plausible_phone_ratio": 0.389,
+        "reliable": false,
+        "sentence_probability": 0.065
+      }
+    }
+  }
+}

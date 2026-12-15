@@ -14,14 +14,14 @@
 |---|---|---:|---|---|---|
 | 01 | Setup: biến môi trường, compose, phụ thuộc Python, recharts | T001–T004 | `feature-08-pronunciation-practice-phase-01-setup` | `1080470` | 🟡 đã commit, chưa push |
 | 02 | Nền: chuyển bộ giải mã audio sang py-common, engine giả, khung service | T005–T016 | `feature-08-pronunciation-practice-phase-02-foundational` | `dd37355` | 🟡 đã commit, chưa push |
-| 03 | Engine thật (cần máy chủ repo, tải 2,4 GB) | T017–T022 | `feature-08-pronunciation-practice-phase-03-real-engine` | | ⚪ |
+| 03 | Engine thật (cần máy chủ repo, tải 2,4 GB) | T017–T022 | `feature-08-pronunciation-practice-phase-03-real-engine` | | 🟡 đã commit (làm sau phase 10), chưa push |
 | 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | `5ea0599` | 🟡 đã commit, chưa push |
 | 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | `719deae` | 🟡 đã commit, chưa push |
 | 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | `5fdaba5` | 🟡 đã commit, chưa push |
 | 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | `002a216` | 🟡 đã commit, chưa push |
 | 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | `1883a46` | 🟡 đã commit, chưa push |
 | 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | `542e6d2` | 🟡 đã commit, chưa push |
-| 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | | 🟡 đã commit (T085–T089), chưa push; T090–T092 chờ chủ repo |
+| 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | `d11afe4` | 🟡 đã commit (T085–T089), chưa push; T090–T092 chờ chủ repo |
 
 ## Phase 1 — Setup 🟡 (T001–T004)
 
@@ -238,3 +238,28 @@
 - T092: `/speckit-converge` sau T090.
 
 **Checkpoint**: tài liệu, cổng coverage, script đo và ảnh báo cáo đã xong. Chất lượng chấm điểm thật (SC-002, SC-003) **chưa được đo**.
+
+## Phase 3 — Engine thật 🟡 (T017–T022; làm sau phase 10 vì chờ bạn đồng ý tải model)
+
+**Đã làm:**
+- Cài extra `engine`: `openpronounce` 1.1.0 (giấy phép AGPL-3.0-or-later) và torch bản CPU. Model tải về **ngoài repo**: `C:\Users\ad\models-tkpmnc` (`HF_HOME`, ~1,3 GB, chỉ một checkpoint `facebook/wav2vec2-lv-60-espeak-cv-ft`).
+- `scripts/spike-pronunciation.py` (T017): nạp engine, chấm clip, in thời gian và RAM đỉnh, ghi JSON thô ra thư mục ngoài repo.
+- Kết quả spike (T018) nằm trong `specs/…/research.md` mục "Spike results" và `docs/adr/0013-pronunciation-engine.md`. Điểm chính: chấm **0,5–0,8 giây** mỗi câu, RAM đỉnh **1,8 GB**, nạp 14 giây (51 giây lần đầu có tải); `assess` nhận thẳng mảng float32 nên **không cần ghi file nào**; chế độ mặc định của engine gọi **gTTS của Google qua mạng** và nạp thêm checkpoint thứ hai, nên adapter luôn tắt (`acoustic=False, transcription=False, prosody=False`).
+- `OpenPronounceAssessor` (T019, T020): đổi kết quả engine sang `RawAssessment`. Độ tin cậy của từ lấy mức cao nhất trong từ và các âm sai của nó (engine cho từ *think* 0,006 dù /θ/ nghe thành /t/ 0,60); âm khác nhưng độ tin cậy dưới 0,5 coi là đúng; cao độ do service tự tính bằng pYIN (20 ms, có khoảng trống) vì `prosody.f0` của engine không có khoảng trống. Silence không gọi engine. Hàm "bản ghi im lặng" dùng chung với engine giả (`silent_assessment`).
+- Bỏ cài đặt `PRONUNCIATION_FAST` (không còn tác dụng).
+- Test: 18 test adapter với kết quả JSON thật đã rút gọn (`tests/fixtures/openpronounce-sample.json`), 4 test `slow` với engine thật (`REAL_PRONUNCIATION=1`) trên 3 clip giọng Windows (`tests/fixtures/th-sounds-01-*.wav`). Lưu ý: đây là **giọng tổng hợp, không phải người học**.
+- `python.Dockerfile` có `ARG EXTRA`, compose truyền `EXTRA: engine` cho pronunciation-svc (T022). **Chưa build image** (Docker Desktop không dùng, build torch nặng).
+- Chạy thật qua `POST /assess` trên máy: 3 clip, 0,5–0,8 giây engine; clip sạch không có gợi ý, clip "th đọc thành t" ra gợi ý "Âm th", clip rụng âm cuối ra "Âm th" và "Âm cuối".
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 3.1 | Adapter với kết quả engine thật đã rút gọn, không ghi file (FR-017) | `uv run --package pronunciation-svc --extra engine --extra test pytest apps/pronunciation-svc -q` | 345 passed, 4 skipped |
+| 3.2 | Engine thật trên 3 clip: clip sạch điểm cao nhất, từ "think" không `good`, im lặng là `unusable` | `$env:REAL_PRONUNCIATION='1'; $env:MODEL_CACHE_DIR='C:\Users\ad\models-tkpmnc'; $env:HF_HOME='C:\Users\ad\models-tkpmnc\hf'; uv run --package pronunciation-svc --extra engine --extra test pytest apps/pronunciation-svc/tests/test_openpronounce_real.py -q` | 4 passed |
+| 3.3 | Spike | `uv run --package pronunciation-svc --extra engine python scripts/spike-pronunciation.py --text "I think this is the right path." --out <thư mục ngoài repo> <clip.wav>` | thời gian ~0,5 giây/clip, RAM đỉnh ~1,8 GB |
+| 3.4 | Coverage | thêm `--cov=pronunciation_svc --cov-fail-under=70` vào 3.1 | 99 % |
+
+**Còn mở:** chưa thử với giọng người thật (SC-003, T090). Trên clip sạch tổng hợp, âm /z/ cuối của "is" bị nghe thành "không có" (độ tin cậy 0,83) nên một bản đọc sạch vẫn có thể ra một từ đỏ. Ngưỡng `RATING_YELLOW`/`RATING_RED` chưa chỉnh. Chưa build Docker image.
+
+**Checkpoint**: một câu được chấm thật qua `POST /assess` trên máy bạn; quyết định của spike đã ghi vào ADR và research.

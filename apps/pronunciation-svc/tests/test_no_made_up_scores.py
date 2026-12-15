@@ -106,10 +106,12 @@ def test_a_reading_the_engine_cannot_match_has_no_score_colour_or_tip(
 def test_no_code_path_scores_from_recognised_text() -> None:
     """The service never asks speech-to-text for words to score: it only fetches model audio."""
     forbidden = re.compile(r"/stt|transcri|whisper|speech[-_ ]to[-_ ]text", re.IGNORECASE)
+    # The only mention allowed is the engine option that switches word transcription OFF.
+    switched_off = re.compile(r"transcription\W{1,3}False")
     hits = [
         f"{path.relative_to(SOURCE)}:{number}"
         for path in SOURCE.rglob("*.py")
         for number, line in enumerate(path.read_text("utf-8").splitlines(), start=1)
-        if forbidden.search(line)
+        if forbidden.search(line) and not switched_off.search(line)
     ]
     assert hits == []

@@ -22,8 +22,6 @@ class PronunciationSettings(ServiceSettings):
     ASSESSOR_ENGINE: AssessorEngineName = "openpronounce"
     # Words the fake engine pronounces wrongly, comma separated (e2e runs only).
     FAKE_WRONG_WORDS: str = ""
-    # true loads one scoring checkpoint instead of the full set: faster, a little less exact.
-    PRONUNCIATION_FAST: bool = False
 
     # Scoring slots, waiting room and time budget (research R9).
     ASSESS_CONCURRENCY: int = Field(default=1, ge=1, le=8)

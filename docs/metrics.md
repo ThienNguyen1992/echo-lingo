@@ -412,15 +412,16 @@ Re-measures SC-006 after T083 (the generator prompt now requires a Vietnamese su
 
 ## Feature 008 — pronunciation practice (SC-001 to SC-010)
 
-Everything measured so far ran with the **fake scoring engine** (`ASSESSOR_ENGINE=fake`), because the real
-engine (OpenPronounce, about 2.4 GB of models) is not installed yet: phase 3 of the plan waits for the owner's
-go-ahead to download it ([ADR-0013](adr/0013-pronunciation-engine.md)). A fake result proves the wiring, the
-limits and the screens; it says **nothing** about how good the scores are. Those rows are marked *open*.
+Two kinds of numbers here. Most rows ran with the **fake scoring engine** (`ASSESSOR_ENGINE=fake`) and prove the
+wiring, the limits and the screens, not the quality of the scores. The speed and memory rows ran the **real
+engine** (OpenPronounce 1.1.0, [ADR-0013](adr/0013-pronunciation-engine.md)) on three clips read by the
+offline Windows voice Microsoft David: a synthetic voice, not a learner, so they say nothing about accuracy on
+real learners. Rows marked *open* still need real recordings or people.
 
 | Criterion | Target | Measured so far (2026-12-15) | Result |
 | --- | --- | --- | --- |
-| SC-002 score within 8 s | ≥ 9 of 10 attempts | Not measured. `scripts/measure-pronunciation.mjs` is ready (per-call decode, assess and model-line time, peak memory of the service); the fake engine's numbers are not meaningful. | **Open** (needs the real engine) |
-| SC-003 word colours and tips | ≤ 2 red words on 10 correct clips; ≥ 8 of 10 deliberate errors found | Not measured: needs 20 recordings by the owner and the real engine. `RATING_YELLOW` (0.35) and `RATING_RED` (0.60) are the documentation-based defaults, not tuned. | **Open** |
+| SC-002 score within 8 s | ≥ 9 of 10 attempts | Real engine, 3 synthetic clips of 2.2–2.4 s through `POST /assess` on the development laptop (CPU): engine time **0.54–0.77 s**, whole call about 0.6 s plus the model voice; peak memory of the service **1.8 GB**; load with the model cached 14 s, first start with the 1.2 GB download 51 s. Not yet measured with real learners' recordings, a 10-word sentence, or a busy machine. | **Met on the spike**, open for real recordings |
+| SC-003 word colours and tips | ≤ 2 red words on 10 correct clips; ≥ 8 of 10 deliberate errors found | Spike only: on the clean synthetic clip 1 word of 7 was red (the final /z/ of "is" heard as missing, confidence 0.83); on "I tink dis is de right pat." /θ/ → /t/ was found in *think* (red) and *path* (yellow) and the "Âm th" tip appeared; on the clip with dropped endings 5 words were flagged and both the "Âm th" and "Âm cuối" tips appeared. Needs 20 recordings by the owner; `RATING_YELLOW` (0.35) and `RATING_RED` (0.60) are untuned defaults. | **Open** |
 | SC-004 content | ≥ 8 groups, 5–8 sentences each, tip and drawing | Smoke test on the stack: **9** groups, **6** sentences in every group; every group has a Vietnamese tip and an original drawing (`apps/web/src/assets/pronunciation/SOURCES.md`). | **Met** |
 | SC-005 nothing kept | 0 recordings kept | `tests/test_privacy.py`: a full attempt writes no file and logs nothing about the speech; user-svc logs only the event id and the outcome (`pronunciation-progress.spec.ts`). Not yet checked by hand on 20 real attempts. | **Met in tests**, hand check open |
 | SC-006 failure messages | 100 % of cases | Playwright covers busy, unreliable audio, too long, silence, refused microphone and no model voice, each with a Vietnamese message and a way to try again. | **Met in tests** |

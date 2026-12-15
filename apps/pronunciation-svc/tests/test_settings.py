@@ -20,7 +20,7 @@ def _clear(monkeypatch) -> None:
 def test_defaults_follow_the_contract(monkeypatch) -> None:
     _clear(monkeypatch)
     s = load_settings(PronunciationSettings, SERVICE)
-    assert (s.PORT, s.ASSESSOR_ENGINE, s.PRONUNCIATION_FAST) == (8002, "openpronounce", False)
+    assert (s.PORT, s.ASSESSOR_ENGINE) == (8002, "openpronounce")
     assert (s.ASSESS_CONCURRENCY, s.ASSESS_QUEUE_MAX) == (1, 2)
     assert (s.ASSESS_TIMEOUT_SEC, s.ASSESS_MAX_SECONDS) == (20, 30)
     assert (s.RATING_YELLOW, s.RATING_RED) == (0.35, 0.60)

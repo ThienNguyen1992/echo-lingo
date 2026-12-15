@@ -12,27 +12,18 @@ import numpy as np
 
 from pronunciation_svc.assessment.assessor import (
     F0_HOP_SEC,
+    SILENCE_PEAK,
     RawAssessment,
     RawPhone,
     RawWord,
+    silent_assessment,
+    split_phones,
 )
 from pronunciation_svc.practice.content import PracticeSentence, PracticeWord
 
 Script = RawAssessment | Callable[[np.ndarray, PracticeSentence], RawAssessment]
 _SAMPLE_RATE = 16_000
-_SILENCE = 1e-4
 _SUBSTITUTES = {"θ": "t", "ð": "d", "ʃ": "s", "æ": "e", "ɪ": "i", "ʊ": "u"}
-
-
-def split_phones(ipa: str) -> list[str]:
-    """One entry per sound; a length mark stays with the sound it follows."""
-    phones: list[str] = []
-    for char in ipa.replace(" ", ""):
-        if char == "ː" and phones:
-            phones[-1] += char
-        else:
-            phones.append(char)
-    return phones
 
 
 def _word(word: PracticeWord, *, wrong: bool) -> RawWord:
@@ -92,8 +83,8 @@ class FakeAssessor:
         self.calls += 1
         if self._delay:
             time.sleep(self._delay)
-        if samples.size == 0 or float(np.max(np.abs(samples))) < _SILENCE:
-            return self._silent(sentence)
+        if samples.size == 0 or float(np.max(np.abs(samples))) < SILENCE_PEAK:
+            return silent_assessment(sentence)
         if self._script is not None:
             return self._script(samples, sentence) if callable(self._script) else self._script
         words = tuple(_word(w, wrong=w.text.lower() in self._wrong) for w in sentence.words)
@@ -110,18 +101,3 @@ class FakeAssessor:
             reasons=(),
             f0=_contour(samples),
         )
-
-    @staticmethod
-    def _silent(sentence: PracticeSentence) -> RawAssessment:
-        words = tuple(
-            RawWord(
-                w.text,
-                1.0,
-                True,
-                w.ipa,
-                "",
-                tuple(RawPhone(p, None, "missing") for p in split_phones(w.ipa)),
-            )
-            for w in sentence.words
-        )
-        return RawAssessment(0, 0, 0, 0, words, ("silent",), False, (), ())

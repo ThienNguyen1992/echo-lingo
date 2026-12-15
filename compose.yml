@@ -315,7 +315,7 @@ services:
     build:
       context: .
       dockerfile: infra/docker/python.Dockerfile
-      args: { APP: pronunciation-svc }
+      args: { APP: pronunciation-svc, EXTRA: engine }
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PORT: 8002
@@ -333,7 +333,6 @@ services:
       RATING_RED: ${RATING_RED:-0.60}
       REFERENCE_VOICE: ${REFERENCE_VOICE:-af_heart}
       SPEECH_TIMEOUT_SEC: ${SPEECH_TIMEOUT_SEC:-10}
-      PRONUNCIATION_FAST: ${PRONUNCIATION_FAST:-false}
     volumes:
       - model-cache:/models
     healthcheck:

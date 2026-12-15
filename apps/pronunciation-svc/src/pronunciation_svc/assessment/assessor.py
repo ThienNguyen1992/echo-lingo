@@ -46,6 +46,36 @@ class RawAssessment:
     f0: tuple[float | None, ...]  # Hz per frame of F0_HOP_SEC, None where unvoiced
 
 
+SILENCE_PEAK = 1e-4  # a recording whose loudest sample is below this has no sound in it
+
+
+def silent_assessment(sentence: PracticeSentence) -> RawAssessment:
+    """What a recording without sound gets, whatever the engine: no score, every word missing."""
+    words = tuple(
+        RawWord(
+            w.text,
+            1.0,
+            True,
+            w.ipa,
+            "",
+            tuple(RawPhone(p, None, "missing") for p in split_phones(w.ipa)),
+        )
+        for w in sentence.words
+    )
+    return RawAssessment(0, 0, 0, 0, words, ("silent",), False, (), ())
+
+
+def split_phones(ipa: str) -> list[str]:
+    """One entry per sound; a length mark stays with the sound it follows."""
+    phones: list[str] = []
+    for char in ipa.replace(" ", ""):
+        if char == "ː" and phones:
+            phones[-1] += char
+        else:
+            phones.append(char)
+    return phones
+
+
 # Strategy pattern (https://refactoring.guru/design-patterns/strategy):
 # the scoring engine is swappable behind this interface
 # (`FakeAssessor` for tests and CI, the real engine in production).
