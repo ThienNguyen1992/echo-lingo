@@ -20,8 +20,8 @@
 | 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | `5fdaba5` | 🟡 đã commit, chưa push |
 | 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | `002a216` | 🟡 đã commit, chưa push |
 | 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | `1883a46` | 🟡 đã commit, chưa push |
-| 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | (điền sau commit) | 🟡 đã commit, chưa push |
-| 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | | ⚪ |
+| 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | `542e6d2` | 🟡 đã commit, chưa push |
+| 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | | 🟡 đã commit (T085–T089), chưa push; T090–T092 chờ chủ repo |
 
 ## Phase 1 — Setup 🟡 (T001–T004)
 
@@ -199,3 +199,42 @@
 | 9.8 | IPA so với espeak-ng | cài `espeak-ng`, `python scripts/check-practice-ipa.py` | liệt kê từ khác nhau để xem tay |
 
 **Checkpoint**: "Nghe và chọn" chạy được trên dữ liệu giả và engine giả không chạy được ở production. Chưa thử với giọng mẫu thật (speech-svc) và chưa đối chiếu IPA 32 cặp với espeak-ng.
+
+## Phase 10 — Polish 🟡 (T085–T089 xong; T090, T091, T092 còn mở)
+
+**Đã làm:**
+- `docs/adr/0013-pronunciation-engine.md` (T085): vì sao chọn OpenPronounce sau một cổng `PronunciationAssessor`, bản giả cho test/CI (bị chặn ở production), giấy phép AGPL (repo phải công khai), model ~2,4 GB, chế độ nhanh, torch CPU, phương án khác (API đám mây, tự dựng wav2vec2, `pronounce-assess`, chỉ dùng nhận dạng giọng), hệ quả. **Số đo spike chưa có** vì engine thật (phase 3) chưa cài; ADR ghi rõ điều này thay vì bịa số.
+- `docs/patterns.md` (T086): thêm Adapter, Facade, Strategy, Factory Method, Singleton, Decorator, Repository với đường dẫn thật; mỗi lớp tương ứng có comment `<Pattern> pattern (…)` trong mã. `docs/refactoring-log.md`: R-011 và R-012 giờ ghi commit `dd37355` thay cho "phase 2 commit".
+- CI (T087): bước mới "Coverage of pronunciation-svc ≥ 70 %" trong job `python` (`--cov-fail-under=70`); hiện đạt **99 %**. Test mới của user-svc: consumer chỉ log id sự kiện và kết quả (`recorded`/`duplicate`), không log người học, nhóm hay điểm.
+- `scripts/measure-pronunciation.mjs` (T088): đọc một thư mục clip tên `<sentenceId>[__ghi-chú].wav|webm|ogg|mp3|m4a`, gọi `/assess`, in thời gian decode/assess/bản mẫu/cả lần gọi (nhỏ nhất, trung vị, p95, lớn nhất) và RAM đỉnh của tiến trình nếu có `--pid`. Phần thuần nằm ở `measure-pronunciation-lib.mjs` (7 test). Đã chạy thử với engine giả; số liệu engine giả không có ý nghĩa.
+- Ảnh báo cáo (T089): `CAPTURE_FIGURES=1 npx playwright test e2e/pronunciation.spec.ts -g "figure" --workers=1` ghi 5 ảnh `docs/report/figures/008-*.png` (danh sách nhóm, từ tô màu, popover IPA, biểu đồ cao độ, thẻ gợi ý).
+- `docs/metrics.md`: mục "Feature 008" với từng SC: đạt, đạt trong test, hay **mở** (SC-002, SC-003, SC-008 cần engine thật, 20 bản ghi và 5 người).
+- Lỗi tìm thấy khi chụp ảnh: thẻ gợi ý hiện nguyên dấu `*think*`. Giờ `splitEmphasis` (web) in nghiêng từ đó và bỏ dấu `*` (có test đơn vị và e2e).
+- Smoke test thêm kiểm tra `/practice/pairs` (≥ 20 cặp, ≥ 6 nhóm) vì quickstart đã yêu cầu mà script chưa có.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 10.1 | Coverage pronunciation-svc | `uv run --package pronunciation-svc --extra test pytest apps/pronunciation-svc -q --cov=pronunciation_svc --cov-report=term --cov-fail-under=70` | 326 passed, TOTAL 99 % |
+| 10.2 | user-svc không log dữ liệu người học | từ `apps/user-svc`: `node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --forceExit` | 19 suite, 141 pass (một lần chạy đầu có 1 test lỗi không lặp lại, 2 lần sau sạch) |
+| 10.3 | Script đo: tên clip, phân vị, tóm tắt | `npm run test:scripts` | 32 pass |
+| 10.4 | Web: `splitEmphasis` và các test cũ | `npm run test --workspace=web` | 159 pass |
+| 10.5 | Trình duyệt: cả file pronunciation | từ `apps/web`: `npx playwright test e2e/pronunciation.spec.ts --workers=1` | 39 pass, 5 skip (ảnh) |
+| 10.6 | Ảnh báo cáo | từ `apps/web`: `CAPTURE_FIGURES=1 npx playwright test e2e/pronunciation.spec.ts -g "figure" --workers=1` | 5 pass, 5 file `008-*.png` |
+| 10.7 | Smoke trên stack cục bộ (engine giả) | `npm run infra:up`, khởi động user-svc + gateway + pronunciation-svc, `node scripts/smoke-pronunciation.mjs` | "Pronunciation smoke test passed" (kể cả dòng 32 cặp / 8 nhóm) |
+| 10.8 | Đo với service thật (cần engine thật, phase 3) | `node scripts/measure-pronunciation.mjs --clips <thư mục> --pid <pid python>` | bảng thời gian + RAM đỉnh; điền vào `docs/metrics.md` |
+
+**Sai lệch của quickstart (T091):**
+- Mục 1 ghi `npm run test:node --workspace=web`; lệnh đúng là `npm run test --workspace=web`. Đã sửa trong `quickstart.md`.
+- Mục 3: smoke chưa kiểm tra cặp âm; đã thêm.
+- Mục 2 (bước 1–5) được phủ bởi Playwright với gateway giả và bởi smoke trên stack thật với engine giả, **không** phải do click tay từng bước trên giao diện thật. Bước 6 (tắt broker) chỉ gặp ngẫu nhiên: RabbitMQ/Redis trong WSL tự ngắt giữa lần chạy, lúc đó chấm điểm vẫn trả kết quả và chỉ các kiểm tra tiến độ bị lỗi; sau khi bật lại và khởi động lại service, smoke chạy sạch 3 lần liên tiếp. Chưa kiểm cố ý "dừng broker rồi bật lại trong 1 phút" (cần RabbitMQ chạy ổn định).
+- Hallway test (SC-001, SC-008) cần 5 người: chưa làm.
+
+**Còn mở, cần chủ repo:**
+- Phase 3 (T017–T022): tải ~2,4 GB model, cài `openpronounce`, spike, adapter thật.
+- T090: 20 bản ghi nghiệm thu, chỉnh `RATING_YELLOW`/`RATING_RED`, điền số thật vào `docs/metrics.md`.
+- T091: chạy tay mục 2 trên giao diện thật và hallway test.
+- T092: `/speckit-converge` sau T090.
+
+**Checkpoint**: tài liệu, cổng coverage, script đo và ảnh báo cáo đã xong. Chất lượng chấm điểm thật (SC-002, SC-003) **chưa được đo**.

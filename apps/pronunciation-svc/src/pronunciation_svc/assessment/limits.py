@@ -19,6 +19,9 @@ from py_common import get_logger
 _log = get_logger("pronunciation-svc.limits")
 
 
+# Decorator pattern (https://refactoring.guru/design-patterns/decorator):
+# the same `PronunciationAssessor` interface around any engine,
+# adding a bounded number of runs, a waiting room and a time limit.
 class ConcurrencyLimitedAssessor:
     """Decorator around a blocking engine: asynchronous, bounded and time limited."""
 

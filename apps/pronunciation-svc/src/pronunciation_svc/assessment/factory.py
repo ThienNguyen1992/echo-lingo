@@ -9,6 +9,9 @@ class EngineUnavailableError(RuntimeError):
     """The chosen engine cannot be built here (not installed or not implemented yet)."""
 
 
+# Factory Method pattern (https://refactoring.guru/design-patterns/factory-method):
+# the engine is chosen by `ASSESSOR_ENGINE`, not by
+# an `if` at each place that needs one.
 def create_assessor(settings: PronunciationSettings) -> PronunciationAssessor:
     if settings.ASSESSOR_ENGINE == "fake":
         # The settings already refuse this; checked again so no other caller can slip past it.

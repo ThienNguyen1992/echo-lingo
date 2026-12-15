@@ -178,6 +178,20 @@ export const NEXT_SENTENCE = 'Câu sau';
 export const PICKER_LABEL = 'Chọn câu trong nhóm';
 export const CATEGORIES_INTRO =
   'Chọn nhóm âm người Việt hay gặp khó, nghe câu mẫu, đọc lại và xem từ nào cần sửa.';
+export interface Piece {
+  text: string;
+  /** True for a word the tip puts between asterisks, shown in italics (never with the marks). */
+  em: boolean;
+}
+
+/** `Từ *think*: …` -> pieces, so the asterisks of a tip never reach the screen. */
+export function splitEmphasis(message: string): Piece[] {
+  return message
+    .split(/\*([^*]+)\*/)
+    .map((text, index) => ({ text, em: index % 2 === 1 }))
+    .filter((piece) => piece.text !== '');
+}
+
 export const PAIRS_ENTRY = 'Nghe và chọn';
 export const PAIRS_TITLE = 'Nghe và chọn';
 export const PAIRS_INTRO =

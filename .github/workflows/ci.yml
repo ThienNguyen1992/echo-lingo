@@ -67,6 +67,8 @@ jobs:
         run: uv run pytest packages/py-common --cov=py_common --cov-report=term --cov-fail-under=70
       - name: Coverage of speech-svc ≥ 70 % (feature 004 T098)
         run: uv run pytest apps/speech-svc --cov=speech_svc --cov-report=term --cov-fail-under=70
+      - name: Coverage of pronunciation-svc ≥ 70 % (feature 008 T087)
+        run: uv run pytest apps/pronunciation-svc --cov=pronunciation_svc --cov-report=term --cov-fail-under=70
 
   contracts:
     runs-on: ubuntu-latest

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Feature 008 on the running stack (T077): the practice lists, one scored attempt and the learner's
+// Feature 008 on the running stack (T077): the practice lists and pairs, one scored attempt and the learner's
 // progress, all through the gateway. Needs the fake scoring engine (no model in CI):
 //   ASSESSOR_ENGINE=fake docker compose up -d --wait && node scripts/smoke-pronunciation.mjs
 import { randomUUID } from 'node:crypto';
@@ -84,6 +84,17 @@ async function checkLists(token) {
   return firstIds.find(Boolean);
 }
 
+async function checkPairs(token) {
+  const pairs = await call('GET', '/api/pronunciation/practice/pairs', token);
+  const items = pairs.json?.items ?? [];
+  const groups = new Set(items.map((pair) => pair.category));
+  check(
+    pairs.status === 200 && items.length >= 20 && groups.size >= 6,
+    'at least 20 minimal pairs over at least 6 groups',
+    `${items.length} pairs, ${groups.size} groups`,
+  );
+}
+
 async function scoreOnce(token, sentenceId) {
   const form = new FormData();
   form.append('audio', new Blob([toneWav()], { type: 'audio/wav' }), 'take.wav');
@@ -113,6 +124,7 @@ async function waitForAttempts(token, wanted) {
 const learner = await registerLearner('pron-a');
 const other = await registerLearner('pron-b');
 const sentenceId = await checkLists(learner);
+await checkPairs(learner);
 const scored = await scoreOnce(learner, sentenceId);
 
 const mine = await waitForAttempts(learner, 1);

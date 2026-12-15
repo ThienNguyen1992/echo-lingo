@@ -409,3 +409,29 @@ Re-measures SC-006 after T083 (the generator prompt now requires a Vietnamese su
   this one (18 / 20) differ only in provider errors, which suggests SC-006 depends on the provider's
   availability rather than on the prompt. The learner sees a retry message and keeps the typed text in that
   case (FR-019).
+
+## Feature 008 — pronunciation practice (SC-001 to SC-010)
+
+Everything measured so far ran with the **fake scoring engine** (`ASSESSOR_ENGINE=fake`), because the real
+engine (OpenPronounce, about 2.4 GB of models) is not installed yet: phase 3 of the plan waits for the owner's
+go-ahead to download it ([ADR-0013](adr/0013-pronunciation-engine.md)). A fake result proves the wiring, the
+limits and the screens; it says **nothing** about how good the scores are. Those rows are marked *open*.
+
+| Criterion | Target | Measured so far (2026-12-15) | Result |
+| --- | --- | --- | --- |
+| SC-002 score within 8 s | ≥ 9 of 10 attempts | Not measured. `scripts/measure-pronunciation.mjs` is ready (per-call decode, assess and model-line time, peak memory of the service); the fake engine's numbers are not meaningful. | **Open** (needs the real engine) |
+| SC-003 word colours and tips | ≤ 2 red words on 10 correct clips; ≥ 8 of 10 deliberate errors found | Not measured: needs 20 recordings by the owner and the real engine. `RATING_YELLOW` (0.35) and `RATING_RED` (0.60) are the documentation-based defaults, not tuned. | **Open** |
+| SC-004 content | ≥ 8 groups, 5–8 sentences each, tip and drawing | Smoke test on the stack: **9** groups, **6** sentences in every group; every group has a Vietnamese tip and an original drawing (`apps/web/src/assets/pronunciation/SOURCES.md`). | **Met** |
+| SC-005 nothing kept | 0 recordings kept | `tests/test_privacy.py`: a full attempt writes no file and logs nothing about the speech; user-svc logs only the event id and the outcome (`pronunciation-progress.spec.ts`). Not yet checked by hand on 20 real attempts. | **Met in tests**, hand check open |
+| SC-006 failure messages | 100 % of cases | Playwright covers busy, unreliable audio, too long, silence, refused microphone and no model voice, each with a Vietnamese message and a way to try again. | **Met in tests** |
+| SC-007 progress | ≤ 10 s, counted once | Smoke test on the stack (fake engine, local PostgreSQL and RabbitMQ): progress showed the attempt within the 10 s wait in **7 of 7** complete runs (3 in phase 8, 4 on 2026-12-15); the same event twice counts once (`pronunciation-progress.spec.ts`, integration test on PostgreSQL). When the broker was stopped by accident during a run, scoring still answered normally and only the progress checks failed, as designed. | **Met** |
+| SC-008 hallway test | ≥ 4 of 5 first-time users | Not done: needs five people. | **Open** |
+| SC-009 pairs | ≥ 3 per group that offers it; nothing stored | **32** pairs over **8** groups (4 each; word stress has none), checked by the smoke test and by `test_content_pairs.py`; the round stores nothing (Playwright: only the model voice is requested). | **Met** |
+| SC-010 no made-up scores | 100 % of cases | `tests/test_no_made_up_scores.py` and the engine-failure test: an engine that fails, is not ready or is the fake in production gives 503 and no score, colour or tip. | **Met in tests** |
+
+Other numbers: pronunciation-svc test coverage **99 %** (1074 statements, 10 missed; CI gate at 70 %).
+
+**Still to do by the owner (task T090):** after the engine is installed, record 20 clips (10 correct, 10 with one
+deliberate error across at least 5 groups) with the app's own recorder, keep them outside the repository, name
+them `<sentenceId>__<note>.wav` and run `node scripts/measure-pronunciation.mjs --clips <folder> --pid <python pid>`;
+tune `RATING_YELLOW` and `RATING_RED`; write the results into this table.

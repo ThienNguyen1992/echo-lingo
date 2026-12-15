@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 import { PronunciationProgress } from '@echo-lingo/contracts';
 import type { EventEnvelope } from '@echo-lingo/contracts';
+import { Logger } from '@nestjs/common';
 import request from 'supertest';
 
 import { dayOf, ProgressService } from '../src/progress/progress.service';
@@ -77,6 +78,27 @@ describe('pronunciation progress', () => {
     const { today } = await service.read(learner, NOW);
     expect(today.attempts).toBe(40);
     expect(today.average).toBeCloseTo(mean, 9);
+  });
+
+  it('logs the event id and the outcome only: no learner, group or score', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    try {
+      const handled = event(learner, { overall: 83, category: 'sh-vs-s' });
+      await consumer.onAssessed(handled);
+      await consumer.onAssessed(handled);
+      const lines = log.mock.calls.map((call) => JSON.stringify(call));
+      expect(lines).toHaveLength(2);
+      expect(lines[0]).toContain('"outcome":"recorded"');
+      expect(lines[1]).toContain('"outcome":"duplicate"');
+      for (const line of lines) {
+        expect(line).toContain(handled.eventId);
+        for (const private_ of [learner, 'sh-vs-s', 'overall', '83']) {
+          expect(line).not.toContain(private_);
+        }
+      }
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('the same event delivered twice is counted once', async () => {

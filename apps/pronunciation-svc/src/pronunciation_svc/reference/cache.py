@@ -15,6 +15,9 @@ from pronunciation_svc.reference.port import ReferenceContours, Speed
 Key = tuple[str, Speed]
 
 
+# Decorator pattern (https://refactoring.guru/design-patterns/decorator):
+# the same `ReferenceContours` interface around another one,
+# adding a memory of the model line per sentence and speed.
 class CachedReferenceContours:
     def __init__(self, inner: ReferenceContours, max_entries: int = 128) -> None:
         self._inner = inner

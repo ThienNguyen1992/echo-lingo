@@ -8,6 +8,7 @@ import {
   PHONE_MARK,
   phoneAriaLabel,
   soundText,
+  splitEmphasis,
   RATING_INFO,
   SCORE_PARTS,
   scoreLabel,
@@ -103,4 +104,16 @@ test('a sound that is not there shows a dash instead of empty slashes', () => {
 test('a sound row reads out the expected sound, what was said and the result', () => {
   assert.equal(phoneAriaLabel('θ', 't', 'wrong'), 'Âm chuẩn /θ/, bạn đọc /t/: sai');
   assert.equal(phoneAriaLabel('t', null, 'missing'), 'Âm chuẩn /t/, bạn đọc —: thiếu');
+});
+
+test('a tip shows its emphasised words without the asterisks', () => {
+  assert.deepEqual(splitEmphasis('Từ *think*: /θ/ nghe như /t/. Từ *this*: ok.'), [
+    { text: 'Từ ', em: false },
+    { text: 'think', em: true },
+    { text: ': /θ/ nghe như /t/. Từ ', em: false },
+    { text: 'this', em: true },
+    { text: ': ok.', em: false },
+  ]);
+  assert.deepEqual(splitEmphasis('Không có từ nhấn.'), [{ text: 'Không có từ nhấn.', em: false }]);
+  assert.deepEqual(splitEmphasis(''), []);
 });

@@ -36,6 +36,9 @@ Connect = Callable[[], Awaitable[Publisher]]
 Sleep = Callable[[float], Awaitable[None]]
 
 
+# Adapter pattern (https://refactoring.guru/design-patterns/adapter):
+# `aio-pika` publishing becomes the one-method `AttemptReporter`
+# port, with bounded retries; tests use `FakeAttemptReporter`.
 class RabbitAttemptReporter:
     def __init__(
         self,

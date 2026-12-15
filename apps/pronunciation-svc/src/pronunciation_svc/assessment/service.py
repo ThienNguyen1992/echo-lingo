@@ -40,6 +40,9 @@ def _elapsed_ms(started: float) -> int:
     return round((time.perf_counter() - started) * 1000)
 
 
+# Facade pattern (https://refactoring.guru/design-patterns/facade):
+# one call hides decoding, scoring, rating, hints, the pitch lines
+# and the report to progress behind `assess`.
 class AssessmentService:
     def __init__(self, services: Services) -> None:
         self._services = services

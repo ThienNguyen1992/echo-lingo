@@ -17,6 +17,9 @@ def _unavailable() -> PronunciationError:
     return PronunciationError(503, "UPSTREAM_UNAVAILABLE", "The model voice is not available")
 
 
+# Adapter pattern (https://refactoring.guru/design-patterns/adapter):
+# speech-svc's `/tts` over HTTP becomes the small `ReferenceAudio`
+# port; its errors become this service's codes.
 class HttpReferenceAudio:
     def __init__(
         self,

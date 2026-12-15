@@ -46,6 +46,9 @@ class RuleMatch:
     weight: int
 
 
+# Strategy pattern (https://refactoring.guru/design-patterns/strategy):
+# each sound problem is one rule behind this interface; the
+# `HintEngine` runs them all and a new rule is one class and one registry line.
 class HintRule(Protocol):
     group: str
 

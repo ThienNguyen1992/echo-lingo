@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import type { Hint, PracticeCategory } from '@/lib/pronunciation/api';
 import { illustrationOf } from '@/lib/pronunciation/illustrations';
+import { splitEmphasis } from '@/lib/pronunciation/labels';
 
 interface TipCardProps {
   hint: Hint;
@@ -31,7 +32,11 @@ export function TipCard({ hint, category, words }: TipCardProps) {
       <div className="flex flex-col gap-2 text-sm">
         <h3 className="text-base font-semibold">{hint.titleVi}</h3>
         {named.length > 0 && <p className="text-muted-foreground">Cần chú ý: {named.join(', ')}</p>}
-        <p>{hint.messageVi}</p>
+        <p>
+          {splitEmphasis(hint.messageVi).map((piece, index) =>
+            piece.em ? <em key={index}>{piece.text}</em> : piece.text,
+          )}
+        </p>
         <p>{category.tipVi}</p>
         <p className="text-muted-foreground">
           <strong className="font-medium text-foreground">Khẩu hình:</strong> {category.mouthVi}

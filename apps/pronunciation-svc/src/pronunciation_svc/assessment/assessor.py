@@ -46,6 +46,9 @@ class RawAssessment:
     f0: tuple[float | None, ...]  # Hz per frame of F0_HOP_SEC, None where unvoiced
 
 
+# Strategy pattern (https://refactoring.guru/design-patterns/strategy):
+# the scoring engine is swappable behind this interface
+# (`FakeAssessor` for tests and CI, the real engine in production).
 class PronunciationAssessor(Protocol):
     """Scores one recording against the sentence it should contain (blocking, CPU-bound)."""
 

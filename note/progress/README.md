@@ -2,7 +2,7 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-15**, sau khi commit phase 2 của feature 008.
+> Cập nhật lần cuối: **2026-12-15**, sau khi commit phase 10 của feature 008.
 
 ## Tổng quan
 
@@ -15,7 +15,7 @@
 | [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 86 / 86 | 🟡 phase 9 (prompt v6, đo vòng 3, 17 chủ đề) đã push 2026-12-13; phase 10 (đo SC-006 vòng 4) đã commit, chưa push; converge: Converged |
 | [006 youtube-suggestion](006-youtube-suggestion.md) | ❌ | — | — | ⚪ |
 | [007 image-discussion](007-image-discussion.md) | ❌ | — | — | ⚪ |
-| [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 16 / 92 | 🟡 phase 1–2 đã commit, chưa push; tự làm theo `tasks.md`; tiếp theo phase 3 (engine thật, cần chủ repo) hoặc phase 4 |
+| [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 83 / 92 | 🟡 phase 1–2 và 4–10 đã commit, chưa push; còn phase 3 (engine thật), T090–T092 cần chủ repo |
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |
 | [010 session-feedback](010-session-feedback.md) | ❌ | — | — | ⚪ |
 | [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | ❌ | — | — | ⚪ |

@@ -14,6 +14,9 @@ from pronunciation_svc.settings import PronunciationSettings
 from py_common import WarmUp
 
 
+# Singleton pattern (https://refactoring.guru/design-patterns/singleton):
+# one loaded engine, one content set and one reporter per
+# process, built in the lifespan of `main.py` and shared by every request.
 @dataclass
 class Services:
     settings: PronunciationSettings

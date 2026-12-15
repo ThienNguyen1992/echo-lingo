@@ -209,6 +209,9 @@ test('each problem group gets a tip card with its drawing, most serious first', 
   await expect(cards.nth(0).getByRole('heading', { name: 'Âm th' })).toBeVisible();
   await expect(cards.nth(1).getByRole('heading', { name: 'Âm cuối' })).toBeVisible();
   await expect(cards.nth(0)).toContainText('/θ/ nghe như /t/');
+  // The emphasis marks of the tip text are not shown; the words are in italics instead.
+  await expect(tips).not.toContainText('*');
+  await expect(cards.nth(0).locator('em').first()).toHaveText('think');
   await expect(cards.nth(0)).toContainText('Cần chú ý: think, this');
   await expect(cards.nth(1)).toContainText('Khẩu hình');
 
@@ -728,4 +731,59 @@ test('an unknown group and a failed load both get a notice, never a blank page',
   await mockPronunciationGateway(page, context, { pairsStatus: 500 });
   await page.goto('/pronunciation/th-sounds/listen');
   await expect(page.getByText(/Chưa tải được bài luyện/)).toBeVisible();
+});
+
+// T089 (feature 008): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/pronunciation.spec.ts -g "figure" --workers=1   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: the sound groups with the latest score', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 720 });
+  await mockPronunciationGateway(page, context, { progress: PROGRESS });
+  await page.goto('/pronunciation');
+  await expect(page.getByRole('link', { name: /Âm "th"/ })).toContainText('Lần gần nhất');
+  await page.screenshot({ path: `${FIGURES}/008-group-list.png` });
+});
+
+figure('figure: score and coloured words', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+  await expect(page.getByRole('button', { name: 'think, Cần sửa, 20 điểm' })).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/008-coloured-words.png` });
+});
+
+figure('figure: expected and heard sounds of a word', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+  await page.getByRole('button', { name: 'think, Cần sửa, 20 điểm' }).click();
+  await expect(page.getByRole('dialog', { name: 'think' })).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/008-ipa-popover.png` });
+});
+
+figure('figure: pitch chart against the model', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+  const compare = page.getByRole('region', { name: 'So sánh với bản mẫu' });
+  await expect(compare.locator('path.recharts-line-curve')).toHaveCount(2);
+  await compare.screenshot({ path: `${FIGURES}/008-pitch-chart.png` });
+});
+
+figure('figure: tip cards with the mouth drawing', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+  const tips = page.getByRole('region', { name: 'Gợi ý sửa lỗi' });
+  const drawing = tips.getByRole('img', { name: /Hình minh họa vị trí miệng và lưỡi/ }).first();
+  await expect
+    .poll(() => drawing.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+  await tips.screenshot({ path: `${FIGURES}/008-tip-card.png` });
 });
