@@ -16,7 +16,6 @@ test('a group and its first sentence are ready', () => {
 test('while either list is loading the page waits', () => {
   assert.equal(loadState('th-sounds', idle, idle).kind, 'loading');
   assert.equal(loadState('th-sounds', ok([category]), idle).kind, 'loading');
-  assert.equal(loadState('th-sounds', ok([category]), ok([])).kind, 'loading');
 });
 
 test('an unknown group is "missing", whether the groups or the sentences say so', () => {
@@ -31,4 +30,8 @@ test('any other failure is "failed", not "missing"', () => {
   const failed = { isError: true, isSuccess: false, errorStatus: 500 };
   assert.equal(loadState('th-sounds', ok([category]), failed).kind, 'failed');
   assert.equal(loadState('th-sounds', failed, idle).kind, 'failed');
+});
+
+test('a group with no sentences yet says so instead of waiting for ever', () => {
+  assert.equal(loadState('th-sounds', ok([category]), ok([])).kind, 'empty');
 });

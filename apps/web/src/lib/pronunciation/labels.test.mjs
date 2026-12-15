@@ -5,6 +5,9 @@ import {
   assessErrorMessage,
   clock,
   micProblemMessage,
+  PHONE_MARK,
+  phoneAriaLabel,
+  soundText,
   RATING_INFO,
   SCORE_PARTS,
   scoreLabel,
@@ -82,4 +85,22 @@ test('the recording timer is minutes and seconds', () => {
   assert.equal(clock(7.9), '0:07');
   assert.equal(clock(65), '1:05');
   assert.equal(clock(-3), '0:00');
+});
+
+test('every state of a sound has its own mark and word, so wrong sounds do not rely on colour', () => {
+  const marks = Object.values(PHONE_MARK);
+  assert.equal(new Set(marks.map((m) => m.symbol)).size, 4);
+  assert.equal(new Set(marks.map((m) => m.label)).size, 4);
+  assert.equal(PHONE_MARK.wrong.label, 'sai');
+});
+
+test('a sound that is not there shows a dash instead of empty slashes', () => {
+  assert.equal(soundText('θ'), '/θ/');
+  assert.equal(soundText(null), '—');
+  assert.equal(soundText(''), '—');
+});
+
+test('a sound row reads out the expected sound, what was said and the result', () => {
+  assert.equal(phoneAriaLabel('θ', 't', 'wrong'), 'Âm chuẩn /θ/, bạn đọc /t/: sai');
+  assert.equal(phoneAriaLabel('t', null, 'missing'), 'Âm chuẩn /t/, bạn đọc —: thiếu');
 });

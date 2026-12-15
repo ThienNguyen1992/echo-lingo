@@ -59,7 +59,8 @@ export const SENTENCE: Schemas['PracticeSentence'] = {
   ],
 };
 
-const phone = (expected: string, heard: string | null, status: 'ok' | 'wrong' | 'missing') => ({
+type PhoneStatus = 'ok' | 'wrong' | 'missing' | 'extra';
+const phone = (expected: string, heard: string | null, status: PhoneStatus) => ({
   expected,
   heard,
   status,
@@ -70,15 +71,27 @@ const word = (
   text: string,
   rating: Schemas['WordResult']['rating'],
   score: number,
+  phones: Schemas['PhoneResult'][] = [phone('a', 'a', 'ok')],
 ): Schemas['WordResult'] => ({
   index,
   text,
   rating,
   score,
-  expected: text,
-  heard: text,
-  phones: [phone('a', 'a', 'ok')],
+  expected: phones.map((p) => p.expected).join(''),
+  heard: phones.map((p) => p.heard ?? '').join(''),
+  phones,
 });
+
+export const FINAL_CATEGORY: Schemas['PracticeCategory'] = {
+  id: 'final-consonants',
+  nameVi: 'Âm cuối',
+  descriptionVi: 'Luyện đọc rõ âm cuối như /t/, /k/, /s/.',
+  exampleSound: '/t/ /k/ /s/',
+  tipVi: 'Khép lưỡi hoặc môi vào đúng vị trí của âm cuối rồi bật nhẹ hơi ra.',
+  mouthVi: 'Lưỡi hoặc môi chạm đúng chỗ rồi bật hơi.',
+  illustration: 'final-consonants.svg',
+  order: 1,
+};
 
 export const SCORED: Schemas['AssessmentResult'] = {
   sentenceId: SENTENCE.id,
@@ -90,17 +103,59 @@ export const SCORED: Schemas['AssessmentResult'] = {
   prosody: 55,
   words: [
     word(0, 'I', 'good', 95),
-    word(1, 'think', 'wrong', 20),
-    word(2, 'this', 'understandable', 62),
+    word(1, 'think', 'wrong', 20, [
+      phone('θ', 't', 'wrong'),
+      phone('ɪ', 'ɪ', 'ok'),
+      phone('ŋ', 'ŋ', 'ok'),
+      phone('k', 'k', 'ok'),
+    ]),
+    word(2, 'this', 'understandable', 62, [
+      phone('ð', 'd', 'wrong'),
+      phone('ɪ', 'ɪ', 'ok'),
+      phone('s', 's', 'ok'),
+    ]),
     word(3, 'is', 'good', 90),
     word(4, 'the', 'good', 88),
-    word(5, 'right', 'good', 92),
-    word(6, 'path', 'missing', 0),
+    word(5, 'right', 'wrong', 30, [
+      phone('r', 'r', 'ok'),
+      phone('aɪ', 'aɪ', 'ok'),
+      phone('t', null, 'missing'),
+    ]),
+    word(6, 'path', 'missing', 0, [
+      phone('p', null, 'missing'),
+      phone('æ', null, 'missing'),
+      phone('θ', null, 'missing'),
+    ]),
   ],
-  hints: [],
+  hints: [
+    {
+      group: 'th-sounds',
+      severity: 1,
+      wordIndexes: [1, 2],
+      messageVi: 'Từ *think*: /θ/ nghe như /t/. Từ *this*: /ð/ nghe như /d/.',
+      titleVi: 'Âm th',
+    },
+    {
+      group: 'final-consonants',
+      severity: 2,
+      wordIndexes: [5],
+      messageVi: 'Từ *right*: âm cuối /t/ chưa được phát ra.',
+      titleVi: 'Âm cuối',
+    },
+  ],
   pitch: { learner: [], reference: null },
   durationSec: 3.1,
   timingsMs: { decode: 12, assess: 340, reference: 0 },
+};
+
+export const ALL_GOOD: Schemas['AssessmentResult'] = {
+  ...SCORED,
+  overall: 94,
+  accuracy: 94,
+  fluency: 92,
+  prosody: 90,
+  words: SENTENCE.words.map((w, i) => word(i, w.text, 'good', 95)),
+  hints: [],
 };
 
 export const UNUSABLE: Schemas['AssessmentResult'] = {
@@ -145,6 +200,8 @@ export interface GatewayCalls {
 }
 
 interface MockOptions {
+  /** The sentences of the group (default: the one sentence); [] is a group not written yet. */
+  sentences?: Schemas['PracticeSentence'][];
   assessResult?: Schemas['AssessmentResult'];
   assessStatus?: number;
 }
@@ -152,7 +209,7 @@ interface MockOptions {
 const REQUEST_ID = '9b2f6c1e-3d4a-4b5c-8d7e-0a1b2c3d4e5f';
 const json = (status: number, body: unknown) => ({ status, headers: CORS, json: body });
 
-function sentencesAnswer(category: string | null) {
+function sentencesAnswer(category: string | null, items: Schemas['PracticeSentence'][]) {
   if (category !== CATEGORY.id) {
     return json(404, {
       code: 'CATEGORY_NOT_FOUND',
@@ -160,7 +217,7 @@ function sentencesAnswer(category: string | null) {
       requestId: REQUEST_ID,
     });
   }
-  return json(200, { category: CATEGORY.id, items: [SENTENCE] });
+  return json(200, { category: CATEGORY.id, items });
 }
 
 function assessAnswer(options: MockOptions) {
@@ -186,8 +243,10 @@ export async function mockPronunciationGateway(
         const body: AuthResponse = { accessToken: 'token', user: LEARNER };
         return json(200, body);
       },
-      '/api/pronunciation/practice/categories': () => json(200, { items: [CATEGORY] }),
-      '/api/pronunciation/practice/sentences': () => sentencesAnswer(searchParams.get('category')),
+      '/api/pronunciation/practice/categories': () =>
+        json(200, { items: [FINAL_CATEGORY, CATEGORY] }),
+      '/api/pronunciation/practice/sentences': () =>
+        sentencesAnswer(searchParams.get('category'), options.sentences ?? [SENTENCE]),
       '/api/speech/tts': () => {
         const sent = req.postDataJSON() as { text: string; speed: string };
         calls.tts.push({ text: sent.text, speed: sent.speed });

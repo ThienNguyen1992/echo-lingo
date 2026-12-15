@@ -12,12 +12,24 @@ export interface QueryLike<T> {
 export type LoadState =
   | { kind: 'missing' }
   | { kind: 'failed' }
+  | { kind: 'empty' }
   | { kind: 'loading' }
   | { kind: 'ready'; category: PracticeCategory; sentence: PracticeSentence };
 
+function readyOrWaiting(
+  category: PracticeCategory | undefined,
+  sentences: QueryLike<PracticeSentence[]>,
+): LoadState {
+  if (!category) return { kind: 'loading' };
+  const sentence = sentences.data?.[0];
+  if (sentence) return { kind: 'ready', category, sentence };
+  return sentences.isSuccess ? { kind: 'empty' } : { kind: 'loading' };
+}
+
 /**
  * What the practice page shows for a sound group: a notice when the group does not exist, a notice
- * when loading failed, a waiting line, or the first sentence (T034).
+ * when loading failed, a note when the group has no sentences yet, a waiting line, or the first
+ * sentence (T034).
  */
 export function loadState(
   categoryId: string,
@@ -28,7 +40,5 @@ export function loadState(
   const unknownGroup = sentences.errorStatus === 404 || (categories.isSuccess && !category);
   if (unknownGroup) return { kind: 'missing' };
   if (categories.isError || sentences.isError) return { kind: 'failed' };
-  const sentence = sentences.data?.[0];
-  if (category && sentence) return { kind: 'ready', category, sentence };
-  return { kind: 'loading' };
+  return readyOrWaiting(category, sentences);
 }

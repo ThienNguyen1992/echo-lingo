@@ -1,8 +1,8 @@
 """One scoring from start to finish (Facade): decode, score, rate, report.
 
 Nothing about the audio, the sentence words or the recognised sounds is logged or kept: the objects
-here live for one request (spec FR-017, SC-005). Hints and the pitch comparison are added by the
-phases of user stories 2 and 3.
+here live for one request (spec FR-017, SC-005). Hints come from the rules in `hints/`; the pitch
+comparison is added by the phase of user story 3.
 """
 
 import time
@@ -10,13 +10,20 @@ import time
 from fastapi import BackgroundTasks
 from starlette.concurrency import run_in_threadpool
 
-from pronunciation_svc.assessment.model import AssessmentResult, Pitch, Timings
+from pronunciation_svc.assessment.model import (
+    AssessmentResult,
+    Hint,
+    Pitch,
+    Timings,
+    WordResult,
+)
 from pronunciation_svc.assessment.rating import (
     assess_quality,
     sentence_scores,
     to_word_results,
 )
 from pronunciation_svc.errors import from_audio_error
+from pronunciation_svc.hints.rule import AttemptView
 from pronunciation_svc.practice.content import PracticeSentence
 from pronunciation_svc.reporting.port import AttemptScores
 from pronunciation_svc.services import Services
@@ -33,6 +40,11 @@ def _elapsed_ms(started: float) -> int:
 class AssessmentService:
     def __init__(self, services: Services) -> None:
         self._services = services
+
+    def _hints(
+        self, sentence: PracticeSentence, words: list[WordResult], prosody: int
+    ) -> list[Hint]:
+        return self._services.hints.hints(AttemptView.of(sentence, words, prosody))
 
     async def assess(
         self,
@@ -75,7 +87,7 @@ class AssessmentService:
             fluency=scores.fluency if scores else None,
             prosody=scores.prosody if scores else None,
             words=words,
-            hints=[],
+            hints=self._hints(sentence, words, scores.prosody) if scores else [],
             pitch=Pitch(learner=[], reference=None),
             durationSec=round(decoded.duration_sec, 3),
             timingsMs=Timings(decode=decode_ms, assess=assess_ms, reference=0),

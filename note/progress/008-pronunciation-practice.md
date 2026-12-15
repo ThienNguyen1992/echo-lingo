@@ -15,8 +15,8 @@
 | 01 | Setup: biến môi trường, compose, phụ thuộc Python, recharts | T001–T004 | `feature-08-pronunciation-practice-phase-01-setup` | `1080470` | 🟡 đã commit, chưa push |
 | 02 | Nền: chuyển bộ giải mã audio sang py-common, engine giả, khung service | T005–T016 | `feature-08-pronunciation-practice-phase-02-foundational` | `dd37355` | 🟡 đã commit, chưa push |
 | 03 | Engine thật (cần máy chủ repo, tải 2,4 GB) | T017–T022 | `feature-08-pronunciation-practice-phase-03-real-engine` | | ⚪ |
-| 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | (commit phase 4) | 🟡 đã commit, chưa push |
-| 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | | ⚪ |
+| 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | `5ea0599` | 🟡 đã commit, chưa push |
+| 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | (commit phase 5) | 🟡 đã commit, chưa push |
 | 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | | ⚪ |
 | 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | | ⚪ |
 | 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | | ⚪ |
@@ -86,3 +86,26 @@
 | 4.6 | Bằng mắt (cần engine thật, phase 3) | mở `/pronunciation/th-sounds`, bấm Nghe mẫu, Ghi âm, đọc câu, Dừng | thấy điểm tổng, 3 phần, từ sai tô đỏ có biểu tượng ✕ |
 
 **Checkpoint**: toàn bộ chạy với cổng giả và engine giả. Chạy cả bộ Playwright song song thì 6 test cũ của voice/topics thỉnh thoảng lỗi do dùng chung mock socket; chạy `--workers=1` thì pass hết (không liên quan thay đổi này). Chưa chạy compose, chưa có điểm từ engine thật.
+
+## Phase 5 — US2 Âm nào sai và cách sửa 🟡 (T035–T050)
+
+**Đã làm:**
+- `pronunciation-svc/hints/`: bộ gợi ý theo mẫu Strategy. Mỗi nhóm lỗi một lớp luật (`FinalConsonantDropRule`, `ThSoundRule`, `ShVsSRule`, `AeVsERule`, `EdEndingRule`, `SEndingRule`, `VowelLengthRule`, `ConsonantClusterRule`, `StressProsodyRule`), thêm luật = thêm một class và một dòng trong `registry.py`. `HintEngine` chạy các luật, gộp luật cùng nhóm, mỗi nhóm tối đa một gợi ý, xếp nặng trước (severity 1 = nặng nhất); bản ghi chưa chấm được hoặc toàn từ tốt thì không có gợi ý. Luật chỉ đọc âm và chính tả của từ đã nghe, không động tới âm thanh.
+- `AssessmentService` gọi `HintEngine` và trả `hints` (kèm `wordIndexes`, `messageVi` nêu đúng âm, `titleVi` là tên nhóm).
+- `categories.json` có đủ 9 nhóm với mô tả, mẹo tiếng Việt, khẩu hình, tên hình minh họa. Câu luyện của 7 nhóm mới nằm ở phase 7 (T063): hiện các nhóm này báo "đang được soạn câu luyện".
+- 9 hình minh họa SVG tự vẽ trong `apps/web/src/assets/pronunciation/` (kèm `SOURCES.md`: tác phẩm gốc của dự án, cùng giấy phép với repo).
+- Web: bấm một từ mở hộp thoại (thẻ `<dialog>` gốc: giữ focus, Esc đóng, trả focus về từ) với bảng âm chuẩn và âm đã đọc, mỗi âm có ký hiệu và chữ (✓ đúng, ✗ sai, – thiếu, + thừa), nút **Nghe từ này**; từ không nghe thấy báo chưa so sánh được. Dưới điểm là các thẻ **Cách sửa**: tên nhóm, âm bị lỗi, mẹo, khẩu hình, hình minh họa, liên kết tới nhóm; toàn từ tốt thì hiện lời khen thay cho thẻ.
+- Chưa có engine thật: hợp đồng giữa `phones` của engine và các luật chưa được thử với OpenPronounce (phase 3), có thể phải chỉnh ký hiệu IPA.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 5.1 | Luật và bộ gộp (FR-006, FR-007) | `uv run --package pronunciation-svc pytest apps/pronunciation-svc/tests/hints -q` | 40 passed |
+| 5.2 | API: think → tink, âm cuối rơi, cả hai, không có gợi ý khi không dùng được | `uv run --package pronunciation-svc pytest apps/pronunciation-svc -q` | 169 passed |
+| 5.3 | Nhãn âm, trạng thái nhóm rỗng | `npm.cmd run test --workspace=web` | 124 pass |
+| 5.4 | Hộp thoại từ, thẻ gợi ý, hình thật sự tải, lời khen | `npm.cmd run test:e2e --workspace=web -- e2e/pronunciation.spec.ts` | 14 passed |
+| 5.5 | Typecheck và lint | `npm.cmd run typecheck --workspace=web; npx.cmd eslint apps/web` | 0 lỗi |
+| 5.6 | Bằng mắt (cần engine thật) | đọc sai "think" và bỏ âm cuối "right", mở `/pronunciation/th-sounds` | từ đỏ, bấm ra bảng âm, thẻ "Âm th" và "Âm cuối" kèm hình |
+
+**Checkpoint**: "xong khi" của backlog đúng trên engine giả: âm cuối bị bỏ và âm "th" bị tô đỏ và nhận đúng mẹo. Văn bản mẹo tiếng Việt do tôi soạn, chờ bạn đọc duyệt (T048). Chưa chạy với engine thật.

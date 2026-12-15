@@ -4,14 +4,16 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { HintsPanel } from '@/components/pronunciation/hints-panel';
 import { ListenButtons } from '@/components/pronunciation/listen-buttons';
 import { RecordControls } from '@/components/pronunciation/record-controls';
 import { ScorePanel } from '@/components/pronunciation/score-panel';
 import { SentenceWords } from '@/components/pronunciation/sentence-words';
+import { WordPopover } from '@/components/pronunciation/word-popover';
 import { ApiError } from '@/lib/api-client';
 import { fetchCategories, fetchSentences } from '@/lib/pronunciation/api';
 import type { PracticeCategory, PracticeSentence } from '@/lib/pronunciation/api';
-import { LOAD_FAILED, NOT_FOUND_CATEGORY } from '@/lib/pronunciation/labels';
+import { GROUP_EMPTY, LOAD_FAILED, NOT_FOUND_CATEGORY } from '@/lib/pronunciation/labels';
 import { loadState } from '@/lib/pronunciation/load-state';
 import { useAttempt } from '@/lib/pronunciation/use-attempt';
 import { useModelAudio } from '@/lib/pronunciation/use-model-audio';
@@ -54,11 +56,13 @@ export function PracticeView({ categoryId }: { categoryId: string }) {
       </Link>
       {state.kind === 'missing' && <Notice text={NOT_FOUND_CATEGORY} />}
       {state.kind === 'failed' && <Notice text={LOAD_FAILED} />}
+      {state.kind === 'empty' && <Notice text={GROUP_EMPTY} />}
       {state.kind === 'loading' && <Notice text="Đang tải bài luyện…" />}
       {state.kind === 'ready' && (
         <SentencePractice
           key={state.sentence.id}
           category={state.category}
+          categories={categories.data ?? []}
           sentence={state.sentence}
         />
       )}
@@ -68,9 +72,11 @@ export function PracticeView({ categoryId }: { categoryId: string }) {
 
 function SentencePractice({
   category,
+  categories,
   sentence,
 }: {
   category: PracticeCategory;
+  categories: PracticeCategory[];
   sentence: PracticeSentence;
 }) {
   const model = useModelAudio(sentence.text);
@@ -100,15 +106,18 @@ function SentencePractice({
         words={sentence.words}
         results={words}
         selected={selected}
-        onSelect={(index) => setSelected(index === selected ? null : index)}
+        onSelect={setSelected}
       />
-      {picked && (
-        <p role="status" className="text-sm">
-          <strong>{picked.text}</strong>: {picked.score} điểm
-        </p>
-      )}
+      {picked && <WordPopover key={picked.index} word={picked} onClose={() => setSelected(null)} />}
       <RecordControls attempt={attempt} />
       {result && <ScorePanel result={result} />}
+      {result && (
+        <HintsPanel
+          result={result}
+          categories={categories}
+          words={sentence.words.map((word) => word.text)}
+        />
+      )}
     </article>
   );
 }

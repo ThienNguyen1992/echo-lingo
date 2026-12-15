@@ -156,3 +156,36 @@ def test_the_samples_reach_the_engine_as_16k_mono_floats(make_client, make_wav) 
     with make_client(FakeAssessor(spy)) as client:
         _post(client, make_wav(1.0))
     assert seen[0].dtype == np.float32 and seen[0].size == 16_000
+
+
+def test_think_heard_as_tink_gets_the_th_tip_for_that_word(make_client, make_wav) -> None:
+    with make_client(FakeAssessor(wrong_words=["think"])) as client:
+        body = _post(client, make_wav(1.0)).json()
+    assert [(h["group"], h["wordIndexes"]) for h in body["hints"]] == [("th-sounds", [1])]
+    hint = body["hints"][0]
+    assert (hint["severity"], hint["titleVi"]) == (1, "Âm th")
+    assert "/θ/ nghe như /t/" in hint["messageVi"]
+
+
+def test_a_dropped_final_sound_gets_the_final_consonant_tip(make_client, make_wav) -> None:
+    with make_client(FakeAssessor(wrong_words=["red"])) as client:
+        body = _post(client, make_wav(1.0), sentence="final-consonants-01").json()
+    red = body["words"][2]
+    assert (red["text"], red["rating"]) == ("red", "wrong")
+    assert [(h["group"], h["wordIndexes"]) for h in body["hints"]] == [("final-consonants", [2])]
+    assert "/d/" in body["hints"][0]["messageVi"]
+
+
+def test_both_problems_come_most_serious_first_with_one_hint_per_group(
+    make_client, make_wav
+) -> None:
+    with make_client(FakeAssessor(wrong_words=["the", "red"])) as client:
+        body = _post(client, make_wav(1.0), sentence="final-consonants-01").json()
+    hints = body["hints"]
+    assert [h["severity"] for h in hints] == [1, 2]
+    assert sorted(h["group"] for h in hints) == ["final-consonants", "th-sounds"]
+    assert len({h["group"] for h in hints}) == len(hints)
+
+
+def test_an_unusable_recording_has_no_hints(client, make_wav) -> None:
+    assert _post(client, make_wav(1.0, level=0)).json()["hints"] == []

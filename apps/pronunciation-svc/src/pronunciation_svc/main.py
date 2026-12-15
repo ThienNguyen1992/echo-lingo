@@ -17,6 +17,8 @@ from pronunciation_svc.assessment.factory import create_assessor
 from pronunciation_svc.assessment.limits import ConcurrencyLimitedAssessor
 from pronunciation_svc.errors import install_pronunciation_error_handlers
 from pronunciation_svc.health import Probe, rabbitmq_check, rabbitmq_probe
+from pronunciation_svc.hints.engine import HintEngine
+from pronunciation_svc.hints.registry import default_rules
 from pronunciation_svc.practice.content import load_content
 from pronunciation_svc.reference.port import ReferenceAudio
 from pronunciation_svc.reporting.port import AttemptReporter
@@ -74,6 +76,7 @@ def create_app(
                     queue_max=settings.ASSESS_QUEUE_MAX,
                     timeout_sec=settings.ASSESS_TIMEOUT_SEC,
                 ),
+                hints=HintEngine(default_rules(), {c.id: c.nameVi for c in content.categories}),
                 reference=reference,
                 reporter=reporter,
             )

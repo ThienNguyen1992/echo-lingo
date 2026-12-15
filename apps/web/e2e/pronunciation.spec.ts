@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 import {
+  ALL_GOOD,
   mockPronunciationGateway,
   SCORED,
   UNUSABLE,
@@ -142,4 +143,109 @@ test('an unknown sound group shows a notice and a way back', async ({ page, cont
   await expect(page.getByText(/Không tìm thấy nhóm âm/)).toBeVisible();
   await page.getByRole('link', { name: /Tất cả nhóm âm/ }).click();
   await expect(page).toHaveURL(/\/pronunciation$/);
+});
+
+// T036 (feature 008, US2): which sound was wrong and how to fix it.
+
+test('a word opens a dialog with expected and heard sounds, marked in words and symbols', async ({
+  page,
+  context,
+}) => {
+  const calls = await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await page.getByRole('button', { name: 'think, Cần sửa, 20 điểm' }).click();
+  const dialog = page.getByRole('dialog', { name: 'think' });
+  await expect(dialog).toBeVisible();
+
+  // The wrong sound is marked by a symbol and the word "sai", not by colour alone.
+  const wrong = dialog.getByRole('row', { name: 'Âm chuẩn /θ/, bạn đọc /t/: sai' });
+  await expect(wrong).toHaveAttribute('data-status', 'wrong');
+  await expect(wrong).toContainText('✗');
+  await expect(wrong).toContainText('sai');
+  await expect(dialog.getByRole('row', { name: 'Âm chuẩn /ɪ/, bạn đọc /ɪ/: đúng' })).toContainText(
+    '✓',
+  );
+
+  // The word has its own Listen button.
+  await dialog.getByRole('button', { name: 'Nghe từ này' }).click();
+  await expect.poll(() => calls.tts.map((c) => c.text)).toContain('think');
+
+  // Escape closes it and focus goes back to the word.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'think, Cần sửa, 20 điểm' })).toBeFocused();
+});
+
+test('a word that was never heard says it cannot be compared', async ({ page, context }) => {
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await page.getByRole('button', { name: 'path, Chưa nghe thấy từ này, 0 điểm' }).click();
+  const dialog = page.getByRole('dialog', { name: 'path' });
+  await expect(dialog.getByText(/chưa so sánh được từng âm/)).toBeVisible();
+  await expect(dialog.getByRole('table')).toBeHidden();
+  await dialog.getByRole('button', { name: 'Đóng' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('each problem group gets a tip card with its drawing, most serious first', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  const tips = page.getByRole('region', { name: 'Gợi ý sửa lỗi' });
+  const cards = tips.getByRole('listitem');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0).getByRole('heading', { name: 'Âm th' })).toBeVisible();
+  await expect(cards.nth(1).getByRole('heading', { name: 'Âm cuối' })).toBeVisible();
+  await expect(cards.nth(0)).toContainText('/θ/ nghe như /t/');
+  await expect(cards.nth(0)).toContainText('Cần chú ý: think, this');
+  await expect(cards.nth(1)).toContainText('Khẩu hình');
+
+  // The drawing is there and really loaded.
+  const drawing = cards.nth(0).getByRole('img', { name: /Hình minh họa vị trí miệng và lưỡi/ });
+  await expect(drawing).toBeVisible();
+  await expect
+    .poll(() => drawing.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+
+  await expect(cards.nth(1).getByRole('link', { name: /Luyện nhóm/ })).toHaveAttribute(
+    'href',
+    '/pronunciation/final-consonants',
+  );
+});
+
+test('an attempt with every word clean gets encouragement and no tip', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { assessResult: ALL_GOOD });
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await expect(page.getByText(/Mọi từ đều rõ ràng/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Gợi ý sửa lỗi' })).toBeHidden();
+});
+
+test('an unusable recording shows no tip and no encouragement', async ({ page, context }) => {
+  await mockPronunciationGateway(page, context, { assessResult: UNUSABLE });
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await expect(page.getByText('Chưa chấm được bản ghi này')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Gợi ý sửa lỗi' })).toBeHidden();
+  await expect(page.getByText(/Mọi từ đều rõ ràng/)).toBeHidden();
+});
+
+test('a group whose sentences are not written yet says so', async ({ page, context }) => {
+  await mockPronunciationGateway(page, context, { sentences: [] });
+  await page.goto('/pronunciation/th-sounds');
+  await expect(page.getByText(/đang được soạn câu luyện/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Ghi âm/ })).toBeHidden();
 });

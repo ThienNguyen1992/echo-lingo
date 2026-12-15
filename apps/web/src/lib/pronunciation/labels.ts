@@ -130,3 +130,34 @@ export function clock(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
+
+export type PhoneStatus = 'ok' | 'wrong' | 'missing' | 'extra';
+
+/** A mark and a word for each state of a sound, so the wrong ones show without colour (FR-020). */
+export const PHONE_MARK: Record<PhoneStatus, { symbol: string; label: string }> = {
+  ok: { symbol: '✓', label: 'đúng' },
+  wrong: { symbol: '✗', label: 'sai' },
+  missing: { symbol: '–', label: 'thiếu' },
+  extra: { symbol: '+', label: 'thừa' },
+};
+
+/** `/θ/` or a dash when there is no sound on that side. */
+export function soundText(sound: string | null | undefined): string {
+  return sound ? `/${sound}/` : '—';
+}
+
+export function phoneAriaLabel(
+  expected: string,
+  heard: string | null,
+  status: PhoneStatus,
+): string {
+  const mark = PHONE_MARK[status].label;
+  return `Âm chuẩn ${soundText(expected)}, bạn đọc ${soundText(heard)}: ${mark}`;
+}
+
+export const NOTHING_TO_COMPARE =
+  'Chưa nghe thấy từ này nên chưa so sánh được từng âm. Hãy đọc lại cả câu rõ hơn.';
+export const ENCOURAGEMENT =
+  'Tuyệt vời! Mọi từ đều rõ ràng, chưa có gợi ý nào cần sửa. Hãy thử câu khác hoặc đọc lại để giữ phong độ.';
+export const NO_DRAWING = 'Chưa có hình minh họa cho nhóm âm này.';
+export const GROUP_EMPTY = 'Nhóm âm này đang được soạn câu luyện. Bạn quay lại sau nhé.';

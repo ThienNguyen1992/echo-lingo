@@ -6,6 +6,7 @@ from fastapi import Request
 
 from pronunciation_svc.assessment.limits import ConcurrencyLimitedAssessor
 from pronunciation_svc.errors import not_ready
+from pronunciation_svc.hints.engine import HintEngine
 from pronunciation_svc.practice.content import PracticeContent
 from pronunciation_svc.reference.port import ReferenceAudio
 from pronunciation_svc.reporting.port import AttemptReporter
@@ -19,6 +20,7 @@ class Services:
     warm_up: WarmUp
     content: PracticeContent
     assessor: ConcurrencyLimitedAssessor
+    hints: HintEngine
     # The HTTP and RabbitMQ adapters arrive with the phases that need them (6 and 8): without
     # one the matching step is skipped (the model pitch is null, the attempt is not reported).
     reference: ReferenceAudio | None
