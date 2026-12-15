@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { ModePicker } from '@/components/corrections/mode-picker';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
 import { markOpenerToSpeak } from '@/lib/voice/replay';
@@ -19,6 +20,7 @@ export function StartTalk() {
         <h1 className="text-3xl font-bold tracking-tight">Luyện nói</h1>
         <p className="text-muted-foreground">Chọn cách bạn muốn trò chuyện với người bạn AI.</p>
       </header>
+      <ModePicker />
       <div className="grid gap-4 md:grid-cols-3">
         <FreeTalkCard />
         <ModeLinkCard

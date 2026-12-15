@@ -1,4 +1,10 @@
-import type { Message, RepeatNotice, SentenceAudio, SttWord } from '@echo-lingo/contracts';
+import type {
+  CorrectionMode,
+  Message,
+  RepeatNotice,
+  SentenceAudio,
+  SttWord,
+} from '@echo-lingo/contracts';
 
 import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
@@ -45,6 +51,11 @@ export interface TurnContext {
   words?: SttWord[];
   /** Learner level, voice, speed and recording consent, read at the start of the turn (uncached). */
   profile?: LearnerProfile;
+  /**
+   * Feature 012: how corrections are shown in this turn, read from the profile at its start.
+   * Unset when the profile could not be read: the turn then has no correction.
+   */
+  correctionMode?: CorrectionMode;
   /** Stage timings of this turn (never audio or text). */
   timer: StageTimer;
   /** Earlier messages, oldest first, without the current learner message. */

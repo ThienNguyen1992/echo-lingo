@@ -13,7 +13,7 @@
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Setup: contracts, biến môi trường, khung bộ câu có đáp án | T001–T004 | `feature-12-correction-modes-phase-01-setup` | `1d1076e` | 🟡 đã commit, chưa push |
-| 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | (điền sau commit) | 🟡 đã commit, chưa push |
+| 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | `e02fd51` | 🟡 đã commit, chưa push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |

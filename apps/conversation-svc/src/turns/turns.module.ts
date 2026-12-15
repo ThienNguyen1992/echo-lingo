@@ -10,6 +10,7 @@ import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
 import { PersistLearnerMessageStep } from './steps/persist-learner-message.step';
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
+import { ResolveCorrectionModeStep } from './steps/resolve-correction-mode.step';
 import { StoreRecordingStep } from './steps/store-recording.step';
 import { SynthesizeSpeechStep } from './steps/synthesize-speech.step';
 import { TrackTargetWordsStep } from './steps/track-target-words.step';
@@ -25,6 +26,7 @@ const STEPS = [
   ValidateInputStep,
   LoadHistoryStep,
   PersistLearnerMessageStep,
+  ResolveCorrectionModeStep,
   TrackTargetWordsStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
@@ -36,6 +38,7 @@ const AUDIO_STEPS = [
   ValidateInputStep,
   LoadHistoryStep,
   PersistLearnerMessageStep,
+  ResolveCorrectionModeStep,
   TrackTargetWordsStep,
   StoreRecordingStep,
   SynthesizeSpeechStep,

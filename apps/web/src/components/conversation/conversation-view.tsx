@@ -17,6 +17,7 @@ import { SubtitlesToggle } from '@/components/conversation/subtitles-toggle';
 import { VocabularyPanel } from '@/components/conversation/vocabulary-panel';
 import { VoiceControls } from '@/components/conversation/voice-controls';
 import { VoiceSwitch } from '@/components/conversation/voice-switch';
+import { ModeSwitcher } from '@/components/corrections/mode-switcher';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import type { ConversationState, SessionEndSummary } from '@/lib/conversation/conversation-store';
 import {
@@ -97,6 +98,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
     >
       <PartnerHeader cefrLevel={session.cefrLevel} topic={topic}>
         <div className="ml-auto flex items-center gap-2">
+          <ModeSwitcher />
           <VoiceControls />
           <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
           <SubtitlesToggle on={subtitles} onChange={setSubtitles} />

@@ -3,6 +3,7 @@
 import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
+import { ModePicker } from '@/components/corrections/mode-picker';
 import { PasswordForm } from '@/components/settings/password-form';
 import { PreferencesForm } from '@/components/settings/preferences-form';
 import { useAuth } from '@/lib/auth/auth-provider';
@@ -22,6 +23,16 @@ export function SettingsView() {
         </h2>
         {/* key: a profile saved elsewhere (another tab) resets the draft. */}
         <PreferencesForm key={user.id} me={user} />
+      </section>
+      <section aria-labelledby="corrections" className="flex flex-col gap-4 border-t pt-6">
+        <h2 id="corrections" className="text-lg font-semibold">
+          Cách sửa lỗi
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Chọn lúc nào bạn AI sửa lỗi khi bạn nói. Lựa chọn được nhớ cho các buổi sau và có thể đổi
+          ngay trong lúc trò chuyện.
+        </p>
+        <ModePicker />
       </section>
       <section aria-labelledby="password" className="flex flex-col gap-4 border-t pt-6">
         <h2 id="password" className="text-lg font-semibold">
