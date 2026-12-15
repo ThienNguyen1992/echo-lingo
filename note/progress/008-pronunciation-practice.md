@@ -12,16 +12,16 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Setup: biến môi trường, compose, phụ thuộc Python, recharts | T001–T004 | `feature-08-pronunciation-practice-phase-01-setup` | `1080470` | 🟡 đã commit, chưa push |
-| 02 | Nền: chuyển bộ giải mã audio sang py-common, engine giả, khung service | T005–T016 | `feature-08-pronunciation-practice-phase-02-foundational` | `dd37355` | 🟡 đã commit, chưa push |
-| 03 | Engine thật (cần máy chủ repo, tải 2,4 GB) | T017–T022 | `feature-08-pronunciation-practice-phase-03-real-engine` | | 🟡 đã commit (làm sau phase 10), chưa push |
-| 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | `5ea0599` | 🟡 đã commit, chưa push |
-| 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | `719deae` | 🟡 đã commit, chưa push |
-| 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | `5fdaba5` | 🟡 đã commit, chưa push |
-| 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | `002a216` | 🟡 đã commit, chưa push |
-| 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | `1883a46` | 🟡 đã commit, chưa push |
-| 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | `542e6d2` | 🟡 đã commit, chưa push |
-| 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | `d11afe4` | 🟡 đã commit (T085–T089), chưa push; T090–T092 chờ chủ repo |
+| 01 | Setup: biến môi trường, compose, phụ thuộc Python, recharts | T001–T004 | `feature-08-pronunciation-practice-phase-01-setup` | `1080470` | ✅ đã push 2026-12-15 |
+| 02 | Nền: chuyển bộ giải mã audio sang py-common, engine giả, khung service | T005–T016 | `feature-08-pronunciation-practice-phase-02-foundational` | `dd37355` | ✅ đã push 2026-12-15 |
+| 03 | Engine thật (cần máy chủ repo, tải 2,4 GB) | T017–T022 | `feature-08-pronunciation-practice-phase-03-real-engine` | `5a227cd` | ✅ đã push 2026-12-15 (làm sau phase 10) |
+| 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | `5ea0599` | ✅ đã push 2026-12-15 |
+| 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | `719deae` | ✅ đã push 2026-12-15 |
+| 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | `5fdaba5` | ✅ đã push 2026-12-15 |
+| 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | `002a216` | ✅ đã push 2026-12-15 |
+| 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | `1883a46` | ✅ đã push 2026-12-15 |
+| 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | `542e6d2` | ✅ đã push 2026-12-15 |
+| 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | `d11afe4` | ✅ đã push 2026-12-15 (T090–T092 còn mở)|
 
 ## Phase 1 — Setup 🟡 (T001–T004)
 
@@ -239,7 +239,7 @@
 
 **Checkpoint**: tài liệu, cổng coverage, script đo và ảnh báo cáo đã xong. Chất lượng chấm điểm thật (SC-002, SC-003) **chưa được đo**.
 
-## Phase 3 — Engine thật 🟡 (T017–T022; làm sau phase 10 vì chờ bạn đồng ý tải model)
+## Phase 3 — Engine thật ✅ đã push (T017–T022; làm sau phase 10 vì chờ bạn đồng ý tải model)
 
 **Đã làm:**
 - Cài extra `engine`: `openpronounce` 1.1.0 (giấy phép AGPL-3.0-or-later) và torch bản CPU. Model tải về **ngoài repo**: `C:\Users\ad\models-tkpmnc` (`HF_HOME`, ~1,3 GB, chỉ một checkpoint `facebook/wav2vec2-lv-60-espeak-cv-ft`).

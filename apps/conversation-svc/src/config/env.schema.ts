@@ -56,6 +56,10 @@ export const conversationEnvSchema = z.object({
   TOPIC_GENERATION_TIMEOUT_MS: env.int({ min: 1000, max: 60_000, default: 10_000 }),
   /** Signs generated drafts (research R7); a secret, never logged. */
   TOPIC_DRAFT_SECRET: z.string().min(32, { error: 'must be at least 32 characters' }),
+
+  // Feature 012 (specs/012-correction-modes/research.md R2).
+  /** Time for the analysis of one learner message; later it is dropped and no card is shown. */
+  CORRECTION_ANALYSIS_TIMEOUT_MS: env.int({ min: 1000, max: 10_000, default: 4000 }),
 });
 
 export type ConversationConfig = AppConfig<typeof conversationEnvSchema>;
