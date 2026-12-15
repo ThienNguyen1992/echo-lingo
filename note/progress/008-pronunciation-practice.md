@@ -17,8 +17,8 @@
 | 03 | Engine thật (cần máy chủ repo, tải 2,4 GB) | T017–T022 | `feature-08-pronunciation-practice-phase-03-real-engine` | | ⚪ |
 | 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | `5ea0599` | 🟡 đã commit, chưa push |
 | 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | `719deae` | 🟡 đã commit, chưa push |
-| 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | (commit phase 6) | 🟡 đã commit, chưa push |
-| 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | | ⚪ |
+| 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | `5fdaba5` | 🟡 đã commit, chưa push |
+| 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | (commit phase 7) | 🟡 đã commit, chưa push |
 | 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | | ⚪ |
 | 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | | ⚪ |
 | 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | | ⚪ |
@@ -130,3 +130,23 @@
 | 6.4 | Bằng mắt (cần speech-svc chạy thật) | luyện câu, bấm **So sánh** | hai đường trên một trục, nghe đủ ba đoạn theo thứ tự |
 
 **Checkpoint**: nhìn và nghe được ngữ điệu so với bản mẫu trên dữ liệu giả. Chưa chạy với speech-svc và engine thật.
+
+## Phase 7 — US4 Duyệt nhóm lỗi, luyện nhiều lần 🟡 (T060–T067)
+
+**Đã làm:**
+- Nội dung: 7 nhóm còn trống (sh-vs-s, ae-vs-e, ed-endings, s-endings, vowel-length, consonant-clusters, word-stress) có đủ 6 câu mỗi nhóm, mỗi từ có IPA. Cả 9 nhóm giờ có 54 câu. Đây là nội dung tôi viết: cần bạn đọc lại IPA và câu (T048 cũng chờ bạn duyệt tip tiếng Việt).
+- `scripts/check-practice-ipa.py`: so IPA từng từ với `espeak-ng` (chương trình GPL riêng, chỉ chạy, không là dependency) và liệt kê chỗ khác để người xem. **Chưa chạy được**: máy này chưa có `espeak-ng` (Windows và WSL đều không có), nên chưa có danh sách khác biệt đã xem.
+- Web: lưới nhóm âm `category-grid.tsx` (tên, mô tả, âm mẫu, "Lần gần nhất: 72/100 · Khá" hoặc "Chưa luyện", mỗi thẻ là một liên kết nên Tab và Enter dùng được); `use-pronunciation-progress.ts` đọc `GET /api/users/me/pronunciation-progress` và nếu lỗi thì chỉ ẩn điểm trên thẻ; `use-attempts.ts` giữ danh sách lần luyện của buổi này trong bộ nhớ (không lưu đâu cả, rời trang là mất); trang luyện có Câu trước/Câu sau, bộ chọn câu 1..N, nút **Thử lại** (xóa điểm hiện tại nhưng giữ lần trước trong danh sách) và danh sách các lần luyện theo thứ tự. Bản ghi không dùng được thì không vào danh sách.
+- Điểm trên thẻ chỉ hiện khi phase 8 (user-svc) phục vụ endpoint tiến độ; trước đó thẻ hiện "Chưa luyện".
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 7.1 | Nội dung đủ: ≥ 8 nhóm, 5–8 câu mỗi nhóm, mọi từ có IPA, id không trùng, mỗi nhóm có tip, mô tả miệng và hình (SC-004) | `uv run --package pronunciation-svc --extra test pytest apps/pronunciation-svc -q` | 253 passed |
+| 7.2 | Danh sách lần luyện, thử lại giữ lần trước, Câu trước/sau, đọc điểm tiến độ | `npm.cmd run test --workspace=web` | 149 pass |
+| 7.3 | Lưới nhóm, điểm gần nhất, bàn phím, tiến độ lỗi vẫn hiện thẻ, Câu trước/sau, Thử lại, danh sách 3 mục, chưa đăng nhập → đăng nhập, ≤ 6 thao tác tới điểm đầu tiên | `npm.cmd run test:e2e --workspace=web -- e2e/pronunciation.spec.ts` | 29 passed (cả bộ: 99 passed, 12 skipped với `--workers=1`) |
+| 7.4 | Bằng mắt (cần chạy dịch vụ thật) | mở `/pronunciation`, vào một nhóm, đọc 2 câu và bấm Thử lại | danh sách có 3 mục theo thứ tự; điểm trên thẻ cập nhật sau phase 8 |
+| 7.5 | IPA so với espeak-ng | cài `espeak-ng`, rồi `python scripts/check-practice-ipa.py` | liệt kê các từ khác nhau để bạn xem tay |
+
+**Checkpoint**: cả trang luyện dùng được trên dữ liệu giả; điểm trên thẻ sẽ hiện khi phase 8 phục vụ tiến độ. IPA của 42 câu mới chưa được đối chiếu với espeak-ng.

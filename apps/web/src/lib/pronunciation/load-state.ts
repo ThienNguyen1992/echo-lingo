@@ -19,26 +19,28 @@ export type LoadState =
 function readyOrWaiting(
   category: PracticeCategory | undefined,
   sentences: QueryLike<PracticeSentence[]>,
+  index: number,
 ): LoadState {
   if (!category) return { kind: 'loading' };
-  const sentence = sentences.data?.[0];
+  const sentence = sentences.data?.[index] ?? sentences.data?.[0];
   if (sentence) return { kind: 'ready', category, sentence };
   return sentences.isSuccess ? { kind: 'empty' } : { kind: 'loading' };
 }
 
 /**
  * What the practice page shows for a sound group: a notice when the group does not exist, a notice
- * when loading failed, a note when the group has no sentences yet, a waiting line, or the first
- * sentence (T034).
+ * when loading failed, a note when the group has no sentences yet, a waiting line, or the chosen
+ * sentence (the first by default; T034, T067).
  */
 export function loadState(
   categoryId: string,
   categories: QueryLike<PracticeCategory[]>,
   sentences: QueryLike<PracticeSentence[]>,
+  index = 0,
 ): LoadState {
   const category = categories.data?.find((c) => c.id === categoryId);
   const unknownGroup = sentences.errorStatus === 404 || (categories.isSuccess && !category);
   if (unknownGroup) return { kind: 'missing' };
   if (categories.isError || sentences.isError) return { kind: 'failed' };
-  return readyOrWaiting(category, sentences);
+  return readyOrWaiting(category, sentences, index);
 }

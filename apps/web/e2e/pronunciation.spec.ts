@@ -7,6 +7,7 @@ import {
   NO_MODEL,
   NO_PITCH,
   SCORED,
+  SENTENCES,
   UNUSABLE,
   WARNING,
 } from './support/pronunciation-fixtures';
@@ -362,4 +363,162 @@ test('if the model voice fails when Compare is pressed, the learner is told and 
   await expect(page.getByText(/Chưa nghe được giọng mẫu lúc này/)).toBeVisible();
   expect((await plays()).filter((url) => url.startsWith('blob:'))).toHaveLength(0);
   await expect(page.getByRole('button', { name: /So sánh: mẫu/ })).toBeVisible();
+});
+
+// T062 (feature 008, US4): browse the groups, move between sentences, keep the visit's attempts.
+
+const PROGRESS = {
+  today: { day: '2026-12-15', attempts: 2, average: 71 },
+  groups: [
+    {
+      category: 'th-sounds',
+      overall: 71.6,
+      accuracy: 70,
+      fluency: 80,
+      prosody: 60,
+      scoredAt: '2026-12-15T03:00:00Z',
+    },
+  ],
+};
+
+test('each group card shows its name, description and example sound, and the latest score if tried', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { progress: PROGRESS });
+  await page.goto('/pronunciation');
+
+  const tried = page.getByRole('link', { name: /Âm "th"/ });
+  await expect(tried).toContainText('Âm /θ/ và /ð/ không có trong tiếng Việt.');
+  await expect(tried).toContainText('Âm θ ð');
+  await expect(tried).toContainText('Lần gần nhất: 72/100 · Khá');
+  const untried = page.getByRole('link', { name: /Âm cuối/ });
+  await expect(untried).toContainText('Chưa luyện');
+});
+
+test('a card is reachable and opened with the keyboard', async ({ page, context }) => {
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation');
+  const first = page.getByRole('link', { name: /Âm cuối/ });
+  await first.focus();
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: /Âm "th"/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/pronunciation\/th-sounds$/);
+});
+
+test('when the progress read fails the cards still show, just without scores', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { progressStatus: 500 });
+  await page.goto('/pronunciation');
+  await expect(page.getByRole('link', { name: /Âm "th"/ })).toBeVisible();
+  await expect(page.getByText('Lần gần nhất')).toHaveCount(0);
+  await expect(page.getByText(/Chưa tải được bài luyện/)).toHaveCount(0);
+});
+
+test('previous and next move through the sentences and the picker jumps to one', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { sentences: SENTENCES });
+  await page.goto('/pronunciation/th-sounds');
+  const heading = (name: string) => page.getByRole('heading', { name });
+
+  await expect(heading('I think this is the right path.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Câu trước' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Câu sau' }).click();
+  await expect(heading('Thank you for the three gifts.')).toBeVisible();
+  await page.getByRole('button', { name: 'Câu 3', exact: true }).click();
+  await expect(heading('My mother and father are there.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Câu 3', exact: true })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await expect(page.getByRole('button', { name: 'Câu sau' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Câu trước' }).click();
+  await expect(heading('Thank you for the three gifts.')).toBeVisible();
+});
+
+test('Try again clears the score but keeps the earlier attempt in the list', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { sentences: SENTENCES });
+  await page.goto('/pronunciation/th-sounds');
+  await expect(page.getByRole('region', { name: 'Các lần luyện trong buổi này' })).toHaveCount(0);
+
+  await recordOnce(page);
+  const list = page.getByRole('region', { name: 'Các lần luyện trong buổi này' });
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(list).toContainText('Lần 1');
+  await expect(list).toContainText('Câu 1');
+  await expect(list).toContainText('72/100 · Khá');
+
+  await page.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(page.getByRole('img', { name: /Điểm tổng/ })).toHaveCount(0);
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+
+  await recordOnce(page);
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await expect(list.getByRole('listitem').nth(1)).toContainText('Lần 2');
+});
+
+test('scoring two sentences and retrying one gives three entries in order', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { sentences: SENTENCES });
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+  await page.getByRole('button', { name: 'Câu sau' }).click();
+  await recordOnce(page);
+  await page.getByRole('button', { name: 'Thử lại' }).click();
+  await recordOnce(page);
+
+  const items = page
+    .getByRole('region', { name: 'Các lần luyện trong buổi này' })
+    .getByRole('listitem');
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).toContainText('Câu 1');
+  await expect(items.nth(1)).toContainText('Câu 2');
+  await expect(items.nth(2)).toContainText('Câu 2');
+});
+
+test('an unusable recording is not listed, and leaving the page empties the list', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { assessResult: UNUSABLE });
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+  await expect(page.getByRole('region', { name: 'Các lần luyện trong buổi này' })).toHaveCount(0);
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await mockPronunciationGateway(page, context);
+  await page.getByRole('button', { name: /^Ghi âm/ }).click();
+  await page.waitForTimeout(900);
+  await page.getByRole('button', { name: 'Dừng và chấm điểm' }).click();
+  await expect(page.getByRole('region', { name: 'Các lần luyện trong buổi này' })).toBeVisible();
+
+  await page.getByRole('link', { name: /Tất cả nhóm âm/ }).click();
+  await page.getByRole('link', { name: /Âm "th"/ }).click();
+  await expect(page.getByRole('region', { name: 'Các lần luyện trong buổi này' })).toHaveCount(0);
+});
+
+test('from the list to the first score takes at most six actions', async ({ page, context }) => {
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation'); // 1: open the page
+  await page.getByRole('link', { name: /Âm "th"/ }).click(); // 2: choose a group
+  await page.getByRole('button', { name: /^Ghi âm/ }).click(); // 3: record
+  await page.waitForTimeout(900);
+  await page.getByRole('button', { name: 'Dừng và chấm điểm' }).click(); // 4: stop
+  await expect(page.getByRole('img', { name: /Điểm tổng 72/ })).toBeVisible();
+});
+
+test('a visitor without a session is sent to sign in', async ({ page }) => {
+  await page.goto('/pronunciation');
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fpronunciation$/);
 });

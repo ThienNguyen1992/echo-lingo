@@ -169,3 +169,14 @@ export const PITCH_AXIS_NOTE =
   'Mỗi đường được vẽ quanh độ cao trung bình của chính giọng đó, nên bạn so sánh được kiểu lên xuống giọng dù giọng cao hay thấp.';
 export const COMPARE_BUTTON = 'So sánh: mẫu → bạn → mẫu';
 export const COMPARE_STOP = 'Dừng';
+
+export const ATTEMPTS_TITLE = 'Các lần luyện trong buổi này';
+export const ATTEMPTS_NOTE = 'Danh sách chỉ giữ trong lúc bạn ở trang này.';
+export const TRY_AGAIN = 'Thử lại';
+export const PREVIOUS_SENTENCE = 'Câu trước';
+export const NEXT_SENTENCE = 'Câu sau';
+export const PICKER_LABEL = 'Chọn câu trong nhóm';
+export const CATEGORIES_INTRO =
+  'Chọn nhóm âm người Việt hay gặp khó, nghe câu mẫu, đọc lại và xem từ nào cần sửa.';
+export const LATEST_SCORE = 'Lần gần nhất';
+export const NOT_TRIED = 'Chưa luyện';

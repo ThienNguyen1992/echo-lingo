@@ -35,3 +35,10 @@ test('any other failure is "failed", not "missing"', () => {
 test('a group with no sentences yet says so instead of waiting for ever', () => {
   assert.equal(loadState('th-sounds', ok([category]), ok([])).kind, 'empty');
 });
+
+test('the chosen sentence is shown, and the first one when the choice is out of range', () => {
+  const second = { id: 'th-sounds-02', text: 'y', words: [] };
+  const list = ok([sentence, second]);
+  assert.equal(loadState('th-sounds', ok([category]), list, 1).sentence, second);
+  assert.equal(loadState('th-sounds', ok([category]), list, 9).sentence, sentence);
+});

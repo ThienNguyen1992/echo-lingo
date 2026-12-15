@@ -82,6 +82,37 @@ const word = (
   phones,
 });
 
+/** Three more sentences of the same group, so previous / next and the picker have something to do. */
+export const SENTENCES: Schemas['PracticeSentence'][] = [
+  SENTENCE,
+  {
+    id: 'th-sounds-02',
+    category: 'th-sounds',
+    text: 'Thank you for the three gifts.',
+    words: [
+      { text: 'Thank', ipa: 'θæŋk', focus: true },
+      { text: 'you', ipa: 'juː', focus: false },
+      { text: 'for', ipa: 'fɔːr', focus: false },
+      { text: 'the', ipa: 'ðə', focus: true },
+      { text: 'three', ipa: 'θriː', focus: true },
+      { text: 'gifts', ipa: 'ɡɪfts', focus: false },
+    ],
+  },
+  {
+    id: 'th-sounds-03',
+    category: 'th-sounds',
+    text: 'My mother and father are there.',
+    words: [
+      { text: 'My', ipa: 'maɪ', focus: false },
+      { text: 'mother', ipa: 'mʌðər', focus: true },
+      { text: 'and', ipa: 'ænd', focus: false },
+      { text: 'father', ipa: 'fɑːðər', focus: true },
+      { text: 'are', ipa: 'ɑːr', focus: false },
+      { text: 'there', ipa: 'ðɛr', focus: true },
+    ],
+  },
+];
+
 export const FINAL_CATEGORY: Schemas['PracticeCategory'] = {
   id: 'final-consonants',
   nameVi: 'Âm cuối',
@@ -224,6 +255,9 @@ interface MockOptions {
   sentences?: Schemas['PracticeSentence'][];
   assessResult?: Schemas['AssessmentResult'];
   assessStatus?: number;
+  /** The progress read: an answer body, or a status to fail with (default: 404, not there yet). */
+  progress?: unknown;
+  progressStatus?: number;
   /** Status of the model voice call (default 200). */
   ttsStatus?: number;
 }
@@ -269,6 +303,10 @@ export async function mockPronunciationGateway(
         json(200, { items: [FINAL_CATEGORY, CATEGORY] }),
       '/api/pronunciation/practice/sentences': () =>
         sentencesAnswer(searchParams.get('category'), options.sentences ?? [SENTENCE]),
+      '/api/users/me/pronunciation-progress': () =>
+        options.progress === undefined
+          ? json(options.progressStatus ?? 404, { code: 'NOT_FOUND', message: 'no' })
+          : json(200, options.progress),
       '/api/speech/tts': () => {
         if (options.ttsStatus && options.ttsStatus >= 400) return json(options.ttsStatus, {});
         const sent = req.postDataJSON() as { text: string; speed: string };

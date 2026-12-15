@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
-import { CategoryList } from '@/components/pronunciation/category-list';
+import { CategoryGrid } from '@/components/pronunciation/category-grid';
 
 export const metadata: Metadata = { title: 'Phát âm' };
 
 export default function PronunciationPage() {
-  return <CategoryList />;
+  return <CategoryGrid />;
 }
