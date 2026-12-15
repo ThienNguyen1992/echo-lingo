@@ -66,7 +66,7 @@ def test_the_engine_is_chosen_by_the_settings_when_none_is_given(settings) -> No
     assert (body["engine"], body["reference"], body["reporter"]) == (
         "ConcurrencyLimitedAssessor",
         True,  # speech-svc over HTTP is the default source of the model voice
-        False,
+        True,  # and RabbitMQ the way attempts reach progress
     )
 
 

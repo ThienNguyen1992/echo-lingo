@@ -9,6 +9,7 @@ import { userEnvSchema } from './config/env.schema';
 import { healthIndicators } from './health/health.config';
 import { PersistenceModule } from './persistence/persistence.module';
 import { ProfileModule } from './profile/profile.module';
+import { ProgressModule } from './progress/progress.module';
 import { DemoLearnerSeeder } from './seed/demo-learner.seeder';
 
 export const SERVICE_NAME = 'user-svc';
@@ -26,6 +27,7 @@ export const DEFAULT_PORT = 4001;
     AuthModule,
     GoogleAuthModule,
     ProfileModule,
+    ProgressModule,
   ],
   providers: [DemoLearnerSeeder],
 })

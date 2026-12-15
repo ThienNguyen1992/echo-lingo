@@ -25,6 +25,7 @@ from pronunciation_svc.reference.contours import AudioReferenceContours
 from pronunciation_svc.reference.http import HttpReferenceAudio
 from pronunciation_svc.reference.port import ReferenceAudio
 from pronunciation_svc.reporting.port import AttemptReporter
+from pronunciation_svc.reporting.rabbit import RabbitAttemptReporter
 from pronunciation_svc.routes import assess as assess_routes
 from pronunciation_svc.routes import practice as practice_routes
 from pronunciation_svc.services import Services
@@ -74,7 +75,7 @@ def _build_services(
         assessor=scorer,
         hints=HintEngine(default_rules(), {c.id: c.nameVi for c in content.categories}),
         reference=contours,
-        reporter=reporter,
+        reporter=reporter or RabbitAttemptReporter(str(settings.RABBITMQ_URL)),
     )
 
 
@@ -110,6 +111,9 @@ def create_app(
             )
             warm_up.mark_ready()
         yield
+        closer = getattr(getattr(app.state, "services", None), "reporter", None)
+        if hasattr(closer, "aclose"):
+            await closer.aclose()
 
     app = FastAPI(title=SERVICE, version=__version__, lifespan=lifespan)
     install_correlation(app)

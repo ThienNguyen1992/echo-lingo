@@ -1,3 +1,4 @@
+import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pino from 'pino';
@@ -31,7 +32,10 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const { AppModule } = jest.requireActual<{ AppModule: Type<unknown> }>('../../src/app.module');
 
   const fakes = inMemoryRepositories();
-  let builder = Test.createTestingModule({ imports: [AppModule] });
+  let builder = Test.createTestingModule({ imports: [AppModule] })
+    // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
+    .overrideProvider(AmqpConnectionManager)
+    .useValue(new AmqpConnectionManager());
   for (const [token, fake] of fakes.providers) {
     builder = builder.overrideProvider(token).useValue(fake);
   }

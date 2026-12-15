@@ -59,3 +59,18 @@ def test_invalid_fixture_fails_generated_json_schema(path: Path) -> None:
     if event_type not in EVENT_TYPES:
         return  # an unknown type has no schema: rejected by the type check above
     assert not _validator(event_type).is_valid(data)
+
+
+def test_a_python_built_pronunciation_event_matches_the_shared_fixture() -> None:
+    """The envelope pronunciation-svc publishes has the fixture's shape and passes its schema."""
+    from py_common.contracts import create_envelope
+
+    fixture = _load(FIXTURES / "pronunciation.assessed.json")
+    built = create_envelope(
+        "pronunciation.assessed", fixture["payload"], request_id=fixture["requestId"]
+    ).model_dump(mode="json")
+    assert set(built) == set(fixture)
+    assert built["type"] == fixture["type"] and built["version"] == fixture["version"]
+    assert built["payload"] == fixture["payload"]
+    assert parse_event(built).type == "pronunciation.assessed"
+    _validator("pronunciation.assessed").validate(built)

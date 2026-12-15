@@ -15,6 +15,8 @@ import {
 } from '../../src/persistence/identity.repository';
 import type { ProfileChanges } from '../../src/persistence/profile.repository';
 import { ProfileRepository } from '../../src/persistence/profile.repository';
+import type { AttemptToRecord, RecordOutcome } from '../../src/persistence/progress.repository';
+import { ProgressRepository } from '../../src/persistence/progress.repository';
 import type {
   IdentityRecord,
   ProfileRecord,
@@ -37,6 +39,9 @@ export class InMemoryStore {
   profiles = new Map<string, ProfileRecord>();
   tokens = new Map<string, RefreshTokenRecord>();
   identities = new Map<string, IdentityRecord>();
+  processedEvents = new Set<string>();
+  progressDays = new Map<string, { attempts: number; average: number }>();
+  groupScores = new Map<string, AttemptToRecord['scores'] & { category: string; scoredAt: Date }>();
 
   full(userId: string): UserWithProfile | null {
     const user = this.users.get(userId);
@@ -253,6 +258,50 @@ export class InMemoryIdentityRepository extends IdentityRepository {
   }
 }
 
+/** The progress tables with the database's rules: an id counts once, newest group score wins. */
+export class InMemoryProgressRepository extends ProgressRepository {
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  recordAttempt(attempt: AttemptToRecord): Promise<RecordOutcome> {
+    const { eventId, userId, category, day, scores, occurredAt } = attempt;
+    if (this.store.processedEvents.has(eventId)) return Promise.resolve('duplicate');
+    if (!this.store.users.has(userId)) return Promise.resolve('skipped');
+    this.store.processedEvents.add(eventId);
+    const key = `${userId}|${day}`;
+    const current = this.store.progressDays.get(key) ?? { attempts: 0, average: 0 };
+    this.store.progressDays.set(key, {
+      attempts: current.attempts + 1,
+      average: (current.average * current.attempts + scores.overall) / (current.attempts + 1),
+    });
+    const groupKey = `${userId}|${category}`;
+    const latest = this.store.groupScores.get(groupKey);
+    if (!latest || latest.scoredAt < occurredAt) {
+      this.store.groupScores.set(groupKey, { ...scores, category, scoredAt: occurredAt });
+    }
+    return Promise.resolve('recorded');
+  }
+
+  readProgress(userId: string, today: string) {
+    const day = this.store.progressDays.get(`${userId}|${today}`);
+    const groups = [...this.store.groupScores.entries()]
+      .filter(([key]) => key.startsWith(`${userId}|`))
+      .map(([, group]) => ({
+        category: group.category,
+        overall: group.overall,
+        accuracy: group.accuracy,
+        fluency: group.fluency,
+        prosody: group.prosody,
+        scoredAt: group.scoredAt.toISOString(),
+      }));
+    return Promise.resolve({
+      today: { day: today, attempts: day?.attempts ?? 0, average: day?.average ?? null },
+      groups,
+    });
+  }
+}
+
 /** Overrides for `Test.createTestingModule(...).overrideProvider(...)`. */
 export function inMemoryRepositories(store = new InMemoryStore()) {
   return {
@@ -262,6 +311,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [ProfileRepository, new InMemoryProfileRepository(store)],
       [RefreshTokenRepository, new InMemoryRefreshTokenRepository(store)],
       [IdentityRepository, new InMemoryIdentityRepository(store)],
+      [ProgressRepository, new InMemoryProgressRepository(store)],
     ] as const,
   };
 }

@@ -52,6 +52,8 @@ model User {
   profile       Profile?
   refreshTokens RefreshToken[]
   identities    AuthIdentity[]
+  progressDays  ProgressDaily[]
+  groupScores   PronunciationGroupScore[]
 
   @@map("users")
 }
@@ -108,4 +110,45 @@ model AuthIdentity {
   @@unique([provider, providerSubject])
   @@unique([userId, provider])
   @@map("auth_identities")
+}
+
+/// feature 008 data-model.md: an event handled once (consumers are idempotent by eventId).
+model ProcessedEvent {
+  eventId     String   @id @map("event_id") @db.Uuid
+  type        String
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@map("processed_events")
+}
+
+/// feature 008 data-model.md: pronunciation attempts of one calendar day (Asia/Ho_Chi_Minh).
+/// Other columns of the system design (minutes, sessions, wpm_avg) come with the features that need them.
+model ProgressDaily {
+  userId       String   @map("user_id") @db.Uuid
+  day          DateTime @db.Date
+  pronAttempts Int      @default(0) @map("pron_attempts")
+  /// Mean `overall` of the day; null until the first attempt.
+  pronAvg      Float?   @map("pron_avg")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("progress_daily")
+}
+
+/// feature 008 data-model.md: the most recent scored attempt of each sound group. `category` is a
+/// content id owned by pronunciation-svc, so it is not a foreign key.
+model PronunciationGroupScore {
+  userId   String   @map("user_id") @db.Uuid
+  category String
+  overall  Float
+  accuracy Float
+  fluency  Float
+  prosody  Float
+  scoredAt DateTime @map("scored_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, category])
+  @@map("pronunciation_group_scores")
 }

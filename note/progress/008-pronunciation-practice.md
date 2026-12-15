@@ -18,8 +18,8 @@
 | 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | `5ea0599` | 🟡 đã commit, chưa push |
 | 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | `719deae` | 🟡 đã commit, chưa push |
 | 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | `5fdaba5` | 🟡 đã commit, chưa push |
-| 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | (commit phase 7) | 🟡 đã commit, chưa push |
-| 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | | ⚪ |
+| 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | `002a216` | 🟡 đã commit, chưa push |
+| 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | (điền sau commit) | 🟡 đã commit, chưa push |
 | 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | | ⚪ |
 | 10 | Polish: ADR, pattern, đo, converge | T085–T092 | `feature-08-pronunciation-practice-phase-10-polish` | | ⚪ |
 
@@ -150,3 +150,27 @@
 | 7.5 | IPA so với espeak-ng | cài `espeak-ng`, rồi `python scripts/check-practice-ipa.py` | liệt kê các từ khác nhau để bạn xem tay |
 
 **Checkpoint**: cả trang luyện dùng được trên dữ liệu giả; điểm trên thẻ sẽ hiện khi phase 8 phục vụ tiến độ. IPA của 42 câu mới chưa được đối chiếu với espeak-ng.
+
+## Phase 8 — US5 Điểm đưa vào tiến độ 🟡 (T068–T077)
+
+**Đã làm:**
+- Hợp đồng: `packages/contracts/src/pronunciation.ts` (`PronunciationProgress`: hôm nay có bao nhiêu lượt, điểm trung bình, và điểm gần nhất của từng nhóm). Sự kiện `pronunciation.assessed` đã có từ trước, lần này thêm test cho cả phía TypeScript và Python dùng chung một fixture.
+- `pronunciation-svc`: `reporting/rabbit.py` gửi sự kiện sau mỗi lần chấm **tốt** (chất lượng `ok`), chạy nền nên không làm chậm phản hồi. Lỗi mạng thì thử lại 3 lần (nghỉ 1 giây rồi 5 giây, tối đa 60 giây), hết lượt thì bỏ và chỉ ghi log loại lỗi, không ghi dữ liệu người học. Mặc định service dùng bộ gửi thật này.
+- `user-svc`: ba bảng mới trong migration `0002_pronunciation_progress` (`processed_events`, `progress_daily`, `pronunciation_group_scores`; xóa người học thì xóa theo). Bộ nhận `PronunciationProgressConsumer` ghi mỗi sự kiện đúng một lần (trùng sự kiện thì bỏ), cộng dồn trung bình trong một giao dịch, điểm gần nhất của nhóm chỉ bị ghi đè bởi lần **mới hơn**, người học đã xóa thì bỏ qua. "Hôm nay" tính theo giờ Việt Nam (`Asia/Ho_Chi_Minh`).
+- Endpoint `GET /api/users/me/pronunciation-progress` (cần đăng nhập, `cache-control: no-store`), đọc hai số trong cùng một ảnh chụp dữ liệu để không thấy lượt đang ghi dở. Thẻ nhóm ở trang luyện đã gọi đúng đường này từ phase 7, nên giờ có điểm "Lần gần nhất".
+- `scripts/smoke-pronunciation.mjs` và một bước trong job Docker của CI (engine giả `ASSESSOR_ENGINE=fake`; danh sách bảng của `user_db` trong CI thêm 3 bảng mới).
+- Test user-svc dựng `AmqpConnectionManager` giả (như conversation-svc) để không cần RabbitMQ.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 8.1 | Schema hợp đồng và sự kiện | `npm.cmd run test --workspace=@echo-lingo/contracts` | 122 pass |
+| 8.2 | Bộ gửi sự kiện: payload, một kết nối dùng lại, thử lại, bỏ khi hết lượt, log không lộ dữ liệu, chỉ gửi khi `ok` | `uv run --package pronunciation-svc --extra test pytest apps/pronunciation-svc -q` | 262 pass |
+| 8.3 | Fixture dùng chung Python ↔ TypeScript | `uv run --package py-common pytest packages/py-common -q` | 58 pass, 1 skip (thiếu ffmpeg) |
+| 8.4 | user-svc: trung bình đúng, trùng chỉ tính một lần, lần mới thắng, người đã xóa bị bỏ, mốc ngày giờ VN, endpoint rỗng / có dữ liệu / 401, migration khớp schema | `npm.cmd run test --workspace=user-svc` | 140 pass (19 suite) |
+| 8.5 | Trên PostgreSQL thật | `USER_DB_TEST_URL` trỏ vào DB thử, `npm.cmd run test:int --workspace=user-svc` | 15 pass |
+| 8.6 | Đầu cuối trên máy (không Docker): `npm run infra:up`, chạy user-svc, api-gateway, pronunciation-svc (engine giả) | `node scripts/smoke-pronunciation.mjs` | mọi dòng `ok`, "Pronunciation smoke test passed" |
+| 8.7 | Bằng mắt | đăng nhập, đọc một câu ở nhóm bất kỳ, quay về `/pronunciation` | thẻ nhóm hiện "Lần gần nhất: N/100" |
+
+**Checkpoint**: điểm đã chấm đi từ pronunciation-svc qua RabbitMQ vào user-svc và hiện lại trên thẻ nhóm. Đã chạy smoke trên máy 3 lần liên tiếp đều qua (engine giả); **chưa chạy** trên stack Docker đầy đủ (CI sẽ chạy bước mới). Migration 0002 đã áp vào `user_db` cục bộ. user-svc giờ cần RabbitMQ lúc khởi động (compose đã `depends_on` rabbitmq khỏe; chạy local nhớ `npm run infra:up` trước).
