@@ -19,7 +19,10 @@ from pronunciation_svc.errors import install_pronunciation_error_handlers
 from pronunciation_svc.health import Probe, rabbitmq_check, rabbitmq_probe
 from pronunciation_svc.hints.engine import HintEngine
 from pronunciation_svc.hints.registry import default_rules
-from pronunciation_svc.practice.content import load_content
+from pronunciation_svc.practice.content import PracticeContent, load_content
+from pronunciation_svc.reference.cache import CachedReferenceContours
+from pronunciation_svc.reference.contours import AudioReferenceContours
+from pronunciation_svc.reference.http import HttpReferenceAudio
 from pronunciation_svc.reference.port import ReferenceAudio
 from pronunciation_svc.reporting.port import AttemptReporter
 from pronunciation_svc.routes import assess as assess_routes
@@ -37,6 +40,42 @@ from py_common import (
 from py_common.settings import load_settings
 
 SERVICE = "pronunciation-svc"
+
+
+def _build_services(
+    settings: PronunciationSettings,
+    warm_up: WarmUp,
+    content: PracticeContent,
+    engine: PronunciationAssessor,
+    reference: ReferenceAudio | None,
+    reporter: AttemptReporter | None,
+) -> Services:
+    scorer = ConcurrencyLimitedAssessor(
+        engine,
+        concurrency=settings.ASSESS_CONCURRENCY,
+        queue_max=settings.ASSESS_QUEUE_MAX,
+        timeout_sec=settings.ASSESS_TIMEOUT_SEC,
+    )
+    audio = reference or HttpReferenceAudio(
+        str(settings.SPEECH_SVC_URL), settings.REFERENCE_VOICE, settings.SPEECH_TIMEOUT_SEC
+    )
+    contours = CachedReferenceContours(
+        AudioReferenceContours(
+            audio,
+            scorer,
+            max_bytes=settings.AUDIO_MAX_BYTES,
+            max_seconds=settings.ASSESS_MAX_SECONDS,
+        )
+    )
+    return Services(
+        settings=settings,
+        warm_up=warm_up,
+        content=content,
+        assessor=scorer,
+        hints=HintEngine(default_rules(), {c.id: c.nameVi for c in content.categories}),
+        reference=contours,
+        reporter=reporter,
+    )
 
 
 def create_app(
@@ -66,19 +105,8 @@ def create_app(
         except Exception:  # noqa: BLE001 - reported in the logs, health stays `starting`
             log.error("the scoring engine could not be loaded", exc_info=True)
         else:
-            app.state.services = Services(
-                settings=settings,
-                warm_up=warm_up,
-                content=content,
-                assessor=ConcurrencyLimitedAssessor(
-                    engine,
-                    concurrency=settings.ASSESS_CONCURRENCY,
-                    queue_max=settings.ASSESS_QUEUE_MAX,
-                    timeout_sec=settings.ASSESS_TIMEOUT_SEC,
-                ),
-                hints=HintEngine(default_rules(), {c.id: c.nameVi for c in content.categories}),
-                reference=reference,
-                reporter=reporter,
+            app.state.services = _build_services(
+                settings, warm_up, content, engine, reference, reporter
             )
             warm_up.mark_ready()
         yield

@@ -2,10 +2,11 @@
 
 Nothing about the audio, the sentence words or the recognised sounds is logged or kept: the objects
 here live for one request (spec FR-017, SC-005). Hints come from the rules in `hints/`; the pitch
-comparison is added by the phase of user story 3.
+lines (the learner's and the model's) are built here too.
 """
 
 import time
+from collections.abc import Sequence
 
 from fastapi import BackgroundTasks
 from starlette.concurrency import run_in_threadpool
@@ -14,9 +15,11 @@ from pronunciation_svc.assessment.model import (
     AssessmentResult,
     Hint,
     Pitch,
+    PitchPoint,
     Timings,
     WordResult,
 )
+from pronunciation_svc.assessment.pitch import build_contour
 from pronunciation_svc.assessment.rating import (
     assess_quality,
     sentence_scores,
@@ -45,6 +48,22 @@ class AssessmentService:
         self, sentence: PracticeSentence, words: list[WordResult], prosody: int
     ) -> list[Hint]:
         return self._services.hints.hints(AttemptView.of(sentence, words, prosody))
+
+    async def _pitch(
+        self, f0: Sequence[float | None], sentence: PracticeSentence
+    ) -> tuple[Pitch, int]:
+        """The learner's line, and the model's when it can be had (never an error)."""
+        learner = build_contour(f0)
+        contours = self._services.reference
+        if not learner or contours is None:
+            return Pitch(learner=learner, reference=None), 0
+        started = time.perf_counter()
+        try:
+            model: list[PitchPoint] | None = await contours.contour(sentence, "normal")
+        except Exception:  # noqa: BLE001 - any failure only means "no model line"
+            _log.warning("model pitch unavailable", category=sentence.category)
+            model = None
+        return Pitch(learner=learner, reference=model or None), _elapsed_ms(started)
 
     async def assess(
         self,
@@ -78,6 +97,7 @@ class AssessmentService:
             if usable
             else []
         )
+        pitch, reference_ms = await self._pitch(raw.f0 if usable else (), sentence)
         result = AssessmentResult(
             sentenceId=sentence.id,
             quality=verdict.quality,
@@ -88,9 +108,9 @@ class AssessmentService:
             prosody=scores.prosody if scores else None,
             words=words,
             hints=self._hints(sentence, words, scores.prosody) if scores else [],
-            pitch=Pitch(learner=[], reference=None),
+            pitch=pitch,
             durationSec=round(decoded.duration_sec, 3),
-            timingsMs=Timings(decode=decode_ms, assess=assess_ms, reference=0),
+            timingsMs=Timings(decode=decode_ms, assess=assess_ms, reference=reference_ms),
         )
         # Counts and timings only: never the sentence, the words or the sounds heard.
         _log.info(

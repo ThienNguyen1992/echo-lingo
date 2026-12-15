@@ -16,8 +16,8 @@
 | 02 | Nền: chuyển bộ giải mã audio sang py-common, engine giả, khung service | T005–T016 | `feature-08-pronunciation-practice-phase-02-foundational` | `dd37355` | 🟡 đã commit, chưa push |
 | 03 | Engine thật (cần máy chủ repo, tải 2,4 GB) | T017–T022 | `feature-08-pronunciation-practice-phase-03-real-engine` | | ⚪ |
 | 04 | US1 Đọc câu và xem điểm, tô màu từng từ | T023–T034 | `feature-08-pronunciation-practice-phase-04-us1-score` | `5ea0599` | 🟡 đã commit, chưa push |
-| 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | (commit phase 5) | 🟡 đã commit, chưa push |
-| 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | | ⚪ |
+| 05 | US2 Âm nào sai và cách sửa (gợi ý tiếng Việt) | T035–T050 | `feature-08-pronunciation-practice-phase-05-us2-hints` | `719deae` | 🟡 đã commit, chưa push |
+| 06 | US3 So sánh ngữ điệu và giọng với bản mẫu | T051–T059 | `feature-08-pronunciation-practice-phase-06-us3-compare` | (commit phase 6) | 🟡 đã commit, chưa push |
 | 07 | US4 Duyệt nhóm lỗi, luyện nhiều lần | T060–T067 | `feature-08-pronunciation-practice-phase-07-us4-browse` | | ⚪ |
 | 08 | US5 Điểm đưa vào tiến độ | T068–T077 | `feature-08-pronunciation-practice-phase-08-us5-progress` | | ⚪ |
 | 09 | US6 Nghe và chọn cặp âm (minimal pairs) | T078–T084 | `feature-08-pronunciation-practice-phase-09-us6-pairs` | | ⚪ |
@@ -109,3 +109,24 @@
 | 5.6 | Bằng mắt (cần engine thật) | đọc sai "think" và bỏ âm cuối "right", mở `/pronunciation/th-sounds` | từ đỏ, bấm ra bảng âm, thẻ "Âm th" và "Âm cuối" kèm hình |
 
 **Checkpoint**: "xong khi" của backlog đúng trên engine giả: âm cuối bị bỏ và âm "th" bị tô đỏ và nhận đúng mẹo. Văn bản mẹo tiếng Việt do tôi soạn, chờ bạn đọc duyệt (T048). Chưa chạy với engine thật.
+
+## Phase 6 — US3 So sánh ngữ điệu và giọng với bản mẫu 🟡 (T051–T059)
+
+**Đã làm:**
+- `pronunciation-svc`: `assessment/pitch.py` biến F0 của engine thành đường cao độ gọn cho trình duyệt (cắt phần im lặng đầu/cuối, thời gian về 0–1, tối đa 80 điểm bằng cách lấy trung bình từng khoảng, quãng không có tiếng giữ là `null`, không bao giờ là 0).
+- Giọng mẫu: `reference/http.py` (`HttpReferenceAudio`, gọi `POST /tts` của speech-svc chỉ với `{text, voice, speed}`, quá thời gian → 504, lỗi khác → 503), `reference/contours.py` (đọc câu mẫu, chấm một lần bằng chính engine để lấy F0 của giọng mẫu) và `reference/cache.py` (`CachedReferenceContours`, Decorator: mỗi cặp `(sentenceId, speed)` chỉ đo một lần, hai người cùng hỏi dùng chung một lần đo, lỗi không bị nhớ). Lỗi giọng mẫu chỉ làm `pitch.reference = null`, phần còn lại của kết quả giữ nguyên.
+- `AssessmentService` trả `pitch.learner` và `pitch.reference` (bản ghi không dùng được thì không có cao độ và không gọi giọng mẫu).
+- Web: biểu đồ cao độ (Recharts) hai đường có chú giải, vẽ theo nửa cung quanh trung vị của chính giọng đó nên giọng cao/thấp vẫn so được kiểu lên xuống, kèm câu mô tả bằng chữ (ít hơn / gần với / nhiều hơn bản mẫu); dạng sóng bản ghi bằng canvas (không thêm thư viện); nút **So sánh: mẫu → bạn → mẫu** phát lần lượt ba đoạn và dừng được bất kỳ lúc nào. Không đo được cao độ thì có thông báo; không có giọng mẫu thì ẩn biểu đồ và nút so sánh, hiện thông báo.
+- Nút "Nghe mẫu" và so sánh dùng chung một âm thanh mẫu đã tạo (`useModelAudio.ensure`).
+- Chưa có engine thật: F0 thật của OpenPronounce (phase 3) chưa được thử; đường cong hiện chỉ là dữ liệu giả trong test.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 6.1 | Cao độ, giọng mẫu, cache, lỗi (FR-008..FR-010) | `uv run --package pronunciation-svc --extra test pytest apps/pronunciation-svc -q` | 187 passed |
+| 6.2 | Quy tắc đường cong, tóm tắt, dạng sóng, thứ tự phát | `npm.cmd run test --workspace=web` | 140 pass |
+| 6.3 | Biểu đồ, phát mẫu-bạn-mẫu theo thứ tự, Dừng, không có giọng mẫu | `npm.cmd run test:e2e --workspace=web -- e2e/pronunciation.spec.ts` | 20 passed |
+| 6.4 | Bằng mắt (cần speech-svc chạy thật) | luyện câu, bấm **So sánh** | hai đường trên một trục, nghe đủ ba đoạn theo thứ tự |
+
+**Checkpoint**: nhìn và nghe được ngữ điệu so với bản mẫu trên dữ liệu giả. Chưa chạy với speech-svc và engine thật.

@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from pronunciation_svc.assessment.fake_assessor import FakeAssessor
 from pronunciation_svc.main import create_app
 from pronunciation_svc.practice.content import PracticeSentence, PracticeWord
+from pronunciation_svc.reference.fake import FakeReferenceAudio
 from pronunciation_svc.reporting.fake import FakeAttemptReporter
 from pronunciation_svc.settings import PronunciationSettings
 
@@ -88,13 +89,22 @@ def reporter() -> FakeAttemptReporter:
 
 
 @pytest.fixture
-def make_client(settings, reporter):
-    """`make_client(assessor=None, **setting_changes)` -> TestClient on the shipped content."""
+def reference_audio() -> FakeReferenceAudio:
+    return FakeReferenceAudio()
 
-    def build(assessor=None, **changes) -> TestClient:
+
+@pytest.fixture
+def make_client(settings, reporter, reference_audio):
+    """`make_client(assessor=None, reference=None, **setting_changes)` on the shipped content."""
+
+    def build(assessor=None, reference=None, **changes) -> TestClient:
         chosen = settings.model_copy(update=changes) if changes else settings
         app = create_app(
-            chosen, assessor=assessor or FakeAssessor(), reporter=reporter, probe=_rabbit_ok
+            chosen,
+            assessor=assessor or FakeAssessor(),
+            reference=reference or reference_audio,
+            reporter=reporter,
+            probe=_rabbit_ok,
         )
         return TestClient(app)
 

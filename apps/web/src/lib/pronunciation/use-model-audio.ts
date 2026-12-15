@@ -26,9 +26,12 @@ export function useModelAudio(text: string) {
     setSpeed(null);
   }, []);
 
+  const alive = useRef(true);
   useEffect(() => {
+    alive.current = true;
     const kept = urls.current;
     return () => {
+      alive.current = false;
       request.current += 1;
       playing.current?.pause();
       for (const url of kept.values()) URL.revokeObjectURL(url);
@@ -36,22 +39,32 @@ export function useModelAudio(text: string) {
     };
   }, []);
 
+  /** The sound of the text at a speed: made once, then kept until the page is left. */
+  const ensure = useCallback(
+    async (wanted: ModelSpeed): Promise<string | null> => {
+      const kept = urls.current.get(wanted);
+      if (kept) return kept;
+      const url = await modelAudio(text, wanted);
+      if (!url) return null;
+      if (!alive.current) {
+        URL.revokeObjectURL(url);
+        return null;
+      }
+      urls.current.set(wanted, url);
+      return url;
+    },
+    [text],
+  );
+
   const play = useCallback(
     async (wanted: ModelSpeed) => {
       playing.current?.pause();
       const mine = ++request.current;
       setSpeed(wanted);
-      let url = urls.current.get(wanted);
-      if (!url) {
-        setState('loading');
-        url = (await modelAudio(text, wanted)) ?? undefined;
-        if (mine !== request.current) {
-          if (url) URL.revokeObjectURL(url);
-          return;
-        }
-        if (!url) return setState('failed');
-        urls.current.set(wanted, url);
-      }
+      if (!urls.current.has(wanted)) setState('loading');
+      const url = await ensure(wanted);
+      if (mine !== request.current) return;
+      if (!url) return setState('failed');
       const audio = new Audio(url);
       playing.current = audio;
       const done = () => {
@@ -69,8 +82,8 @@ export function useModelAudio(text: string) {
         if (mine === request.current) setState('failed');
       }
     },
-    [text],
+    [ensure],
   );
 
-  return { state, speed, play, stop };
+  return { state, speed, play, stop, ensure };
 }

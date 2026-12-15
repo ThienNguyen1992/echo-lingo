@@ -31,7 +31,7 @@ def test_a_clean_reading_returns_scores_and_every_word_in_order(client, make_wav
     assert [w["index"] for w in body["words"]] == list(range(7))
     assert {w["rating"] for w in body["words"]} == {"good"}
     assert body["durationSec"] == pytest.approx(1.5, abs=0.01)
-    assert body["hints"] == [] and body["pitch"] == {"learner": [], "reference": None}
+    assert body["hints"] == []
 
 
 def test_a_word_read_wrongly_is_marked_with_the_sounds_heard(make_client, make_wav) -> None:
@@ -189,3 +189,42 @@ def test_both_problems_come_most_serious_first_with_one_hint_per_group(
 
 def test_an_unusable_recording_has_no_hints(client, make_wav) -> None:
     assert _post(client, make_wav(1.0, level=0)).json()["hints"] == []
+
+
+def test_the_result_carries_the_learner_and_the_model_pitch(client, make_wav) -> None:
+    body = _post(client, make_wav(1.5)).json()
+    learner, model = body["pitch"]["learner"], body["pitch"]["reference"]
+    assert 0 < len(learner) <= 80 and 0 < len(model) <= 80
+    assert learner[0]["t"] == 0 and learner[-1]["t"] == 1
+    assert all(0 <= p["t"] <= 1 for p in learner + model)
+    assert body["timingsMs"]["reference"] >= 0
+
+
+def test_the_model_line_is_measured_once_for_many_attempts(
+    make_client, reference_audio, make_wav
+) -> None:
+    with make_client() as client:
+        for _ in range(3):
+            _post(client, make_wav(1.0))
+    assert len(reference_audio.requests) == 1
+    assert reference_audio.requests[0] == ("I think this is the right path.", "normal")
+
+
+def test_when_the_model_voice_fails_the_rest_of_the_result_is_intact(make_client, make_wav) -> None:
+    from pronunciation_svc.reference.fake import FakeReferenceAudio
+
+    with make_client(reference=FakeReferenceAudio(fail_with=RuntimeError("down"))) as client:
+        res = _post(client, make_wav(1.0))
+    body = res.json()
+    assert res.status_code == 200 and body["quality"] == "ok" and body["overall"] == 92
+    assert body["pitch"]["reference"] is None
+    assert len(body["pitch"]["learner"]) > 0
+
+
+def test_an_unusable_recording_has_no_pitch_and_asks_nothing_of_the_model(
+    make_client, reference_audio, make_wav
+) -> None:
+    with make_client() as client:
+        body = _post(client, make_wav(1.0, level=0)).json()
+    assert body["pitch"] == {"learner": [], "reference": None}
+    assert reference_audio.requests == []

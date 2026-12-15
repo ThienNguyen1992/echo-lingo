@@ -4,6 +4,8 @@ import type { Page } from '@playwright/test';
 import {
   ALL_GOOD,
   mockPronunciationGateway,
+  NO_MODEL,
+  NO_PITCH,
   SCORED,
   UNUSABLE,
   WARNING,
@@ -248,4 +250,116 @@ test('a group whose sentences are not written yet says so', async ({ page, conte
   await page.goto('/pronunciation/th-sounds');
   await expect(page.getByText(/đang được soạn câu luyện/)).toBeVisible();
   await expect(page.getByRole('button', { name: /^Ghi âm/ })).toBeHidden();
+});
+
+// T053 (feature 008, US3): compare my intonation and my voice with the model.
+
+/** Records every sound the page starts (its address) so the order can be checked. */
+async function trackPlays(page: Page) {
+  await page.addInitScript(() => {
+    const original = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      const w = window as unknown as { __plays?: string[] };
+      (w.__plays ??= []).push(this.currentSrc || this.src);
+      return original.call(this);
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { __plays?: string[] }).__plays ?? []);
+}
+
+test('the chart draws both lines with a legend and says in words how they compare', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  const compare = page.getByRole('region', { name: 'So sánh với bản mẫu' });
+  await expect(compare).toBeVisible();
+  const legend = compare.getByRole('list', { name: 'Chú giải biểu đồ' });
+  await expect(legend.getByText('Bạn', { exact: true })).toBeVisible();
+  await expect(legend.getByText('Bản mẫu', { exact: true })).toBeVisible();
+  await expect(compare.locator('path.recharts-line-curve')).toHaveCount(2);
+  // The picture is hidden from screen readers; the sentence is the alternative.
+  await expect(
+    compare.getByText(/lên xuống ít hơn bản mẫu|gần với bản mẫu|nhiều hơn bản mẫu/),
+  ).toBeVisible();
+  await expect(compare.getByRole('img', { name: /Dạng sóng bản ghi của bạn/ })).toBeVisible();
+});
+
+test('a recording whose pitch cannot be measured says so, and the rest still works', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { assessResult: NO_PITCH });
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await expect(page.getByText(/Không đo được cao độ giọng của bạn/)).toBeVisible();
+  await expect(page.locator('path.recharts-line-curve')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /So sánh: mẫu/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Điểm tổng/ })).toBeVisible();
+});
+
+test('Compare plays the model, then my recording, then the model again', async ({
+  page,
+  context,
+}) => {
+  const plays = await trackPlays(page);
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await page.getByRole('button', { name: /So sánh: mẫu/ }).click();
+  await expect(page.getByText(/Đang phát: Bản mẫu \(1\/3\)/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /So sánh: mẫu/ })).toBeVisible({ timeout: 10_000 });
+
+  const urls = (await plays()).filter((url) => url.startsWith('blob:'));
+  expect(urls).toHaveLength(3);
+  expect(urls[0]).toBe(urls[2]); // the same model clip first and last
+  expect(urls[1]).not.toBe(urls[0]); // my own recording in the middle
+});
+
+test('Stop ends the comparison at once and nothing more plays', async ({ page, context }) => {
+  const plays = await trackPlays(page);
+  await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await page.getByRole('button', { name: /So sánh: mẫu/ }).click();
+  await page.getByRole('button', { name: 'Dừng' }).click();
+  await expect(page.getByRole('button', { name: /So sánh: mẫu/ })).toBeVisible();
+  const soFar = (await plays()).length;
+  await page.waitForTimeout(1500);
+  expect((await plays()).length).toBe(soFar);
+});
+
+test('without the model voice there is no chart and no Compare, only a notice', async ({
+  page,
+  context,
+}) => {
+  await mockPronunciationGateway(page, context, { assessResult: NO_MODEL });
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await expect(page.getByText(/Chưa lấy được giọng mẫu lúc này nên chưa vẽ biểu đồ/)).toBeVisible();
+  await expect(page.locator('path.recharts-line-curve')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /So sánh: mẫu/ })).toBeHidden();
+  await expect(page.getByRole('img', { name: /Điểm tổng/ })).toBeVisible();
+});
+
+test('if the model voice fails when Compare is pressed, the learner is told and nothing plays', async ({
+  page,
+  context,
+}) => {
+  const plays = await trackPlays(page);
+  await mockPronunciationGateway(page, context, { ttsStatus: 503 });
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+
+  await page.getByRole('button', { name: /So sánh: mẫu/ }).click();
+  await expect(page.getByText(/Chưa nghe được giọng mẫu lúc này/)).toBeVisible();
+  expect((await plays()).filter((url) => url.startsWith('blob:'))).toHaveLength(0);
+  await expect(page.getByRole('button', { name: /So sánh: mẫu/ })).toBeVisible();
 });

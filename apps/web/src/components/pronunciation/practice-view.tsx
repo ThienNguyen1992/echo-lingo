@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { ComparePanel } from '@/components/pronunciation/compare-panel';
 import { HintsPanel } from '@/components/pronunciation/hints-panel';
 import { ListenButtons } from '@/components/pronunciation/listen-buttons';
 import { RecordControls } from '@/components/pronunciation/record-controls';
@@ -111,6 +112,13 @@ function SentencePractice({
       {picked && <WordPopover key={picked.index} word={picked} onClose={() => setSelected(null)} />}
       <RecordControls attempt={attempt} />
       {result && <ScorePanel result={result} />}
+      {result && (
+        <ComparePanel
+          result={result}
+          ownUrl={attempt.ownUrl}
+          ensureModel={() => model.ensure('normal')}
+        />
+      )}
       {result && (
         <HintsPanel
           result={result}

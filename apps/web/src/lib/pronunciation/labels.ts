@@ -161,3 +161,11 @@ export const ENCOURAGEMENT =
   'Tuyệt vời! Mọi từ đều rõ ràng, chưa có gợi ý nào cần sửa. Hãy thử câu khác hoặc đọc lại để giữ phong độ.';
 export const NO_DRAWING = 'Chưa có hình minh họa cho nhóm âm này.';
 export const GROUP_EMPTY = 'Nhóm âm này đang được soạn câu luyện. Bạn quay lại sau nhé.';
+
+export const COMPARE_TITLE = 'So sánh với bản mẫu';
+export const NO_MODEL_PITCH =
+  'Chưa lấy được giọng mẫu lúc này nên chưa vẽ biểu đồ và chưa so sánh được. Điểm và gợi ý ở trên vẫn đúng.';
+export const PITCH_AXIS_NOTE =
+  'Mỗi đường được vẽ quanh độ cao trung bình của chính giọng đó, nên bạn so sánh được kiểu lên xuống giọng dù giọng cao hay thấp.';
+export const COMPARE_BUTTON = 'So sánh: mẫu → bạn → mẫu';
+export const COMPARE_STOP = 'Dừng';

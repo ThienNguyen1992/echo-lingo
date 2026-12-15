@@ -93,6 +93,13 @@ export const FINAL_CATEGORY: Schemas['PracticeCategory'] = {
   order: 1,
 };
 
+/** A pitch line: `count` points, a swing of `swing` Hz around `centre`, the ends unvoiced. */
+const contour = (count: number, centre: number, swing: number): Schemas['PitchPoint'][] =>
+  Array.from({ length: count }, (_, i) => ({
+    t: i / (count - 1),
+    hz: i === 7 || i === 8 ? null : Math.round(centre + swing * Math.sin((i / count) * 6.28)),
+  }));
+
 export const SCORED: Schemas['AssessmentResult'] = {
   sentenceId: SENTENCE.id,
   quality: 'ok',
@@ -143,7 +150,7 @@ export const SCORED: Schemas['AssessmentResult'] = {
       titleVi: 'Âm cuối',
     },
   ],
-  pitch: { learner: [], reference: null },
+  pitch: { learner: contour(30, 120, 20), reference: contour(40, 210, 55) },
   durationSec: 3.1,
   timingsMs: { decode: 12, assess: 340, reference: 0 },
 };
@@ -156,6 +163,19 @@ export const ALL_GOOD: Schemas['AssessmentResult'] = {
   prosody: 90,
   words: SENTENCE.words.map((w, i) => word(i, w.text, 'good', 95)),
   hints: [],
+};
+
+export const NO_MODEL: Schemas['AssessmentResult'] = {
+  ...SCORED,
+  pitch: { learner: contour(30, 120, 20), reference: null },
+};
+
+export const NO_PITCH: Schemas['AssessmentResult'] = {
+  ...SCORED,
+  pitch: {
+    learner: Array.from({ length: 5 }, (_, t) => ({ t: t / 4, hz: null })),
+    reference: SCORED.pitch.reference,
+  },
 };
 
 export const UNUSABLE: Schemas['AssessmentResult'] = {
@@ -204,6 +224,8 @@ interface MockOptions {
   sentences?: Schemas['PracticeSentence'][];
   assessResult?: Schemas['AssessmentResult'];
   assessStatus?: number;
+  /** Status of the model voice call (default 200). */
+  ttsStatus?: number;
 }
 
 const REQUEST_ID = '9b2f6c1e-3d4a-4b5c-8d7e-0a1b2c3d4e5f';
@@ -248,6 +270,7 @@ export async function mockPronunciationGateway(
       '/api/pronunciation/practice/sentences': () =>
         sentencesAnswer(searchParams.get('category'), options.sentences ?? [SENTENCE]),
       '/api/speech/tts': () => {
+        if (options.ttsStatus && options.ttsStatus >= 400) return json(options.ttsStatus, {});
         const sent = req.postDataJSON() as { text: string; speed: string };
         calls.tts.push({ text: sent.text, speed: sent.speed });
         return {

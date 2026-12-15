@@ -65,7 +65,7 @@ def test_the_engine_is_chosen_by_the_settings_when_none_is_given(settings) -> No
         body = client.get("/_services").json()
     assert (body["engine"], body["reference"], body["reporter"]) == (
         "ConcurrencyLimitedAssessor",
-        False,
+        True,  # speech-svc over HTTP is the default source of the model voice
         False,
     )
 
