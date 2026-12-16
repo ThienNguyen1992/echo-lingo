@@ -291,3 +291,17 @@ test('a browser that cannot record has no "Nói lại" button', async ({ page, c
   await expect(page.getByTestId('correction-card')).toBeVisible();
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 });
+
+// T062 (feature 012): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/corrections --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: say it again, confirmed with coloured words', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1000 });
+  await openCard(page, context, () => answer());
+  await page.getByRole('button', { name: 'Nói lại' }).click();
+  await recordOnce(page);
+  await expect(page.getByTestId('say-again-answer')).toHaveAttribute('data-kind', 'confirmed');
+  await page.screenshot({ path: `${FIGURES}/012-say-again.png` });
+});

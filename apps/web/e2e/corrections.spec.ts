@@ -309,3 +309,28 @@ test('Accuracy First: four mistakes show three cards and say one more was saved'
   await expect(page.getByTestId('hidden-cards')).toHaveText('Còn 1 lỗi đã lưu');
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 });
+
+// T062 (feature 012): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/corrections --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: a correction card under the learner message', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, SAID);
+  const card = page.getByTestId('correction-card');
+  await expect(card).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/012-card.png` });
+});
+
+figure('figure: three cards and the saved-mistakes line', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1500 });
+  await signedInLearner(page, context, [], 'accuracy_first');
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, 'Yesterday I go to school and I see he friend with a apple.');
+  await expect(page.getByTestId('correction-card')).toHaveCount(3);
+  await expect(page.getByTestId('hidden-cards')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/012-three-cards.png` });
+});

@@ -436,3 +436,30 @@ Other numbers: pronunciation-svc test coverage **99 %** (1074 statements, 10 mis
 deliberate error across at least 5 groups) with the app's own recorder, keep them outside the repository, name
 them `<sentenceId>__<note>.wav` and run `node scripts/measure-pronunciation.mjs --clips <folder> --pid <python pid>`;
 tune `RATING_YELLOW` and `RATING_RED`; write the results into this table.
+
+## Feature 012 — correction accuracy (SC-001)
+
+**Not measured yet (owner task T058).** The keyed set is `apps/conversation-svc/test/fixtures/correction-set.json`:
+100 sentences (50 with one planted grammar or wording mistake and every accepted correction, 50 correct; levels A1–B2).
+
+1. Start the stack with the real model (`LLM_PROVIDER=gemini`, `GEMINI_API_KEY` in `.env`, and the Windows variable unset).
+2. `WRITE=1 node scripts/eval-corrections.mjs`: the learner is in Accuracy First, each sentence is sent in a conversation of
+   its own level, a mistaken sentence is a hit when a card holds one of its accepted corrections, a correct sentence is a
+   false alarm when it gets any card. The script replaces this section with the rates and lists every miss and every false
+   alarm for a person to review (a different but right correction counts as a hit by hand).
+
+Target: at least 80 % of the 50 mistaken sentences corrected, at most 5 of the 50 correct ones touched.
+
+## Feature 012 — time of the reply and of the cards (SC-003)
+
+**Not measured yet (task T059, needs the real model).** The script was checked on the fake model, where every time is
+a few milliseconds and says nothing about the real one.
+
+1. `OUT=with.json node scripts/measure-corrections.mjs` (10 mistaken messages, Accuracy First).
+2. Restart conversation-svc with `CORRECTION_ANALYSIS_TIMEOUT_MS=1` (the analysis is cut at once), then
+   `LABEL=baseline OUT=baseline.json node scripts/measure-corrections.mjs`.
+3. `WRITE=1 node scripts/measure-corrections.mjs --compare with.json baseline.json` replaces this section.
+
+Target: the median time to the first reply words differs by at most 0.5 s, and a card comes within 4 s of the message in
+at least 9 of 10 messages.
+

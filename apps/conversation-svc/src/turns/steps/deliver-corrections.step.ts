@@ -17,6 +17,10 @@ import type { TurnContext } from '../turn-step';
  * before it (contracts/rest-and-events.md). A stopped turn delivers nothing. Whatever goes wrong
  * here is logged without text and the turn goes on with no card: corrections never break a reply
  * (FR-026).
+ *
+ * Chain of Responsibility (https://refactoring.guru/design-patterns/chain-of-responsibility):
+ * one more step of the turn pipeline; it only knows the `TurnContext`, so the corrections need no
+ * change in the steps around them.
  */
 @Injectable()
 export class DeliverCorrectionsStep extends TurnStep {

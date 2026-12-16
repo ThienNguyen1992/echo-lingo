@@ -16,11 +16,16 @@ module.exports = {
   // layers. Persistence adapters are covered by `test:int` on PostgreSQL instead; Nest modules
   // are wiring only.
   collectCoverageFrom: [
-    'src/{sessions,turns,modes,prompts,llm,speech,recordings,topics,vocabulary}/**/*.ts',
+    'src/{sessions,turns,modes,prompts,llm,speech,recordings,topics,vocabulary,corrections}/**/*.ts',
     '!src/**/*.module.ts',
     // The MinIO adapter runs against a real server in test:int (minio-recording.int-spec.ts).
     '!src/recordings/minio-recording.storage.ts',
     '!src/**/index.ts',
   ],
-  coverageThreshold: { global: { statements: 70, branches: 70, functions: 70, lines: 70 } },
+  // T061 (feature 012): the correction analyser and policies are held to 70 % on their own, so the
+  // global figure cannot hide a gap there.
+  coverageThreshold: {
+    global: { statements: 70, branches: 70, functions: 70, lines: 70 },
+    './src/corrections/': { statements: 70, branches: 70, functions: 70, lines: 70 },
+  },
 };

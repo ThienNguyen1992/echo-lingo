@@ -204,3 +204,16 @@ test('a mistake the learner said was not one is greyed and marked in the list', 
   await expect(items.nth(0)).toHaveAttribute('data-dismissed', 'false');
   await expect(items.nth(0)).not.toContainText('Không phải lỗi');
 });
+
+// T062 (feature 012): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/corrections --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: the mistakes of a session', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await openHistory(page, context);
+  await page.getByRole('link', { name: 'Lỗi trong buổi này' }).first().click();
+  await expect(page.getByTestId('mistake-item')).toHaveCount(3);
+  await page.screenshot({ path: `${FIGURES}/012-mistake-list.png` });
+});

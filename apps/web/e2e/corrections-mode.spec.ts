@@ -191,3 +191,17 @@ test('a mode that cannot be saved says so and keeps the old one', async ({ page,
   await expect(page.getByRole('radio', { name: 'Cân bằng' })).toBeChecked();
   expect(gateway.patches).toEqual([]);
 });
+
+// T062 (feature 012): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/corrections --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: the three correction modes in the settings', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await signedInLearner(page, context);
+  await page.goto('/settings');
+  const group = page.getByRole('group', { name: 'Cách sửa lỗi' });
+  await expect(group.getByRole('radio', { name: 'Cân bằng' })).toBeChecked();
+  await group.screenshot({ path: `${FIGURES}/012-mode-picker.png` });
+});
