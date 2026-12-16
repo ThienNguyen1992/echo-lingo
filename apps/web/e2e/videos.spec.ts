@@ -88,6 +88,16 @@ const DECLINE_SESSION: SessionDetail = {
   id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c34',
 };
 
+const sessionCopy = (suffix: string): SessionDetail => ({
+  ...OPEN_SESSION,
+  id: `0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c${suffix}`,
+});
+/** One copy per test that watches a video (the mock keeps its offers and asked questions per session). */
+const WATCH_SESSION = sessionCopy('35');
+const DONE_BUTTON_SESSION = sessionCopy('36');
+const UNPLAYED_SESSION = sessionCopy('37');
+const BLOCKED_SESSION = sessionCopy('38');
+
 const STORED_CARD: VideoCard = {
   id: '9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e61',
   videoId: 'storedVideo1',
@@ -160,13 +170,63 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<voi
       const body: AuthResponse = { accessToken: 'token', user: LEARNER };
       return route.fulfill({ status: 200, headers: CORS, json: body });
     }
-    for (const session of [OPEN_SESSION, PLAYER_SESSION, DECLINE_SESSION, STORED_SESSION]) {
+    for (const session of [
+      OPEN_SESSION,
+      PLAYER_SESSION,
+      DECLINE_SESSION,
+      WATCH_SESSION,
+      DONE_BUTTON_SESSION,
+      UNPLAYED_SESSION,
+      BLOCKED_SESSION,
+      STORED_SESSION,
+    ]) {
       if (pathname === `/api/sessions/${session.id}`) {
         return route.fulfill({ status: 200, headers: CORS, json: session });
       }
     }
     return route.fulfill({ status: 404, headers: CORS, json: {} });
   });
+}
+
+/**
+ * The YouTube IFrame API, replaced by a stub (no network): `new YT.Player` puts a frame with the
+ * player address in place of the element, and `window.__ytEnd()` plays "the video ended".
+ * Returns how many times the page asked for the script.
+ */
+async function stubYouTubeApi(page: Page): Promise<{ requests: () => number }> {
+  let requests = 0;
+  await page.route('https://www.youtube.com/iframe_api', (route) => {
+    requests += 1;
+    return route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.YT = { Player: function (element, options) {
+        const frame = document.createElement('iframe');
+        frame.src = 'https://www.youtube-nocookie.com/embed/' + options.videoId + '?rel=0';
+        element.replaceWith(frame);
+        this.getIframe = () => frame;
+        this.destroy = () => frame.remove();
+        window.__ytEnd = () => options.events.onStateChange({ data: 0 });
+      } };
+      setTimeout(() => window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady(), 0);`,
+    });
+  });
+  await page.route('https://www.youtube-nocookie.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<html></html>' }),
+  );
+  return { requests: () => requests };
+}
+
+/** A conversation where the partner offered a video and showed its cards after "yes". */
+async function withCards(page: Page, session: SessionDetail): Promise<void> {
+  await page.goto(`/talk/${session.id}`);
+  await send(page, 'I wonder what it looks like when people make pho.');
+  await expect(page.getByText('Would you like to watch a short video')).toBeVisible();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await send(page, 'Yes, please.');
+  await expect(page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 }
 
 async function send(page: Page, text: string): Promise<void> {
@@ -213,14 +273,13 @@ test('showing a card loads no player; the player is created when "Phát" is pres
   context,
 }) => {
   await signedInLearner(page, context);
-  await page.goto(`/talk/${PLAYER_SESSION.id}`);
-  await send(page, 'I wonder what it looks like when people make pho.');
-  await expect(page.getByText('Would you like to watch a short video')).toBeVisible();
-  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
-  await send(page, 'Yes, please.');
+  const api = await stubYouTubeApi(page);
+  await withCards(page, PLAYER_SESSION);
   const first = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem').first();
   await expect(first).toBeVisible();
+  // No frame and no request for the YouTube script before the learner chooses.
   await expect(page.locator('iframe')).toHaveCount(0);
+  expect(api.requests()).toBe(0);
 
   await first.getByRole('button', { name: 'Phát' }).click();
   const player = page.locator('iframe');
@@ -229,6 +288,7 @@ test('showing a card loads no player; the player is created when "Phát" is pres
     'src',
     /^https:\/\/www\.youtube-nocookie\.com\/embed\/mockVideo1\?/,
   );
+  expect(api.requests()).toBe(1);
   // The other card is still only a picture.
   await expect(page.getByRole('list', { name: 'Video gợi ý' }).locator('img')).toHaveCount(1);
 });
@@ -266,4 +326,73 @@ test('"No, thanks" leaves no card, and the partner answers normally', async ({ p
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
   await expect(page.getByRole('list', { name: 'Video gợi ý' })).toHaveCount(0);
   await expect(page.locator('iframe')).toHaveCount(0);
+});
+
+// T040 (feature 006, US3): watch, then talk.
+test('the end of the video makes the partner ask one open question, once', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await stubYouTubeApi(page);
+  await withCards(page, WATCH_SESSION);
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  const first = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem').first();
+  const partnerBefore = await messages.locator('[data-author="partner"]').count();
+
+  await first.getByRole('button', { name: 'Phát' }).click();
+  await expect(first.getByRole('button', { name: 'Đã xem xong' })).toBeVisible();
+  await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
+
+  await expect(messages.getByText('What surprised you most about it?')).toBeVisible();
+  await expect(messages.locator('[data-author="partner"]')).toHaveCount(partnerBefore + 1);
+  // A learner message is not added, and the button is gone: the question is asked once.
+  await expect(first.getByRole('button', { name: 'Đã xem xong' })).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
+  await page.waitForTimeout(500);
+  await expect(messages.locator('[data-author="partner"]')).toHaveCount(partnerBefore + 1);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+test('"Đã xem xong" does the same as the end of the video', async ({ page, context }) => {
+  await signedInLearner(page, context);
+  await stubYouTubeApi(page);
+  await withCards(page, DONE_BUTTON_SESSION);
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  const first = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem').first();
+
+  await first.getByRole('button', { name: 'Phát' }).click();
+  await first.getByRole('button', { name: 'Đã xem xong' }).click();
+
+  await expect(messages.getByText('What surprised you most about it?')).toBeVisible();
+  await expect(first.getByRole('button', { name: 'Đã xem xong' })).toHaveCount(0);
+});
+
+test('a card that was never played gets no question and no "Đã xem xong"', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await stubYouTubeApi(page);
+  await withCards(page, UNPLAYED_SESSION);
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('button', { name: 'Đã xem xong' })).toHaveCount(0);
+  await expect(messages.getByText('What surprised you most about it?')).toHaveCount(0);
+});
+
+test('when the player cannot load, the card says so and keeps the link', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.route('https://www.youtube.com/iframe_api', (route) => route.abort());
+  await withCards(page, BLOCKED_SESSION);
+  const first = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem').first();
+
+  await first.getByRole('button', { name: 'Phát' }).click();
+  await expect(first.getByText('Không phát được video ở đây')).toBeVisible();
+  await expect(first.getByRole('link', { name: 'Mở trên YouTube' })).toBeVisible();
+  // The conversation goes on.
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 });

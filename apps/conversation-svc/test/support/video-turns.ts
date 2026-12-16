@@ -28,7 +28,7 @@ export class VideoTurns {
   readonly userId = randomUUID();
   readonly requests: LlmRequest[] = [];
   t!: TestApp;
-  private baseUrl = '';
+  baseUrl = '';
   private spy?: jest.SpyInstance;
 
   async start(): Promise<void> {
@@ -69,6 +69,25 @@ export class VideoTurns {
     if (last?.event !== 'done') throw new Error(`the turn ended with ${last?.event}`);
     const cards = events.flatMap((e) => (e.event === 'videos' ? e.data.cards : []));
     return { events, names, text: text_, done: last.data.message, videoCards: cards.length };
+  }
+
+  /** A watched video: `POST /sessions/:id/video-follow-ups`, the stream read to its end. */
+  async followUp(
+    sessionId: string,
+    body: unknown,
+    userId = this.userId,
+  ): Promise<{ status: number; json?: { code?: string }; events: TurnStreamEvent[] }> {
+    const res = await fetch(`${this.baseUrl}/sessions/${sessionId}/video-follow-ups`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', [USER_ID_HEADER]: userId },
+      body: JSON.stringify(body),
+    });
+    const text = await res.text();
+    if (res.headers.get('content-type')?.includes('text/event-stream')) {
+      const events = parseSse(text).map((e) => TurnStreamEvent.parse(e));
+      return { status: res.status, events };
+    }
+    return { status: res.status, json: JSON.parse(text) as { code?: string }, events: [] };
   }
 
   /** The system instruction of the model's last reply request. */

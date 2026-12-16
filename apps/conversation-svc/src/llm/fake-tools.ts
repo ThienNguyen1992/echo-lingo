@@ -7,6 +7,9 @@ import type { LlmRequest, LlmToolCall } from './llm-provider';
  * from meaning, the fake from these few patterns. Phase 4 adds the ordinary sentences and refusals.
  */
 
+/** Said in place of a learner message to ask for the follow-up after a watched video (feature 006). */
+export const FOLLOW_UP_MARK = 'has just watched the video';
+
 /** The line of the system instruction that tells the model which offer waits for an answer. */
 export const PENDING_OFFER_LINE = /pending video offer: "([^"\n]+)"/i;
 

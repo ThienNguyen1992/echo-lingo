@@ -12,7 +12,7 @@ import type {
 import type { AnalysedMistake } from '../corrections/analysis-schema';
 import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
-import type { MessageRecord, SessionRecord } from '../persistence/records';
+import type { MessageRecord, MessageVideoRecord, SessionRecord } from '../persistence/records';
 import type { VideoState } from '../videos/video-state';
 
 import { StageTimer } from './timing';
@@ -82,6 +82,8 @@ export interface TurnContext {
   offerTopic?: string;
   /** Feature 006: the cards shown in this reply, stored with the message. */
   videos?: TurnVideo[];
+  /** Feature 006: the card whose video was just watched; set in a follow-up turn, which has no learner message. */
+  followUp?: MessageVideoRecord;
   /** Stage timings of this turn (never audio or text). */
   timer: StageTimer;
   /** Earlier messages, oldest first, without the current learner message. */

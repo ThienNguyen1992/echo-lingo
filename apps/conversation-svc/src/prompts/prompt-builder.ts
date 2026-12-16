@@ -1,6 +1,9 @@
+import { VIDEO_LIMITS } from '@echo-lingo/contracts';
 import type { CefrLevel } from '@echo-lingo/contracts';
 
 import type { ConversationModeStrategy, ModeContext } from '../modes/conversation-mode.strategy';
+import type { MessageVideoRecord } from '../persistence/records';
+import { quoteData } from '../videos/quote-data';
 import type { VideoState } from '../videos/video-state';
 
 import type { PromptBundle } from './prompt-bundle';
@@ -30,6 +33,26 @@ export class PromptBuilder {
     const builder = new PromptBuilder(bundle).persona().level(level).correction().length().safety();
     if (videos) builder.video(videos);
     return builder.mode(mode, { ...context, level }).build();
+  }
+
+  /**
+   * Feature 006: the usual instruction plus the follow-up after a watched video. The card's title,
+   * channel and description are the only things the partner may use, as quoted data.
+   */
+  static followUp(
+    bundle: PromptBundle,
+    level: CefrLevel,
+    mode: ConversationModeStrategy,
+    context: ModeContext,
+    card: Pick<MessageVideoRecord, 'title' | 'channel' | 'description'>,
+  ): string {
+    const data = [
+      `Title: ${quoteData(card.title, VIDEO_LIMITS.TITLE_MAX)}`,
+      `Channel: ${quoteData(card.channel, VIDEO_LIMITS.CHANNEL_MAX)}`,
+      `Description: ${quoteData(card.description, VIDEO_LIMITS.DESCRIPTION_MAX)}`,
+    ].join('\n');
+    const standard = PromptBuilder.standard(bundle, level, mode, context);
+    return [standard, bundle.part('video-follow-up'), data].join('\n\n');
   }
 
   persona(): this {

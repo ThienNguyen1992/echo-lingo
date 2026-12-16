@@ -136,6 +136,35 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
   }
 
   /**
+   * The learner watched a video (feature 006, FR-019): the partner asks one open question. It is
+   * counted in the same 30 messages/minute limit as `turn:text` and takes the session's one reply
+   * slot; the page sends it once per card (the server refuses a second one with `FOLLOW_UP_DONE`).
+   */
+  @SubscribeMessage(CLIENT_EVENTS.VIDEO_WATCHED)
+  async videoWatched(
+    @ConnectedSocket() socket: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<void> {
+    const userId = this.activeUser(socket);
+    const payload = ClientPayloads[CLIENT_EVENTS.VIDEO_WATCHED].safeParse(body);
+    if (!userId) return;
+    if (!payload.success) {
+      return sendError(
+        (event, data) => socket.emit(event, data),
+        ERROR_CODES.VALIDATION_FAILED,
+        'Bad request',
+      );
+    }
+    const { sessionId, messageId, videoId, voice } = payload.data;
+    await this.startTurn(socket, userId, sessionId, {
+      kind: 'video-watched',
+      messageId,
+      videoId,
+      voice,
+    });
+  }
+
+  /**
    * A spoken turn (feature 004): the recording is checked here (size, type), then relayed as
    * multipart. It shares the 30 messages/minute limit and the one-reply-at-a-time rule with typed
    * turns.

@@ -45,6 +45,10 @@ interface MessageBubbleProps {
   hiddenCount?: number;
   /** Feature 006: the video cards under a partner message. */
   videos?: readonly VideoCard[];
+  /** The stored message id, for the cards (absent while the reply is being written). */
+  messageId?: string;
+  /** Feature 006: the learner watched a card's video (the end of it, or "Đã xem xong"). */
+  onVideoWatched?: (messageId: string, videoId: string) => void;
 }
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -66,6 +70,8 @@ export function MessageBubble({
   sessionId,
   hiddenCount = 0,
   videos,
+  messageId,
+  onVideoWatched,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
   // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
@@ -94,7 +100,7 @@ export function MessageBubble({
         listenDisabled={listenDisabled}
         ownVoice={ownVoice}
       />
-      <VideoCards cards={videos} />
+      <VideoCards cards={videos} messageId={messageId} onWatched={onVideoWatched} />
       <LearnerCards
         learner={learner}
         cards={corrections}

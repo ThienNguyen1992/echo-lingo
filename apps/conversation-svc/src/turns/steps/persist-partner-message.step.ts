@@ -36,7 +36,9 @@ export class PersistPartnerMessageStep extends TurnStep {
     if (!content) throw new LlmError('unavailable', 'the model returned no text');
     context.partnerMessage = await this.store(context, content, stopped);
     const cards = stopped ? [] : await this.saveVideos(context);
-    if (!stopped) context.turnCount = await this.sessions.incrementTurnCount(context.session.id);
+    // A follow-up after a video answers no learner message, so it adds no turn.
+    if (!stopped && !context.followUp)
+      context.turnCount = await this.sessions.incrementTurnCount(context.session.id);
     context.emit.done(toMessage(context.partnerMessage, new Date(), [], cards), context.turnCount);
     if (failure !== undefined) throw failure;
     await next();

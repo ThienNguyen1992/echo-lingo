@@ -123,7 +123,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
           </div>
         )}
         <div className="flex min-h-0 flex-1 flex-col gap-3 md:order-1">
-          <MessageList state={state} onListen={speak} subtitles={subtitles} sessionId={sessionId} />
+          <MessageList socket={socket} subtitles={subtitles} sessionId={sessionId} />
           <ChatFooter socket={socket} ended={ended} />
         </div>
       </div>
@@ -149,16 +149,15 @@ function spokenOf(speech: ConversationState['speech'], messageId: string | null)
 }
 
 function MessageList({
-  state,
-  onListen,
+  socket,
   subtitles,
   sessionId,
 }: {
-  state: ConversationState;
+  socket: ConversationSocket;
   sessionId: string;
-  onListen: (messageId: string) => void;
   subtitles: boolean;
 }) {
+  const { state, speak: onListen, videoWatched: onVideoWatched } = socket;
   const { speech } = state;
   const bottom = useRef<HTMLLIElement>(null);
 
@@ -186,6 +185,8 @@ function MessageList({
           subtitles={subtitles}
           corrections={message.corrections}
           videos={message.videos}
+          messageId={message.id}
+          onVideoWatched={onVideoWatched}
           sessionId={sessionId}
           hiddenCount={state.hiddenCards[message.id] ?? 0}
           ownVoice={

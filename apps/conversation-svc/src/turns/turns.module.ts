@@ -8,6 +8,10 @@ import { TargetWordMatcher } from '../vocabulary/target-word-matcher';
 
 import { ActiveTurns } from './active-turns';
 import { AudioTurnsController } from './audio-turns.controller';
+import { FollowUpController } from './follow-up/follow-up.controller';
+import { GenerateFollowUpStep } from './follow-up/generate-follow-up.step';
+import { MarkFollowedUpStep } from './follow-up/mark-followed-up.step';
+import { ValidateFollowUpStep } from './follow-up/validate-follow-up.step';
 import { DeliverCorrectionsStep } from './steps/deliver-corrections.step';
 import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
@@ -20,7 +24,7 @@ import { SynthesizeSpeechStep } from './steps/synthesize-speech.step';
 import { TrackTargetWordsStep } from './steps/track-target-words.step';
 import { TranscribeAudioStep } from './steps/transcribe-audio.step';
 import { ValidateInputStep } from './steps/validate-input.step';
-import { AUDIO_TURN_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
+import { AUDIO_TURN_STEPS, FOLLOW_UP_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
 import type { TurnStep } from './turn-step';
 import { TurnsController } from './turns.controller';
 import { TurnsService } from './turns.service';
@@ -54,11 +58,24 @@ const AUDIO_STEPS = [
   PersistPartnerMessageStep,
 ];
 
+/**
+ * The follow-up after a watched video (feature 006, research R7): check the card, load history,
+ * speak while writing, mark the card once a message was stored, write the question, store it.
+ */
+const FOLLOW_UP = [
+  ValidateFollowUpStep,
+  LoadHistoryStep,
+  SynthesizeSpeechStep,
+  MarkFollowedUpStep,
+  GenerateFollowUpStep,
+  PersistPartnerMessageStep,
+];
+
 @Module({
   imports: [SessionsModule, CorrectionsModule, ToolsModule],
-  controllers: [TurnsController, AudioTurnsController],
+  controllers: [TurnsController, AudioTurnsController, FollowUpController],
   providers: [
-    ...new Set([...STEPS, ...AUDIO_STEPS]),
+    ...new Set([...STEPS, ...AUDIO_STEPS, ...FOLLOW_UP]),
     TargetWordMatcher,
     {
       provide: TURN_STEPS,
@@ -68,6 +85,11 @@ const AUDIO_STEPS = [
     {
       provide: AUDIO_TURN_STEPS,
       inject: AUDIO_STEPS,
+      useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
+    },
+    {
+      provide: FOLLOW_UP_STEPS,
+      inject: FOLLOW_UP,
       useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
     },
     ActiveTurns,

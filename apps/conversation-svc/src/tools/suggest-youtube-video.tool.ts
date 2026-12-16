@@ -1,15 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
 import type { LlmToolDeclaration } from '../llm/llm-provider';
+import { quoteData } from '../videos/quote-data';
 import { VideoFinder } from '../videos/video-finder';
 
 import { ConversationTool } from './conversation-tool';
 import type { ToolContext, ToolOutcome } from './conversation-tool';
 
-/** A title or channel as quoted data: no quote marks or line breaks that could end the quote. */
-export function quoted(text: string): string {
-  return `"${text.replaceAll('"', '').replaceAll(/\s+/g, ' ').trim()}"`;
-}
+/** A title or channel as quoted data (feature 006, FR-026). */
+export const quoted = (text: string): string => quoteData(text, 300);
 
 /**
  * `suggest_youtube_video()`: the learner agreed to the offer. The topic is the one stored with the

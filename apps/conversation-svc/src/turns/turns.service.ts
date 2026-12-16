@@ -11,7 +11,7 @@ import { RepeatCounter } from '../speech/repeat-counter';
 import { ActiveTurns } from './active-turns';
 import { SseWriter } from './sse';
 import { StageTimer } from './timing';
-import { AUDIO_TURN_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
+import { AUDIO_TURN_STEPS, FOLLOW_UP_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
 import { newTurnContext } from './turn-step';
 import type { TurnAudio, TurnContext } from './turn-step';
 
@@ -30,6 +30,7 @@ export class TurnsService {
     private readonly repeats: RepeatCounter,
     @Inject(TURN_STEPS) private readonly pipeline: TurnPipeline,
     @Inject(AUDIO_TURN_STEPS) private readonly audioPipeline: TurnPipeline,
+    @Inject(FOLLOW_UP_STEPS) private readonly followUpPipeline: TurnPipeline,
   ) {}
 
   /** A typed turn: `POST /sessions/:id/turns`. */
@@ -52,6 +53,20 @@ export class TurnsService {
   ): Promise<void> {
     const session = await this.openSession(userId, sessionId);
     await this.stream(session, this.audioPipeline, res, { body: undefined, audio, voice });
+  }
+
+  /**
+   * The follow-up question after a watched video: `POST /sessions/:id/video-follow-ups`. Same
+   * stream as a turn without `accepted`; it takes the session's one reply slot (feature 006, R7).
+   */
+  async runFollowUp(
+    userId: string,
+    sessionId: string,
+    body: unknown,
+    res: Response,
+  ): Promise<void> {
+    const session = await this.openSession(userId, sessionId);
+    await this.stream(session, this.followUpPipeline, res, { body });
   }
 
   private async openSession(userId: string, sessionId: string): Promise<SessionRecord> {

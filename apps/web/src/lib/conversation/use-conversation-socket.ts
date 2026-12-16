@@ -39,6 +39,11 @@ export interface ConversationSocket {
    * kept as stopped (FR-018). False when there was nothing to interrupt.
    */
   interrupt(): boolean;
+  /**
+   * Feature 006: the learner watched a card's video (its end, or "Đã xem xong"): the partner asks
+   * one open question about it. The card is marked at once, so the report goes out once.
+   */
+  videoWatched(messageId: string, videoId: string): void;
   /** Kết thúc: ends the conversation for good (FR-018). */
   end(): void;
   dismissError(): void;
@@ -120,6 +125,20 @@ export function useConversationSocket(
     },
     [socket, sessionId, store, partnerVoice, beginTurn],
   );
+  const videoWatched = useCallback(
+    (messageId: string, videoId: string) => {
+      if (!socket?.connected || store.getSnapshot().status !== 'ready') return;
+      beginTurn();
+      store.dispatch({ type: 'videoWatched', messageId, videoId });
+      socket.emit(CLIENT_EVENTS.VIDEO_WATCHED, {
+        sessionId,
+        messageId,
+        videoId,
+        voice: partnerVoice,
+      });
+    },
+    [socket, sessionId, store, partnerVoice, beginTurn],
+  );
   const end = useCallback(() => {
     store.dispatch({ type: 'endRequested' });
     socket?.emit(CLIENT_EVENTS.SESSION_END, { sessionId });
@@ -149,6 +168,7 @@ export function useConversationSocket(
     sendAudio,
     stop,
     interrupt,
+    videoWatched,
     end,
     dismissError,
     dismissVoiceNote,
@@ -315,6 +335,10 @@ function bindServerEvents(
     if (p.code === 'UNAUTHENTICATED') return onUnauthenticated();
     if (p.sessionId && p.sessionId !== sessionId) return;
     ownTurn.current = false;
+    // The question of this video was already asked (another tab was first): nothing to show.
+    if (p.code === 'FOLLOW_UP_DONE') {
+      return store.dispatch({ type: 'done', message: null, state: 'complete', at: '' });
+    }
     store.dispatch({ type: 'error', code: p.code });
   });
 }

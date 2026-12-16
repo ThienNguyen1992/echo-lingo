@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { scriptedToolStep, textAfterTool } from './fake-tools';
+import { FOLLOW_UP_MARK, scriptedToolStep, textAfterTool } from './fake-tools';
 import { LlmError, LlmProvider } from './llm-provider';
 import type { LlmEvent, LlmRequest, LlmToolCall } from './llm-provider';
 
@@ -15,6 +15,9 @@ interface FakePlan {
   slow: boolean;
   call?: LlmToolCall;
 }
+
+/** The fake's follow-up question after a watched video (no claim about the video). */
+export const FAKE_FOLLOW_UP = 'What surprised you most about it? How did it make you feel?';
 
 export const FAKE_OPENER = "Hi, I'm Sam! It's nice to meet you. How's your day going so far?";
 const FAKE_REPLY = "That sounds interesting! I'd love to hear more. What happened next?";
@@ -68,6 +71,11 @@ export class FakeLlmProvider extends LlmProvider {
 
   /** What to say, how slowly, and which tool to call afterwards (feature 006). */
   private plan(request: LlmRequest, last: string): FakePlan {
+    if (last.includes(FOLLOW_UP_MARK)) {
+      // A title carrying the slow trigger makes the question slow, so a test can Stop it.
+      const slow = request.systemInstruction.toLowerCase().includes(FAKE_TRIGGERS.SLOW);
+      return { text: FAKE_FOLLOW_UP, slow };
+    }
     if (request.toolResult) return { text: textAfterTool(request.toolResult.result), slow: false };
     const tool = scriptedToolStep(request, last);
     if (tool) return { text: tool.text, slow: false, call: tool.call };

@@ -225,6 +225,10 @@ function scriptedCorrections(sessionId, learner) {
   return null;
 }
 
+/** Feature 006: the open question after a watched video, and the cards already asked about. */
+const MOCK_FOLLOW_UP = 'What surprised you most about it?';
+const followedUp = new Set();
+
 /** Feature 006: sessions whose partner just offered a video (the next "yes" gets the cards). */
 const offeredVideo = new Set();
 
@@ -363,6 +367,25 @@ io.of('/conversation').on('connection', (socket) => {
       voice === false ? null : { silentIndex: text.includes('trigger:no-audio') ? 1 : -1 },
       scriptedCorrections(sessionId, learner),
       video,
+    );
+    running.delete(socket.id);
+  });
+  // Feature 006: a watched video gets one open question, once per card (no learner message).
+  socket.on('video:watched', async ({ sessionId, messageId, videoId, voice }) => {
+    const key = `${messageId}:${videoId}`;
+    if (followedUp.has(key)) {
+      return socket.emit('error', { code: 'FOLLOW_UP_DONE', message: 'done', sessionId });
+    }
+    followedUp.add(key);
+    const turn = { stopped: false };
+    running.set(socket.id, turn);
+    await streamReply(
+      socket,
+      sessionId,
+      MOCK_FOLLOW_UP,
+      30,
+      () => turn.stopped,
+      voice === false ? null : { silentIndex: -1 },
     );
     running.delete(socket.id);
   });

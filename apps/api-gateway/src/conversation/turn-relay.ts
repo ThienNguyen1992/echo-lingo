@@ -44,7 +44,9 @@ export type Emit = <E extends ServerEvent>(event: E, payload: ServerPayload<E>) 
 
 export type TurnInput =
   | { kind: 'text'; text: string; voice?: boolean }
-  | { kind: 'audio'; audio: AudioTurn['audio']; mime: string; voice?: boolean };
+  | { kind: 'audio'; audio: AudioTurn['audio']; mime: string; voice?: boolean }
+  /** Feature 006: the learner watched a video; the partner asks its follow-up question. */
+  | { kind: 'video-watched'; messageId: string; videoId: string; voice?: boolean };
 
 export interface TurnTarget {
   userId: string;
@@ -183,21 +185,7 @@ export class TurnRelay {
       [USER_ID_HEADER]: userId,
       [REQUEST_ID_HEADER]: randomUUID(),
     };
-    // A recording goes as multipart (fetch sets the boundary); typed text as JSON.
-    const res =
-      input.kind === 'audio'
-        ? await fetch(this.url(`/sessions/${sessionId}/turns/audio`), {
-            method: 'POST',
-            headers,
-            body: audioForm(input),
-            signal,
-          })
-        : await fetch(this.url(`/sessions/${sessionId}/turns`), {
-            method: 'POST',
-            headers: { ...headers, 'content-type': 'application/json' },
-            body: JSON.stringify({ text: input.text, voice: input.voice }),
-            signal,
-          });
+    const res = await this.post(sessionId, input, headers, signal);
     if (res.ok && res.body) return res.body;
     const error = ErrorResponse.safeParse(await res.json().catch(() => undefined));
     if (error.success) sendError(toSender, sessionId, error.data.code, error.data.message);
@@ -209,6 +197,41 @@ export class TurnRelay {
         'The service is unavailable',
       );
     return undefined;
+  }
+
+  /** A recording goes as multipart (fetch sets the boundary); text and a watched video as JSON. */
+  private post(
+    sessionId: string,
+    input: TurnInput,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ): Promise<Response> {
+    const json = { ...headers, 'content-type': 'application/json' };
+    switch (input.kind) {
+      case 'audio':
+        return fetch(this.url(`/sessions/${sessionId}/turns/audio`), {
+          method: 'POST',
+          headers,
+          body: audioForm(input),
+          signal,
+        });
+      case 'video-watched': {
+        const { messageId, videoId, voice } = input;
+        return fetch(this.url(`/sessions/${sessionId}/video-follow-ups`), {
+          method: 'POST',
+          headers: json,
+          body: JSON.stringify({ messageId, videoId, voice }),
+          signal,
+        });
+      }
+      case 'text':
+        return fetch(this.url(`/sessions/${sessionId}/turns`), {
+          method: 'POST',
+          headers: json,
+          body: JSON.stringify({ text: input.text, voice: input.voice }),
+          signal,
+        });
+    }
   }
 
   /**

@@ -95,6 +95,8 @@ export type ConversationAction =
   | { type: 'corrections'; event: CorrectionsEvent }
   /** Feature 006: the video cards of the reply being written, sent once before its last line. */
   | { type: 'videos'; cards: VideoCard[] }
+  /** Feature 006: the learner watched a card's video; its follow-up question is now being written. */
+  | { type: 'videoWatched'; messageId: string; videoId: string }
   | { type: 'disconnected' }
   /** A recording was handed to the socket: it is being recognised. */
   | { type: 'audioSent' }
@@ -309,6 +311,23 @@ const HANDLERS: Handlers = {
     repeat: null,
   }),
   videos: (state, { cards }) => ({ ...state, liveVideos: cards }),
+  videoWatched: (state, { messageId, videoId }) => ({
+    ...state,
+    status: 'replying',
+    live: '',
+    liveVideos: [],
+    error: null,
+    messages: state.messages.map((message) =>
+      message.id === messageId
+        ? {
+            ...message,
+            videos: message.videos?.map((card) =>
+              card.videoId === videoId ? { ...card, followedUp: true } : card,
+            ),
+          }
+        : message,
+    ),
+  }),
   delta: (state, { text }) => ({ ...state, status: 'replying', live: (state.live ?? '') + text }),
   done: (state, action) => ({
     ...state,

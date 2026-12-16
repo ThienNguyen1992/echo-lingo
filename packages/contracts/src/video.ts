@@ -85,5 +85,7 @@ export type VideosEvent = z.infer<typeof VideosEvent>;
 export const VideoWatched = z.object({
   messageId: Uuid,
   videoId: VideoId,
+  /** Speak the follow-up question (the device's voice setting, like `turn:text`); default true. */
+  voice: z.boolean().optional(),
 });
 export type VideoWatched = z.infer<typeof VideoWatched>;
