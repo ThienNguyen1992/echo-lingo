@@ -20,6 +20,8 @@ export const REDACTED_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
   'req.headers["x-api-key"]',
+  // Who asked is never in a log line; the request id is what links a line to a request (FR-029 of 006).
+  'req.headers["x-user-id"]',
   'res.headers["set-cookie"]',
 ];
 
@@ -27,7 +29,15 @@ export const REDACTED_PATHS = [
  * Query parameters that carry one-time secrets (the OAuth `code` and `state` of the Google
  * callback, any token): their values never reach the logs, in `url` nor in `query`.
  */
-export const REDACTED_QUERY_PARAMS = ['code', 'state', 'token', 'access_token', 'id_token'];
+export const REDACTED_QUERY_PARAMS = [
+  'code',
+  'state',
+  'token',
+  'access_token',
+  'id_token',
+  // Search text, such as the topic of a video search (feature 006, FR-029).
+  'q',
+];
 
 interface SerializedRequest {
   url?: string;

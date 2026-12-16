@@ -132,7 +132,13 @@ function refuseBeforeProxy(req: ProxiedRequest, res: ServerResponse, url: string
 }
 
 /** `POST /api/sessions/:id/turns` (feature 003): reachable from the gateway's relay only. */
-const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/turns\/?(\?.*)?$/;
+const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/(?:turns|video-follow-ups)\/?(\?.*)?$/;
+
+/**
+ * Feature 006: `/api/media/videos/*` (search and usage) is for conversation-svc only. A browser
+ * that could search would spend the daily allowance without an offer or an agreement (FR-003).
+ */
+const INTERNAL_MEDIA = /^\/api\/media\/videos(?:[/?].*)?$/;
 
 function isSessionStart(method: string | undefined, url: string): boolean {
   return method === 'POST' && /^\/api\/sessions\/?(\?.*)?$/.test(url);
@@ -153,6 +159,7 @@ export function isOversizedAssess(
 }
 
 export function isInternalOnly(method: string | undefined, url: string): boolean {
+  if (INTERNAL_MEDIA.test(url)) return true;
   return method === 'POST' && INTERNAL_ONLY.test(url);
 }
 

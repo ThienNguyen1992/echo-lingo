@@ -4,7 +4,7 @@
 > Mục tiêu: khi người học nói thẳng hoặc ngầm muốn xem video, đối tác AI hỏi trước, đồng ý thì hiện 1–3 thẻ video YouTube thật (tiếng Anh, nhúng được, an toàn, ≤ 20 phút) ngay trong hội thoại; xem xong được hỏi một câu mở. Việc nhận ra ý định do mô hình quyết bằng function calling, không dò từ khoá.
 > Phụ thuộc: 003 (hội thoại), 002 (cấp độ), 004–005 (giọng, socket), khung media-svc. Nên xong trước 007.
 > Xong khi: câu thường như “I like pho” không mở video; hỏi → đồng ý → thẻ thật; từ chối thì không thẻ; cùng chủ đề trong 24 giờ không tìm lại; lỗi thì đối tác nói nhẹ nhàng; đo trên 30 câu: recall ≥ 85 %, precision ≥ 90 %.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–5 đã commit (còn T004 cần owner).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–6 đã commit (còn T004 cần owner).
 
 ## Các phase
 
@@ -17,7 +17,7 @@
 | 03 | US1: đề nghị video rồi hiện thẻ khi đồng ý (2 tool, sự kiện `videos`, thẻ ở web) | T018–T031 | `feature-06-youtube-suggestion-phase-03-us1-offer-and-cards` | `42803d5` | 🟡 đã commit, chưa push |
 | 04 | US2: nói bình thường hoặc từ chối thì không mở video | T032–T036 | `feature-06-youtube-suggestion-phase-04-us2-no-accidental-video` | `1f423ec` | 🟡 đã commit, chưa push |
 | 05 | US3: xem ngay trong hội thoại rồi được hỏi một câu mở | T037–T044 | `feature-06-youtube-suggestion-phase-05-us3-watch-and-talk` | `0251c40` | 🟡 đã commit, chưa push |
-| 06 | US4: không có video hoặc dịch vụ lỗi thì nói nhẹ nhàng | T045–T049 | `feature-06-youtube-suggestion-phase-06-us4-failures` | — | ⚪ |
+| 06 | US4: không có video hoặc dịch vụ lỗi thì nói nhẹ nhàng | T045–T049 | `feature-06-youtube-suggestion-phase-06-us4-failures` | `16ccefc` | 🟡 đã commit, chưa push |
 | 07 | US5: cùng chủ đề không tốn lượt tìm thứ hai, chặn `/api/media/videos` | T050–T054 | `feature-06-youtube-suggestion-phase-07-us5-reuse` | — | ⚪ |
 | 08 | Hoàn thiện: bộ 30 câu, script đo, ADR, smoke, ảnh, converge | T055–T064 | `feature-06-youtube-suggestion-phase-08-polish` | — | ⚪ |
 
@@ -138,6 +138,28 @@
 **Lưu ý:** Playwright dùng bản giả của YouTube IFrame API và model giả; chưa chạy trình phát YouTube thật và Gemini thật (sẽ thử ở phase 8 cùng T004). Chưa có Content-Security-Policy trong `next.config.ts` nên không có gì để mở `frame-src`/`script-src`; việc thêm CSP để lại cho phase hoàn thiện.
 
 **Checkpoint:** xem rồi nói tiếp. Đạt trên model giả và trình phát giả.
+
+## Phase 6 — US4: trả lời nhẹ nhàng khi không có video 🟡 (T045–T049)
+
+**Đã làm:**
+- Phần lớn US4 đã có từ phase 2–3 (trạng thái `none`/`unavailable`, giới hạn giờ gộp vào “không dùng được”, thời hạn 8 giây của tool). Phase này chứng minh đầu–cuối: không tìm thấy, tìm lỗi, hết lượt, dịch vụ không trả lời, tool ném lỗi đều thành lời nói tự nhiên, không có thẻ, không lưu thẻ, lượt vẫn xong và tin sau vẫn chạy.
+- Tìm lỗi không bị nhớ: hỏi lại + đồng ý thì tìm lại (FR-013). Log không chứa chủ đề, tiêu đề, kênh hay lời người học (FR-029).
+- Giới hạn độ dài (FR-026): tiêu đề cắt 200, kênh 120 trong kết quả tool; thẻ lưu cũng cắt theo cột (mô tả 300) nên chữ quá dài không làm mất thẻ; tiêu đề/kênh/mô tả “độc” (mô tả 10.000 ký tự) chỉ tới model dưới dạng một dòng trích dẫn đã cắt.
+- Web: chữ trên thẻ gom vào `lib/videos/copy.ts` (có test: tiếng Việt, không từ kỹ thuật); video bị gỡ/không phát được vẫn giữ tiêu đề, ghi chú và link.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 6.1 | 5 kiểu không có video, tìm lại, log (T045) | `npm run test --workspace=conversation-svc -- video-failures` | 7 test pass (một test chờ ~8 giây) |
+| 6.2 | Nội dung độc hại bị cắt và trích dẫn (T046) | `npm run test --workspace=conversation-svc -- video-injection` | 2 test pass |
+| 6.3 | Chữ trên thẻ (T049) | `npm run test --workspace=web` | 211 test pass |
+| 6.4 | Trình duyệt: video bị gỡ giữ tiêu đề, ghi chú, link (T047) | `cd apps/web; npx playwright test videos --workers=2` | 9 test pass |
+| 6.5 | Toàn bộ | conversation-svc 703, api-gateway 88, media-svc 86; `npx eslint .` (0 lỗi, 31 cảnh báo); prettier | sạch |
+
+**Lưu ý:** vẫn là model giả và YouTube giả; hạn mức thật của YouTube chưa thử (phase 8).
+
+**Checkpoint:** không có video thì vẫn nói chuyện bình thường. Đạt trên bản giả.
 
 ## Quyết định chính (từ plan)
 

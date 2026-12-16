@@ -100,6 +100,19 @@ describe('JSON logs (data-model.md LogRecord)', () => {
     expect(line.req.query).toEqual({ code: '[Redacted]', state: '[Redacted]', page: '2' });
   });
 
+  it('keeps a search text and the learner id out of the logs (feature 006, FR-029)', async () => {
+    await request(app.getHttpServer())
+      .get('/hello?q=how%20pho%20is%20made&level=B1')
+      .set('x-request-id', 'log-test-0003')
+      .set('x-user-id', 'learner-secret-id');
+    const text = JSON.stringify(capture.lines);
+    expect(text).not.toMatch(/pho|learner-secret-id/);
+    const line = capture.lines.find((l) => l.requestId === 'log-test-0003' && l.req) as {
+      req: { query: Record<string, string> };
+    };
+    expect(line.req.query).toEqual({ q: '[Redacted]', level: 'B1' });
+  });
+
   it('does not log health checks without a request id (Docker healthcheck noise)', async () => {
     const before = capture.lines.length;
     await request(app.getHttpServer()).get('/health');

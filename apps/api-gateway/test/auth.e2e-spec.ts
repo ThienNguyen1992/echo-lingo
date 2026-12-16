@@ -21,7 +21,7 @@ const PROTECTED = [
   '/api/topics',
   '/api/sessions/123',
   '/api/recordings/abc',
-  '/api/media/videos/search?q=pho',
+  '/api/media/avatars/abc',
   '/api/speech/tts',
   '/api/pronunciation/practice/categories',
 ];

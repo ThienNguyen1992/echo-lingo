@@ -90,14 +90,14 @@ describe('api-gateway proxy (contracts/routing-and-logging.md)', () => {
   it('strips the media prefix, keeps the query, replaces x-user-id and forwards x-request-id', async () => {
     const learner = randomUUID();
     const res = await request(app.getHttpServer())
-      .get('/api/media/videos/search?q=pho')
+      .get('/api/media/avatars/abc?size=small')
       .set('authorization', await bearer(learner))
       .set('x-request-id', 'proxy-test-0001')
       .set('x-user-id', 'someone-else')
       .expect(200);
     expect(res.body).toEqual({ upstream: true });
     expect(res.headers['x-request-id']).toBe('proxy-test-0001');
-    expect(seen[0]?.url).toBe('/videos/search?q=pho');
+    expect(seen[0]?.url).toBe('/avatars/abc?size=small');
     expect(seen[0]?.headers['x-request-id']).toBe('proxy-test-0001');
     expect(seen[0]?.headers['x-user-id']).toBe(learner);
   });
