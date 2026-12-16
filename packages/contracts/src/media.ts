@@ -1,16 +1,7 @@
 import { z } from 'zod';
 
-/** A video suggested in the conversation (feature 006, backlog YT-01). */
-export const VideoResult = z.object({
-  id: z.string().min(1),
-  title: z.string(),
-  channel: z.string(),
-  thumbnail: z.url(),
-  durationSec: z.int().min(0),
-  hasCaptions: z.boolean(),
-  embedUrl: z.url(),
-});
-export type VideoResult = z.infer<typeof VideoResult>;
+// Videos (feature 006) live in `video.ts`: the placeholder `VideoResult` of feature 001 was replaced
+// by `VideoCard` and `VideoCandidate`.
 
 /** An image shown in the conversation (feature 007, backlog IM-01). */
 export const ImageResult = z.object({

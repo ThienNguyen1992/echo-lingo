@@ -2,7 +2,7 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-15**, sau khi commit phase 8 của feature 012.
+> Cập nhật lần cuối: **2026-12-15**, sau khi commit phase 9 của feature 012.
 
 ## Tổng quan
 
@@ -13,13 +13,13 @@
 | [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 9 / 9 | 86 / 86 | ✅ xong; đo Gemini thật đạt SC-002/004/005/006 (SC-002 ở nhịp gõ bình thường), converge: Converged |
 | [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 105 / 105 | ✅ xong; đã push 10 nhánh (2026-12-11); đã đo SC-001…006 bằng model thật (đạt); converge làm tay |
 | [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 86 / 86 | 🟡 phase 9 (prompt v6, đo vòng 3, 17 chủ đề) đã push 2026-12-13; phase 10 (đo SC-006 vòng 4) đã commit, chưa push; converge: Converged |
-| [006 youtube-suggestion](006-youtube-suggestion.md) | ❌ | — | — | ⚪ |
+| [006 youtube-suggestion](006-youtube-suggestion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 0 / 64 | 0 / 8 | ⚪ chưa làm phase nào |
 | [007 image-discussion](007-image-discussion.md) | ❌ | — | — | ⚪ |
 | [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 89 / 92 | 🟡 phase 1–10 đã push 2026-12-15; còn T090 (20 bản ghi nghiệm thu), T091 (chạy tay + hallway test), T092 (converge) |
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |
 | [010 session-feedback](010-session-feedback.md) | ❌ | — | — | ⚪ |
 | [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | ❌ | — | — | ⚪ |
-| [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 8 / 9 | 55 / 65 | 🟡 phase 1–8 (có "Nói lại") đã commit, chưa push; T054 (owner, kiểm ngưỡng 80 % với bộ chấm thật) chưa làm; tiếp theo phase 9 (hoàn thiện) |
+| [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 9 / 9 | 61 / 65 | 🟡 phase 1–9 đã push (chưa có PR); còn 4 việc cần owner và khoá Gemini: T054, T058, T059, T065 |
 | 013 custom-topic-documents | ❌ | — | — | ⚪ (mới theo đề: chủ đề từ tài liệu đính kèm) |
 | 014 weakness-practice | ❌ | — | — | ⚪ (nâng cao, nếu còn thời gian) |
 | 015 account-deletion | ❌ | — | — | ⚪ (mới: xóa tài khoản và dữ liệu) |

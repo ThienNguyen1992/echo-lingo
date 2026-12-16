@@ -179,6 +179,8 @@ export function freeSession(id = uuid(900)): SessionDetail {
         hasRecording: false,
         audioDurationMs: null,
         corrections: [],
+        videos: [],
+        videoOffer: null,
       },
     ],
   };
@@ -219,6 +221,8 @@ export function topicSession(topic: Topic, id = uuid(900)): SessionDetail {
         hasRecording: false,
         audioDurationMs: null,
         corrections: [],
+        videos: [],
+        videoOffer: null,
       },
     ],
   };

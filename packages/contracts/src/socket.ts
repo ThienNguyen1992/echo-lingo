@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { Uuid } from './common.js';
 import { Message, RepeatNotice, SentenceAudio, TurnText } from './conversation.js';
 import { CorrectionsEvent } from './corrections.js';
-import { ImageResult, VideoResult } from './media.js';
+import { ImageResult } from './media.js';
 import { AUDIO_MAX_BYTES, AudioMime } from './speech.js';
 import { TargetWordCount } from './topics.js';
+import { VideosEvent, VideoWatched } from './video.js';
 
 /** Socket.IO namespace of the conversation screen (SD-09, SD-10). */
 export const SOCKET_NAMESPACE = '/conversation';
@@ -18,6 +19,8 @@ export const CLIENT_EVENTS = {
   TURN_CANCEL: 'turn:cancel',
   MC_ADVANCE: 'mc:advance',
   SESSION_END: 'session:end',
+  /** Feature 006: a video was watched to its end, or marked "Đã xem xong" after playing. */
+  VIDEO_WATCHED: 'video:watched',
 } as const;
 
 /** Events the gateway pushes to the browser (SD-10). */
@@ -30,7 +33,8 @@ export const SERVER_EVENTS = {
   REPLY_SENTENCE: 'reply:sentence',
   REPLY_AUDIO: 'reply:audio',
   REPLY_DONE: 'reply:done',
-  ATTACHMENT_VIDEO: 'attachment:video',
+  /** Feature 006: 1–3 video cards, once per turn, before the model's line about them. */
+  REPLY_VIDEOS: 'reply:videos',
   ATTACHMENT_IMAGE: 'attachment:image',
   MC_STATE: 'mc:state',
   VOCAB_USED: 'vocab:used',
@@ -60,6 +64,7 @@ export const ClientPayloads = {
   [CLIENT_EVENTS.TURN_CANCEL]: SessionRef,
   [CLIENT_EVENTS.MC_ADVANCE]: SessionRef,
   [CLIENT_EVENTS.SESSION_END]: SessionRef,
+  [CLIENT_EVENTS.VIDEO_WATCHED]: SessionRef.extend(VideoWatched.shape),
 } as const;
 
 /** Payload schema of each server → client event. */
@@ -78,7 +83,7 @@ export const ServerPayloads = {
     state: z.enum(['complete', 'stopped']),
     turnCount: z.int().min(0),
   }),
-  [SERVER_EVENTS.ATTACHMENT_VIDEO]: VideoResult,
+  [SERVER_EVENTS.REPLY_VIDEOS]: SessionRef.extend(VideosEvent.shape),
   [SERVER_EVENTS.ATTACHMENT_IMAGE]: ImageResult,
   [SERVER_EVENTS.MC_STATE]: z.object({
     state: z.string(),

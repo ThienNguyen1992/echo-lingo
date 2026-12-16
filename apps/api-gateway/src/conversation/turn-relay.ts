@@ -260,6 +260,11 @@ export class TurnRelay {
         toRoom(SERVER_EVENTS.REPLY_CORRECTIONS, { sessionId, ...data });
         return undefined;
       },
+      videos: (data) => {
+        // Feature 006: the video cards of this turn, to every tab, as soon as the search returned.
+        toRoom(SERVER_EVENTS.REPLY_VIDEOS, { sessionId, ...data });
+        return undefined;
+      },
       delta: (data) => {
         toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: data.text });
         return undefined;

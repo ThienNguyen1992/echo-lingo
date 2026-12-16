@@ -32,4 +32,5 @@ export const LLM_ERROR_MESSAGES: Record<ConversationErrorCode, string> = {
   AUDIO_INVALID: 'The recording could not be read, please try again',
   TOPIC_REJECTED: 'This topic cannot be used for practice',
   TOPIC_LIMIT_REACHED: 'You have made as many topics as you can today',
+  FOLLOW_UP_DONE: 'This video was already talked about',
 };

@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–8 đã commit, chưa push (còn T054 của owner).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–9 đã push (còn T054, T058, T059, T065 cần owner).
 
 ## Các phase
 
@@ -12,14 +12,15 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Setup: contracts, biến môi trường, khung bộ câu có đáp án | T001–T004 | `feature-12-correction-modes-phase-01-setup` | `1d1076e` | 🟡 đã commit, chưa push |
-| 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | `e02fd51` | 🟡 đã commit, chưa push |
-| 03 | US2: chọn và nhớ chế độ sửa lỗi (web, đọc chế độ mỗi lượt) | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | `2d660af` | 🟡 đã commit, chưa push |
-| 04 | US1: thẻ sửa lỗi chế độ Cân bằng (policy, hai bước, sự kiện, web) | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | `f14792c` | 🟡 đã commit, chưa push |
-| 05 | US3: Ưu tiên trôi chảy (không thẻ, lưu mọi lỗi) | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | `da8d625` | 🟡 đã commit, chưa push |
-| 06 | US5: danh sách lỗi của buổi và "Đây không phải lỗi" | T039–T044 | `feature-12-correction-modes-phase-06-us5-saved-list` | `715517a` | 🟡 đã commit, chưa push |
-| 07 | US4: Ưu tiên chính xác (tối đa 3 thẻ, dòng "còn N lỗi đã lưu") | T045–T048 | `feature-12-correction-modes-phase-07-us4-accuracy` | `1b09fa7` | 🟡 đã commit, chưa push |
-| 08 | US6: "Nói lại" (chấm câu đã sửa) | T049–T053, T055–T056 (T054 là việc của owner, chưa làm) | `feature-12-correction-modes-phase-08-us6-say-again` | `127a13f` | 🟡 đã commit, chưa push |
+| 01 | Setup: contracts, biến môi trường, khung bộ câu có đáp án | T001–T004 | `feature-12-correction-modes-phase-01-setup` | `1d1076e` | 🟢 đã push |
+| 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | `e02fd51` | 🟢 đã push |
+| 03 | US2: chọn và nhớ chế độ sửa lỗi (web, đọc chế độ mỗi lượt) | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | `2d660af` | 🟢 đã push |
+| 04 | US1: thẻ sửa lỗi chế độ Cân bằng (policy, hai bước, sự kiện, web) | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | `f14792c` | 🟢 đã push |
+| 05 | US3: Ưu tiên trôi chảy (không thẻ, lưu mọi lỗi) | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | `da8d625` | 🟢 đã push |
+| 06 | US5: danh sách lỗi của buổi và "Đây không phải lỗi" | T039–T044 | `feature-12-correction-modes-phase-06-us5-saved-list` | `715517a` | 🟢 đã push |
+| 07 | US4: Ưu tiên chính xác (tối đa 3 thẻ, dòng "còn N lỗi đã lưu") | T045–T048 | `feature-12-correction-modes-phase-07-us4-accuracy` | `1b09fa7` | 🟢 đã push |
+| 08 | US6: "Nói lại" (chấm câu đã sửa) | T049–T053, T055–T056 (T054 là việc của owner, chưa làm) | `feature-12-correction-modes-phase-08-us6-say-again` | `127a13f` | 🟢 đã push |
+| 09 | Hoàn thiện: bộ 100 câu, script đo, ADR, smoke | T057, T060–T064 (T058, T059, T054, T065 cần owner và khoá Gemini) | `feature-12-correction-modes-phase-09-polish` | `058a821` | 🟢 đã push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -204,3 +205,35 @@
 | 8.7 | Thử tay | Trên thẻ "Yesterday I go to the supermarket." bấm "Nói lại", nói câu đã sửa; rồi nói câu khác | Câu đúng: điểm và từ tô màu; câu khác: thông báo, không điểm |
 
 **Checkpoint:** vòng nói → sửa → nói lại → chấm điểm chạy được trên bộ chấm giả; chưa kiểm với bộ chấm thật. Đã chạy ngày 2026-12-16: pronunciation-svc 380 test pass (4 bỏ qua vì cần bộ chấm thật); gateway 81; contracts 147; conversation-svc 582; web unit 190; Playwright 133; ruff, eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, bộ chấm thật, Docker CI.
+
+## Phase 9 — Hoàn thiện 🟡 (T057, T060–T064; T058, T059, T054, T065 chưa làm)
+
+**Đã làm:**
+- Bộ câu có đáp án (`correction-set.json`): 100 câu, 50 câu có đúng một lỗi ngữ pháp hoặc dùng từ kèm mọi cách sửa chấp nhận được, 50 câu đúng; trình độ A1–B2. Test kiểm số lượng, không trùng câu và đủ các trình độ.
+- Script đo bằng mô hình thật: `eval-corrections.mjs` (SC-001: câu sai có thẻ đúng đáp án, câu đúng bị sửa nhầm, liệt kê từng câu sót để người đọc lại; `WRITE=1` ghi vào `docs/metrics.md`) và `measure-corrections.mjs` (SC-003: thời gian tới chữ đầu của câu trả lời và tới thẻ, chạy hai lần rồi `--compare`). Phần tính toán tách riêng và có test (`npm run test:scripts`). `docs/metrics.md` có hai mục "chưa đo".
+- ADR-0014, ba dòng mới trong `docs/patterns.md` (Strategy, Chain of Responsibility, Repository), ngưỡng 70 % riêng cho `src/corrections/` (thực tế 100 % câu lệnh), năm ảnh `docs/report/figures/012-*.png`.
+- `smoke-corrections.mjs` (mỗi chế độ một lượt, đếm thẻ, đọc danh sách, bỏ qua một lỗi, 404 với người khác) và một bước trong job Docker của CI.
+- Chạy quickstart mục 1–2 trên stack cục bộ với mô hình giả: cài đặt, thẻ Cân bằng, đổi sang Chính xác ở thanh trên, hai thẻ, danh sách "Lỗi trong buổi này", tải lại.
+
+**Chưa làm / lệch so với quickstart:**
+- T058 (owner): chạy `WRITE=1 node scripts/eval-corrections.mjs` với khoá Gemini, ghi SC-001 (≥ 80 % và ≤ 5 câu đúng bị sửa).
+- T059: chạy `measure-corrections.mjs` hai lần với mô hình thật rồi `--compare`, ghi SC-003. Trên mô hình giả các con số chỉ vài mili giây nên không ghi.
+- T054 (owner): ngưỡng 80 % của "Nói lại" chưa kiểm với bộ chấm thật. Bước 7 của quickstart cũng chưa chạy tay (cần pronunciation-svc và micro).
+- Thử ở hành lang của SC-009 với 5 người chưa làm. Bước "Đây không phải lỗi" chỉ kiểm qua smoke và Playwright, không bấm tay trên trình duyệt.
+- T065: chạy `/speckit-converge` sau T058.
+
+**Chuẩn bị:** `npm run infra:up`, rồi chạy user-svc, conversation-svc, api-gateway với `LLM_PROVIDER=fake` (hoặc `npm run dev:local`). Với WSL, giữ một tiến trình WSL đang chạy để cổng 5672, 6379, 9000 mở trên Windows.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 9.1 | Bộ 100 câu đúng dạng và số lượng (T057) | `cd apps/conversation-svc; npx jest correction-set` | 6 test pass |
+| 9.2 | Hàm tính tỉ lệ và ghi báo cáo (T058, T059) | `npm run test:scripts` | 51 test pass |
+| 9.3 | Ngưỡng 70 % cho `corrections/` (T061) | `npm run test:coverage --workspace=conversation-svc` | pass, nhóm `corrections` 100 % câu lệnh |
+| 9.4 | Smoke qua gateway (T063, SC-002, SC-005, SC-006) | `node scripts/smoke-corrections.mjs` (stack đang chạy) | 18 dòng `ok`, "corrections smoke test passed" |
+| 9.5 | Ảnh báo cáo (T062) | `cd apps/web; $env:CAPTURE_FIGURES="1"; npx playwright test e2e/corrections --workers=2 -g figure` | 5 ảnh `012-*.png` |
+| 9.6 | Đo độ chính xác thật (T058, owner) | `WRITE=1 node scripts/eval-corrections.mjs` | `docs/metrics.md` có SC-001, đạt ≥ 80 % và ≤ 5 |
+| 9.7 | Đo thời gian thật (T059) | xem mục SC-003 trong `docs/metrics.md` | chênh ≤ 0,5 s, thẻ trong 4 s ở ≥ 9/10 |
+
+**Checkpoint:** tính năng chạy đủ ba chế độ, danh sách lỗi và "Nói lại" trên mô hình và bộ chấm giả; hai con số mô hình thật (SC-001, SC-003) và ngưỡng của bộ chấm thật còn chờ owner. Đã chạy ngày 2026-12-16: conversation-svc 585 test, script 51, Playwright 133 (22 bỏ qua), eslint 0 lỗi, prettier và typecheck sạch, smoke 18/18. Chưa chạy: Gemini thật, bộ chấm thật, Docker CI.

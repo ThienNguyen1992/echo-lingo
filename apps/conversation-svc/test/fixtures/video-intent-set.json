@@ -1,0 +1,4 @@
+{
+  "description": "Labelled sentences for measuring the video intent decision (feature 006, SC-001): `wants` is true when the learner says or implies they want to see a video, false for ordinary talk and for sentences that only mention videos, films or YouTube. Each is sent in a new conversation; `agree` replies are tested in the scripted conversations, not here.",
+  "sentences": []
+}

@@ -60,6 +60,12 @@ export const conversationEnvSchema = z.object({
   // Feature 012 (specs/012-correction-modes/research.md R2).
   /** Time for the analysis of one learner message; later it is dropped and no card is shown. */
   CORRECTION_ANALYSIS_TIMEOUT_MS: env.int({ min: 1000, max: 10_000, default: 4000 }),
+
+  // Feature 006 (specs/006-youtube-suggestion/research.md R11).
+  /** media-svc, asked for videos after the learner agreed to an offer. */
+  MEDIA_SVC_URL: env.url({ protocols: ['http', 'https'] }),
+  /** Time the model's video tool waits for media-svc, in ms, 1000–15000 (default 6 s; its own search takes 5). */
+  VIDEO_TOOL_TIMEOUT_MS: env.int({ min: 1000, max: 15_000, default: 6000 }),
 });
 
 export type ConversationConfig = AppConfig<typeof conversationEnvSchema>;

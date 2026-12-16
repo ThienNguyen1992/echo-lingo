@@ -44,6 +44,8 @@ const baseMessage = {
   hasRecording: false,
   audioDurationMs: null,
   corrections: [],
+  videos: [],
+  videoOffer: null,
 };
 
 const SESSION: SessionDetail = {

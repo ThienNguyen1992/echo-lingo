@@ -247,6 +247,9 @@ services:
       TOPIC_GENERATIONS_PER_DAY: ${TOPIC_GENERATIONS_PER_DAY:-20}
       TOPIC_GENERATION_TIMEOUT_MS: ${TOPIC_GENERATION_TIMEOUT_MS:-10000}
       CORRECTION_ANALYSIS_TIMEOUT_MS: ${CORRECTION_ANALYSIS_TIMEOUT_MS:-4000}
+      # Feature 006: videos on request, asked of media-svc.
+      MEDIA_SVC_URL: http://media-svc:4003
+      VIDEO_TOOL_TIMEOUT_MS: ${VIDEO_TOOL_TIMEOUT_MS:-6000}
       TOPIC_DRAFT_SECRET: ${TOPIC_DRAFT_SECRET}
     healthcheck:
       test: *node-health
@@ -268,6 +271,12 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PORT: 4003
       REDIS_URL: redis://redis:6379
+      # Feature 006: empty = the fake video searcher.
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      VIDEO_CACHE_TTL_SEC: ${VIDEO_CACHE_TTL_SEC:-86400}
+      VIDEO_SEARCH_TIMEOUT_MS: ${VIDEO_SEARCH_TIMEOUT_MS:-5000}
+      VIDEO_SEARCHES_PER_LEARNER_PER_HOUR: ${VIDEO_SEARCHES_PER_LEARNER_PER_HOUR:-10}
+      VIDEO_DAILY_UNIT_LIMIT: ${VIDEO_DAILY_UNIT_LIMIT:-9000}
     healthcheck:
       test: *node-health
       <<: *healthcheck-timing

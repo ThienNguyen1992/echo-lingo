@@ -44,6 +44,9 @@ export function toMessage(
       record.audioKey !== null && now.getTime() - record.createdAt.getTime() < RECORDING_TTL_MS,
     audioDurationMs: record.audioDurationMs,
     corrections: cards.map((card) => toCorrection(card, record.content)),
+    // Feature 006: filled from the stored cards and offer in phase 2 (T013) and phase 3 (T027).
+    videos: [],
+    videoOffer: null,
   };
 }
 

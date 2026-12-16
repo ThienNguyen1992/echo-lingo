@@ -37,6 +37,8 @@ const message = (seq, author, content, extra = {}) => ({
   state: 'complete',
   createdAt: '2026-12-05T08:00:00.000Z',
   corrections: [],
+  videos: [],
+  videoOffer: null,
   ...extra,
 });
 const event = { messageId: 'm-2', cards: [CARD], hiddenCount: 0 };

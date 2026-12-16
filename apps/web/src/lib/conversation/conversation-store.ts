@@ -187,6 +187,8 @@ function finalReply(
       hasRecording: false,
       audioDurationMs: null,
       corrections: [],
+      videos: [],
+      videoOffer: null,
     },
   ];
 }

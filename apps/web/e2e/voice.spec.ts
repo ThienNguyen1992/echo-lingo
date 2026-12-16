@@ -65,6 +65,8 @@ const session = (id: string): SessionDetail => ({
       hasRecording: false,
       audioDurationMs: null,
       corrections: [],
+      videos: [],
+      videoOffer: null,
     },
   ],
 });
@@ -728,6 +730,8 @@ const spokenSession = (id: string, kept: boolean): SessionDetail => {
         hasRecording: kept,
         audioDurationMs: 2300,
         corrections: [],
+        videos: [],
+        videoOffer: null,
       },
     ],
   };

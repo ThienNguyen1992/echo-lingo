@@ -61,6 +61,8 @@ const SESSION: SessionDetail = {
       hasRecording: false,
       audioDurationMs: null,
       corrections: [],
+      videos: [],
+      videoOffer: null,
     },
   ],
 };

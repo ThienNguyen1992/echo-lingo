@@ -67,6 +67,8 @@ const message = (seq: number, author: 'learner' | 'partner', content: string) =>
   hasRecording: false,
   audioDurationMs: null,
   corrections: [],
+  videos: [],
+  videoOffer: null,
 });
 
 const newest = summary(1, { status: 'open', endedAt: null, durationSec: null, turnCount: 1 });
