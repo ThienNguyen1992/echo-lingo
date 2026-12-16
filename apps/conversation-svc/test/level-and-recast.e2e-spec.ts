@@ -84,4 +84,34 @@ describe('level per session and gentle recasts', () => {
     expect(reply).not.toMatch(/\b(mistake|wrong|incorrect)\b/i);
     expect(instruction).toContain('## When the learner makes a mistake');
   });
+  // T036 (feature 012, FR-007, FR-012): whatever the correction mode, the partner's own reply is
+  // written from the same instruction: it recasts and never lists errors. Corrections are cards,
+  // never part of the reply.
+  it.each(['fluency_first', 'balanced', 'accuracy_first'] as const)(
+    'keeps the recast style and never lists errors in %s',
+    async (mode) => {
+      t.learners.currentLevel = 'B1';
+      t.learners.correctionMode = mode;
+      const session = await startSession();
+      const { reply, instruction } = await turn(
+        session.id,
+        'Yesterday I go to the market with my mom',
+      );
+      expect(reply).toContain('went');
+      expect(reply).not.toMatch(/\b(mistake|wrong|incorrect|error|correction)\b/i);
+      expect(instruction).toContain('## When the learner makes a mistake');
+      expect(instruction).not.toMatch(/fluency_first|balanced|accuracy_first|correction card/i);
+    },
+  );
+
+  it('gives the partner the same instruction in every mode', async () => {
+    t.learners.currentLevel = 'B1';
+    const instructions: string[] = [];
+    for (const mode of ['fluency_first', 'balanced', 'accuracy_first'] as const) {
+      t.learners.correctionMode = mode;
+      const session = await startSession();
+      instructions.push((await turn(session.id, 'I like football')).instruction);
+    }
+    expect(new Set(instructions).size).toBe(1);
+  });
 });

@@ -33,6 +33,14 @@ describe('correction mode copy', () => {
     assert.match(MODE_COPY.accuracy_first.description, /từng lỗi/);
   });
 
+  it('Fluency First promises no interruption and every mistake kept for the report', () => {
+    const text = MODE_COPY.fluency_first.description;
+    assert.match(text, /không ngắt lời/);
+    assert.match(text, /Mọi lỗi được lưu lại/);
+    assert.match(text, /báo cáo cuối buổi/);
+    assert.doesNotMatch(text, /thẻ/); // it never mentions cards: none are shown
+  });
+
   it('starts everybody in Balanced', () => {
     assert.equal(DEFAULT_MODE, 'balanced');
     assert.equal(modeName(undefined), 'Cân bằng');

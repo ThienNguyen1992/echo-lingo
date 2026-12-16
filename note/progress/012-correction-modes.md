@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–3 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–4 đã commit, chưa push.
 
 ## Các phase
 
@@ -15,6 +15,7 @@
 | 01 | Setup: contracts, biến môi trường, khung bộ câu có đáp án | T001–T004 | `feature-12-correction-modes-phase-01-setup` | `1d1076e` | 🟡 đã commit, chưa push |
 | 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | `e02fd51` | 🟡 đã commit, chưa push |
 | 03 | US2: chọn và nhớ chế độ sửa lỗi (web, đọc chế độ mỗi lượt) | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | `2d660af` | 🟡 đã commit, chưa push |
+| 04 | US1: thẻ sửa lỗi chế độ Cân bằng (policy, hai bước, sự kiện, web) | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | `f14792c` | 🟡 đã commit, chưa push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -84,3 +85,29 @@
 | 3.4 | Thử tay | Mở `/settings`, chọn "Ưu tiên chính xác", tải lại: vẫn chọn. Vào một buổi trò chuyện: nút đầu khung ghi "Sửa lỗi: Ưu tiên chính xác", đổi sang "Cân bằng" ngay trong buổi | Giá trị được nhớ; chưa có thẻ sửa lỗi nào hiện (phase 4 mới làm) |
 
 **Checkpoint:** chọn được và nhớ được chế độ ở cả ba chỗ, mỗi lượt đọc đúng chế độ; chưa ảnh hưởng nội dung hội thoại. Đã chạy ngày 2026-12-15: conversation-svc 52 suite 510 test pass; web unit 165 pass; Playwright 113 pass, 1 test của voice.spec (thông báo không nghe rõ) lỗi một lần khi chạy 2 luồng song song và pass 2 lần khi chạy riêng; eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.
+
+## Phase 4 — US1: thẻ sửa lỗi chế độ Cân bằng 🟡 (T022–T034)
+
+**Đã làm:**
+- conversation-svc: `BalancedPolicy` (Strategy, một lớp mỗi chế độ, `PolicyRegistry` thay cho `switch`): chỉ hiện thẻ khi lỗi đổi nghĩa hoặc cùng loại lỗi đã có trước đó trong buổi (không tính lỗi đã bỏ qua, `other` không bao giờ tính là lặp), tối đa 1 thẻ mỗi tin nhắn.
+- Hai bước mới trong lượt: `StartAnalysisStep` (chạy phân tích ngay sau khi lưu tin nhắn, không chờ) và `DeliverCorrectionsStep` (sau phần chữ trả lời, chờ nốt phân tích tối đa 4 giây, lưu mọi lỗi kèm `cardShown`, gửi sự kiện `corrections` trước `done`). Phân tích lỗi, quá hạn hoặc bấm Dừng thì không có thẻ và lượt vẫn kết thúc bình thường. Có giọng nói thì thẻ được giữ lại và gửi sau âm thanh cuối, ngay trước `done`.
+- `GET /sessions/:id` trả thẻ đã hiện trên từng tin nhắn của người học nên tải lại vẫn còn thẻ.
+- Contracts: `Message.corrections`, sự kiện luồng lượt `corrections`, sự kiện socket `reply:corrections`; gateway chuyển tiếp cho mọi tab.
+- Web: thẻ 4 dòng dưới tin nhắn của bạn (Bạn nói với phần sai được đánh dấu / Đúng là / Tự nhiên hơn / Vì sao; dòng tiếng Anh có `lang="en"`), không chặn ô nhập.
+- Mới chỉ có chính sách của Cân bằng: chế độ Ưu tiên trôi chảy và Ưu tiên chính xác chưa phân tích lỗi (phase 5 và 7).
+
+**Chuẩn bị:** `npm run build --workspace=@echo-lingo/contracts`; DB local đã migrate ở phase 2. Chạy ứng dụng với `LLM_PROVIDER=fake` thì bộ phân tích trả các câu mẫu (ví dụ "Yesterday I go to the supermarket.").
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 4.1 | Chính sách Cân bằng (T022, FR-014) | `npm run test --workspace=conversation-svc -- policy-balanced` | 15 test pass |
+| 4.2 | Hai bước, thứ tự thẻ trước `done`, hết hạn/lỗi/Dừng không ra thẻ (T023, FR-009, FR-026) | `npm run test --workspace=conversation-svc -- correction-steps` | 11 test pass |
+| 4.3 | Luồng SSE, tải lại còn thẻ, người khác 404, 10 tin nhắn sai tối đa 1 thẻ mỗi tin (T024, SC-002) | `npm run test --workspace=conversation-svc -- corrections.e2e` | 9 test pass |
+| 4.4 | Gateway chuyển `reply:corrections` đúng thứ tự (T025) | `npm run test --workspace=api-gateway -- conversation-corrections` | 1 test pass |
+| 4.5 | Trạng thái thẻ và bốn dòng (T026) | `cd apps/web; node --test src/lib/corrections/cards.test.mjs` | 15 test pass |
+| 4.6 | Thẻ hiện, tin đúng không có thẻ, tải lại còn thẻ (T026) | `cd apps/web; npx playwright test e2e/corrections.spec.ts --workers=1` | 4 test pass |
+| 4.7 | Thử tay | Trò chuyện, gõ "Yesterday I go to the supermarket." | Thẻ dưới tin nhắn của bạn với "I go" được đánh dấu; gõ "I like music." thì không có thẻ |
+
+**Checkpoint:** chế độ Cân bằng cho thẻ 4 dòng ở lỗi quan trọng mà không làm chậm câu trả lời; mọi lỗi được lưu. Đã chạy ngày 2026-12-16: conversation-svc 55 suite 545 test pass; test tích hợp repository 9 pass; gateway 79 pass; user-svc 149 pass; contracts 142 pass; web unit 180 pass; Playwright 118 pass; eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.

@@ -8,6 +8,7 @@
 // second sentence; sessions in ROOM_SESSIONS send turn events to every tab of the session;
 // `GET /__repeat?session=ID&count=N` → the next N recordings of that session are "not understood":
 // `turn:repeat` (a spoken clip, `attempts` counting up) instead of a transcript and a reply;
+// `GET /__mode?session=ID&mode=fluency_first` → that session sends no correction cards (feature 012);
 // `session:end` → `session:ended` (42 s, 1 turn); `GET /__drop?session=ID&ms=N` → cuts that
 // session's sockets and refuses its joins for N ms (a lost network, T077).
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
@@ -63,6 +64,9 @@ const misses = new Map();
 /** Topic sessions configured via `/__vocab?session=ID&words=...&total=N`: tracks matched words and broadcasts to room. */
 const vocabSessions = new Map();
 
+/** Feature 012: sessions in Fluency First (`/__mode?session=ID&mode=fluency_first`): no cards are sent. */
+const fluencySessions = new Set();
+
 /** Test controls: `/__drop` cuts a session's network, `/__repeat` makes recordings "not understood", `/__vocab` enables scripted vocab ticks. */
 const controls = {
   '/__drop': (params) => {
@@ -77,6 +81,12 @@ const controls = {
   '/__repeat': (params) => {
     repeatBudget.set(params.get('session') ?? '', Number(params.get('count') ?? '1'));
     misses.set(params.get('session') ?? '', 0);
+    return 'ok';
+  },
+  '/__mode': (params) => {
+    const sessionId = params.get('session') ?? '';
+    if (params.get('mode') === 'fluency_first') fluencySessions.add(sessionId);
+    else fluencySessions.delete(sessionId);
     return 'ok';
   },
   '/__vocab': (params) => {
@@ -170,6 +180,7 @@ function scriptedCorrections(sessionId, learner) {
     explanationVi: `Giải thích ${n}: dùng đúng dạng của từ.`,
     dismissed: false,
   });
+  if (fluencySessions.has(sessionId)) return null; // Fluency First never interrupts
   if (learner.content.includes('Yesterday I go')) {
     return {
       sessionId,

@@ -171,4 +171,44 @@ describe('correction cards over the turn stream and the session', () => {
     // Every mistake is kept, shown or not.
     expect(t.store.mistakes.filter((m) => m.sessionId === id).length).toBeGreaterThan(cards);
   });
+  it('Fluency First: five mistaken turns, no card, five mistakes saved for the report (US3)', async () => {
+    t.learners.correctionMode = 'fluency_first';
+    const id = await startSession();
+    const sentences = [
+      'Yesterday I go to the supermarket.',
+      "She don't like coffee.",
+      'I am very interesting in music.',
+      'Yesterday I go to the supermarket.',
+      "She don't like coffee.",
+    ];
+    for (const text of sentences) {
+      const events = await say(id, text);
+      expect(names(events)).not.toContain('corrections');
+      expect(names(events)).not.toContain('error');
+      expect(names(events).at(-1)).toBe('done');
+    }
+    const saved = t.store.mistakes.filter((m) => m.sessionId === id);
+    expect(saved).toHaveLength(5);
+    expect(saved.every((m) => !m.cardShown && m.mode === 'fluency_first')).toBe(true);
+    expect(saved.map((m) => m.category)).toEqual([
+      'tense',
+      'subject_verb_agreement',
+      'word_choice',
+      'tense',
+      'subject_verb_agreement',
+    ]);
+    // Nothing shows on the stored messages either, so a reload has no card.
+    const session = SessionDetail.parse((await detail(id).expect(200)).body);
+    expect(session.messages.every((m) => m.corrections.length === 0)).toBe(true);
+  });
+
+  it('switching the mode between two turns changes what the next turn shows (FR-004)', async () => {
+    const id = await startSession();
+    t.learners.correctionMode = 'fluency_first';
+    expect(names(await say(id, 'Yesterday I go to the supermarket.'))).not.toContain('corrections');
+    t.learners.correctionMode = 'balanced';
+    expect(names(await say(id, 'Yesterday I go to the supermarket.'))).toContain('corrections');
+    const modes = t.store.mistakes.filter((m) => m.sessionId === id).map((m) => m.mode);
+    expect(modes).toEqual(['fluency_first', 'balanced']);
+  });
 });

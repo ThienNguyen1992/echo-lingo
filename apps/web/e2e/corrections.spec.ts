@@ -113,7 +113,12 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-async function signedInLearner(page: Page, context: BrowserContext): Promise<void> {
+async function signedInLearner(
+  page: Page,
+  context: BrowserContext,
+  extraSessions: SessionDetail[] = [],
+  mode: Me['profile']['correctionMode'] = 'balanced',
+): Promise<void> {
   await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
   await page.route('http://gateway.test/socket.io/**', async (route) => {
     const url = route.request().url().replace('http://gateway.test', MOCK_SOCKET);
@@ -124,10 +129,11 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<voi
     const { pathname } = new URL(req.url());
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (pathname === '/api/auth/refresh') {
-      const body: AuthResponse = { accessToken: 'token', user: LEARNER };
+      const user = { ...LEARNER, profile: { ...LEARNER.profile, correctionMode: mode } };
+      const body: AuthResponse = { accessToken: 'token', user };
       return route.fulfill({ status: 200, headers: CORS, json: body });
     }
-    for (const session of [OPEN_SESSION, STORED_SESSION]) {
+    for (const session of [OPEN_SESSION, STORED_SESSION, ...extraSessions]) {
       if (pathname === `/api/sessions/${session.id}`) {
         return route.fulfill({ status: 200, headers: CORS, json: session });
       }
@@ -222,4 +228,24 @@ test('the card is still under the message after a reload', async ({ page, contex
   await expect(
     learner.getByTestId('correction-card').locator('[data-line="corrected"]'),
   ).toHaveText('Yesterday I went to the supermarket.');
+});
+
+test('Fluency First shows no card, even for a mistake that changes the meaning', async ({
+  page,
+  context,
+}) => {
+  const fluent: SessionDetail = { ...OPEN_SESSION, id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c24' };
+  await signedInLearner(page, context, [fluent], 'fluency_first');
+  await fetch(`http://127.0.0.1:3101/__mode?session=${fluent.id}&mode=fluency_first`);
+  await page.goto(`/talk/${fluent.id}`);
+  await expect(page.getByRole('button', { name: /Sửa lỗi: Ưu tiên trôi chảy/ })).toBeVisible();
+  await send(page, SAID);
+
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  await expect(messages.locator('[data-author="learner"]').last()).toContainText(SAID);
+  await expect(
+    messages.locator('[data-author="partner"]').getByText(/What do you like to do on weekends\?/),
+  ).toBeVisible();
+  await expect(page.getByTestId('correction-card')).toHaveCount(0);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 });

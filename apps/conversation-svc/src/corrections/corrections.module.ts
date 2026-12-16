@@ -4,10 +4,11 @@ import { MistakeAnalyser } from './mistake-analyser';
 import { BalancedPolicy } from './policies/balanced.policy';
 import { CORRECTION_POLICIES } from './policies/correction-policy';
 import type { CorrectionPolicy } from './policies/correction-policy';
+import { FluencyFirstPolicy } from './policies/fluency-first.policy';
 import { PolicyRegistry } from './policies/policy-registry';
 
-/** The policies of the correction modes; later phases add Fluency First and Accuracy First. */
-const POLICIES = [BalancedPolicy];
+/** The policies of the correction modes; Accuracy First comes in a later phase. */
+const POLICIES = [FluencyFirstPolicy, BalancedPolicy];
 
 /** Feature 012: finding the mistakes of a learner message and deciding which get a card. */
 @Module({
