@@ -4,7 +4,7 @@
 > Mục tiêu: khi người học nói thẳng hoặc ngầm muốn xem video, đối tác AI hỏi trước, đồng ý thì hiện 1–3 thẻ video YouTube thật (tiếng Anh, nhúng được, an toàn, ≤ 20 phút) ngay trong hội thoại; xem xong được hỏi một câu mở. Việc nhận ra ý định do mô hình quyết bằng function calling, không dò từ khoá.
 > Phụ thuộc: 003 (hội thoại), 002 (cấp độ), 004–005 (giọng, socket), khung media-svc. Nên xong trước 007.
 > Xong khi: câu thường như “I like pho” không mở video; hỏi → đồng ý → thẻ thật; từ chối thì không thẻ; cùng chủ đề trong 24 giờ không tìm lại; lỗi thì đối tác nói nhẹ nhàng; đo trên 30 câu: recall ≥ 85 %, precision ≥ 90 %.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–4 đã commit (còn T004 cần owner).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–5 đã commit (còn T004 cần owner).
 
 ## Các phase
 
@@ -16,7 +16,7 @@
 | 02 | Nền: migration, media-svc tìm video + cache + hạn mức, `VideoFinder`, tool trong `LlmProvider` | T006–T017 | `feature-06-youtube-suggestion-phase-02-foundational` | `19d0f4c` | 🟡 đã commit, chưa push |
 | 03 | US1: đề nghị video rồi hiện thẻ khi đồng ý (2 tool, sự kiện `videos`, thẻ ở web) | T018–T031 | `feature-06-youtube-suggestion-phase-03-us1-offer-and-cards` | `42803d5` | 🟡 đã commit, chưa push |
 | 04 | US2: nói bình thường hoặc từ chối thì không mở video | T032–T036 | `feature-06-youtube-suggestion-phase-04-us2-no-accidental-video` | `1f423ec` | 🟡 đã commit, chưa push |
-| 05 | US3: xem ngay trong hội thoại rồi được hỏi một câu mở | T037–T044 | `feature-06-youtube-suggestion-phase-05-us3-watch-and-talk` | — | ⚪ |
+| 05 | US3: xem ngay trong hội thoại rồi được hỏi một câu mở | T037–T044 | `feature-06-youtube-suggestion-phase-05-us3-watch-and-talk` | `0251c40` | 🟡 đã commit, chưa push |
 | 06 | US4: không có video hoặc dịch vụ lỗi thì nói nhẹ nhàng | T045–T049 | `feature-06-youtube-suggestion-phase-06-us4-failures` | — | ⚪ |
 | 07 | US5: cùng chủ đề không tốn lượt tìm thứ hai, chặn `/api/media/videos` | T050–T054 | `feature-06-youtube-suggestion-phase-07-us5-reuse` | — | ⚪ |
 | 08 | Hoàn thiện: bộ 30 câu, script đo, ADR, smoke, ảnh, converge | T055–T064 | `feature-06-youtube-suggestion-phase-08-polish` | — | ⚪ |
@@ -116,6 +116,28 @@
 **Lưu ý:** mới kiểm bằng mô hình giả; độ chính xác thật (precision, recall trên bộ 30 câu) đo ở phase 8 sau khi làm T004. Playwright dừng ở hai tin nhắn vì proxy socket của mock mất kết nối sau vài giây ở bài dài; ca “yes sau đó” đã có ở conversation-svc.
 
 **Checkpoint:** không có gì tự mở; từ chối được tôn trọng. Đạt trên mô hình giả.
+
+## Phase 5 — US3: xem ngay trong hội thoại rồi nói tiếp 🟡 (T037–T044)
+
+**Đã làm:**
+- conversation-svc: route nội bộ `POST /sessions/:id/video-follow-ups` chạy một pipeline riêng (kiểm thẻ → nạp lịch sử → đọc giọng → đánh dấu thẻ → sinh câu hỏi → lưu). Không có tin nhắn của người học, không thêm lượt; một câu trả lời một lúc cho mỗi phiên; Dừng giữ phần câu hỏi đã viết ở trạng thái “stopped”.
+- Câu hỏi chỉ dựa trên tiêu đề, kênh, mô tả của video (đưa vào prompt như **dữ liệu trích dẫn**), hỏi một câu mở về cảm nhận; không khẳng định nội dung video, không kiểm tra kiến thức (`video-follow-up.v1.md`).
+- Gateway: sự kiện `video:watched` được kiểm tra, tính chung giới hạn tin nhắn/phút với `turn:text`, chuyển tiếp sang route trên và đẩy câu trả lời cho mọi tab.
+- Web: bấm “Phát” mới tải script YouTube và tạo trình phát (chưa bấm thì không có frame, không có request nào); hết video hoặc bấm “Đã xem xong” thì báo đã xem **một lần**; trình phát không tải được thì hiện ghi chú và vẫn có link “Mở trên YouTube”.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 5.1 | Câu hỏi sau khi xem, lỗi 404/409, Dừng (T037) | `npm run test --workspace=conversation-svc -- video-follow-up` | 8 test pass |
+| 5.2 | `video:watched` ở gateway (T038) | `cd apps/api-gateway; npx jest video-watched` | 6 test pass |
+| 5.3 | Hàm thuần của web (T039) | `npm run test --workspace=web` | 207 test pass |
+| 5.4 | Trình duyệt: Phát, hết video, “Đã xem xong”, chưa phát thì không hỏi, không tải được (T040) | `cd apps/web; npx playwright test videos --workers=2` | 8 test pass |
+| 5.5 | Toàn bộ | conversation-svc 694, api-gateway 88, contracts 165; `npx eslint .` (0 lỗi, 31 cảnh báo); prettier | sạch |
+
+**Lưu ý:** Playwright dùng bản giả của YouTube IFrame API và model giả; chưa chạy trình phát YouTube thật và Gemini thật (sẽ thử ở phase 8 cùng T004). Chưa có Content-Security-Policy trong `next.config.ts` nên không có gì để mở `frame-src`/`script-src`; việc thêm CSP để lại cho phase hoàn thiện.
+
+**Checkpoint:** xem rồi nói tiếp. Đạt trên model giả và trình phát giả.
 
 ## Quyết định chính (từ plan)
 

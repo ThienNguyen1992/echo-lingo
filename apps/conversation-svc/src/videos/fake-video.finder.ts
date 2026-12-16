@@ -33,11 +33,14 @@ export class FakeVideoFinder extends VideoFinder {
   };
   /** Set to make the call throw, like a bug would. */
   failure?: Error;
+  /** Set to make the call never answer, like a service that does not respond. */
+  hang = false;
 
   async find(topic: string, level: CefrLevel, userId: string): Promise<VideoFindOutcome> {
     const call = { topic, level, userId };
     this.calls.push(call);
     if (this.failure) throw this.failure;
+    if (this.hang) await new Promise<never>(() => undefined);
     return typeof this.outcome === 'function' ? this.outcome(call) : this.outcome;
   }
 }

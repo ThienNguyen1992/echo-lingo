@@ -1,3 +1,4 @@
+import { VIDEO_LIMITS } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { llmErrorCode } from '../../llm/llm-error-code';
@@ -66,12 +67,13 @@ export class PersistPartnerMessageStep extends TurnStep {
         messageId,
         position,
         videoId: video.videoId,
-        title: video.title,
-        channel: video.channel,
+        // Cut to the column sizes: a card is never lost to text that is too long (FR-026).
+        title: video.title.slice(0, VIDEO_LIMITS.TITLE_MAX),
+        channel: video.channel.slice(0, VIDEO_LIMITS.CHANNEL_MAX),
         durationSec: video.durationSec,
         thumbnailUrl: video.thumbnailUrl,
         hasCaptions: video.hasCaptions,
-        description: video.description,
+        description: video.description.slice(0, VIDEO_LIMITS.DESCRIPTION_MAX),
       })),
     );
   }

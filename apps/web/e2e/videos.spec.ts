@@ -206,6 +206,7 @@ async function stubYouTubeApi(page: Page): Promise<{ requests: () => number }> {
         this.getIframe = () => frame;
         this.destroy = () => frame.remove();
         window.__ytEnd = () => options.events.onStateChange({ data: 0 });
+        window.__ytError = () => options.events.onError();
       } };
       setTimeout(() => window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady(), 0);`,
     });
@@ -394,5 +395,31 @@ test('when the player cannot load, the card says so and keeps the link', async (
   await expect(first.getByText('Không phát được video ở đây')).toBeVisible();
   await expect(first.getByRole('link', { name: 'Mở trên YouTube' })).toBeVisible();
   // The conversation goes on.
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+// T047 (feature 006, US4): a video that cannot be played (removed, private, blocked) keeps its card.
+test('a card of a removed video keeps its saved title, the note and the link', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await stubYouTubeApi(page);
+  await page.goto(`/talk/${STORED_SESSION.id}`);
+  const card = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem');
+  await expect(card.getByText('The story of sushi')).toBeVisible();
+
+  await card.getByRole('button', { name: 'Phát' }).click();
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await page.evaluate(() => (window as unknown as { __ytError: () => void }).__ytError());
+
+  await expect(card.getByText('Không phát được video ở đây')).toBeVisible();
+  await expect(card.getByText('The story of sushi')).toBeVisible();
+  await expect(card.getByText('Kitchen Tales · 15 phút 12 giây')).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Mở trên YouTube' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/watch?v=storedVideo1',
+  );
+  // The conversation still works.
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 });

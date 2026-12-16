@@ -4,6 +4,7 @@ import type { VideoCard as VideoCardData } from '@echo-lingo/contracts';
 import { CircleCheck, ExternalLink, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { playerTitle, VIDEO_COPY } from '@/lib/videos/copy';
 import { isVideoId, lengthLabel, watchUrl } from '@/lib/videos/format';
 import { createWatchOnce, mayReportWatch } from '@/lib/videos/watch';
 import { createPlayer } from '@/lib/videos/youtube-api';
@@ -50,7 +51,7 @@ export function VideoCard({ card, messageId, onWatched }: VideoCardProps) {
         </p>
         {failed && (
           <p role="status" className="text-xs text-muted-foreground">
-            Không phát được video ở đây. Bạn có thể mở trên YouTube.
+            {VIDEO_COPY.unplayable}
           </p>
         )}
         <CardActions
@@ -88,7 +89,7 @@ function CardActions({
           onClick={onPlay}
           className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
         >
-          <Play className="size-3" aria-hidden /> Phát
+          <Play className="size-3" aria-hidden /> {VIDEO_COPY.play}
         </button>
       )}
       {showDone && (
@@ -97,7 +98,7 @@ function CardActions({
           onClick={onDone}
           className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-medium"
         >
-          <CircleCheck className="size-3" aria-hidden /> Đã xem xong
+          <CircleCheck className="size-3" aria-hidden /> {VIDEO_COPY.watchedDone}
         </button>
       )}
       {link && (
@@ -107,7 +108,7 @@ function CardActions({
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-medium"
         >
-          <ExternalLink className="size-3" aria-hidden /> Mở trên YouTube
+          <ExternalLink className="size-3" aria-hidden /> {VIDEO_COPY.openOnYoutube}
         </a>
       )}
     </div>
@@ -130,7 +131,7 @@ function PlayerFrame({
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    const handle = createPlayer(element, card.videoId, `Video: ${card.title}`, {
+    const handle = createPlayer(element, card.videoId, playerTitle(card.title), {
       onEnded: () => callbacks.current.onEnded(),
       onFailed: () => callbacks.current.onFailed(),
     });
