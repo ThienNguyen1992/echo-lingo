@@ -5,7 +5,7 @@ import type {
   TargetWordCount,
 } from '@echo-lingo/contracts';
 
-import { applyCorrections, mergeCards } from '../corrections/cards.ts';
+import { applyCorrections, mergeCards, withHidden } from '../corrections/cards.ts';
 
 /**
  * T037: the state of one conversation screen, outside React (Observer: components subscribe with
@@ -44,6 +44,8 @@ export interface ConversationState {
   voiceNote: 'idle' | 'show' | 'dismissed';
   /** Feature 005: target words already used by the learner in this session (idempotent). */
   usedWords: string[];
+  /** Feature 012: how many more mistakes of a learner message were saved without a card. */
+  hiddenCards: Readonly<Record<string, number>>;
 }
 
 export interface SpokenSentence {
@@ -139,6 +141,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   soundBlocked: false,
   voiceNote: 'idle',
   usedWords: [],
+  hiddenCards: {},
 };
 
 /** Appends words not yet in `existing`, preserving order (idempotent across tabs/reconnects). */
@@ -252,6 +255,7 @@ const HANDLERS: Handlers = {
   corrections: (state, { event }) => ({
     ...state,
     messages: applyCorrections(state.messages, event),
+    hiddenCards: withHidden(state.hiddenCards, event),
   }),
   disconnected: (state) => ({
     ...state,

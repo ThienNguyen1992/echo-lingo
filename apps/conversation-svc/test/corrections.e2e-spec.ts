@@ -211,4 +211,57 @@ describe('correction cards over the turn stream and the session', () => {
     const modes = t.store.mistakes.filter((m) => m.sessionId === id).map((m) => m.mode);
     expect(modes).toEqual(['fluency_first', 'balanced']);
   });
+  // T045 (feature 012, US4): Accuracy First shows every mistake, at most three, in sentence order.
+  describe('Accuracy First', () => {
+    const cardsOf = (events: TurnStreamEvent[]) => {
+      const sent = events.find((e) => e.event === 'corrections');
+      return sent?.event === 'corrections' ? sent.data : undefined;
+    };
+
+    beforeEach(() => {
+      t.learners.correctionMode = 'accuracy_first';
+    });
+
+    it('shows a card for a small mistake that Balanced would hide', async () => {
+      const id = await startSession();
+      const sent = cardsOf(await say(id, "She don't like coffee."));
+      expect(sent?.cards.map((c) => c.wrong)).toEqual(["don't"]);
+      expect(sent?.hiddenCount).toBe(0);
+    });
+
+    it('shows two cards in the order of the sentence, before done', async () => {
+      const id = await startSession();
+      const events = await say(id, 'Yesterday I go to the shop and buy a apple.');
+      const sent = cardsOf(events);
+      expect(sent?.cards.map((c) => c.wrong)).toEqual(['I go', 'a apple']);
+      expect(sent?.hiddenCount).toBe(0);
+      const order = names(events);
+      expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 1);
+    });
+
+    it('shows three of four mistakes, says one more was saved, and saves all four', async () => {
+      const id = await startSession();
+      const sent = cardsOf(
+        await say(id, 'Yesterday I go to school and I see he friend with a apple.'),
+      );
+      expect(sent?.cards.map((c) => c.wrong)).toEqual(['I go', 'i see', 'he friend']);
+      expect(sent?.hiddenCount).toBe(1);
+      const saved = t.store.mistakes.filter((m) => m.sessionId === id);
+      expect(saved.map((m) => [m.wrong, m.cardShown])).toEqual([
+        ['I go', true],
+        ['i see', true],
+        ['he friend', true],
+        ['a apple', false],
+      ]);
+      expect(saved.every((m) => m.mode === 'accuracy_first')).toBe(true);
+      const session = SessionDetail.parse((await detail(id).expect(200)).body);
+      const learner = session.messages.find((m) => m.author === 'learner');
+      expect(learner?.corrections.map((c) => c.wrong)).toEqual(['I go', 'i see', 'he friend']);
+    });
+
+    it('shows no card for a message without mistakes', async () => {
+      const id = await startSession();
+      expect(names(await say(id, 'I like music.'))).not.toContain('corrections');
+    });
+  });
 });

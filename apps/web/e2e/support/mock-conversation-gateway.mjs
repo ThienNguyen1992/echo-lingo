@@ -181,6 +181,30 @@ function scriptedCorrections(sessionId, learner) {
     dismissed: false,
   });
   if (fluencySessions.has(sessionId)) return null; // Fluency First never interrupts
+  if (learner.content.includes('Yesterday I go to school')) {
+    // Accuracy First: four mistakes, three cards in sentence order and one more saved.
+    return {
+      sessionId,
+      messageId: learner.id,
+      hiddenCount: 1,
+      cards: [
+        card(1, 'I go', 'Yesterday I went to school.', 'I went to school yesterday.', 'tense'),
+        card(2, 'i see', 'I saw his friend.', 'I saw his friend there.', 'tense'),
+        card(3, 'he friend', 'his friend', 'I saw his friend.', 'pronoun'),
+      ],
+    };
+  }
+  if (learner.content.includes('Yesterday I go to the shop')) {
+    return {
+      sessionId,
+      messageId: learner.id,
+      hiddenCount: 0,
+      cards: [
+        card(1, 'I go', 'Yesterday I went to the shop.', 'I went to the shop.', 'tense'),
+        card(2, 'a apple', 'an apple', 'I bought an apple.', 'article'),
+      ],
+    };
+  }
   if (learner.content.includes('Yesterday I go')) {
     return {
       sessionId,

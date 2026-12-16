@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–5 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–6 đã commit, chưa push.
 
 ## Các phase
 
@@ -17,6 +17,7 @@
 | 03 | US2: chọn và nhớ chế độ sửa lỗi (web, đọc chế độ mỗi lượt) | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | `2d660af` | 🟡 đã commit, chưa push |
 | 04 | US1: thẻ sửa lỗi chế độ Cân bằng (policy, hai bước, sự kiện, web) | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | `f14792c` | 🟡 đã commit, chưa push |
 | 05 | US3: Ưu tiên trôi chảy (không thẻ, lưu mọi lỗi) | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | `da8d625` | 🟡 đã commit, chưa push |
+| 06 | US5: danh sách lỗi của buổi và "Đây không phải lỗi" | T039–T044 | `feature-12-correction-modes-phase-06-us5-saved-list` | `715517a` | 🟡 đã commit, chưa push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -133,3 +134,25 @@
 | 5.5 | Thử tay | Cài đặt chọn "Ưu tiên trôi chảy", trò chuyện và gõ "Yesterday I go to the supermarket." | Không có thẻ; câu trả lời vẫn nói lại "went" |
 
 **Checkpoint:** Ưu tiên trôi chảy hoạt động trọn vẹn: không ngắt lời, mọi lỗi nằm trong bảng `mistakes` chờ báo cáo (phase 6 mới cho xem trong lịch sử). Đã chạy ngày 2026-12-16: conversation-svc 56 suite 557 test pass; web unit 181 pass; Playwright 119 pass; eslint 0 lỗi; prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.
+
+## Phase 6 — US5: danh sách lỗi của buổi 🟡 (T039–T044)
+
+**Đã làm:**
+- conversation-svc: `GET /sessions/:id/mistakes` trả mọi lỗi của buổi ở mọi chế độ (theo thứ tự tin nhắn, kể cả lỗi chưa hiện thẻ) kèm loại lỗi, chế độ lúc gửi, đã hiện thẻ hay chưa; buổi không có lỗi trả danh sách rỗng; buổi của người khác hoặc không có thì 404.
+- `POST /sessions/:id/mistakes/:mistakeId/dismiss` ("Đây không phải lỗi"): ghi `dismissedAt` một lần, gọi lại vẫn 204 và không đổi gì; id lạ, sai dạng hoặc của buổi khác thì 404. Lỗi đã bỏ qua không còn tính là "cùng loại lặp lại" ở chế độ Cân bằng.
+- Web: nút "Đây không phải lỗi" trên thẻ (thẻ mờ đi, hiện "Đã đánh dấu: không phải lỗi."); trong Lịch sử, buổi đã kết thúc có liên kết "Lỗi trong buổi này" tới trang `/history/<id>` liệt kê mọi lỗi với nhãn loại (Ngữ pháp / Cách dùng từ / Phát âm), lỗi đã bỏ qua mờ và có nhãn "Không phải lỗi", có thông báo thân thiện khi chưa có lỗi nào.
+- Quyền riêng tư: log của bước phân tích (kể cả khi lỗi hoặc trả sai dạng) và của hai route trên không chứa nội dung tin nhắn, câu đã sửa hay lời giải thích.
+
+**Chuẩn bị:** như phase 4 (không có migration mới).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 6.1 | Danh sách theo thứ tự, rỗng, 404, bỏ qua một lần và lặp lại, 404 id lạ (T039, FR-019–FR-021) | `npm run test --workspace=conversation-svc -- mistakes-list` | 9 test pass |
+| 6.2 | Log không chứa nội dung (T041, FR-028) | `npm run test --workspace=conversation-svc -- no-message-text` | pass (4 test, 1 test mới) |
+| 6.3 | Danh sách trong Lịch sử, trạng thái rỗng, lỗi đã bỏ qua mờ (T040) | `cd apps/web; npx playwright test e2e/corrections-history.spec.ts --workers=1` | 5 test pass |
+| 6.4 | Nút "Đây không phải lỗi" trên thẻ (T040) | `cd apps/web; npx playwright test e2e/corrections.spec.ts --workers=1` | 6 test pass |
+| 6.5 | Thử tay | Chế độ Ưu tiên trôi chảy: nói 3 câu sai, kết thúc buổi, vào Lịch sử, bấm "Lỗi trong buổi này" | 3 lỗi theo thứ tự; vào lại cuộc trò chuyện, bấm "Đây không phải lỗi" trên một thẻ thì thẻ mờ đi và cũng mờ trong danh sách |
+
+**Checkpoint:** mọi lỗi của mọi chế độ xem lại được trong Lịch sử; đây là dữ liệu feature 010 sẽ đọc. Đã chạy ngày 2026-12-16: conversation-svc 57 suite 567 test pass; test tích hợp repository 9 pass; gateway 79 pass; web unit 181 pass; Playwright 125 pass; eslint 0 lỗi; prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.

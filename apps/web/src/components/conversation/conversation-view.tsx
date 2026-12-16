@@ -186,6 +186,7 @@ function MessageList({
           subtitles={subtitles}
           corrections={message.corrections}
           sessionId={sessionId}
+          hiddenCount={state.hiddenCards[message.id] ?? 0}
           ownVoice={
             message.hasRecording ? (
               <OwnVoicePlayer sessionId={sessionId} messageId={message.id} />

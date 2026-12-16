@@ -273,3 +273,39 @@ test('"Đây không phải lỗi" greys the card and is sent once (US5)', async 
     `/api/sessions/${STORED_SESSION.id}/mistakes/9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e5f/dismiss`,
   ]);
 });
+
+// T046 (feature 012, US4): Accuracy First shows several cards under one message.
+test('Accuracy First: two mistakes give two cards in the order of the sentence', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context, [], 'accuracy_first');
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await expect(page.getByRole('button', { name: /Sửa lỗi: Ưu tiên chính xác/ })).toBeVisible();
+  await send(page, 'Yesterday I go to the shop and buy a apple.');
+
+  const cards = page.getByTestId('correction-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0).getByTestId('wrong-part')).toHaveText('I go');
+  await expect(cards.nth(1).getByTestId('wrong-part')).toHaveText('a apple');
+  for (const n of [0, 1]) {
+    await expect(cards.nth(n).locator('[data-line]')).toHaveCount(4);
+  }
+  await expect(page.getByTestId('hidden-cards')).toHaveCount(0);
+});
+
+test('Accuracy First: four mistakes show three cards and say one more was saved', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context, [], 'accuracy_first');
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, 'Yesterday I go to school and I see he friend with a apple.');
+
+  const cards = page.getByTestId('correction-card');
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(0).getByTestId('wrong-part')).toHaveText('I go');
+  await expect(cards.nth(2).getByTestId('wrong-part')).toHaveText('he friend');
+  await expect(page.getByTestId('hidden-cards')).toHaveText('Còn 1 lỗi đã lưu');
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});

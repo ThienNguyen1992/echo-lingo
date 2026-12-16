@@ -8,7 +8,14 @@ import {
   INITIAL_CONVERSATION,
 } from '../conversation/conversation-store.ts';
 
-import { applyCorrections, cardLines, highlightWrong, mergeCards } from './cards.ts';
+import {
+  applyCorrections,
+  cardLines,
+  hiddenLine,
+  highlightWrong,
+  mergeCards,
+  withHidden,
+} from './cards.ts';
 
 const CARD = {
   id: 'c-1',
@@ -162,5 +169,36 @@ describe('cards in the conversation state', () => {
     store.dispatch({ type: 'accepted', message: message(2, 'learner', CARD.said) });
     store.dispatch({ type: 'corrections', event });
     assert.equal(store.getSnapshot().messages[0].corrections.length, 1);
+  });
+});
+
+describe('hidden mistakes (Accuracy First, FR-014)', () => {
+  it('says how many more were saved, and nothing when none were', () => {
+    assert.equal(hiddenLine(1), 'Còn 1 lỗi đã lưu');
+    assert.equal(hiddenLine(3), 'Còn 3 lỗi đã lưu');
+    assert.equal(hiddenLine(0), null);
+  });
+
+  it('keeps the count per message; zero removes it; the same event twice changes nothing', () => {
+    const one = withHidden({}, { messageId: 'm-2', cards: [CARD], hiddenCount: 1 });
+    assert.deepEqual(one, { 'm-2': 1 });
+    assert.deepEqual(withHidden(one, { messageId: 'm-2', cards: [CARD], hiddenCount: 1 }), one);
+    assert.deepEqual(withHidden(one, { messageId: 'm-9', cards: [CARD], hiddenCount: 2 }), {
+      'm-2': 1,
+      'm-9': 2,
+    });
+    assert.deepEqual(withHidden(one, { messageId: 'm-2', cards: [CARD], hiddenCount: 0 }), {});
+  });
+
+  it('the store keeps the count with the cards', () => {
+    const state = run([
+      {
+        type: 'loaded',
+        messages: [message(1, 'partner', 'Hi!'), message(2, 'learner', CARD.said)],
+      },
+      { type: 'corrections', event: { messageId: 'm-2', cards: [CARD], hiddenCount: 2 } },
+    ]);
+    assert.deepEqual(state.hiddenCards, { 'm-2': 2 });
+    assert.equal(state.messages[1].corrections.length, 1);
   });
 });

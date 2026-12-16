@@ -51,3 +51,17 @@ export function highlightWrong(said: string, wrong: string): [string, string, st
   if (at < 0 || wrong.length === 0) return [said, '', ''];
   return [said.slice(0, at), said.slice(at, at + wrong.length), said.slice(at + wrong.length)];
 }
+
+/** `hidden` with the count of `event`'s message set (a count of 0 removes it). */
+export function withHidden(
+  hidden: Readonly<Record<string, number>>,
+  event: CorrectionsEvent,
+): Readonly<Record<string, number>> {
+  const rest = Object.fromEntries(Object.entries(hidden).filter(([id]) => id !== event.messageId));
+  return event.hiddenCount > 0 ? { ...rest, [event.messageId]: event.hiddenCount } : rest;
+}
+
+/** The line under the cards when mistakes were saved without one (FR-014); null when none. */
+export function hiddenLine(count: number): string | null {
+  return count > 0 ? `Còn ${count} lỗi đã lưu` : null;
+}

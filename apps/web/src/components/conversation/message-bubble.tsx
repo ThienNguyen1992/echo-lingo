@@ -12,6 +12,7 @@ import {
   segmentBySentences,
   STOPPED_LABEL,
 } from '@/lib/conversation/messages';
+import { hiddenLine } from '@/lib/corrections/cards';
 import { cn } from '@/lib/utils';
 import { showsText } from '@/lib/voice/device-settings';
 
@@ -39,6 +40,8 @@ interface MessageBubbleProps {
   corrections?: readonly Correction[];
   /** The session the cards belong to: with it a card can be marked "not a mistake". */
   sessionId?: string;
+  /** How many more mistakes of this message were saved without a card (FR-014). */
+  hiddenCount?: number;
 }
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -58,6 +61,7 @@ export function MessageBubble({
   ownVoice,
   corrections,
   sessionId,
+  hiddenCount = 0,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
   // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
@@ -86,7 +90,12 @@ export function MessageBubble({
         listenDisabled={listenDisabled}
         ownVoice={ownVoice}
       />
-      <LearnerCards learner={learner} cards={corrections} sessionId={sessionId} />
+      <LearnerCards
+        learner={learner}
+        cards={corrections}
+        sessionId={sessionId}
+        hiddenCount={hiddenCount}
+      />
     </li>
   );
 }
@@ -259,11 +268,25 @@ function LearnerCards({
   learner,
   cards,
   sessionId,
+  hiddenCount,
 }: {
   learner: boolean;
   cards?: readonly Correction[];
   sessionId?: string;
+  hiddenCount: number;
 }) {
   if (!learner || !cards) return null;
-  return cards.map((card) => <CorrectionCard key={card.id} card={card} sessionId={sessionId} />);
+  const line = hiddenLine(hiddenCount);
+  return (
+    <>
+      {cards.map((card) => (
+        <CorrectionCard key={card.id} card={card} sessionId={sessionId} />
+      ))}
+      {line && cards.length > 0 && (
+        <p data-testid="hidden-cards" className="text-xs text-muted-foreground">
+          {line}
+        </p>
+      )}
+    </>
+  );
 }

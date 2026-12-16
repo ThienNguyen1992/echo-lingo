@@ -112,7 +112,7 @@ describe('StartAnalysisStep', () => {
     const t = setup(() => Promise.resolve([]));
     t.context.correctionMode = undefined;
     await t.start.handle(t.context, () => Promise.resolve());
-    t.context.correctionMode = 'accuracy_first';
+    t.context.correctionMode = 'no_such_mode' as never;
     await t.start.handle(t.context, () => Promise.resolve());
     expect(t.analyser.analyse).not.toHaveBeenCalled();
     expect(t.context.analysis).toBeUndefined();
