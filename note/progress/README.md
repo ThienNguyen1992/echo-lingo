@@ -2,7 +2,7 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-15**, sau khi commit phase 4 của feature 012.
+> Cập nhật lần cuối: **2026-12-15**, sau khi commit phase 5 của feature 012.
 
 ## Tổng quan
 
@@ -19,7 +19,7 @@
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |
 | [010 session-feedback](010-session-feedback.md) | ❌ | — | — | ⚪ |
 | [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | ❌ | — | — | ⚪ |
-| [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 4 / 9 | 34 / 65 | 🟡 phase 1–4 (contracts, nền, chọn chế độ, thẻ sửa lỗi Cân bằng) đã commit, chưa push; tiếp theo phase 5 (Ưu tiên trôi chảy) |
+| [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 5 / 9 | 38 / 65 | 🟡 phase 1–5 (đến Ưu tiên trôi chảy) đã commit, chưa push; tiếp theo phase 6 (danh sách lỗi của buổi) |
 | 013 custom-topic-documents | ❌ | — | — | ⚪ (mới theo đề: chủ đề từ tài liệu đính kèm) |
 | 014 weakness-practice | ❌ | — | — | ⚪ (nâng cao, nếu còn thời gian) |
 | 015 account-deletion | ❌ | — | — | ⚪ (mới: xóa tài khoản và dữ liệu) |

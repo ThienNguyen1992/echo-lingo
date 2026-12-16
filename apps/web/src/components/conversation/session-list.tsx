@@ -59,7 +59,7 @@ function SessionRow({ session }: { session: SessionSummary }) {
   const ended = session.status === 'ended';
   const label = sessionLabel(session);
   return (
-    <li>
+    <li className="flex flex-col gap-1">
       <Link
         href={`/talk/${session.id}`}
         className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-4 hover:bg-accent"
@@ -92,6 +92,14 @@ function SessionRow({ session }: { session: SessionSummary }) {
           </span>
         </div>
       </Link>
+      {ended && (
+        <Link
+          href={`/history/${session.id}`}
+          className="self-end px-1 text-sm underline underline-offset-2"
+        >
+          Lỗi trong buổi này
+        </Link>
+      )}
     </li>
   );
 }

@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { SessionDetail, Topic, TopicDraft, USER_ID_HEADER } from '@echo-lingo/contracts';
+import {
+  MistakeList,
+  SessionDetail,
+  Topic,
+  TopicDraft,
+  USER_ID_HEADER,
+} from '@echo-lingo/contracts';
 import request from 'supertest';
 
 import { REPEAT_PHRASES } from '../src/speech/repeat-phrases';
@@ -75,6 +81,58 @@ describe('logs hold no message text and no model key (FR-027)', () => {
       expect(logs).not.toContain(message.content);
     }
     expect(logs).not.toContain(KEY);
+  });
+
+  // T041 (feature 012, FR-028): the analysis and the mistake routes keep message, corrected and
+  // explanation text out of the logs, whatever the mode.
+  it('the analysis and the mistake routes log no message, correction or explanation text', async () => {
+    const userId = randomUUID();
+    const baseUrl = await baseUrlOf(t.app);
+    const started = await request(t.app.getHttpServer())
+      .post('/sessions')
+      .set(USER_ID_HEADER, userId)
+      .send({ mode: 'free' })
+      .expect(201);
+    const { id } = SessionDetail.parse(started.body);
+    const sentences = [
+      'Yesterday I go to the supermarket.',
+      'trigger:generation_fail Yesterday I go to the supermarket.',
+      'trigger:invalid_shape She dont like coffee.',
+    ];
+    for (const mode of ['fluency_first', 'balanced'] as const) {
+      t.learners.correctionMode = mode;
+      for (const text of sentences) await (await postTurn(baseUrl, userId, id, { text })).text();
+    }
+    const listed = await request(t.app.getHttpServer())
+      .get(`/sessions/${id}/mistakes`)
+      .set(USER_ID_HEADER, userId)
+      .expect(200);
+    const mistakes = MistakeList.parse(listed.body).mistakes;
+    expect(mistakes.length).toBeGreaterThan(0);
+    const first = mistakes[0];
+    await request(t.app.getHttpServer())
+      .post(`/sessions/${id}/mistakes/${first?.id}/dismiss`)
+      .set(USER_ID_HEADER, userId)
+      .expect(204);
+    await request(t.app.getHttpServer())
+      .post(`/sessions/${id}/mistakes/${randomUUID()}/dismiss`)
+      .set(USER_ID_HEADER, userId)
+      .expect(404);
+
+    const logs = t.logLines.join('\n');
+    for (const mistake of mistakes) {
+      for (const text of [
+        mistake.said,
+        mistake.corrected,
+        mistake.natural,
+        mistake.explanationVi,
+      ]) {
+        expect(logs).not.toContain(text);
+      }
+    }
+    expect(logs).not.toContain('supermarket');
+    expect(logs).not.toContain('grocery');
+    expect(logs).not.toContain('quá khứ đơn');
   });
 
   it('a spoken turn writes no transcript, no audio, no repeat phrase and no recording key (FR-028)', async () => {

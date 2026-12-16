@@ -138,9 +138,16 @@ async function signedInLearner(
         return route.fulfill({ status: 200, headers: CORS, json: session });
       }
     }
+    if (req.method() === 'POST' && pathname.endsWith('/dismiss')) {
+      dismissCalls.push(pathname);
+      return route.fulfill({ status: 204, headers: CORS });
+    }
     return route.fulfill({ status: 404, headers: CORS, json: {} });
   });
 }
+
+/** The dismiss calls the page made (T040: "this is not a mistake"). */
+const dismissCalls: string[] = [];
 
 async function send(page: Page, text: string): Promise<void> {
   const box = page.getByLabel('Tin nhắn của bạn');
@@ -248,4 +255,21 @@ test('Fluency First shows no card, even for a mistake that changes the meaning',
   ).toBeVisible();
   await expect(page.getByTestId('correction-card')).toHaveCount(0);
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+test('"Đây không phải lỗi" greys the card and is sent once (US5)', async ({ page, context }) => {
+  dismissCalls.length = 0;
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${STORED_SESSION.id}`);
+  const card = page.getByTestId('correction-card');
+  await expect(card).toHaveAttribute('data-dismissed', 'false');
+
+  await card.getByRole('button', { name: 'Đây không phải lỗi' }).click();
+
+  await expect(card).toHaveAttribute('data-dismissed', 'true');
+  await expect(card.getByText('Đã đánh dấu: không phải lỗi.')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Đây không phải lỗi' })).toHaveCount(0);
+  expect(dismissCalls).toEqual([
+    `/api/sessions/${STORED_SESSION.id}/mistakes/9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e5f/dismiss`,
+  ]);
 });

@@ -185,6 +185,7 @@ function MessageList({
           listenDisabled={state.status !== 'ready'}
           subtitles={subtitles}
           corrections={message.corrections}
+          sessionId={sessionId}
           ownVoice={
             message.hasRecording ? (
               <OwnVoicePlayer sessionId={sessionId} messageId={message.id} />

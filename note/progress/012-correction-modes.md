@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–4 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–5 đã commit, chưa push.
 
 ## Các phase
 
@@ -16,6 +16,7 @@
 | 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | `e02fd51` | 🟡 đã commit, chưa push |
 | 03 | US2: chọn và nhớ chế độ sửa lỗi (web, đọc chế độ mỗi lượt) | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | `2d660af` | 🟡 đã commit, chưa push |
 | 04 | US1: thẻ sửa lỗi chế độ Cân bằng (policy, hai bước, sự kiện, web) | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | `f14792c` | 🟡 đã commit, chưa push |
+| 05 | US3: Ưu tiên trôi chảy (không thẻ, lưu mọi lỗi) | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | `da8d625` | 🟡 đã commit, chưa push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -111,3 +112,24 @@
 | 4.7 | Thử tay | Trò chuyện, gõ "Yesterday I go to the supermarket." | Thẻ dưới tin nhắn của bạn với "I go" được đánh dấu; gõ "I like music." thì không có thẻ |
 
 **Checkpoint:** chế độ Cân bằng cho thẻ 4 dòng ở lỗi quan trọng mà không làm chậm câu trả lời; mọi lỗi được lưu. Đã chạy ngày 2026-12-16: conversation-svc 55 suite 545 test pass; test tích hợp repository 9 pass; gateway 79 pass; user-svc 149 pass; contracts 142 pass; web unit 180 pass; Playwright 118 pass; eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.
+
+## Phase 5 — US3: Ưu tiên trôi chảy 🟡 (T035–T038)
+
+**Đã làm:**
+- `FluencyFirstPolicy` (đăng ký trong `PolicyRegistry`): không bao giờ hiện thẻ, kể cả lỗi đổi nghĩa; không báo số lỗi bị ẩn. Lượt vẫn phân tích tin nhắn và lưu mọi lỗi với `cardShown` false, `mode` `fluency_first` để dành cho báo cáo cuối buổi.
+- Câu trả lời của bạn AI viết từ cùng một hướng dẫn ở cả ba chế độ: vẫn nói lại đúng (recast) và không liệt kê lỗi. Đổi chế độ giữa hai lượt có hiệu lực ở lượt sau.
+- Web: có test Fluency First không hiện thẻ (mock gateway thêm điều khiển `/__mode`) và test lời mô tả chế độ.
+
+**Chuẩn bị:** như phase 4 (không có migration mới).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 5.1 | Chính sách không bao giờ hiện thẻ (T035, FR-013) | `npm run test --workspace=conversation-svc -- policy-fluency` | 6 test pass |
+| 5.2 | 5 lượt sai: 0 sự kiện `corrections`, 5 lỗi được lưu; đổi chế độ giữa hai lượt (T035, FR-004, FR-019) | `npm run test --workspace=conversation-svc -- corrections.e2e` | 11 test pass |
+| 5.3 | Câu trả lời không đổi theo chế độ, không liệt kê lỗi (T036, FR-007, FR-012) | `npm run test --workspace=conversation-svc -- level-and-recast` | pass (4 test mới) |
+| 5.4 | Web không hiện thẻ ở Ưu tiên trôi chảy, mô tả chế độ (T038) | `cd apps/web; npx playwright test e2e/corrections.spec.ts --workers=1` và `node --test src/lib/corrections/mode-copy.test.mjs` | 5 test Playwright pass; mode-copy pass |
+| 5.5 | Thử tay | Cài đặt chọn "Ưu tiên trôi chảy", trò chuyện và gõ "Yesterday I go to the supermarket." | Không có thẻ; câu trả lời vẫn nói lại "went" |
+
+**Checkpoint:** Ưu tiên trôi chảy hoạt động trọn vẹn: không ngắt lời, mọi lỗi nằm trong bảng `mistakes` chờ báo cáo (phase 6 mới cho xem trong lịch sử). Đã chạy ngày 2026-12-16: conversation-svc 56 suite 557 test pass; web unit 181 pass; Playwright 119 pass; eslint 0 lỗi; prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.

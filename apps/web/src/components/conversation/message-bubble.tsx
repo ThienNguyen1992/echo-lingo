@@ -37,6 +37,8 @@ interface MessageBubbleProps {
   subtitles?: boolean;
   /** Feature 012: the correction cards of a learner message, shown under it. */
   corrections?: readonly Correction[];
+  /** The session the cards belong to: with it a card can be marked "not a mistake". */
+  sessionId?: string;
 }
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -55,6 +57,7 @@ export function MessageBubble({
   subtitles = true,
   ownVoice,
   corrections,
+  sessionId,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
   // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
@@ -83,7 +86,7 @@ export function MessageBubble({
         listenDisabled={listenDisabled}
         ownVoice={ownVoice}
       />
-      <LearnerCards learner={learner} cards={corrections} />
+      <LearnerCards learner={learner} cards={corrections} sessionId={sessionId} />
     </li>
   );
 }
@@ -252,7 +255,15 @@ function Segment({
 }
 
 /** Feature 012: the correction cards under the learner's own message (never under the partner's). */
-function LearnerCards({ learner, cards }: { learner: boolean; cards?: readonly Correction[] }) {
+function LearnerCards({
+  learner,
+  cards,
+  sessionId,
+}: {
+  learner: boolean;
+  cards?: readonly Correction[];
+  sessionId?: string;
+}) {
   if (!learner || !cards) return null;
-  return cards.map((card) => <CorrectionCard key={card.id} card={card} />);
+  return cards.map((card) => <CorrectionCard key={card.id} card={card} sessionId={sessionId} />);
 }
