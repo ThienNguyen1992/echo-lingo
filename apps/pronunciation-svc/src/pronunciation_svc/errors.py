@@ -46,6 +46,10 @@ def unauthenticated() -> PronunciationError:
     return PronunciationError(401, "UNAUTHENTICATED", "Sign in to practise")
 
 
+def text_invalid(reason: str) -> PronunciationError:
+    return PronunciationError(400, "TEXT_INVALID", reason)
+
+
 def sentence_not_found() -> PronunciationError:
     return PronunciationError(404, "SENTENCE_NOT_FOUND", "There is no such practice sentence")
 

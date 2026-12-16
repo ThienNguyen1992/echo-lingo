@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–6 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–7 đã commit, chưa push.
 
 ## Các phase
 
@@ -18,6 +18,7 @@
 | 04 | US1: thẻ sửa lỗi chế độ Cân bằng (policy, hai bước, sự kiện, web) | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | `f14792c` | 🟡 đã commit, chưa push |
 | 05 | US3: Ưu tiên trôi chảy (không thẻ, lưu mọi lỗi) | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | `da8d625` | 🟡 đã commit, chưa push |
 | 06 | US5: danh sách lỗi của buổi và "Đây không phải lỗi" | T039–T044 | `feature-12-correction-modes-phase-06-us5-saved-list` | `715517a` | 🟡 đã commit, chưa push |
+| 07 | US4: Ưu tiên chính xác (tối đa 3 thẻ, dòng "còn N lỗi đã lưu") | T045–T048 | `feature-12-correction-modes-phase-07-us4-accuracy` | `1b09fa7` | 🟡 đã commit, chưa push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -156,3 +157,24 @@
 | 6.5 | Thử tay | Chế độ Ưu tiên trôi chảy: nói 3 câu sai, kết thúc buổi, vào Lịch sử, bấm "Lỗi trong buổi này" | 3 lỗi theo thứ tự; vào lại cuộc trò chuyện, bấm "Đây không phải lỗi" trên một thẻ thì thẻ mờ đi và cũng mờ trong danh sách |
 
 **Checkpoint:** mọi lỗi của mọi chế độ xem lại được trong Lịch sử; đây là dữ liệu feature 010 sẽ đọc. Đã chạy ngày 2026-12-16: conversation-svc 57 suite 567 test pass; test tích hợp repository 9 pass; gateway 79 pass; web unit 181 pass; Playwright 125 pass; eslint 0 lỗi; prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.
+
+## Phase 7 — US4: Ưu tiên chính xác 🟡 (T045–T048)
+
+**Đã làm:**
+- `AccuracyFirstPolicy` (đăng ký trong `PolicyRegistry`): hiện thẻ cho mọi lỗi của tin nhắn, tối đa 3. Nếu nhiều hơn, giữ 3 lỗi nghiêm trọng nhất (lỗi đổi nghĩa trước, rồi lỗi nằm sớm hơn) nhưng hiện theo thứ tự trong câu; phần còn lại được lưu không thẻ và tính vào `hiddenCount`. Cả ba chế độ giờ đều có chính sách.
+- Web: nhiều thẻ dưới một tin nhắn và dòng "Còn N lỗi đã lưu" ngay dưới các thẻ (giữ trong trạng thái cuộc trò chuyện từ sự kiện `corrections`; sau khi tải lại trang vẫn còn thẻ nhưng không còn dòng này).
+- Lỗi phát âm: chính sách cho qua lỗi loại phát âm nếu có, nhưng phân tích phát âm của lượt nói chưa được nối vào (chưa có lỗi phát âm nào được tạo).
+
+**Chuẩn bị:** như phase 4 (không có migration mới).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 7.1 | Chính sách: mọi lỗi, thứ tự câu, giới hạn 3, hiddenCount, lỗi phát âm đi qua, không lỗi thì không thẻ (T045, FR-014) | `npm run test --workspace=conversation-svc -- policy-accuracy` | 11 test pass |
+| 7.2 | Luồng thật: 1 lỗi nhỏ có thẻ, 2 thẻ đúng thứ tự trước `done`, 4 lỗi ra 3 thẻ + hiddenCount 1 và lưu đủ 4 (T045) | `npm run test --workspace=conversation-svc -- corrections.e2e` | 15 test pass |
+| 7.3 | Nhiều thẻ và dòng "Còn 1 lỗi đã lưu" (T046, T048) | `cd apps/web; npx playwright test e2e/corrections.spec.ts --workers=1` | 8 test pass |
+| 7.4 | Đếm lỗi ẩn trong store (T048) | `cd apps/web; node --test src/lib/corrections/cards.test.mjs` | pass |
+| 7.5 | Thử tay | Cài đặt chọn "Ưu tiên chính xác", với `LLM_PROVIDER=fake` gõ "Yesterday I go to the shop and buy a apple." rồi "Yesterday I go to school and I see he friend with a apple." | 2 thẻ theo thứ tự câu; câu sau có 3 thẻ và dòng "Còn 1 lỗi đã lưu" |
+
+**Checkpoint:** cả ba chế độ hoạt động; mọi lỗi của mọi chế độ nằm trong lịch sử. Đã chạy ngày 2026-12-16: conversation-svc 58 suite 582 test pass; web unit 184 pass; Playwright 127 pass (một lần chạy đầu có 1 test lỗi không rõ nguyên nhân, chạy lại toàn bộ thì pass hết); eslint 0 lỗi; prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.

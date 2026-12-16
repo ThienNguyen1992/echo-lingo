@@ -41,7 +41,11 @@ export const AUTH_LIMIT = {
 export const ASSESS_LIMIT = {
   name: 'assess',
   perMinute: 20,
-  routes: [{ method: 'POST', path: '/api/pronunciation/assess' }],
+  routes: [
+    { method: 'POST', path: '/api/pronunciation/assess' },
+    // Feature 012: Say it again scores a recording too, so it shares the same counter.
+    { method: 'POST', path: '/api/pronunciation/assess/custom' },
+  ],
 } as const;
 
 const NAMED_LIMITS = [AUTH_LIMIT, ASSESS_LIMIT] as const;

@@ -78,3 +78,10 @@ class AssessmentResult(BaseModel):
         if self.quality != "unusable" and any(s is None for s in scores):
             raise ValueError("a usable recording carries all four scores")
         return self
+
+
+class CustomAssessmentResult(AssessmentResult):
+    """A scoring of the learner's own sentence (Say it again): it also says whether the words
+    heard are the sentence asked for, so a score is only shown for the right sentence."""
+
+    matchesSentence: bool

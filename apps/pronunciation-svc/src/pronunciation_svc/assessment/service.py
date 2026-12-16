@@ -11,8 +11,10 @@ from collections.abc import Sequence
 from fastapi import BackgroundTasks
 from starlette.concurrency import run_in_threadpool
 
+from pronunciation_svc.assessment.assessor import RawAssessment
 from pronunciation_svc.assessment.model import (
     AssessmentResult,
+    CustomAssessmentResult,
     Hint,
     Pitch,
     PitchPoint,
@@ -21,7 +23,9 @@ from pronunciation_svc.assessment.model import (
 )
 from pronunciation_svc.assessment.pitch import build_contour
 from pronunciation_svc.assessment.rating import (
+    Scores,
     assess_quality,
+    matches_sentence,
     sentence_scores,
     to_word_results,
 )
@@ -75,6 +79,36 @@ class AssessmentService:
         user_id: str,
         background: BackgroundTasks,
     ) -> AssessmentResult:
+        result, scores, _raw = await self._score(data, sentence, with_reference=True)
+        if result.quality == "ok" and scores is not None and self._services.reporter is not None:
+            background.add_task(
+                self._services.reporter.report,
+                user_id,
+                sentence.category,
+                AttemptScores(
+                    overall=scores.overall,
+                    accuracy=scores.accuracy,
+                    fluency=scores.fluency,
+                    prosody=scores.prosody,
+                ),
+            )
+        return result
+
+    async def assess_custom(
+        self, data: bytes, sentence: PracticeSentence
+    ) -> CustomAssessmentResult:
+        """Scores the learner's own sentence (Say it again, feature 012, research R7).
+
+        Nothing is reported to progress and no model line is fetched: the sentence is not in the
+        practice set, so there is nothing to count it against or to cache it under.
+        """
+        result, _scores, raw = await self._score(data, sentence, with_reference=False)
+        matches = result.quality != "unusable" and matches_sentence(raw)
+        return CustomAssessmentResult(**result.model_dump(), matchesSentence=matches)
+
+    async def _score(
+        self, data: bytes, sentence: PracticeSentence, *, with_reference: bool
+    ) -> tuple[AssessmentResult, "Scores | None", RawAssessment]:
         settings = self._services.settings
         started = time.perf_counter()
         try:
@@ -100,7 +134,9 @@ class AssessmentService:
             if usable
             else []
         )
-        pitch, reference_ms = await self._pitch(raw.f0 if usable else (), sentence)
+        pitch, reference_ms = await self._pitch(
+            raw.f0 if usable and with_reference else (), sentence
+        )
         result = AssessmentResult(
             sentenceId=sentence.id,
             quality=verdict.quality,
@@ -123,16 +159,4 @@ class AssessmentService:
             decodeMs=decode_ms,
             assessMs=assess_ms,
         )
-        if result.quality == "ok" and scores is not None and self._services.reporter is not None:
-            background.add_task(
-                self._services.reporter.report,
-                user_id,
-                sentence.category,
-                AttemptScores(
-                    overall=scores.overall,
-                    accuracy=scores.accuracy,
-                    fluency=scores.fluency,
-                    prosody=scores.prosody,
-                ),
-            )
-        return result
+        return result, scores, raw

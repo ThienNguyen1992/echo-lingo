@@ -34,3 +34,34 @@ export const PronunciationProgress = z.strictObject({
   groups: z.array(PronunciationGroupScore),
 });
 export type PronunciationProgress = z.infer<typeof PronunciationProgress>;
+
+/**
+ * Feature 012, Say it again: what `POST /api/pronunciation/assess/custom` answers. The service
+ * owns the full shape (generated types in `generated/pronunciation-svc.ts`); this schema holds what
+ * the browser reads, so an unexpected answer is refused instead of shown. `matchesSentence` says
+ * whether the words heard are the sentence asked for: only then is the score shown (FR-024).
+ */
+const ScoreOrNull = Score.nullable();
+export const CustomAssessmentResult = z
+  .looseObject({
+    sentenceId: z.string().min(1),
+    quality: z.enum(['ok', 'warning', 'unusable']),
+    reasons: z.array(z.string()),
+    overall: ScoreOrNull,
+    accuracy: ScoreOrNull,
+    fluency: ScoreOrNull,
+    prosody: ScoreOrNull,
+    words: z.array(
+      z.looseObject({
+        index: z.int().min(0),
+        text: z.string(),
+        rating: z.enum(['good', 'understandable', 'wrong', 'missing']),
+        score: z.int().min(0).max(100),
+      }),
+    ),
+    matchesSentence: z.boolean(),
+  })
+  .refine((r) => r.quality !== 'unusable' || (r.overall === null && !r.matchesSentence), {
+    error: 'an unusable recording has no score and is never a match',
+  });
+export type CustomAssessmentResult = z.infer<typeof CustomAssessmentResult>;

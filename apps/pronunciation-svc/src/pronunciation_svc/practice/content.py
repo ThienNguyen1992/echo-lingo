@@ -70,6 +70,33 @@ class PracticeSentence(_Strict):
         return self
 
 
+CUSTOM_CATEGORY = "custom"
+CUSTOM_TEXT_MAX = 200
+_APOSTROPHES = str.maketrans({"’": "'", "‘": "'"})
+
+
+def custom_sentence(text: str) -> PracticeSentence:
+    """A sentence made on the spot from the learner's own words (Say it again, feature 012).
+
+    It belongs to no sound group and is never stored or listed, so the checks of the content files
+    (length, punctuation, ids) do not apply: it is built without them. Its words are the text
+    without punctuation, a contraction staying one word ("I'm"). Callers check `text` first.
+    """
+    clean = _PUNCTUATION.sub("", text.translate(_APOSTROPHES))
+    words = [
+        PracticeWord.model_construct(text=word, ipa=word.lower(), focus=False)
+        for word in clean.split()
+    ]
+    return PracticeSentence.model_construct(
+        id=CUSTOM_CATEGORY, category=CUSTOM_CATEGORY, text=text, words=words, focus=[]
+    )
+
+
+def has_words(text: str) -> bool:
+    """Whether `text` holds at least one word (a letter or digit), not only marks."""
+    return any(char.isalnum() for char in text)
+
+
 class PairWord(_Strict):
     text: str = Field(min_length=1, max_length=20, pattern=r"^[a-z]+$")
     ipa: str = Field(min_length=1, max_length=30)

@@ -91,3 +91,19 @@ def assess_quality(raw: RawAssessment) -> QualityVerdict:
     if not raw.reliable or any(r in WARNING_ISSUES for r in reasons):
         return QualityVerdict("warning", tuple(reasons))
     return QualityVerdict("ok", tuple(reasons))
+
+
+MATCH_SHARE = 0.8  # at least this share of the words asked for must have been heard
+
+
+def matches_sentence(raw: RawAssessment) -> bool:
+    """Whether the learner said the sentence asked for (research R7).
+
+    True when the engine did not report a `mismatch` and at least 80 % of the words were heard.
+    Contractions and punctuation do not matter: the words were compared after the same
+    normalisation as the practice sentences (`custom_sentence`).
+    """
+    if "mismatch" in raw.reasons or not raw.words:
+        return False
+    heard = sum(1 for word in raw.words if not word.missing)
+    return heard / len(raw.words) >= MATCH_SHARE

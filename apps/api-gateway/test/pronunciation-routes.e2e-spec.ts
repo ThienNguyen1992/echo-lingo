@@ -89,6 +89,33 @@ describe('/api/pronunciation', () => {
     expect(seen[0]?.bytes).toBeGreaterThan(2048);
   });
 
+  it('forwards Say it again (assess/custom) with the verified user id and the sentence', async () => {
+    const learner = randomUUID();
+    await request(app.getHttpServer())
+      .post('/api/pronunciation/assess/custom')
+      .set('authorization', await bearer(learner))
+      .set('x-user-id', 'someone-else')
+      .field('text', 'Yesterday I went to the supermarket.')
+      .attach('audio', Buffer.alloc(2048, 1), { filename: 'take.webm', contentType: 'audio/webm' })
+      .expect(200);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ method: 'POST', url: '/assess/custom', userId: learner });
+    expect(seen[0]?.bytes).toBeGreaterThan(2048);
+  });
+
+  it('refuses Say it again without a token, and over the size cap before it reaches the service', async () => {
+    await request(app.getHttpServer()).post('/api/pronunciation/assess/custom').expect(401);
+    const res = await request(app.getHttpServer())
+      .post('/api/pronunciation/assess/custom')
+      .set('authorization', await bearer())
+      .set('content-length', String(ASSESS_MAX_BODY_BYTES + 1))
+      .set('content-type', 'multipart/form-data; boundary=x')
+      .send('--x--')
+      .expect(413);
+    expect(res.body).toMatchObject({ code: 'AUDIO_TOO_LARGE' });
+    expect(seen).toEqual([]);
+  });
+
   it('refuses everything without a token, and never reaches pronunciation-svc', async () => {
     await request(app.getHttpServer()).get('/api/pronunciation/practice/categories').expect(401);
     await request(app.getHttpServer()).post('/api/pronunciation/assess').expect(401);
@@ -112,6 +139,7 @@ describe('/api/pronunciation', () => {
     expect(isOversizedAssess('POST', '/api/pronunciation/assess', big)).toBe(true);
     expect(isOversizedAssess('POST', '/api/pronunciation/assess?x=1', big)).toBe(true);
     expect(isOversizedAssess('POST', '/api/pronunciation/assess', {})).toBe(false);
+    expect(isOversizedAssess('POST', '/api/pronunciation/assess/custom', big)).toBe(true);
     expect(isOversizedAssess('GET', '/api/pronunciation/assess', big)).toBe(false);
     expect(isOversizedAssess('POST', '/api/pronunciation/practice/sentences', big)).toBe(false);
     expect(isOversizedAssess('POST', '/api/speech/tts', big)).toBe(false);

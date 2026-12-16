@@ -139,7 +139,7 @@ function isSessionStart(method: string | undefined, url: string): boolean {
 }
 
 /** `POST /api/pronunciation/assess` takes one recording: 10 MB plus room for the form framing. */
-const ASSESS_PATH = /^\/api\/pronunciation\/assess\/?(\?.*)?$/;
+const ASSESS_PATH = /^\/api\/pronunciation\/assess(\/custom)?\/?(\?.*)?$/;
 export const ASSESS_MAX_BODY_BYTES = AUDIO_MAX_BYTES + 64 * 1024;
 
 export function isOversizedAssess(

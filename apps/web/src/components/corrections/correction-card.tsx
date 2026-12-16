@@ -4,6 +4,7 @@ import type { Correction } from '@echo-lingo/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { SayAgain } from '@/components/corrections/say-again-panel';
 import { dismissMistake, sessionMistakesKey } from '@/lib/corrections/api';
 import { cardLines, highlightWrong } from '@/lib/corrections/cards';
 import { cn } from '@/lib/utils';
@@ -41,6 +42,7 @@ export function CorrectionCard({ card, sessionId }: { card: Correction; sessionI
           </div>
         ))}
       </dl>
+      <SayAgain card={card} />
       {sessionId && (
         <DismissControl
           sessionId={sessionId}

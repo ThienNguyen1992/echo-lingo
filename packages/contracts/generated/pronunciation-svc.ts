@@ -18,6 +18,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assess/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Score one recording of a sentence the learner chose (Say it again)
+         * @description Nothing is kept or reported: the recording and the sentence live for this request only.
+         */
+        post: operations["assess_custom_assess_custom_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice/categories": {
         parameters: {
             query?: never;
@@ -128,10 +148,57 @@ export interface components {
             /** Sentenceid */
             sentenceId: string;
         };
+        /** Body_assess_custom_assess_custom_post */
+        Body_assess_custom_assess_custom_post: {
+            /**
+             * Audio
+             * @description opus in webm/ogg, wav, mp4/aac or mp3
+             */
+            audio: string;
+            /**
+             * Text
+             * @description The sentence to say, 1 to 200 characters
+             */
+            text?: string | null;
+        };
         /** CategoriesOut */
         CategoriesOut: {
             /** Items */
             items: components["schemas"]["PracticeCategory"][];
+        };
+        /**
+         * CustomAssessmentResult
+         * @description A scoring of the learner's own sentence (Say it again): it also says whether the words
+         *     heard are the sentence asked for, so a score is only shown for the right sentence.
+         */
+        CustomAssessmentResult: {
+            /** Sentenceid */
+            sentenceId: string;
+            /**
+             * Quality
+             * @enum {string}
+             */
+            quality: "ok" | "warning" | "unusable";
+            /** Reasons */
+            reasons: string[];
+            /** Overall */
+            overall: number | null;
+            /** Accuracy */
+            accuracy: number | null;
+            /** Fluency */
+            fluency: number | null;
+            /** Prosody */
+            prosody: number | null;
+            /** Words */
+            words: components["schemas"]["WordResult"][];
+            /** Hints */
+            hints: components["schemas"]["Hint"][];
+            pitch: components["schemas"]["Pitch"];
+            /** Durationsec */
+            durationSec: number;
+            timingsMs: components["schemas"]["Timings"];
+            /** Matchessentence */
+            matchesSentence: boolean;
         };
         /** DependencyCheck */
         DependencyCheck: {
@@ -375,6 +442,74 @@ export interface operations {
             };
             /** @description SENTENCE_NOT_FOUND: unknown sentenceId */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AUDIO_TOO_LARGE: the file is over 10 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description ASSESS_BUSY (header Retry-After) or UPSTREAM_UNAVAILABLE (the scoring engine is still loading) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UPSTREAM_TIMEOUT: scoring took longer than the limit */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assess_custom_assess_custom_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_assess_custom_assess_custom_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomAssessmentResult"];
+                };
+            };
+            /** @description AUDIO_INVALID (recording) or TEXT_INVALID (the sentence to say) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED: the gateway sent no verified user */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

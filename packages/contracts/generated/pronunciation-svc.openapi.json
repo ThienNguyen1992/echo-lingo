@@ -140,6 +140,33 @@
         "title": "Body_assess_assess_post",
         "type": "object"
       },
+      "Body_assess_custom_assess_custom_post": {
+        "properties": {
+          "audio": {
+            "contentMediaType": "application/octet-stream",
+            "description": "opus in webm/ogg, wav, mp4/aac or mp3",
+            "title": "Audio",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence to say, 1 to 200 characters",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "audio"
+        ],
+        "title": "Body_assess_custom_assess_custom_post",
+        "type": "object"
+      },
       "CategoriesOut": {
         "properties": {
           "items": {
@@ -154,6 +181,129 @@
           "items"
         ],
         "title": "CategoriesOut",
+        "type": "object"
+      },
+      "CustomAssessmentResult": {
+        "description": "A scoring of the learner's own sentence (Say it again): it also says whether the words\nheard are the sentence asked for, so a score is only shown for the right sentence.",
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "durationSec": {
+            "minimum": 0,
+            "title": "Durationsec",
+            "type": "number"
+          },
+          "fluency": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fluency"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "matchesSentence": {
+            "title": "Matchessentence",
+            "type": "boolean"
+          },
+          "overall": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall"
+          },
+          "pitch": {
+            "$ref": "#/components/schemas/Pitch"
+          },
+          "prosody": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prosody"
+          },
+          "quality": {
+            "enum": [
+              "ok",
+              "warning",
+              "unusable"
+            ],
+            "title": "Quality",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "sentenceId": {
+            "title": "Sentenceid",
+            "type": "string"
+          },
+          "timingsMs": {
+            "$ref": "#/components/schemas/Timings"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordResult"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sentenceId",
+          "quality",
+          "reasons",
+          "overall",
+          "accuracy",
+          "fluency",
+          "prosody",
+          "words",
+          "hints",
+          "pitch",
+          "durationSec",
+          "timingsMs",
+          "matchesSentence"
+        ],
+        "title": "CustomAssessmentResult",
         "type": "object"
       },
       "DependencyCheck": {
@@ -834,6 +984,60 @@
           }
         },
         "summary": "Score one recording of a practice sentence"
+      }
+    },
+    "/assess/custom": {
+      "post": {
+        "description": "Nothing is kept or reported: the recording and the sentence live for this request only.",
+        "operationId": "assess_custom_assess_custom_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_assess_custom_assess_custom_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomAssessmentResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "AUDIO_INVALID (recording) or TEXT_INVALID (the sentence to say)"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: the gateway sent no verified user"
+          },
+          "413": {
+            "description": "AUDIO_TOO_LARGE: the file is over 10 MB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "ASSESS_BUSY (header Retry-After) or UPSTREAM_UNAVAILABLE (the scoring engine is still loading)"
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT: scoring took longer than the limit"
+          }
+        },
+        "summary": "Score one recording of a sentence the learner chose (Say it again)"
       }
     },
     "/health": {

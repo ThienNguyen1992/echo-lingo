@@ -4,14 +4,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, UploadFile
 
-from pronunciation_svc.assessment.model import AssessmentResult
+from pronunciation_svc.assessment.model import AssessmentResult, CustomAssessmentResult
 from pronunciation_svc.assessment.service import AssessmentService
 from pronunciation_svc.errors import (
     audio_invalid,
     audio_too_large,
     sentence_not_found,
+    text_invalid,
     unauthenticated,
 )
+from pronunciation_svc.practice.content import CUSTOM_TEXT_MAX, custom_sentence, has_words
 from pronunciation_svc.services import Services, get_services
 
 router = APIRouter()
@@ -61,3 +63,37 @@ async def assess(
     if not data:
         raise audio_invalid("The recording is empty")
     return await AssessmentService(services).assess(data, sentence, user_id, background)
+
+
+CUSTOM_ERRORS = {
+    **ERRORS,
+    400: {"description": "AUDIO_INVALID (recording) or TEXT_INVALID (the sentence to say)"},
+}
+CUSTOM_ERRORS.pop(404)
+
+
+@router.post(
+    "/assess/custom",
+    response_model=CustomAssessmentResult,
+    responses=CUSTOM_ERRORS,
+    summary="Score one recording of a sentence the learner chose (Say it again)",
+)
+async def assess_custom(
+    audio: Annotated[UploadFile, File(description="opus in webm/ogg, wav, mp4/aac or mp3")],
+    services: Annotated[Services, Depends(get_services)],
+    _user_id: Annotated[str, Depends(current_user_id)],
+    text: Annotated[
+        str | None, Form(description="The sentence to say, 1 to 200 characters")
+    ] = None,
+) -> CustomAssessmentResult:
+    """Nothing is kept or reported: the recording and the sentence live for this request only."""
+    sentence_text = (text or "").strip()
+    if not sentence_text or len(sentence_text) > CUSTOM_TEXT_MAX or not has_words(sentence_text):
+        raise text_invalid(f"The sentence must have 1 to {CUSTOM_TEXT_MAX} characters and a word")
+    limit = services.settings.AUDIO_MAX_BYTES
+    data = await audio.read(limit + 1)
+    if len(data) > limit:
+        raise audio_too_large(limit)
+    if not data:
+        raise audio_invalid("The recording is empty")
+    return await AssessmentService(services).assess_custom(data, custom_sentence(sentence_text))
