@@ -82,6 +82,12 @@ const PLAYER_SESSION: SessionDetail = {
   id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c33',
 };
 
+/** Another copy, for the refusal test (parallel tests must not share the mock's offer). */
+const DECLINE_SESSION: SessionDetail = {
+  ...OPEN_SESSION,
+  id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c34',
+};
+
 const STORED_CARD: VideoCard = {
   id: '9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e61',
   videoId: 'storedVideo1',
@@ -154,7 +160,7 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<voi
       const body: AuthResponse = { accessToken: 'token', user: LEARNER };
       return route.fulfill({ status: 200, headers: CORS, json: body });
     }
-    for (const session of [OPEN_SESSION, PLAYER_SESSION, STORED_SESSION]) {
+    for (const session of [OPEN_SESSION, PLAYER_SESSION, DECLINE_SESSION, STORED_SESSION]) {
       if (pathname === `/api/sessions/${session.id}`) {
         return route.fulfill({ status: 200, headers: CORS, json: session });
       }
@@ -242,4 +248,22 @@ test('a reload shows the cards again with their title, channel and length', asyn
   );
   // The offer message has no card; only the reply after "yes" has.
   await expect(cards).toHaveCount(1);
+});
+
+// T035 (feature 006, US2): a refusal leaves no card and the next message works.
+test('"No, thanks" leaves no card, and the partner answers normally', async ({ page, context }) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${DECLINE_SESSION.id}`);
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  await send(page, 'I wonder what it looks like when people make pho.');
+  await expect(messages.getByText('Would you like to watch a short video')).toBeVisible();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+
+  await send(page, 'No, thanks.');
+  // The partner answers like any other message, and the composer is free again.
+  await expect(messages.locator('[data-author="partner"]')).toHaveCount(3);
+  await expect(messages.getByText('Nice to meet you!')).toBeVisible();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await expect(page.getByRole('list', { name: 'Video gợi ý' })).toHaveCount(0);
+  await expect(page.locator('iframe')).toHaveCount(0);
 });

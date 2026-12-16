@@ -4,7 +4,7 @@
 > Mục tiêu: khi người học nói thẳng hoặc ngầm muốn xem video, đối tác AI hỏi trước, đồng ý thì hiện 1–3 thẻ video YouTube thật (tiếng Anh, nhúng được, an toàn, ≤ 20 phút) ngay trong hội thoại; xem xong được hỏi một câu mở. Việc nhận ra ý định do mô hình quyết bằng function calling, không dò từ khoá.
 > Phụ thuộc: 003 (hội thoại), 002 (cấp độ), 004–005 (giọng, socket), khung media-svc. Nên xong trước 007.
 > Xong khi: câu thường như “I like pho” không mở video; hỏi → đồng ý → thẻ thật; từ chối thì không thẻ; cùng chủ đề trong 24 giờ không tìm lại; lỗi thì đối tác nói nhẹ nhàng; đo trên 30 câu: recall ≥ 85 %, precision ≥ 90 %.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–2 đã commit (còn T004 cần owner).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–3 đã commit (còn T004 cần owner).
 
 ## Các phase
 
@@ -14,7 +14,7 @@
 |---|---|---:|---|---|---|
 | 01 | Setup: contracts, biến môi trường, khung bộ câu (T004 spike là việc của owner) | T001–T003, T005 | `feature-06-youtube-suggestion-phase-01-setup` | `ede25f1` | 🟡 đã commit, chưa push |
 | 02 | Nền: migration, media-svc tìm video + cache + hạn mức, `VideoFinder`, tool trong `LlmProvider` | T006–T017 | `feature-06-youtube-suggestion-phase-02-foundational` | `19d0f4c` | 🟡 đã commit, chưa push |
-| 03 | US1: đề nghị video rồi hiện thẻ khi đồng ý (2 tool, sự kiện `videos`, thẻ ở web) | T018–T031 | `feature-06-youtube-suggestion-phase-03-us1-offer-and-cards` | — | ⚪ |
+| 03 | US1: đề nghị video rồi hiện thẻ khi đồng ý (2 tool, sự kiện `videos`, thẻ ở web) | T018–T031 | `feature-06-youtube-suggestion-phase-03-us1-offer-and-cards` | `42803d5` | 🟡 đã commit, chưa push |
 | 04 | US2: nói bình thường hoặc từ chối thì không mở video | T032–T036 | `feature-06-youtube-suggestion-phase-04-us2-no-accidental-video` | — | ⚪ |
 | 05 | US3: xem ngay trong hội thoại rồi được hỏi một câu mở | T037–T044 | `feature-06-youtube-suggestion-phase-05-us3-watch-and-talk` | — | ⚪ |
 | 06 | US4: không có video hoặc dịch vụ lỗi thì nói nhẹ nhàng | T045–T049 | `feature-06-youtube-suggestion-phase-06-us4-failures` | — | ⚪ |
@@ -68,6 +68,32 @@
 **Chưa làm:** T004 (owner, thử function calling với khoá Gemini thật; adapter hiện viết theo tài liệu và sẽ sửa sau lần thử). Ghi chú: bộ đếm trong Redis là các khoá số riêng (`media:quota:<ngày>:units|searches|hits`), không phải một hash như bản nháp đầu của `data-model.md` (đã sửa tài liệu).
 
 **Checkpoint:** có đủ các khối cho phase 3; chưa có hành vi nào người dùng thấy.
+
+## Phase 3 — US1: đề nghị video rồi hiện thẻ 🟡 (T018–T031)
+
+**Đã làm:**
+- **Hỏi trước**: đối tác viết câu hỏi “Would you like to watch …?” và gọi `offer_video(topic)`; tool chỉ lưu chủ đề vào tin nhắn đối tác (`video_offer_topic`), không tìm gì. Người học đồng ý thì mô hình gọi `suggest_youtube_video()`: máy chủ tìm theo chủ đề **đã lưu** (không nhận chủ đề do mô hình đưa), không có lời mời đang chờ thì trả `no_offer` và không tìm.
+- **Trạng thái lời mời** đọc từ lịch sử (`buildVideoState`): lời mời đang chờ, và các chủ đề đã bị từ chối trong 8 tin gần nhất.
+- **Lượt hội thoại**: bước tạo câu trả lời khai báo tool, chạy tối đa một vòng tool, sự kiện `videos` đến trang **trước** câu nói về video; thẻ lưu cùng tin nhắn (trả lời bị dừng hoặc lỗi thì không lưu lời mời lẫn thẻ). Lượt nói (giọng) dùng cùng chuỗi bước. Tải lại phiên vẫn thấy thẻ.
+- **Prompt** phiên bản 7 có thêm `video.v1.md`; chỉ thêm vào câu trả lời, không vào câu mở đầu.
+- **Gateway** chuyển tiếp `reply:videos` cho mọi tab (đã tách `relayEvent`, hết cảnh báo 62 dòng).
+- **Web**: thẻ video (ảnh không gửi referrer, tiêu đề, kênh, độ dài, “Phát”, “Mở trên YouTube”); trình phát chỉ tạo khi bấm “Phát”. Chưa có sự kiện “xem xong” (phase 5).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 3.1 | Trạng thái lời mời, hai tool, prompt (T018, T019, T024) | `npm run test --workspace=conversation-svc -- video-state video-tools video-prompt` | pass hết |
+| 3.2 | Một lượt đầy đủ trên mô hình giả: lời mời không có thẻ, đồng ý có thẻ, tải lại, lượt nói (T020) | `npm run test --workspace=conversation-svc -- video-turn` | 7 test pass |
+| 3.3 | Gateway chuyển `reply:videos` đúng thứ tự (T021) | `npm run test --workspace=api-gateway -- video-relay` | 1 test pass |
+| 3.4 | Store và hàm định dạng ở web (T029, T030) | `npm run test --workspace=web` | 201 test pass |
+| 3.5 | Trình duyệt thật với gateway giả (T022) | `cd apps/web; npx playwright test videos --workers=2` | 3 test pass |
+| 3.6 | Toàn bộ | `npm run test --workspace=conversation-svc` (673), `npx eslint .` (0 lỗi), `npx prettier --check apps packages scripts docs .github compose.yml` | sạch |
+| 3.7 | Thử tay trên máy (tuỳ chọn, mô hình giả): chạy stack với `LLM_PROVIDER=fake`, mở một cuộc trò chuyện, gõ “I wonder what it looks like when people make pho.” | — | đối tác hỏi có muốn xem video không, chưa có thẻ; gõ “Yes, please.” thì hiện thẻ (video giả vì không có `YOUTUBE_API_KEY`) |
+
+**Chưa làm / lưu ý:** T004 (owner, function calling với Gemini thật); phần CSP của T031 không áp dụng vì `next.config.ts` chưa có CSP (nếu thêm CSP thì cần `img-src i.ytimg.com`, `frame-src www.youtube-nocookie.com`); chưa thử Gemini thật nên việc mô hình tự quyết định hỏi/gọi tool mới được kiểm bằng mô hình giả.
+
+**Checkpoint:** lời mời → đồng ý → thẻ → tải lại, trên mô hình giả. Đạt.
 
 ## Quyết định chính (từ plan)
 

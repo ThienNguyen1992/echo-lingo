@@ -15,10 +15,16 @@ const WANTS_VIDEO = [
   /\bshow me (?:a |some )?(?:video|clip)/i,
   /\bi (?:want|would like|'d like) to see\b/i,
   /\bi wonder (?:what|how)\b/i,
+  // Vietnamese wishes ("tôi muốn xem …", "cho mình xem …"); the offer is still in English.
+  /(?:muốn xem|cho (?:tôi|mình) xem)/i,
 ];
-const AGREEMENT = /^\s*(?:yes|yeah|yep|sure|ok|okay|please|of course|sounds good)\b/i;
+/** A wish with no subject at all ("show me a video"): the partner asks what it should be about (FR-006). */
+const NO_SUBJECT =
+  /^\s*(?:(?:can|could) you )?(?:please )?(?:show me|cho (?:tôi|mình) xem|tôi muốn xem)\s+(?:a |some |một )?(?:videos?|clips?)?(?: please)?[\s.?!]*$/i;
+const AGREEMENT =
+  /^\s*(?:yes|yeah|yep|sure|ok|okay|please|of course|sounds good|vâng|dạ)(?![a-z])/i;
 const KNOWN_TOPICS: Array<[RegExp, string]> = [
-  [/\bpho\b/i, 'how pho is made'],
+  [/(?<!\p{L})(?:pho|phở)(?!\p{L})/iu, 'how pho is made'],
   [/\bsushi\b/i, 'how sushi is made'],
 ];
 
@@ -39,6 +45,17 @@ export interface FakeToolStep {
   call?: LlmToolCall;
 }
 
+/** A wish to see something: a question about its subject (or about what it should be) and the call. */
+function offerStep(last: string): FakeToolStep | null {
+  if (!WANTS_VIDEO.some((pattern) => pattern.test(last))) return null;
+  if (NO_SUBJECT.test(last)) return { text: 'Sure! What would you like the video to be about?' };
+  const topic = topicOf(last);
+  return {
+    text: `That sounds fun! Would you like to watch a short video about ${topic}?`,
+    call: { name: 'offer_video', args: { topic } },
+  };
+}
+
 /** What the fake partner does for this request when tools are declared, or null for the plain reply. */
 export function scriptedToolStep(request: LlmRequest, last: string): FakeToolStep | null {
   const names = new Set((request.tools ?? []).map((tool) => tool.name));
@@ -50,13 +67,7 @@ export function scriptedToolStep(request: LlmRequest, last: string): FakeToolSte
       call: { name: 'suggest_youtube_video', args: {} },
     };
   }
-  if (names.has('offer_video') && WANTS_VIDEO.some((pattern) => pattern.test(last))) {
-    const topic = topicOf(last);
-    return {
-      text: `That sounds fun! Would you like to watch a short video about ${topic}?`,
-      call: { name: 'offer_video', args: { topic } },
-    };
-  }
+  if (names.has('offer_video')) return offerStep(last);
   return null;
 }
 

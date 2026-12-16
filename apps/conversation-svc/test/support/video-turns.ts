@@ -1,0 +1,78 @@
+import { randomUUID } from 'node:crypto';
+
+import { SessionDetail, TurnStreamEvent, USER_ID_HEADER } from '@echo-lingo/contracts';
+import type { Message } from '@echo-lingo/contracts';
+import request from 'supertest';
+
+import { FakeLlmProvider } from '../../src/llm/fake-llm.provider';
+import type { LlmRequest } from '../../src/llm/llm-provider';
+
+import { baseUrlOf, parseSse, postTurn } from './sse';
+import { createTestApp } from './test-app';
+import type { TestApp } from './test-app';
+
+/** What one turn sent, read back from its stream. */
+export interface TurnResult {
+  events: TurnStreamEvent[];
+  names: string[];
+  text: string;
+  done: Message;
+  videoCards: number;
+}
+
+/**
+ * A test app, a learner and helpers to run turns on the fake model for the video tests: `turn()`
+ * returns what the stream held, and `requests` holds every request the model got (feature 006).
+ */
+export class VideoTurns {
+  readonly userId = randomUUID();
+  readonly requests: LlmRequest[] = [];
+  t!: TestApp;
+  private baseUrl = '';
+  private spy?: jest.SpyInstance;
+
+  async start(): Promise<void> {
+    this.t = await createTestApp();
+    this.baseUrl = await baseUrlOf(this.t.app);
+    const original = FakeLlmProvider.prototype.streamChat;
+    const requests = this.requests;
+    this.spy = jest.spyOn(FakeLlmProvider.prototype, 'streamChat').mockImplementation(function (
+      this: FakeLlmProvider,
+      req,
+      signal,
+    ) {
+      requests.push(req);
+      return original.call(this, req, signal);
+    });
+  }
+
+  async stop(): Promise<void> {
+    this.spy?.mockRestore();
+    await this.t.close();
+  }
+
+  async session(): Promise<string> {
+    const res = await request(this.t.app.getHttpServer())
+      .post('/sessions')
+      .set(USER_ID_HEADER, this.userId)
+      .send({ mode: 'free' })
+      .expect(201);
+    return SessionDetail.parse(res.body).id;
+  }
+
+  async turn(sessionId: string, text: string): Promise<TurnResult> {
+    const res = await postTurn(this.baseUrl, this.userId, sessionId, { text });
+    const events = parseSse(await res.text()).map((e) => TurnStreamEvent.parse(e));
+    const names = events.map((e) => e.event);
+    const text_ = events.flatMap((e) => (e.event === 'delta' ? [e.data.text] : [])).join('');
+    const last = events.at(-1);
+    if (last?.event !== 'done') throw new Error(`the turn ended with ${last?.event}`);
+    const cards = events.flatMap((e) => (e.event === 'videos' ? e.data.cards : []));
+    return { events, names, text: text_, done: last.data.message, videoCards: cards.length };
+  }
+
+  /** The system instruction of the model's last reply request. */
+  lastInstruction(): string {
+    return this.requests.at(-1)?.systemInstruction ?? '';
+  }
+}
