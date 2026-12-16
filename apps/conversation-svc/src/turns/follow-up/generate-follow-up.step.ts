@@ -13,6 +13,9 @@ import type { TurnContext } from '../turn-step';
  * title, channel and description as quoted data, and one stand-in turn for the learner, since the
  * model needs something to answer. No tools are declared. The text goes out as `delta`s like any
  * reply; a failure before any text is thrown, after some text it is kept as a stopped reply.
+ *
+ * Chain of Responsibility pattern (https://refactoring.guru/design-patterns/chain-of-responsibility):
+ * the middle step of a follow-up, between validating the card and marking it.
  */
 @Injectable()
 export class GenerateFollowUpStep extends TurnStep {

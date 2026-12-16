@@ -8,6 +8,9 @@ import type { TurnContext } from '../turn-step';
  * Wraps the rest of a follow-up: once a partner message was stored (complete or stopped), the card
  * is marked as followed up, atomically and once (FR-019, FR-021). A reply that failed before any
  * text leaves the card free, so the learner can try again.
+ *
+ * Chain of Responsibility pattern (https://refactoring.guru/design-patterns/chain-of-responsibility):
+ * wraps the steps after it (around-advice), like the speech steps of a spoken turn.
  */
 @Injectable()
 export class MarkFollowedUpStep extends TurnStep {

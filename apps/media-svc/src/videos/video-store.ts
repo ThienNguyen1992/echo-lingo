@@ -2,6 +2,9 @@
  * The few things media-svc keeps in Redis (research R4): JSON values with a lifetime (the cache of
  * candidates) and counters with a lifetime (the day's units, each learner's hour). A small
  * port so the cache, the budget and the tests do not depend on the Redis client.
+ *
+ * Repository pattern (https://martinfowler.com/eaaCatalog/repository.html): the stored values are
+ * read and written through this class; `RedisVideoStore` adapts it to Redis, tests use memory.
  */
 export abstract class VideoStore {
   /** The stored value, or null when there is none or it has expired. */

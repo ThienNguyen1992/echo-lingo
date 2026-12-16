@@ -77,6 +77,20 @@ export async function connect(token, sessionId) {
  * of the first reply words and of the corrections event, the cards, and the error code if any.
  */
 export function sendTurn(socket, sessionId, text, timeoutMs = 40_000) {
+  return streamReply(socket, () => socket.emit('turn:text', { sessionId, text }), timeoutMs);
+}
+
+/** Feature 006: the learner watched a card's video; the partner's follow-up question streams back. */
+export function sendWatched(socket, sessionId, messageId, videoId, timeoutMs = 40_000) {
+  return streamReply(
+    socket,
+    () => socket.emit('video:watched', { sessionId, messageId, videoId, voice: false }),
+    timeoutMs,
+  );
+}
+
+/** Starts a reply with `start` and collects its events up to `reply:done` (or an error). */
+function streamReply(socket, start, timeoutMs) {
   return new Promise((resolve) => {
     const started = Date.now();
     const out = {
@@ -87,6 +101,10 @@ export function sendTurn(socket, sessionId, text, timeoutMs = 40_000) {
       doneMs: null,
       cards: [],
       hiddenCount: 0,
+      // Feature 006: the stored partner message (its `videoOffer`) and the video cards of the turn.
+      message: null,
+      videosMs: null,
+      videos: [],
     };
     const finish = (extra) => {
       clearTimeout(timer);
@@ -104,11 +122,22 @@ export function sendTurn(socket, sessionId, text, timeoutMs = 40_000) {
           out.hiddenCount = payload.hiddenCount ?? 0;
         },
       ],
-      ['reply:done', () => finish({ ok: true, doneMs: Date.now() - started })],
+      [
+        'reply:videos',
+        (payload) => {
+          out.videosMs ??= Date.now() - started;
+          out.videos.push(...(payload.cards ?? []));
+        },
+      ],
+      [
+        'reply:done',
+        (payload) =>
+          finish({ ok: true, doneMs: Date.now() - started, message: payload?.message ?? null }),
+      ],
       ['reply:error', (payload) => finish({ errorCode: payload?.code ?? 'REPLY_ERROR' })],
       ['error', (payload) => finish({ errorCode: payload?.code ?? 'ERROR' })],
     ];
     for (const [event, handler] of handlers) socket.on(event, handler);
-    socket.emit('turn:text', { sessionId, text });
+    start();
   });
 }

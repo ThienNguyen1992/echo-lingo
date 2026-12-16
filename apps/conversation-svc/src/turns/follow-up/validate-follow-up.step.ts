@@ -10,6 +10,10 @@ import type { TurnContext } from '../turn-step';
  * First step of a follow-up (feature 006, FR-019, FR-021): the card must be one of this learner's
  * own session and must not have had its follow-up yet. Refusals are thrown before the stream
  * opens, so the gateway gets them as JSON (404 NOT_FOUND, 409 FOLLOW_UP_DONE).
+ *
+ * Chain of Responsibility pattern (https://refactoring.guru/design-patterns/chain-of-responsibility):
+ * the first of three steps of a follow-up; each does its own job and passes on, the reply steps
+ * are untouched.
  */
 @Injectable()
 export class ValidateFollowUpStep extends TurnStep {

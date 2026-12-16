@@ -13,7 +13,7 @@
 | [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 9 / 9 | 86 / 86 | ✅ xong; đo Gemini thật đạt SC-002/004/005/006 (SC-002 ở nhịp gõ bình thường), converge: Converged |
 | [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 105 / 105 | ✅ xong; đã push 10 nhánh (2026-12-11); đã đo SC-001…006 bằng model thật (đạt); converge làm tay |
 | [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 86 / 86 | 🟡 phase 9 (prompt v6, đo vòng 3, 17 chủ đề) đã push 2026-12-13; phase 10 (đo SC-006 vòng 4) đã commit, chưa push; converge: Converged |
-| [006 youtube-suggestion](006-youtube-suggestion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 48 / 64 | 6 / 8 | 🟡 phase 1–6 đã commit (`ede25f1`, `19d0f4c`, `42803d5`, `1f423ec`, `0251c40`, `16ccefc`), chưa push |
+| [006 youtube-suggestion](006-youtube-suggestion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 53 / 64 | 7 / 8 | 🟡 phase 1–7 đã push 2026-12-16 (`ede25f1`, `19d0f4c`, `42803d5`, `1f423ec`, `0251c40`, `16ccefc`, `1fe6b58`); còn phase 8 |
 | [007 image-discussion](007-image-discussion.md) | ❌ | — | — | ⚪ |
 | [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 89 / 92 | 🟡 phase 1–10 đã push 2026-12-15; còn T090 (20 bản ghi nghiệm thu), T091 (chạy tay + hallway test), T092 (converge) |
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |

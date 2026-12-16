@@ -4,7 +4,7 @@
 > Mục tiêu: khi người học nói thẳng hoặc ngầm muốn xem video, đối tác AI hỏi trước, đồng ý thì hiện 1–3 thẻ video YouTube thật (tiếng Anh, nhúng được, an toàn, ≤ 20 phút) ngay trong hội thoại; xem xong được hỏi một câu mở. Việc nhận ra ý định do mô hình quyết bằng function calling, không dò từ khoá.
 > Phụ thuộc: 003 (hội thoại), 002 (cấp độ), 004–005 (giọng, socket), khung media-svc. Nên xong trước 007.
 > Xong khi: câu thường như “I like pho” không mở video; hỏi → đồng ý → thẻ thật; từ chối thì không thẻ; cùng chủ đề trong 24 giờ không tìm lại; lỗi thì đối tác nói nhẹ nhàng; đo trên 30 câu: recall ≥ 85 %, precision ≥ 90 %.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–6 đã commit (còn T004 cần owner).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–7 đã commit (còn T004 cần owner).
 
 ## Các phase
 
@@ -12,13 +12,13 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Setup: contracts, biến môi trường, khung bộ câu (T004 spike là việc của owner) | T001–T003, T005 | `feature-06-youtube-suggestion-phase-01-setup` | `ede25f1` | 🟡 đã commit, chưa push |
-| 02 | Nền: migration, media-svc tìm video + cache + hạn mức, `VideoFinder`, tool trong `LlmProvider` | T006–T017 | `feature-06-youtube-suggestion-phase-02-foundational` | `19d0f4c` | 🟡 đã commit, chưa push |
-| 03 | US1: đề nghị video rồi hiện thẻ khi đồng ý (2 tool, sự kiện `videos`, thẻ ở web) | T018–T031 | `feature-06-youtube-suggestion-phase-03-us1-offer-and-cards` | `42803d5` | 🟡 đã commit, chưa push |
-| 04 | US2: nói bình thường hoặc từ chối thì không mở video | T032–T036 | `feature-06-youtube-suggestion-phase-04-us2-no-accidental-video` | `1f423ec` | 🟡 đã commit, chưa push |
-| 05 | US3: xem ngay trong hội thoại rồi được hỏi một câu mở | T037–T044 | `feature-06-youtube-suggestion-phase-05-us3-watch-and-talk` | `0251c40` | 🟡 đã commit, chưa push |
-| 06 | US4: không có video hoặc dịch vụ lỗi thì nói nhẹ nhàng | T045–T049 | `feature-06-youtube-suggestion-phase-06-us4-failures` | `16ccefc` | 🟡 đã commit, chưa push |
-| 07 | US5: cùng chủ đề không tốn lượt tìm thứ hai, chặn `/api/media/videos` | T050–T054 | `feature-06-youtube-suggestion-phase-07-us5-reuse` | — | ⚪ |
+| 01 | Setup: contracts, biến môi trường, khung bộ câu (T004 spike là việc của owner) | T001–T003, T005 | `feature-06-youtube-suggestion-phase-01-setup` | `ede25f1` | ✅ đã push 2026-12-16 |
+| 02 | Nền: migration, media-svc tìm video + cache + hạn mức, `VideoFinder`, tool trong `LlmProvider` | T006–T017 | `feature-06-youtube-suggestion-phase-02-foundational` | `19d0f4c` | ✅ đã push 2026-12-16 |
+| 03 | US1: đề nghị video rồi hiện thẻ khi đồng ý (2 tool, sự kiện `videos`, thẻ ở web) | T018–T031 | `feature-06-youtube-suggestion-phase-03-us1-offer-and-cards` | `42803d5` | ✅ đã push 2026-12-16 |
+| 04 | US2: nói bình thường hoặc từ chối thì không mở video | T032–T036 | `feature-06-youtube-suggestion-phase-04-us2-no-accidental-video` | `1f423ec` | ✅ đã push 2026-12-16 |
+| 05 | US3: xem ngay trong hội thoại rồi được hỏi một câu mở | T037–T044 | `feature-06-youtube-suggestion-phase-05-us3-watch-and-talk` | `0251c40` | ✅ đã push 2026-12-16 |
+| 06 | US4: không có video hoặc dịch vụ lỗi thì nói nhẹ nhàng | T045–T049 | `feature-06-youtube-suggestion-phase-06-us4-failures` | `16ccefc` | ✅ đã push 2026-12-16 |
+| 07 | US5: cùng chủ đề không tốn lượt tìm thứ hai, chặn `/api/media/videos` | T050–T054 | `feature-06-youtube-suggestion-phase-07-us5-reuse` | `1fe6b58` | ✅ đã push 2026-12-16 |
 | 08 | Hoàn thiện: bộ 30 câu, script đo, ADR, smoke, ảnh, converge | T055–T064 | `feature-06-youtube-suggestion-phase-08-polish` | — | ⚪ |
 
 ## Phase 1 — Setup 🟡 (T001–T003, T005)
@@ -160,6 +160,27 @@
 **Lưu ý:** vẫn là model giả và YouTube giả; hạn mức thật của YouTube chưa thử (phase 8).
 
 **Checkpoint:** không có video thì vẫn nói chuyện bình thường. Đạt trên bản giả.
+
+## Phase 7 — US5: cùng một yêu cầu không tốn hạn mức hai lần 🟡 (T050–T054)
+
+**Đã làm:**
+- Bộ nhớ đệm và giới hạn giờ/ngày đã có từ phase 2; phase này chứng minh bằng test: viết hoa, khoảng trắng, dấu câu khác nhau vẫn trúng một mục; mục hết hạn sau 24 giờ; một bộ kết quả phục vụ A1 và B2 khác nhau; `/videos/usage` đếm đúng 1 lần tìm và các lần trúng; tìm lỗi không để lại mục; trúng bộ nhớ đệm không tính vào giới hạn; hết hạn mức ngày thì chủ đề mới bị từ chối (503) nhưng chủ đề đã lưu vẫn trả lời.
+- **Phát hiện khi làm:** log yêu cầu của mọi service ghi cả URL và header `x-user-id`, nên media-svc ghi cả chủ đề (`?q=`) lẫn id người học (vi phạm FR-029). Logger dùng chung nay che tham số `q` và header `x-user-id` (có test ở nest-common).
+- Gateway: `/api/media/videos/*` và `POST /api/sessions/:id/video-follow-ups` trả 404 (chỉ dùng nội bộ như `/turns`), nên trình duyệt không thể tự tốn hạn mức tìm kiếm hay hỏi tiếp ngoài socket.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 7.1 | Dùng lại kết quả (T050) | `cd apps/media-svc; npx jest video-cache-reuse` | 12 test pass |
+| 7.2 | Giới hạn giờ/ngày (T051) | `cd apps/media-svc; npx jest search-limits` | 3 test pass |
+| 7.3 | Log không chứa chủ đề, id người học (T054) | `cd apps/media-svc; npx jest no-topic-in-logs`; `npm run test --workspace=@echo-lingo/nest-common` | pass |
+| 7.4 | Gateway chặn route nội bộ (T052, T053) | `cd apps/api-gateway; npx jest media-routes` | 8 test pass |
+| 7.5 | Toàn bộ | media-svc 102, api-gateway 96, nest-common 76, conversation-svc 703, web 211; `npx eslint .` (0 lỗi, 31 cảnh báo); prettier | sạch |
+
+**Lưu ý:** gọi tới các đường dẫn này khi chưa đăng nhập vẫn nhận 401 trước (như mọi route khác). Một test của user-svc (`pronunciation-progress`) từng lỗi một lần khi chạy song song, chạy riêng và chạy lại đều pass; không liên quan thay đổi này.
+
+**Checkpoint:** cùng một chủ đề hai lần chỉ tìm một lần. Đạt trên bản giả (chưa tìm bằng YouTube thật).
 
 ## Quyết định chính (từ plan)
 

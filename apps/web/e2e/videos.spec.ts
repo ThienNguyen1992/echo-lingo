@@ -97,6 +97,44 @@ const WATCH_SESSION = sessionCopy('35');
 const DONE_BUTTON_SESSION = sessionCopy('36');
 const UNPLAYED_SESSION = sessionCopy('37');
 const BLOCKED_SESSION = sessionCopy('38');
+// T061: one copy per screenshot of the report.
+const FIGURE_OFFER_SESSION = sessionCopy('39');
+const FIGURE_CARDS_SESSION = sessionCopy('3a');
+const FIGURE_PLAYER_SESSION = sessionCopy('3b');
+const FIGURE_FOLLOW_UP_SESSION = sessionCopy('3c');
+
+/** A stored conversation where no video was found: the partner says so and the talk goes on. */
+const FIGURE_NO_VIDEO_SESSION: SessionDetail = {
+  ...OPEN_SESSION,
+  id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c3d',
+  turnCount: 2,
+  messages: [
+    ...OPEN_SESSION.messages,
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e41',
+      seq: 2,
+      author: 'partner',
+      content: 'Would you like to watch a short video about how hand-made noodles are cut?',
+      videoOffer: 'how hand-made noodles are cut',
+    },
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e42',
+      seq: 3,
+      author: 'learner',
+      content: 'Yes, please.',
+    },
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e43',
+      seq: 4,
+      author: 'partner',
+      content:
+        "I looked, but I couldn't find a good video about that this time. Shall we just talk about it? How do you like your noodles?",
+    },
+  ],
+};
 
 const STORED_CARD: VideoCard = {
   id: '9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e61',
@@ -179,6 +217,11 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<voi
       UNPLAYED_SESSION,
       BLOCKED_SESSION,
       STORED_SESSION,
+      FIGURE_OFFER_SESSION,
+      FIGURE_CARDS_SESSION,
+      FIGURE_PLAYER_SESSION,
+      FIGURE_FOLLOW_UP_SESSION,
+      FIGURE_NO_VIDEO_SESSION,
     ]) {
       if (pathname === `/api/sessions/${session.id}`) {
         return route.fulfill({ status: 200, headers: CORS, json: session });
@@ -422,4 +465,62 @@ test('a card of a removed video keeps its saved title, the note and the link', a
   );
   // The conversation still works.
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+// T061 (feature 006): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/videos --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: the partner offers a video and shows nothing yet', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 760 });
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${FIGURE_OFFER_SESSION.id}`);
+  await send(page, 'I wonder what it looks like when people make pho.');
+  await expect(page.getByText('Would you like to watch a short video')).toBeVisible();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await page.screenshot({ path: `${FIGURES}/006-offer.png` });
+});
+
+figure('figure: the video cards after "yes"', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1200 });
+  await signedInLearner(page, context);
+  await withCards(page, FIGURE_CARDS_SESSION);
+  await expect(page.getByText('Great choice!')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/006-cards.png` });
+});
+
+figure('figure: a video open in its card', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1200 });
+  await signedInLearner(page, context);
+  await stubYouTubeApi(page);
+  await withCards(page, FIGURE_PLAYER_SESSION);
+  const first = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem').first();
+  await first.getByRole('button', { name: 'Phát' }).click();
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await expect(first.getByRole('button', { name: 'Đã xem xong' })).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/006-player.png` });
+});
+
+figure('figure: the open question after the video', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1200 });
+  await signedInLearner(page, context);
+  await stubYouTubeApi(page);
+  await withCards(page, FIGURE_FOLLOW_UP_SESSION);
+  const first = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem').first();
+  await first.getByRole('button', { name: 'Phát' }).click();
+  await expect(first.getByRole('button', { name: 'Đã xem xong' })).toBeVisible();
+  await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
+  await expect(page.getByText('What surprised you most about it?')).toBeVisible();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await page.screenshot({ path: `${FIGURES}/006-follow-up.png` });
+});
+
+figure('figure: the partner says calmly that no video was found', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 760 });
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${FIGURE_NO_VIDEO_SESSION.id}`);
+  await expect(page.getByText("I looked, but I couldn't find a good video")).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Video gợi ý' })).toHaveCount(0);
+  await page.screenshot({ path: `${FIGURES}/006-no-video.png` });
 });

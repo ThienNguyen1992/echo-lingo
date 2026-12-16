@@ -9,7 +9,7 @@
     "dev": "nest start --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage --coverageReporters=text-summary --coverageReporters=text"
   },
   "dependencies": {
     "@echo-lingo/contracts": "^0.1.0",
