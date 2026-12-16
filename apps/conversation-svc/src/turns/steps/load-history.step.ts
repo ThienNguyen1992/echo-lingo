@@ -2,7 +2,10 @@ import { APP_CONFIG } from '@echo-lingo/nest-common';
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { ConversationConfig } from '../../config/env.schema';
+import { MessageVideoRepository } from '../../persistence/message-video.repository';
 import { MessageRepository } from '../../persistence/message.repository';
+import type { MessageRecord } from '../../persistence/records';
+import { buildVideoState, NO_VIDEO_STATE } from '../../videos/video-state';
 import { TurnStep } from '../turn-step';
 import type { TurnContext } from '../turn-step';
 
@@ -13,6 +16,7 @@ export class LoadHistoryStep extends TurnStep {
 
   constructor(
     private readonly messages: MessageRepository,
+    private readonly videoCards: MessageVideoRepository,
     @Inject(APP_CONFIG) private readonly config: Pick<ConversationConfig, 'LLM_HISTORY_TURNS'>,
   ) {
     super();
@@ -26,6 +30,18 @@ export class LoadHistoryStep extends TurnStep {
     context.history = recent
       .filter((message) => message.state !== 'failed' && message.content.length > 0)
       .map((message) => ({ role: message.author, text: message.content }));
+    context.videoState = await this.videoStateOf(recent);
     await next();
+  }
+
+  /**
+   * Feature 006 (research R3): the offer state comes from the stored messages. The cards are read
+   * only when an offer is among them, so a turn without one costs no extra query (FR-024).
+   */
+  private async videoStateOf(recent: MessageRecord[]) {
+    if (!recent.some((message) => message.videoOfferTopic !== null)) return NO_VIDEO_STATE;
+    const partnerIds = recent.filter((m) => m.author === 'partner').map((m) => m.id);
+    const withCards = new Set((await this.videoCards.cardsOfMessages(partnerIds)).keys());
+    return buildVideoState(recent, withCards);
   }
 }

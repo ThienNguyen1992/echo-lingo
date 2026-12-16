@@ -97,6 +97,7 @@ export class TurnsService {
         repeat: (notice) => sse.send(TURN_STREAM_EVENTS.REPEAT, notice),
         vocab: (words) => sse.send(TURN_STREAM_EVENTS.VOCAB, { words }),
         corrections: (event) => sse.send(TURN_STREAM_EVENTS.CORRECTIONS, event),
+        videos: (event) => sse.send(TURN_STREAM_EVENTS.VIDEOS, event),
         done: (message, turnCount) => sse.send(TURN_STREAM_EVENTS.DONE, { message, turnCount }),
       },
     });

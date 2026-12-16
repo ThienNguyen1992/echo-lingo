@@ -48,6 +48,7 @@ function emitter(events: string[]): TurnEmitter & { cards: CorrectionsEvent[] } 
     audio: (speech) => void events.push(`audio:${speech.index}`),
     repeat: jest.fn(),
     vocab: jest.fn(),
+    videos: () => undefined,
     corrections: (event) => {
       cards.push(event);
       events.push('corrections');

@@ -50,6 +50,7 @@ function context(): TurnContext {
       repeat: jest.fn(),
       vocab: jest.fn(),
       corrections: jest.fn(),
+      videos: jest.fn(),
       done: jest.fn(),
     },
   });

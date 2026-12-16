@@ -3,6 +3,7 @@ import type {
   Message,
   RepeatNotice,
   TargetWordCount,
+  VideoCard,
 } from '@echo-lingo/contracts';
 
 import { applyCorrections, mergeCards, withHidden } from '../corrections/cards.ts';
@@ -46,6 +47,8 @@ export interface ConversationState {
   usedWords: string[];
   /** Feature 012: how many more mistakes of a learner message were saved without a card. */
   hiddenCards: Readonly<Record<string, number>>;
+  /** Feature 006: the video cards of the reply being written (they belong to the stored reply once it ends). */
+  liveVideos: VideoCard[];
 }
 
 export interface SpokenSentence {
@@ -90,6 +93,8 @@ export type ConversationAction =
   | { type: 'vocabUsed'; words: readonly string[] }
   /** Feature 012: the correction cards of the turn, shown under the learner's message. */
   | { type: 'corrections'; event: CorrectionsEvent }
+  /** Feature 006: the video cards of the reply being written, sent once before its last line. */
+  | { type: 'videos'; cards: VideoCard[] }
   | { type: 'disconnected' }
   /** A recording was handed to the socket: it is being recognised. */
   | { type: 'audioSent' }
@@ -142,6 +147,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   voiceNote: 'idle',
   usedWords: [],
   hiddenCards: {},
+  liveVideos: [],
 };
 
 /** Appends words not yet in `existing`, preserving order (idempotent across tabs/reconnects). */
@@ -156,14 +162,24 @@ function mergeWords(existing: readonly string[], added: readonly string[]): stri
   return next.length === existing.length ? (existing as string[]) : next;
 }
 
+/**
+ * The same message again (another tab, a re-sent copy) without correction cards or video cards
+ * keeps the ones already shown (features 012 and 006).
+ */
+function withShown(message: Message, shown: Message | undefined): Message {
+  const cards = mergeCards(shown?.corrections ?? [], message.corrections ?? []);
+  const videos = message.videos?.length ? message.videos : (shown?.videos ?? []);
+  return {
+    ...message,
+    ...(cards.length > 0 ? { corrections: cards } : {}),
+    ...(videos.length > 0 ? { videos } : {}),
+  };
+}
+
 /** Adds or replaces messages by id and keeps them ordered by `seq`. */
 function merge(messages: Message[], added: Message[]): Message[] {
   const byId = new Map(messages.map((m) => [m.id, m]));
-  for (const message of added) {
-    // The same message again without cards (another tab, a re-sent copy) keeps the ones shown.
-    const cards = mergeCards(byId.get(message.id)?.corrections ?? [], message.corrections ?? []);
-    byId.set(message.id, cards.length === 0 ? message : { ...message, corrections: cards });
-  }
+  for (const message of added) byId.set(message.id, withShown(message, byId.get(message.id)));
   return [...byId.values()].sort((a, b) => a.seq - b.seq);
 }
 
@@ -243,6 +259,7 @@ const HANDLERS: Handlers = {
     ...state,
     messages: [...messages].sort((a, b) => a.seq - b.seq),
     live: null,
+    liveVideos: [],
     pending: null,
     stopping: false,
     ended: ended ?? state.ended,
@@ -263,6 +280,7 @@ const HANDLERS: Handlers = {
     ...state,
     status: 'connecting',
     live: null,
+    liveVideos: [],
     pending: null,
     stopping: false,
     reconnecting: true,
@@ -284,16 +302,19 @@ const HANDLERS: Handlers = {
     status: 'replying',
     messages: merge(state.messages, [message]),
     live: '',
+    liveVideos: [],
     pending: null,
     error: null,
     speech: null,
     repeat: null,
   }),
+  videos: (state, { cards }) => ({ ...state, liveVideos: cards }),
   delta: (state, { text }) => ({ ...state, status: 'replying', live: (state.live ?? '') + text }),
   done: (state, action) => ({
     ...state,
     status: 'ready',
     live: null,
+    liveVideos: [],
     pending: null,
     stopping: false,
     messages: merge(state.messages, finalReply(state, action)),
@@ -355,6 +376,7 @@ const HANDLERS: Handlers = {
     ...state,
     status: state.status === 'connecting' ? 'error' : 'ready',
     live: null,
+    liveVideos: [],
     pending: null,
     stopping: false,
     ending: false,

@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 
 import { llmErrorCode } from '../../llm/llm-error-code';
 import { LlmError } from '../../llm/llm-provider';
+import { MessageVideoRepository } from '../../persistence/message-video.repository';
 import { MessageRepository } from '../../persistence/message.repository';
+import type { MessageRecord, MessageVideoRecord } from '../../persistence/records';
 import { SessionRepository } from '../../persistence/session.repository';
 import { toMessage } from '../../sessions/session-view';
 import { TurnStep } from '../turn-step';
@@ -21,6 +23,7 @@ export class PersistPartnerMessageStep extends TurnStep {
   constructor(
     private readonly messages: MessageRepository,
     private readonly sessions: SessionRepository,
+    private readonly videoCards: MessageVideoRepository,
   ) {
     super();
   }
@@ -31,15 +34,43 @@ export class PersistPartnerMessageStep extends TurnStep {
     const stopped = context.signal.aborted || failure !== undefined;
     if (context.signal.aborted && !content) return next();
     if (!content) throw new LlmError('unavailable', 'the model returned no text');
-    context.partnerMessage = await this.messages.append(context.session.id, {
+    context.partnerMessage = await this.store(context, content, stopped);
+    const cards = stopped ? [] : await this.saveVideos(context);
+    if (!stopped) context.turnCount = await this.sessions.incrementTurnCount(context.session.id);
+    context.emit.done(toMessage(context.partnerMessage, new Date(), [], cards), context.turnCount);
+    if (failure !== undefined) throw failure;
+    await next();
+  }
+
+  private store(context: TurnContext, content: string, stopped: boolean): Promise<MessageRecord> {
+    const { failure } = context;
+    return this.messages.append(context.session.id, {
       author: 'partner',
       content,
       state: stopped ? 'stopped' : 'complete',
       errorCode: failure !== undefined ? llmErrorCode(failure) : stopped ? 'CANCELLED' : null,
+      // Feature 006: a stopped or failed reply keeps neither the offer nor the cards.
+      videoOfferTopic: stopped ? null : (context.offerTopic ?? null),
     });
-    if (!stopped) context.turnCount = await this.sessions.incrementTurnCount(context.session.id);
-    context.emit.done(toMessage(context.partnerMessage), context.turnCount);
-    if (failure !== undefined) throw failure;
-    await next();
+  }
+
+  /** The cards shown in this reply, saved under it with the ids the page already has. */
+  private saveVideos(context: TurnContext): Promise<MessageVideoRecord[]> {
+    const messageId = context.partnerMessage?.id;
+    if (!messageId || !context.videos?.length) return Promise.resolve([]);
+    return this.videoCards.saveAll(
+      context.videos.map(({ id, video }, position) => ({
+        id,
+        messageId,
+        position,
+        videoId: video.videoId,
+        title: video.title,
+        channel: video.channel,
+        durationSec: video.durationSec,
+        thumbnailUrl: video.thumbnailUrl,
+        hasCaptions: video.hasCaptions,
+        description: video.description,
+      })),
+    );
   }
 }

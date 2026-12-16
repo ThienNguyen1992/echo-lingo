@@ -4,7 +4,10 @@ import { PrismaService } from './prisma.service';
 import type { MessageVideoRecord } from './records';
 
 /** What a turn saves for one card (the repository adds `id`, `followedUpAt` and `createdAt`). */
-export type NewMessageVideo = Omit<MessageVideoRecord, 'id' | 'followedUpAt' | 'createdAt'>;
+export type NewMessageVideo = Omit<MessageVideoRecord, 'id' | 'followedUpAt' | 'createdAt'> & {
+  /** The id the page already got in the `videos` event (a turn shows cards before the message is stored). */
+  id?: string;
+};
 
 /**
  * Repository pattern (https://refactoring.guru/design-patterns/repository) for data-model.md

@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { CorrectionsModule } from '../corrections/corrections.module';
 import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
+import { ToolsModule } from '../tools/tools.module';
 import { TargetWordMatcher } from '../vocabulary/target-word-matcher';
 
 import { ActiveTurns } from './active-turns';
@@ -54,7 +55,7 @@ const AUDIO_STEPS = [
 ];
 
 @Module({
-  imports: [SessionsModule, CorrectionsModule],
+  imports: [SessionsModule, CorrectionsModule, ToolsModule],
   controllers: [TurnsController, AudioTurnsController],
   providers: [
     ...new Set([...STEPS, ...AUDIO_STEPS]),

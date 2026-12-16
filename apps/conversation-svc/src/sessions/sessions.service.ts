@@ -19,6 +19,7 @@ import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
 import { ConversationModeRegistry } from '../modes/mode.registry';
+import { MessageVideoRepository } from '../persistence/message-video.repository';
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';
 import type { SessionRecord, TopicRecord } from '../persistence/records';
@@ -50,6 +51,7 @@ export class SessionsService {
     private readonly topics: TopicsService,
     private readonly wordUses: WordUseRepository,
     private readonly mistakes: MistakeRepository,
+    private readonly videoCards: MessageVideoRepository,
   ) {}
 
   /**
@@ -139,7 +141,10 @@ export class SessionsService {
     // Feature 012: the cards shown for each learner message, so a reload still has them.
     const learnerIds = messages.filter((m) => m.author === 'learner').map((m) => m.id);
     const cards = await this.mistakes.cardsOfMessages(learnerIds);
-    return toDetail(session, messages, uses, cards);
+    // Feature 006: the video cards of each partner message come back with the session.
+    const partnerIds = messages.filter((m) => m.author === 'partner').map((m) => m.id);
+    const videos = await this.videoCards.cardsOfMessages(partnerIds);
+    return toDetail(session, messages, uses, cards, videos);
   }
 
   /**

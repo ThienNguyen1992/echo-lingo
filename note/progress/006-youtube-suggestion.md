@@ -4,7 +4,7 @@
 > Mục tiêu: khi người học nói thẳng hoặc ngầm muốn xem video, đối tác AI hỏi trước, đồng ý thì hiện 1–3 thẻ video YouTube thật (tiếng Anh, nhúng được, an toàn, ≤ 20 phút) ngay trong hội thoại; xem xong được hỏi một câu mở. Việc nhận ra ý định do mô hình quyết bằng function calling, không dò từ khoá.
 > Phụ thuộc: 003 (hội thoại), 002 (cấp độ), 004–005 (giọng, socket), khung media-svc. Nên xong trước 007.
 > Xong khi: câu thường như “I like pho” không mở video; hỏi → đồng ý → thẻ thật; từ chối thì không thẻ; cùng chủ đề trong 24 giờ không tìm lại; lỗi thì đối tác nói nhẹ nhàng; đo trên 30 câu: recall ≥ 85 %, precision ≥ 90 %.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1 đã commit (còn T004 cần owner).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–2 đã commit (còn T004 cần owner).
 
 ## Các phase
 
@@ -13,7 +13,7 @@
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Setup: contracts, biến môi trường, khung bộ câu (T004 spike là việc của owner) | T001–T003, T005 | `feature-06-youtube-suggestion-phase-01-setup` | `ede25f1` | 🟡 đã commit, chưa push |
-| 02 | Nền: migration, media-svc tìm video + cache + hạn mức, `VideoFinder`, tool trong `LlmProvider` | T006–T017 | `feature-06-youtube-suggestion-phase-02-foundational` | — | ⚪ |
+| 02 | Nền: migration, media-svc tìm video + cache + hạn mức, `VideoFinder`, tool trong `LlmProvider` | T006–T017 | `feature-06-youtube-suggestion-phase-02-foundational` | `19d0f4c` | 🟡 đã commit, chưa push |
 | 03 | US1: đề nghị video rồi hiện thẻ khi đồng ý (2 tool, sự kiện `videos`, thẻ ở web) | T018–T031 | `feature-06-youtube-suggestion-phase-03-us1-offer-and-cards` | — | ⚪ |
 | 04 | US2: nói bình thường hoặc từ chối thì không mở video | T032–T036 | `feature-06-youtube-suggestion-phase-04-us2-no-accidental-video` | — | ⚪ |
 | 05 | US3: xem ngay trong hội thoại rồi được hỏi một câu mở | T037–T044 | `feature-06-youtube-suggestion-phase-05-us3-watch-and-talk` | — | ⚪ |
@@ -43,6 +43,31 @@
 **Chưa làm:** T004 (owner): thử function calling với khoá Gemini thật, ghi vào `research.md` (có phải gửi lại `thoughtSignature`, thời điểm `functionCall`, độ trễ lần gọi thứ hai).
 
 **Checkpoint:** chưa có hành vi mới; chỉ có hình dạng dữ liệu và cấu hình.
+
+## Phase 2 — Nền 🟡 (T006–T017)
+
+**Đã làm:**
+- **media-svc** (`apps/media-svc/src/videos/`): `GET /videos/search?q&level` và `GET /videos/usage` (nội bộ, gateway chặn ở phase 7). Chuỗi bọc: cache 24 giờ → ngắt mạch + timeout → ngân sách (đơn vị trong ngày, lượt tìm mỗi giờ của từng người học) → YouTube thật (có `YOUTUBE_API_KEY`) hoặc bộ tìm giả (không khoá). Cache trúng không tốn hạn mức; kho Redis lỗi thì từ chối (đóng an toàn). Chọn video theo cấp độ: video quá dài so với cấp thì xếp sau, không có phụ đề xếp sau, tối đa 3, loại video ngoài 1–1200 giây.
+- **conversation-svc**: migration `0005_videos` (bảng `message_videos`, cột `messages.video_offer_topic`, các ràng buộc) đã áp lên DB cục bộ; `MessageVideoRepository` (Prisma và bộ nhớ, cùng một bộ test hợp đồng; đánh dấu “đã hỏi tiếp” đúng một lần).
+- **`VideoFinder`** (cổng) + adapter HTTP gọi media-svc (chỉ gửi chủ đề, cấp độ và mã người học; log không có chủ đề) + bản giả.
+- **Tool trong `LlmProvider`**: `tools`, `toolResult`, sự kiện `tool_call`; adapter Gemini khai báo hàm, đọc `functionCall`, gửi lại lượt của mô hình cùng `functionResponse`; bản giả có kịch bản gọi hai tool; Ollama bỏ qua tool. `ConversationToolRegistry`: tool lạ, lỗi hoặc quá chậm → mô hình nhận `unavailable`, bấm Dừng thì đi qua.
+- Chưa nối vào lượt hội thoại: việc đó là phase 3.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 2.1 | Tìm video, cache, ngân sách, ngắt mạch, HTTP của media-svc (T007–T012) | `cd apps/media-svc; npx jest` | 86 test pass |
+| 2.2 | Migration 0005 (T006) | `npm run test --workspace=conversation-svc -- migration` | 6 test pass |
+| 2.3 | Kho thẻ video trong bộ nhớ (T013) | `npm run test --workspace=conversation-svc -- message-video` | 8 test pass |
+| 2.4 | Kho thẻ video trên PostgreSQL thật (T013) | `cd apps/conversation-svc; npm run db:migrate:local`, rồi đặt `CONVERSATION_DB_TEST_URL` (từ `.env`) và `npm run test:int -- message-video` | 10 test pass |
+| 2.5 | `VideoFinder`, tool, Gemini, registry (T014–T017) | `npm run test --workspace=conversation-svc -- http-video fake-llm gemini tool-registry` | pass hết |
+| 2.6 | Toàn bộ | `npm run test --workspace=conversation-svc; npx eslint .; npx prettier --check apps packages scripts docs .github compose.yml` | 641 test pass; 0 lỗi eslint; prettier sạch |
+| 2.7 | Thử tay media-svc (tuỳ chọn) | chạy media-svc không đặt `YOUTUBE_API_KEY`, gọi `GET /videos/search?q=how%20pho%20is%20made&level=A2` với header `x-user-id` | trả 1–3 video giả, lần hai `source: cache` |
+
+**Chưa làm:** T004 (owner, thử function calling với khoá Gemini thật; adapter hiện viết theo tài liệu và sẽ sửa sau lần thử). Ghi chú: bộ đếm trong Redis là các khoá số riêng (`media:quota:<ngày>:units|searches|hits`), không phải một hash như bản nháp đầu của `data-model.md` (đã sửa tài liệu).
+
+**Checkpoint:** có đủ các khối cho phase 3; chưa có hành vi nào người dùng thấy.
 
 ## Quyết định chính (từ plan)
 

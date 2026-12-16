@@ -11,6 +11,8 @@ import { MemoryRecordingStorage } from '../../src/recordings/memory-recording.st
 import { RecordingStorage } from '../../src/recordings/recording-storage';
 import { FakeSpeechClient } from '../../src/speech/fake-speech.client';
 import { SpeechClient } from '../../src/speech/speech-client';
+import { FakeVideoFinder } from '../../src/videos/fake-video.finder';
+import { VideoFinder } from '../../src/videos/video-finder';
 
 import type { InMemoryStore } from './in-memory-repositories';
 import { inMemoryRepositories } from './in-memory-repositories';
@@ -60,6 +62,8 @@ export interface TestApp {
   speech: FakeSpeechClient;
   /** In-memory recording storage: read `objects`, set `failing`. */
   recordings: MemoryRecordingStorage;
+  /** Scripted media-svc: set `outcome`, read `calls` (feature 006). */
+  videos: FakeVideoFinder;
   events: RecordingOutboxPublisher;
   /** Every JSON log line written by the app. */
   logLines: string[];
@@ -87,6 +91,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const speech = new FakeSpeechClient();
   const recordings = new MemoryRecordingStorage();
   const events = new RecordingOutboxPublisher();
+  const videos = new FakeVideoFinder();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LearnerProfileClient)
     .useValue(learners)
@@ -94,6 +99,8 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     .useValue(speech)
     .overrideProvider(RecordingStorage)
     .useValue(recordings)
+    .overrideProvider(VideoFinder)
+    .useValue(videos)
     .overrideProvider(OutboxPublisher)
     .useValue(events)
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
@@ -111,6 +118,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     learners,
     speech,
     recordings,
+    videos,
     events,
     logLines,
     async close() {

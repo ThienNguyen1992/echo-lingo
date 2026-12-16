@@ -49,6 +49,7 @@ function context(voice = true): {
       repeat: jest.fn(),
       vocab: jest.fn(),
       corrections: jest.fn(),
+      videos: jest.fn(),
       done: () => events.push('done'),
     },
   });

@@ -185,6 +185,7 @@ function MessageList({
           listenDisabled={state.status !== 'ready'}
           subtitles={subtitles}
           corrections={message.corrections}
+          videos={message.videos}
           sessionId={sessionId}
           hiddenCount={state.hiddenCards[message.id] ?? 0}
           ownVoice={
@@ -206,6 +207,7 @@ function MessageList({
           author="partner"
           content={state.live}
           live
+          videos={state.liveVideos}
           {...spokenOf(speech, null)}
           subtitles={subtitles}
         />

@@ -1,10 +1,11 @@
-import type { Correction, MessageAuthor, MessageState } from '@echo-lingo/contracts';
+import type { Correction, MessageAuthor, MessageState, VideoCard } from '@echo-lingo/contracts';
 import { Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { ListenAgain } from '@/components/conversation/listen-again';
 import { CorrectionCard } from '@/components/corrections/correction-card';
+import { VideoCards } from '@/components/videos/video-cards';
 import type { SpokenSentence } from '@/lib/conversation/conversation-store';
 import {
   NO_AUDIO_LABEL,
@@ -42,6 +43,8 @@ interface MessageBubbleProps {
   sessionId?: string;
   /** How many more mistakes of this message were saved without a card (FR-014). */
   hiddenCount?: number;
+  /** Feature 006: the video cards under a partner message. */
+  videos?: readonly VideoCard[];
 }
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -62,6 +65,7 @@ export function MessageBubble({
   corrections,
   sessionId,
   hiddenCount = 0,
+  videos,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
   // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
@@ -90,6 +94,7 @@ export function MessageBubble({
         listenDisabled={listenDisabled}
         ownVoice={ownVoice}
       />
+      <VideoCards cards={videos} />
       <LearnerCards
         learner={learner}
         cards={corrections}

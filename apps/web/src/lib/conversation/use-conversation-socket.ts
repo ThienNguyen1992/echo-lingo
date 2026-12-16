@@ -296,6 +296,9 @@ function bindServerEvents(
       store.dispatch({ type: 'corrections', event: { messageId, cards, hiddenCount } });
     },
   );
+  client.on(SERVER_EVENTS.REPLY_VIDEOS, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_VIDEOS>) => {
+    if (p.sessionId === sessionId) store.dispatch({ type: 'videos', cards: p.cards });
+  });
   client.on(SERVER_EVENTS.VOCAB_USED, (p: ServerPayload<typeof SERVER_EVENTS.VOCAB_USED>) => {
     if (p.sessionId === sessionId) store.dispatch({ type: 'vocabUsed', words: p.words });
   });

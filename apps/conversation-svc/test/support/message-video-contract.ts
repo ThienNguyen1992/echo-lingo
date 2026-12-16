@@ -98,6 +98,7 @@ export function messageVideoContract(make: () => Promise<VideoFixture> | VideoFi
     ).toBeNull();
   });
 
+  cardIdContract(() => fixture);
   followUpContract(() => fixture);
 }
 
@@ -127,5 +128,17 @@ function followUpContract(fixtureOf: () => VideoFixture): void {
 
   it('is false for a card that does not exist', async () => {
     expect(await fixtureOf().repository.markFollowedUp(randomUUID(), new Date())).toBe(false);
+  });
+}
+
+/** The page shows a card before its message is stored, so the stored card keeps that id. */
+function cardIdContract(fixtureOf: () => VideoFixture): void {
+  it('keeps the id a card was shown with (the page has it before the message is stored)', async () => {
+    const { repository, partnerMessage } = fixtureOf();
+    const { messageId } = await partnerMessage();
+    const id = randomUUID();
+    const [saved] = await repository.saveAll([{ ...card(messageId, 0), id }]);
+    expect(saved?.id).toBe(id);
+    expect((await repository.cardsOfMessages([messageId])).get(messageId)?.[0]?.id).toBe(id);
   });
 }

@@ -5,12 +5,15 @@ import type {
   RepeatNotice,
   SentenceAudio,
   SttWord,
+  VideoCandidate,
+  VideosEvent,
 } from '@echo-lingo/contracts';
 
 import type { AnalysedMistake } from '../corrections/analysis-schema';
 import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
 import type { MessageRecord, SessionRecord } from '../persistence/records';
+import type { VideoState } from '../videos/video-state';
 
 import { StageTimer } from './timing';
 
@@ -30,6 +33,8 @@ export interface TurnEmitter {
   vocab(words: string[]): void;
   /** Feature 012: the correction cards of this turn, once, before `done`. */
   corrections(event: CorrectionsEvent): void;
+  /** Feature 006: the video cards of this turn, once, before the model's line about them. */
+  videos(event: VideosEvent): void;
   done(message: Message, turnCount: number): void;
 }
 
@@ -42,6 +47,12 @@ export interface TurnAudio {
 
 /** What the analysis of one learner message came to: its mistakes, or nothing usable. */
 export type AnalysisOutcome = { ok: true; mistakes: AnalysedMistake[] } | { ok: false };
+
+/** A video shown in this turn: the id of its card (the page has it before the message is stored). */
+export interface TurnVideo {
+  id: string;
+  video: VideoCandidate;
+}
 
 /** Everything one turn needs and produces, handed from step to step. */
 export interface TurnContext {
@@ -65,6 +76,12 @@ export interface TurnContext {
   correctionMode?: CorrectionMode;
   /** Feature 012: the analysis of the learner message, started early and awaited after the reply. Never rejects. */
   analysis?: Promise<AnalysisOutcome>;
+  /** Feature 006: what the history says about video offers (LoadHistoryStep). */
+  videoState?: VideoState;
+  /** Feature 006: the topic the partner offered in this reply, stored with the message. */
+  offerTopic?: string;
+  /** Feature 006: the cards shown in this reply, stored with the message. */
+  videos?: TurnVideo[];
   /** Stage timings of this turn (never audio or text). */
   timer: StageTimer;
   /** Earlier messages, oldest first, without the current learner message. */

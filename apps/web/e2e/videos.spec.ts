@@ -1,0 +1,245 @@
+import type { AuthResponse, Me, SessionDetail, VideoCard } from '@echo-lingo/contracts';
+import { expect, test } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
+
+// T022 (feature 006, US1): the partner offers a video first and shows cards only after "yes";
+// the cards carry picture, title, channel, length, "Phát" and "Mở trên YouTube"; a reload shows
+// them again. REST is mocked with page.route; Socket.IO goes to e2e/support/mock-conversation-gateway.mjs.
+
+const ORIGIN = 'http://127.0.0.1:3100';
+const MOCK_SOCKET = 'http://127.0.0.1:3101';
+const CORS = {
+  'access-control-allow-origin': ORIGIN,
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': 'content-type, x-request-id, authorization',
+  'access-control-allow-methods': 'GET, POST, PATCH',
+  'access-control-expose-headers': 'x-request-id, x-access-token',
+};
+// A 1x1 transparent picture, so the cards have something to show without the network.
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+const LEARNER: Me = {
+  id: '7a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d',
+  email: 'lan@example.com',
+  emailVerified: true,
+  hasPassword: true,
+  linkedProviders: [],
+  profile: {
+    displayName: 'Lan',
+    cefrLevel: 'B1',
+    goals: ['travel'],
+    preferredVoice: 'af_heart',
+    speechRate: 'normal',
+    saveRecordings: true,
+    correctionMode: 'balanced',
+    nativeLanguage: 'vi',
+    avatarUrl: null,
+    onboardingCompleted: true,
+  },
+};
+
+const baseMessage = {
+  state: 'complete' as const,
+  createdAt: '2026-12-05T08:00:01.000Z',
+  hasRecording: false,
+  audioDurationMs: null,
+  corrections: [],
+  videos: [],
+  videoOffer: null,
+};
+
+const OPEN_SESSION: SessionDetail = {
+  id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c31',
+  mode: 'free',
+  status: 'open',
+  cefrLevel: 'B1',
+  startedAt: '2026-12-05T08:00:00.000Z',
+  endedAt: null,
+  durationSec: null,
+  turnCount: 0,
+  topicTitle: null,
+  topicKind: null,
+  targetWords: null,
+  topic: null,
+  usedWords: [],
+  messages: [
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e31',
+      seq: 1,
+      author: 'partner',
+      content: "Hi, I'm Sam!",
+    },
+  ],
+};
+
+/** The same session under another id: the mock keeps an offer per session, and tests run in parallel. */
+const PLAYER_SESSION: SessionDetail = {
+  ...OPEN_SESSION,
+  id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c33',
+};
+
+const STORED_CARD: VideoCard = {
+  id: '9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e61',
+  videoId: 'storedVideo1',
+  title: 'The story of sushi',
+  channel: 'Kitchen Tales',
+  durationSec: 912,
+  thumbnailUrl: 'https://i.ytimg.com/vi/storedVideo1/hqdefault.jpg',
+  hasCaptions: true,
+  followedUp: false,
+};
+
+/** A session already stored with an offer and its cards (what a reload reads). */
+const STORED_SESSION: SessionDetail = {
+  ...OPEN_SESSION,
+  id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c32',
+  turnCount: 2,
+  messages: [
+    ...OPEN_SESSION.messages,
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e32',
+      seq: 2,
+      author: 'learner',
+      content: 'Show me how sushi is made.',
+    },
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e33',
+      seq: 3,
+      author: 'partner',
+      content: 'Would you like to watch a short video about how sushi is made?',
+      videoOffer: 'how sushi is made',
+    },
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e34',
+      seq: 4,
+      author: 'learner',
+      content: 'Yes, please.',
+    },
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e35',
+      seq: 5,
+      author: 'partner',
+      content: 'Great choice! Here are some videos for you.',
+      videos: [STORED_CARD],
+    },
+  ],
+};
+
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+async function signedInLearner(page: Page, context: BrowserContext): Promise<void> {
+  await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
+  await page.route('http://gateway.test/socket.io/**', async (route) => {
+    const url = route.request().url().replace('http://gateway.test', MOCK_SOCKET);
+    await route.fulfill({ response: await route.fetch({ url }) });
+  });
+  await page.route('https://i.ytimg.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }),
+  );
+  await page.route('**/api/**', async (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (pathname === '/api/auth/refresh') {
+      const body: AuthResponse = { accessToken: 'token', user: LEARNER };
+      return route.fulfill({ status: 200, headers: CORS, json: body });
+    }
+    for (const session of [OPEN_SESSION, PLAYER_SESSION, STORED_SESSION]) {
+      if (pathname === `/api/sessions/${session.id}`) {
+        return route.fulfill({ status: 200, headers: CORS, json: session });
+      }
+    }
+    return route.fulfill({ status: 404, headers: CORS, json: {} });
+  });
+}
+
+async function send(page: Page, text: string): Promise<void> {
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await expect(box).toBeVisible();
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
+  await box.fill(text);
+  await box.press('Enter');
+}
+
+test('the partner offers first with no card, then shows the cards after "yes"', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  const cards = messages.getByRole('list', { name: 'Video gợi ý' });
+
+  await send(page, 'I wonder what it looks like when people make pho.');
+  await expect(messages.getByText('Would you like to watch a short video')).toBeVisible();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await expect(cards).toHaveCount(0);
+
+  await send(page, 'Yes, please.');
+  const partner = messages.locator('[data-author="partner"]').last();
+  await expect(partner.getByText('Great choice!')).toBeVisible();
+  const items = partner.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem');
+  await expect(items).toHaveCount(2);
+
+  const first = items.first();
+  await expect(first.getByText('How Vietnamese pho is made')).toBeVisible();
+  await expect(first.getByText('Street Food Hanoi · 6 phút 52 giây')).toBeVisible();
+  await expect(first.getByRole('button', { name: 'Phát' })).toBeVisible();
+  const link = first.getByRole('link', { name: 'Mở trên YouTube' });
+  await expect(link).toHaveAttribute('href', 'https://www.youtube.com/watch?v=mockVideo1');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', /noopener/);
+  await expect(first.locator('img')).toHaveAttribute('referrerpolicy', 'no-referrer');
+});
+
+test('showing a card loads no player; the player is created when "Phát" is pressed', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${PLAYER_SESSION.id}`);
+  await send(page, 'I wonder what it looks like when people make pho.');
+  await expect(page.getByText('Would you like to watch a short video')).toBeVisible();
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await send(page, 'Yes, please.');
+  const first = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem').first();
+  await expect(first).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+
+  await first.getByRole('button', { name: 'Phát' }).click();
+  const player = page.locator('iframe');
+  await expect(player).toHaveCount(1);
+  await expect(player).toHaveAttribute(
+    'src',
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/mockVideo1\?/,
+  );
+  // The other card is still only a picture.
+  await expect(page.getByRole('list', { name: 'Video gợi ý' }).locator('img')).toHaveCount(1);
+});
+
+test('a reload shows the cards again with their title, channel and length', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${STORED_SESSION.id}`);
+  const cards = page.getByRole('list', { name: 'Video gợi ý' });
+  await expect(cards.getByText('The story of sushi')).toBeVisible();
+  await expect(cards.getByText('Kitchen Tales · 15 phút 12 giây')).toBeVisible();
+  await expect(cards.getByRole('link', { name: 'Mở trên YouTube' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/watch?v=storedVideo1',
+  );
+  // The offer message has no card; only the reply after "yes" has.
+  await expect(cards).toHaveCount(1);
+});

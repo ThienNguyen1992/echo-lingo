@@ -20,8 +20,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  * - 6: `role-play.v6.md` (take the lead with a concrete question when the learner is passive) and
  *   `topic-generator.v6.md` (the Vietnamese summary keeps its diacritics); the other parts are
  *   unchanged.
+ * - 7: + `video.v1.md` (when to offer a video, the two tools, how to speak after a result, feature
+ *   006) added to every reply; the other parts are unchanged.
  */
-export const PROMPT_VERSION = 6;
+export const PROMPT_VERSION = 7;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

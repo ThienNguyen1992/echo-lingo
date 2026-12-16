@@ -476,7 +476,7 @@ export class InMemoryMessageVideoRepository extends MessageVideoRepository {
       if (exists) continue;
       const record: MessageVideoRecord = {
         ...item,
-        id: `00000000-0000-4000-8000-${String(this.nextId++).padStart(12, '0')}`,
+        id: item.id ?? `00000000-0000-4000-8000-${String(this.nextId++).padStart(12, '0')}`,
         followedUpAt: null,
         createdAt: this.now(),
       };

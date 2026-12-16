@@ -489,3 +489,81 @@ describe('target words (feature 005, T045)', () => {
     });
   });
 });
+
+// T029 (feature 006): video cards arrive with the reply being written and stay with the stored reply.
+describe('video cards', () => {
+  const CARD = {
+    id: 'c-1',
+    videoId: 'dQw4w9WgXcQ',
+    title: 'How pho is made',
+    channel: 'Street Food Hanoi',
+    durationSec: 412,
+    thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+    hasCaptions: true,
+    followedUp: false,
+  };
+
+  it('keeps the cards with the live reply, then with the stored reply', () => {
+    let state = run([
+      { type: 'joined' },
+      { type: 'accepted', message: message(2, 'learner', 'Yes, please.') },
+      { type: 'delta', text: 'Great choice! ' },
+      { type: 'videos', cards: [CARD] },
+    ]);
+    assert.deepEqual(state.liveVideos, [CARD]);
+    state = run(
+      [
+        { type: 'delta', text: 'Here you go.' },
+        {
+          type: 'done',
+          message: { ...message(3, 'partner', 'Great choice! Here you go.'), videos: [CARD] },
+          state: 'complete',
+          at: 'now',
+        },
+      ],
+      state,
+    );
+    assert.deepEqual(state.liveVideos, []);
+    assert.deepEqual(state.messages.at(-1)?.videos, [CARD]);
+  });
+
+  it('shows the same cards once when the event comes again (another tab, a reconnect)', () => {
+    const state = run([
+      { type: 'videos', cards: [CARD] },
+      { type: 'videos', cards: [CARD] },
+    ]);
+    assert.deepEqual(state.liveVideos, [CARD]);
+  });
+
+  it('keeps the cards of a stored message when the same message comes without them', () => {
+    const withCards = { ...message(3, 'partner', 'Here you go.'), videos: [CARD] };
+    const state = run([
+      { type: 'loaded', messages: [withCards] },
+      { type: 'loaded', messages: [message(3, 'partner', 'Here you go.')] },
+    ]);
+    assert.deepEqual(state.messages[0]?.videos, [CARD]);
+  });
+
+  it('drops live cards when the next message starts, the connection drops or an error ends the reply', () => {
+    for (const action of [
+      { type: 'accepted', message: message(4, 'learner', 'next') },
+      { type: 'disconnected' },
+      { type: 'error', code: 'LLM_UNAVAILABLE' },
+      { type: 'snapshot', messages: [], ended: null },
+    ]) {
+      const state = run([{ type: 'videos', cards: [CARD] }, action]);
+      assert.deepEqual(state.liveVideos, [], action.type);
+    }
+  });
+
+  it('loses the live cards of a reply stopped before it was stored (the server keeps none)', () => {
+    const state = run([
+      { type: 'accepted', message: message(2, 'learner', 'Yes') },
+      { type: 'delta', text: 'Sure' },
+      { type: 'videos', cards: [CARD] },
+      { type: 'done', message: null, state: 'stopped', at: 'now' },
+    ]);
+    assert.deepEqual(state.liveVideos, []);
+    assert.deepEqual(state.messages.at(-1)?.videos, []);
+  });
+});

@@ -236,65 +236,9 @@ export class TurnRelay {
     sessionId: string,
     event: TurnStreamEvent,
     toRoom: Emit,
-  ): 'finished' | 'error' | undefined {
-    const handlers: {
-      [K in TurnStreamEvent['event']]: (
-        data: Extract<TurnStreamEvent, { event: K }>['data'],
-      ) => 'finished' | 'error' | undefined;
-    } = {
-      transcript: (data) => {
-        toRoom(SERVER_EVENTS.TURN_TRANSCRIPT, { text: data.text });
-        return undefined;
-      },
-      accepted: (data) => {
-        turn.learnerSeq = data.learnerMessage.seq;
-        toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: data.learnerMessage });
-        return undefined;
-      },
-      vocab: (data) => {
-        toRoom(SERVER_EVENTS.VOCAB_USED, { sessionId, words: data.words });
-        return undefined;
-      },
-      corrections: (data) => {
-        // Feature 012: the cards of this turn, to every tab, just before `reply:done`.
-        toRoom(SERVER_EVENTS.REPLY_CORRECTIONS, { sessionId, ...data });
-        return undefined;
-      },
-      videos: (data) => {
-        // Feature 006: the video cards of this turn, to every tab, as soon as the search returned.
-        toRoom(SERVER_EVENTS.REPLY_VIDEOS, { sessionId, ...data });
-        return undefined;
-      },
-      delta: (data) => {
-        toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: data.text });
-        return undefined;
-      },
-      sentence: (data) => {
-        toRoom(SERVER_EVENTS.REPLY_SENTENCE, data);
-        return undefined;
-      },
-      audio: (data) => {
-        toRoom(SERVER_EVENTS.REPLY_AUDIO, data);
-        return undefined;
-      },
-      repeat: (data) => {
-        // Not understood: a notice for the room, no message and no reply follow (FR-010).
-        toRoom(SERVER_EVENTS.TURN_REPEAT, data);
-        return 'finished';
-      },
-      done: ({ message, turnCount }) => {
-        const state = message.state === 'stopped' ? 'stopped' : 'complete';
-        toRoom(SERVER_EVENTS.REPLY_DONE, { sessionId, message, state, turnCount });
-        return 'finished';
-      },
-      error: (data) => {
-        sendError(toRoom, sessionId, data.code, data.message);
-        return 'error';
-      },
-    };
-    return (
-      handlers[event.event] as (data: TurnStreamEvent['data']) => 'finished' | 'error' | undefined
-    )(event.data);
+  ): StreamOutcome {
+    const handlers = streamHandlers(turn, sessionId, toRoom);
+    return (handlers[event.event] as (data: TurnStreamEvent['data']) => StreamOutcome)(event.data);
   }
 
   /** The reply stored after a Stop, looked up a few times while conversation-svc saves it. */
@@ -336,6 +280,71 @@ export class TurnRelay {
   private url(path: string): URL {
     return new URL(path, this.config.CONVERSATION_SVC_URL);
   }
+}
+
+type StreamOutcome = 'finished' | 'error' | undefined;
+
+/** What each stream event of a turn becomes on the socket (research R1). */
+function streamHandlers(
+  turn: RunningTurn,
+  sessionId: string,
+  toRoom: Emit,
+): {
+  [K in TurnStreamEvent['event']]: (
+    data: Extract<TurnStreamEvent, { event: K }>['data'],
+  ) => StreamOutcome;
+} {
+  return {
+    transcript: (data) => {
+      toRoom(SERVER_EVENTS.TURN_TRANSCRIPT, { text: data.text });
+      return undefined;
+    },
+    accepted: (data) => {
+      turn.learnerSeq = data.learnerMessage.seq;
+      toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: data.learnerMessage });
+      return undefined;
+    },
+    vocab: (data) => {
+      toRoom(SERVER_EVENTS.VOCAB_USED, { sessionId, words: data.words });
+      return undefined;
+    },
+    corrections: (data) => {
+      // Feature 012: the cards of this turn, to every tab, just before `reply:done`.
+      toRoom(SERVER_EVENTS.REPLY_CORRECTIONS, { sessionId, ...data });
+      return undefined;
+    },
+    videos: (data) => {
+      // Feature 006: the video cards of this turn, to every tab, as soon as the search returned.
+      toRoom(SERVER_EVENTS.REPLY_VIDEOS, { sessionId, ...data });
+      return undefined;
+    },
+    delta: (data) => {
+      toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: data.text });
+      return undefined;
+    },
+    sentence: (data) => {
+      toRoom(SERVER_EVENTS.REPLY_SENTENCE, data);
+      return undefined;
+    },
+    audio: (data) => {
+      toRoom(SERVER_EVENTS.REPLY_AUDIO, data);
+      return undefined;
+    },
+    repeat: (data) => {
+      // Not understood: a notice for the room, no message and no reply follow (FR-010).
+      toRoom(SERVER_EVENTS.TURN_REPEAT, data);
+      return 'finished';
+    },
+    done: ({ message, turnCount }) => {
+      const state = message.state === 'stopped' ? 'stopped' : 'complete';
+      toRoom(SERVER_EVENTS.REPLY_DONE, { sessionId, message, state, turnCount });
+      return 'finished';
+    },
+    error: (data) => {
+      sendError(toRoom, sessionId, data.code, data.message);
+      return 'error';
+    },
+  };
 }
 
 function sendError(emit: Emit, sessionId: string, code: string, message: string): void {

@@ -44,6 +44,7 @@ function context(recording: string): TurnContext {
       repeat: jest.fn(),
       vocab: jest.fn(),
       corrections: jest.fn(),
+      videos: jest.fn(),
       done: jest.fn(),
     },
   });

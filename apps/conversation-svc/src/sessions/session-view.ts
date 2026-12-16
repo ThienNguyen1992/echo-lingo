@@ -1,7 +1,14 @@
-import type { Correction, Message, SessionDetail, SessionSummary } from '@echo-lingo/contracts';
+import type {
+  Correction,
+  Message,
+  SessionDetail,
+  SessionSummary,
+  VideoCard,
+} from '@echo-lingo/contracts';
 
 import type {
   MessageRecord,
+  MessageVideoRecord,
   MistakeRecord,
   SessionRecord,
   WordUseRecord,
@@ -28,10 +35,25 @@ export function toCorrection(record: MistakeRecord, said: string): Correction {
   };
 }
 
+/** A saved video card as the page gets it (no description). */
+export function toVideoCard(record: MessageVideoRecord): VideoCard {
+  return {
+    id: record.id,
+    videoId: record.videoId,
+    title: record.title,
+    channel: record.channel,
+    durationSec: record.durationSec,
+    thumbnailUrl: record.thumbnailUrl,
+    hasCaptions: record.hasCaptions,
+    followedUp: record.followedUpAt !== null,
+  };
+}
+
 export function toMessage(
   record: MessageRecord,
   now = new Date(),
   cards: readonly MistakeRecord[] = [],
+  videos: readonly MessageVideoRecord[] = [],
 ): Message {
   return {
     id: record.id,
@@ -44,9 +66,8 @@ export function toMessage(
       record.audioKey !== null && now.getTime() - record.createdAt.getTime() < RECORDING_TTL_MS,
     audioDurationMs: record.audioDurationMs,
     corrections: cards.map((card) => toCorrection(card, record.content)),
-    // Feature 006: filled from the stored cards and offer in phase 2 (T013) and phase 3 (T027).
-    videos: [],
-    videoOffer: null,
+    videos: videos.map(toVideoCard),
+    videoOffer: record.videoOfferTopic,
   };
 }
 
@@ -75,10 +96,13 @@ export function toDetail(
   messages: MessageRecord[],
   wordUses: WordUseRecord[] = [],
   cards: ReadonlyMap<string, MistakeRecord[]> = new Map(),
+  videos: ReadonlyMap<string, MessageVideoRecord[]> = new Map(),
 ): SessionDetail {
   return {
     ...toSummary(session, wordUses.length),
-    messages: messages.map((message) => toMessage(message, new Date(), cards.get(message.id))),
+    messages: messages.map((message) =>
+      toMessage(message, new Date(), cards.get(message.id), videos.get(message.id)),
+    ),
     topic: session.topicSnapshot,
     usedWords: wordUses.map(({ word, messageId }) => ({ word, messageId })),
   };

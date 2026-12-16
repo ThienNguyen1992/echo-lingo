@@ -1,4 +1,10 @@
-import type { CorrectionsEvent, Message, RepeatNotice, SentenceAudio } from '@echo-lingo/contracts';
+import type {
+  CorrectionsEvent,
+  Message,
+  RepeatNotice,
+  SentenceAudio,
+  VideosEvent,
+} from '@echo-lingo/contracts';
 
 import { OrderedSynthesis } from '../speech/ordered-synthesis';
 import { SentenceChunker } from '../speech/sentence-chunker';
@@ -63,6 +69,11 @@ export class SpeakingEmitter implements TurnEmitter {
 
   audio(speech: SentenceAudio): void {
     this.inner.audio(speech);
+  }
+
+  /** Cards are not spoken: they pass straight through, before the line about them. */
+  videos(event: VideosEvent): void {
+    this.inner.videos(event);
   }
 
   repeat(notice: RepeatNotice): void {

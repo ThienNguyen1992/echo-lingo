@@ -113,7 +113,7 @@ const io = new Server(httpServer, {
 });
 const seqs = new Map();
 
-const message = (sessionId, author, content) => {
+const message = (sessionId, author, content, extra = {}) => {
   const seq = (seqs.get(sessionId) ?? 1) + 1;
   seqs.set(sessionId, seq);
   return {
@@ -125,6 +125,7 @@ const message = (sessionId, author, content) => {
     createdAt: new Date().toISOString(),
     hasRecording: false,
     audioDurationMs: author === 'learner' ? 1200 : null,
+    ...extra,
   };
 };
 
@@ -224,6 +225,89 @@ function scriptedCorrections(sessionId, learner) {
   return null;
 }
 
+/** Feature 006: sessions whose partner just offered a video (the next "yes" gets the cards). */
+const offeredVideo = new Set();
+
+const videoCard = (n, title, durationSec) => ({
+  id: randomUUID(),
+  videoId: `mockVideo${n}`,
+  title,
+  channel: 'Street Food Hanoi',
+  durationSec,
+  thumbnailUrl: `https://i.ytimg.com/vi/mockVideo${n}/hqdefault.jpg`,
+  hasCaptions: n % 2 === 1,
+  followedUp: false,
+});
+
+/**
+ * Feature 006: "I wonder what it looks like when people make pho" gets an offer and no cards; a
+ * "yes" after an offer gets two cards between "Great choice!" and the line about them; anything
+ * else is an ordinary reply. Cards are sent before the line about them, like the real stream.
+ */
+function scriptedVideo(sessionId, text) {
+  if (/\bwonder\b.*\bpho\b/i.test(text)) {
+    offeredVideo.add(sessionId);
+    return {
+      reply: 'That sounds fun! Would you like to watch a short video about how pho is made?',
+      offer: 'how pho is made',
+    };
+  }
+  if (offeredVideo.has(sessionId) && /^\s*yes\b/i.test(text)) {
+    offeredVideo.delete(sessionId);
+    return {
+      reply: 'Great choice! Here are some videos for you. Watch one, then tell me what you think!',
+      splitAfter: 'Great choice! ',
+      cards: [
+        videoCard(1, 'How Vietnamese pho is made', 412),
+        videoCard(2, 'A pho kitchen in Hanoi', 275),
+      ],
+    };
+  }
+  offeredVideo.delete(sessionId);
+  return null;
+}
+
+/** What a scripted reply has sent so far (words written, sentences spoken, cards out). */
+function newProgress() {
+  return { written: '', spoken: 0, videosSent: false };
+}
+
+/** Sends the cards once the text before them is written. */
+function sendVideosAt(room, sessionId, video, progress) {
+  if (progress.videosSent || !video?.cards) return;
+  if (progress.written.length < video.splitAfter.length) return;
+  progress.videosSent = true;
+  room.emit('reply:videos', { sessionId, cards: video.cards });
+}
+
+/** Announces a finished sentence and sends its clip (as speech-svc does while the model writes). */
+function speakSentenceAt(room, sentences, speech, progress) {
+  const sentence = sentences[progress.spoken];
+  if (!speech || !sentence || !progress.written.trimEnd().endsWith(sentence)) return;
+  const index = progress.spoken;
+  room.emit('reply:sentence', { index, text: sentence });
+  room.emit('reply:audio', {
+    index,
+    audioBase64: speech.silentIndex === index ? null : CLIP,
+    mime: 'audio/wav',
+  });
+  progress.spoken += 1;
+}
+
+/** The last events of a reply: the correction cards, then the stored message. */
+function finishReply(room, sessionId, text, corrections, video) {
+  if (corrections) room.emit('reply:corrections', corrections);
+  room.emit('reply:done', {
+    sessionId,
+    message: message(sessionId, 'partner', text, {
+      videos: video?.cards ?? [],
+      videoOffer: video?.offer ?? null,
+    }),
+    state: 'complete',
+    turnCount: 1,
+  });
+}
+
 async function streamReply(
   room,
   sessionId,
@@ -232,33 +316,19 @@ async function streamReply(
   stopped,
   speech = null,
   corrections = null,
+  video = null,
 ) {
   const sentences = sentencesOf(text);
-  let written = '';
-  let spoken = 0;
+  const progress = newProgress();
   for (const word of text.split(/(?<= )/)) {
     await new Promise((resolve) => setTimeout(resolve, delayMs));
     if (stopped()) return;
     room.emit('reply:delta', { sessionId, text: word });
-    written += word;
-    const sentence = sentences[spoken];
-    if (speech && sentence && written.trimEnd().endsWith(sentence)) {
-      room.emit('reply:sentence', { index: spoken, text: sentence });
-      room.emit('reply:audio', {
-        index: spoken,
-        audioBase64: speech.silentIndex === spoken ? null : CLIP,
-        mime: 'audio/wav',
-      });
-      spoken += 1;
-    }
+    progress.written += word;
+    sendVideosAt(room, sessionId, video, progress);
+    speakSentenceAt(room, sentences, speech, progress);
   }
-  if (corrections) room.emit('reply:corrections', corrections);
-  room.emit('reply:done', {
-    sessionId,
-    message: message(sessionId, 'partner', text),
-    state: 'complete',
-    turnCount: 1,
-  });
+  finishReply(room, sessionId, text, corrections, video);
 }
 
 io.of('/conversation').on('connection', (socket) => {
@@ -283,14 +353,16 @@ io.of('/conversation').on('connection', (socket) => {
     const turn = { stopped: false };
     running.set(socket.id, turn);
     const slow = text.toLowerCase().includes('long story');
+    const video = scriptedVideo(sessionId, text);
     await streamReply(
       room,
       sessionId,
-      slow ? MOCK_LONG_REPLY : MOCK_REPLY,
+      video?.reply ?? (slow ? MOCK_LONG_REPLY : MOCK_REPLY),
       slow ? 250 : 30,
       () => turn.stopped,
       voice === false ? null : { silentIndex: text.includes('trigger:no-audio') ? 1 : -1 },
       scriptedCorrections(sessionId, learner),
+      video,
     );
     running.delete(socket.id);
   });

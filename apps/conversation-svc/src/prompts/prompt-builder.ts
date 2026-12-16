@@ -1,6 +1,7 @@
 import type { CefrLevel } from '@echo-lingo/contracts';
 
 import type { ConversationModeStrategy, ModeContext } from '../modes/conversation-mode.strategy';
+import type { VideoState } from '../videos/video-state';
 
 import type { PromptBundle } from './prompt-bundle';
 
@@ -24,15 +25,11 @@ export class PromptBuilder {
     level: CefrLevel,
     mode: ConversationModeStrategy,
     context: ModeContext = { level },
+    videos?: VideoState,
   ): string {
-    return new PromptBuilder(bundle)
-      .persona()
-      .level(level)
-      .correction()
-      .length()
-      .safety()
-      .mode(mode, { ...context, level })
-      .build();
+    const builder = new PromptBuilder(bundle).persona().level(level).correction().length().safety();
+    if (videos) builder.video(videos);
+    return builder.mode(mode, { ...context, level }).build();
   }
 
   persona(): this {
@@ -60,6 +57,22 @@ export class PromptBuilder {
     return this.add(this.bundle.part('safety'));
   }
 
+  /**
+   * Feature 006: when and how to offer a video, then what the history says about earlier offers.
+   * Only a `reply` has it; the opener has no tools.
+   */
+  video(state: VideoState): this {
+    const lines = [this.bundle.part('video')];
+    if (state.pendingOffer) {
+      lines.push(`Pending video offer: "${quoteTopic(state.pendingOffer)}"`);
+    }
+    if (state.declined.length > 0) {
+      const topics = state.declined.map((topic) => `"${quoteTopic(topic)}"`).join(', ');
+      lines.push(`Do not offer a video about these topics again yet: ${topics}`);
+    }
+    return this.add(lines.join('\n\n'));
+  }
+
   /** The mode's prompt files, then its per-conversation text when a context is given. */
   mode(strategy: ConversationModeStrategy, context?: ModeContext): this {
     for (const part of strategy.promptParts) this.add(this.bundle.part(part));
@@ -75,6 +88,11 @@ export class PromptBuilder {
     this.sections.push(section);
     return this;
   }
+}
+
+/** A stored topic inside a prompt line: no quotes or line breaks that could end the line early. */
+function quoteTopic(topic: string): string {
+  return topic.replaceAll('"', '').replaceAll(/\s+/g, ' ').trim();
 }
 
 /** `levels` = introduction (with `{{level}}`) + one `### <level>` section per CEFR level. */
