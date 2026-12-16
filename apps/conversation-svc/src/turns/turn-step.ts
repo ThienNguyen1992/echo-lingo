@@ -1,11 +1,13 @@
 import type {
   CorrectionMode,
+  CorrectionsEvent,
   Message,
   RepeatNotice,
   SentenceAudio,
   SttWord,
 } from '@echo-lingo/contracts';
 
+import type { AnalysedMistake } from '../corrections/analysis-schema';
 import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
 import type { MessageRecord, SessionRecord } from '../persistence/records';
@@ -26,6 +28,8 @@ export interface TurnEmitter {
   repeat(notice: RepeatNotice): void;
   /** Feature 005: target words used for the first time in this turn. */
   vocab(words: string[]): void;
+  /** Feature 012: the correction cards of this turn, once, before `done`. */
+  corrections(event: CorrectionsEvent): void;
   done(message: Message, turnCount: number): void;
 }
 
@@ -35,6 +39,9 @@ export interface TurnAudio {
   /** The browser's MIME type, e.g. `audio/webm;codecs=opus`. */
   mime: string;
 }
+
+/** What the analysis of one learner message came to: its mistakes, or nothing usable. */
+export type AnalysisOutcome = { ok: true; mistakes: AnalysedMistake[] } | { ok: false };
 
 /** Everything one turn needs and produces, handed from step to step. */
 export interface TurnContext {
@@ -56,6 +63,8 @@ export interface TurnContext {
    * Unset when the profile could not be read: the turn then has no correction.
    */
   correctionMode?: CorrectionMode;
+  /** Feature 012: the analysis of the learner message, started early and awaited after the reply. Never rejects. */
+  analysis?: Promise<AnalysisOutcome>;
   /** Stage timings of this turn (never audio or text). */
   timer: StageTimer;
   /** Earlier messages, oldest first, without the current learner message. */

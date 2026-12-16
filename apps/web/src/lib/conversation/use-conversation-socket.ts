@@ -288,6 +288,14 @@ function bindServerEvents(
     ownTurn.current = false;
     if (!player.busy) store.dispatch({ type: 'speaking', index: null });
   });
+  client.on(
+    SERVER_EVENTS.REPLY_CORRECTIONS,
+    (p: ServerPayload<typeof SERVER_EVENTS.REPLY_CORRECTIONS>) => {
+      if (p.sessionId !== sessionId) return;
+      const { messageId, cards, hiddenCount } = p;
+      store.dispatch({ type: 'corrections', event: { messageId, cards, hiddenCount } });
+    },
+  );
   client.on(SERVER_EVENTS.VOCAB_USED, (p: ServerPayload<typeof SERVER_EVENTS.VOCAB_USED>) => {
     if (p.sessionId === sessionId) store.dispatch({ type: 'vocabUsed', words: p.words });
   });

@@ -1,0 +1,174 @@
+import { randomUUID } from 'node:crypto';
+
+import { SessionDetail, TurnStreamEvent, USER_ID_HEADER } from '@echo-lingo/contracts';
+import request from 'supertest';
+
+import { baseUrlOf, parseSse, postTurn } from './support/sse';
+import { createTestApp } from './support/test-app';
+import type { TestApp } from './support/test-app';
+
+// T024 (feature 012, US1): the turn stream carries the `corrections` event before `done`, the
+// session read after a reload still has the cards, and another learner cannot see them.
+
+describe('correction cards over the turn stream and the session', () => {
+  let t: TestApp;
+  let baseUrl: string;
+  const userId = randomUUID();
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    baseUrl = await baseUrlOf(t.app);
+  });
+
+  beforeEach(() => {
+    t.learners.correctionMode = 'balanced';
+  });
+
+  afterAll(async () => {
+    await t.close();
+  });
+
+  async function startSession(owner = userId): Promise<string> {
+    const res = await request(t.app.getHttpServer())
+      .post('/sessions')
+      .set(USER_ID_HEADER, owner)
+      .send({ mode: 'free' })
+      .expect(201);
+    return SessionDetail.parse(res.body).id;
+  }
+
+  async function say(sessionId: string, text: string, voice = false): Promise<TurnStreamEvent[]> {
+    const res = await postTurn(baseUrl, userId, sessionId, { text, voice });
+    expect(res.status).toBe(200);
+    return parseSse(await res.text()).map((e) => TurnStreamEvent.parse(e));
+  }
+
+  const names = (events: TurnStreamEvent[]) => events.map((e) => e.event);
+
+  function detail(sessionId: string, owner = userId) {
+    return request(t.app.getHttpServer()).get(`/sessions/${sessionId}`).set(USER_ID_HEADER, owner);
+  }
+
+  it('sends the card of an important mistake after the reply text and before done', async () => {
+    const id = await startSession();
+    const events = await say(id, 'Yesterday I go to the supermarket.');
+    const order = names(events);
+    expect(order.filter((n) => n === 'corrections')).toHaveLength(1);
+    expect(order.indexOf('corrections')).toBeGreaterThan(order.lastIndexOf('delta'));
+    expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 1);
+    const sent = events.find((e) => e.event === 'corrections');
+    if (sent?.event !== 'corrections') throw new Error('no corrections event');
+    expect(sent.data.hiddenCount).toBe(0);
+    expect(sent.data.cards).toHaveLength(1);
+    expect(sent.data.cards[0]).toMatchObject({
+      said: 'Yesterday I go to the supermarket.',
+      wrong: 'I go',
+      corrected: 'Yesterday I went to the supermarket.',
+      natural: 'I went grocery shopping yesterday.',
+      category: 'tense',
+      kind: 'grammar',
+      dismissed: false,
+    });
+    const accepted = events.find((e) => e.event === 'accepted');
+    expect(sent.data.messageId).toBe(
+      accepted?.event === 'accepted' ? accepted.data.learnerMessage.id : '',
+    );
+  });
+
+  it('keeps the card on the learner message when the session is read again', async () => {
+    const id = await startSession();
+    await say(id, 'Yesterday I go to the supermarket.');
+    await say(id, 'I like music.');
+    const session = SessionDetail.parse((await detail(id).expect(200)).body);
+    const learner = session.messages.filter((m) => m.author === 'learner');
+    expect(learner).toHaveLength(2);
+    expect(learner[0]?.corrections).toHaveLength(1);
+    expect(learner[0]?.corrections[0]).toMatchObject({
+      said: 'Yesterday I go to the supermarket.',
+      messageId: learner[0]?.id,
+    });
+    expect(learner[1]?.corrections).toEqual([]);
+    expect(
+      session.messages
+        .filter((m) => m.author === 'partner')
+        .every((m) => m.corrections.length === 0),
+    ).toBe(true);
+  });
+
+  it('sends no corrections event for a correct message', async () => {
+    const id = await startSession();
+    const events = await say(id, 'I like music.');
+    expect(names(events)).not.toContain('corrections');
+    expect(names(events).at(-1)).toBe('done');
+  });
+
+  it('hides a first small mistake, saves it, and shows the card when it comes again', async () => {
+    const id = await startSession();
+    const first = await say(id, "She don't like coffee.");
+    expect(names(first)).not.toContain('corrections');
+    expect(
+      t.store.mistakes.filter((m) => m.sessionId === id).map((m) => [m.category, m.cardShown]),
+    ).toEqual([['subject_verb_agreement', false]]);
+    const second = await say(id, "She don't like coffee.");
+    expect(names(second)).toContain('corrections');
+  });
+
+  it('sends the cards after the last audio and before done when the reply is spoken', async () => {
+    const id = await startSession();
+    const order = names(await say(id, 'Yesterday I go to the supermarket.', true));
+    expect(order).toContain('audio');
+    expect(order.indexOf('corrections')).toBeGreaterThan(order.lastIndexOf('audio'));
+    expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 1);
+  });
+
+  it('ends the turn normally, with no card, when the analysis fails', async () => {
+    const id = await startSession();
+    for (const text of ['trigger:generation_fail', 'trigger:invalid_shape']) {
+      const events = await say(id, text);
+      expect(names(events)).not.toContain('corrections');
+      expect(names(events)).not.toContain('error');
+      expect(names(events).at(-1)).toBe('done');
+    }
+  });
+
+  it('does not let another learner read the session or its cards', async () => {
+    const id = await startSession();
+    await say(id, 'Yesterday I go to the supermarket.');
+    await detail(id, randomUUID()).expect(404);
+  });
+
+  it('keeps no message text in the logs (FR-028)', async () => {
+    const id = await startSession();
+    await say(id, 'Yesterday I go to the supermarket.');
+    const logs = t.logLines.join('\n');
+    expect(logs).not.toContain('supermarket');
+    expect(logs).not.toContain('grocery');
+  });
+
+  it('shows at most one card per message in Balanced over ten mistaken messages (SC-002)', async () => {
+    const id = await startSession();
+    const sentences = [
+      'Yesterday I go to the supermarket.',
+      "She don't like coffee.",
+      'I am very interesting in music.',
+      'Yesterday I go to the shop and buy a apple.',
+      "She don't like coffee.",
+      'Yesterday I go to school and I see he friend with a apple.',
+      'I am very interesting in music.',
+      'Yesterday I go to the supermarket.',
+      "She don't like coffee.",
+      'Yesterday I go to the shop and buy a apple.',
+    ];
+    let cards = 0;
+    for (const text of sentences) {
+      const sent = (await say(id, text)).find((e) => e.event === 'corrections');
+      const count = sent?.event === 'corrections' ? sent.data.cards.length : 0;
+      expect(count).toBeLessThanOrEqual(1);
+      cards += count;
+    }
+    expect(cards).toBeGreaterThan(0);
+    expect(cards).toBeLessThanOrEqual(sentences.length);
+    // Every mistake is kept, shown or not.
+    expect(t.store.mistakes.filter((m) => m.sessionId === id).length).toBeGreaterThan(cards);
+  });
+});

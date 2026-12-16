@@ -1,0 +1,75 @@
+import { Injectable, Logger } from '@nestjs/common';
+
+import { PolicyRegistry } from '../../corrections/policies/policy-registry';
+import { MistakeRepository } from '../../persistence/mistake.repository';
+import type { NewMistake } from '../../persistence/mistake.repository';
+import { toCorrection } from '../../sessions/session-view';
+import { TurnStep } from '../turn-step';
+import type { TurnContext } from '../turn-step';
+
+/**
+ * Feature 012 (FR-009, FR-013, FR-019): once the reply is written, waits for the analysis started
+ * by `StartAnalysisStep` (it is bounded by its own time limit, so this is only the part of it the
+ * reply did not cover), lets the learner's mode decide which mistakes get a card, saves every
+ * mistake (with `cardShown`) and sends the cards as one `corrections` event.
+ *
+ * It sits before the reply is stored because that step sends `done`, and the cards must come
+ * before it (contracts/rest-and-events.md). A stopped turn delivers nothing. Whatever goes wrong
+ * here is logged without text and the turn goes on with no card: corrections never break a reply
+ * (FR-026).
+ */
+@Injectable()
+export class DeliverCorrectionsStep extends TurnStep {
+  readonly name = 'deliver-corrections';
+  private readonly logger = new Logger(DeliverCorrectionsStep.name);
+
+  constructor(
+    private readonly policies: PolicyRegistry,
+    private readonly mistakes: MistakeRepository,
+  ) {
+    super();
+  }
+
+  async handle(context: TurnContext, next: () => Promise<void>): Promise<void> {
+    try {
+      await this.deliver(context);
+    } catch (error) {
+      this.logger.warn(
+        `corrections not delivered: ${error instanceof Error ? error.name : 'error'}`,
+      );
+    }
+    await next();
+  }
+
+  private async deliver(context: TurnContext): Promise<void> {
+    const { analysis, learnerMessage: message, correctionMode: mode } = context;
+    const policy = this.policies.find(mode);
+    if (!analysis || !message || !mode || !policy || context.signal.aborted) return;
+    const outcome = await analysis;
+    if (!outcome.ok || outcome.mistakes.length === 0 || context.signal.aborted) return;
+
+    const earlier = await this.mistakes.countCategoriesBefore(context.session.id, message.seq);
+    const decision = policy.decide({ mistakes: outcome.mistakes, earlier });
+    const rows: NewMistake[] = outcome.mistakes.map((mistake, position) => ({
+      sessionId: context.session.id,
+      messageId: message.id,
+      position,
+      kind: mistake.kind,
+      category: mistake.category,
+      changesMeaning: mistake.changesMeaning,
+      wrong: mistake.wrong,
+      corrected: mistake.corrected,
+      natural: mistake.natural,
+      explanationVi: mistake.explanationVi,
+      mode,
+      cardShown: decision.shown.includes(position),
+    }));
+    const saved = await this.mistakes.saveAll(rows);
+    const cards = decision.shown
+      .map((position) => saved.find((row) => row.position === position))
+      .flatMap((row) => (row ? [toCorrection(row, message.content)] : []));
+    if (cards.length > 0) {
+      context.emit.corrections({ messageId: message.id, cards, hiddenCount: decision.hiddenCount });
+    }
+  }
+}

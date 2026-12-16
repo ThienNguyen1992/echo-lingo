@@ -1,0 +1,250 @@
+import type { CorrectionsEvent } from '@echo-lingo/contracts';
+import { Logger } from '@nestjs/common';
+
+import type { AnalysedMistake } from '../src/corrections/analysis-schema';
+import { AnalysisFailed } from '../src/corrections/mistake-analyser';
+import type { MistakeAnalyser } from '../src/corrections/mistake-analyser';
+import { BalancedPolicy } from '../src/corrections/policies/balanced.policy';
+import { PolicyRegistry } from '../src/corrections/policies/policy-registry';
+import type { MessageRecord } from '../src/persistence/records';
+import { SpeakingEmitter } from '../src/turns/speaking-emitter';
+import { DeliverCorrectionsStep } from '../src/turns/steps/deliver-corrections.step';
+import { StartAnalysisStep } from '../src/turns/steps/start-analysis.step';
+import { newTurnContext } from '../src/turns/turn-step';
+import type { TurnContext, TurnEmitter } from '../src/turns/turn-step';
+
+import { InMemoryStore, InMemoryMistakeRepository } from './support/in-memory-repositories';
+
+// T023 (feature 012, US1): the two steps around the reply, on fakes (no network, no database).
+
+const SESSION_ID = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c11';
+const LEARNER_ID = '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f';
+const SAID = 'Yesterday I go to the supermarket.';
+
+const TENSE: AnalysedMistake = {
+  wrong: 'I go',
+  corrected: 'Yesterday I went to the supermarket.',
+  natural: 'I went grocery shopping yesterday.',
+  explanationVi: 'Dùng quá khứ đơn.',
+  kind: 'grammar',
+  category: 'tense',
+  changesMeaning: true,
+};
+const ARTICLE: AnalysedMistake = {
+  ...TENSE,
+  wrong: 'a apple',
+  category: 'article',
+  changesMeaning: false,
+};
+
+function emitter(events: string[]): TurnEmitter & { cards: CorrectionsEvent[] } {
+  const cards: CorrectionsEvent[] = [];
+  return {
+    cards,
+    transcript: jest.fn(),
+    accepted: jest.fn(),
+    delta: (text) => void events.push(`delta:${text}`),
+    sentence: jest.fn(),
+    audio: (speech) => void events.push(`audio:${speech.index}`),
+    repeat: jest.fn(),
+    vocab: jest.fn(),
+    corrections: (event) => {
+      cards.push(event);
+      events.push('corrections');
+    },
+    done: () => void events.push('done'),
+  };
+}
+
+function setup(analyse: MistakeAnalyser['analyse']) {
+  const store = new InMemoryStore();
+  const mistakes = new InMemoryMistakeRepository(store);
+  const policies = new PolicyRegistry([new BalancedPolicy()]);
+  const analyser = { analyse: jest.fn(analyse) } as unknown as MistakeAnalyser;
+  const start = new StartAnalysisStep(analyser, policies);
+  const deliver = new DeliverCorrectionsStep(policies, mistakes);
+  const events: string[] = [];
+  const emit = emitter(events);
+  const context: TurnContext = {
+    ...newTurnContext({
+      session: { id: SESSION_ID, userId: 'u1', cefrLevel: 'B1' } as TurnContext['session'],
+      body: {},
+      signal: new AbortController().signal,
+      emit,
+    }),
+    learnerMessage: { id: LEARNER_ID, seq: 2, content: SAID } as MessageRecord,
+    correctionMode: 'balanced',
+  };
+  return { store, mistakes, analyser, start, deliver, events, emit, context };
+}
+
+let logged: string[];
+beforeEach(() => {
+  logged = [];
+  jest.spyOn(Logger.prototype, 'warn').mockImplementation((m) => void logged.push(String(m)));
+});
+afterEach(() => jest.restoreAllMocks());
+
+describe('StartAnalysisStep', () => {
+  it('starts the analysis and hands over at once, without waiting for it', async () => {
+    let finish: (m: AnalysedMistake[]) => void = () => undefined;
+    const t = setup(() => new Promise((resolve) => (finish = resolve)));
+    const order: string[] = [];
+    await t.start.handle(t.context, () => {
+      order.push('next');
+      return Promise.resolve();
+    });
+    expect(order).toEqual(['next']); // the chain went on while the analysis is still pending
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', t.context.signal);
+    finish([TENSE]);
+    await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE] });
+  });
+
+  it('turns a failed analysis into a result, never a rejection, and logs no text', async () => {
+    const t = setup(() => Promise.reject(new AnalysisFailed('timeout')));
+    await t.start.handle(t.context, () => Promise.resolve());
+    await expect(t.context.analysis).resolves.toEqual({ ok: false });
+    expect(logged.join('\n')).toContain('timeout');
+    expect(logged.join('\n')).not.toContain('supermarket');
+  });
+
+  it('starts nothing without a mode or when the mode has no policy', async () => {
+    const t = setup(() => Promise.resolve([]));
+    t.context.correctionMode = undefined;
+    await t.start.handle(t.context, () => Promise.resolve());
+    t.context.correctionMode = 'accuracy_first';
+    await t.start.handle(t.context, () => Promise.resolve());
+    expect(t.analyser.analyse).not.toHaveBeenCalled();
+    expect(t.context.analysis).toBeUndefined();
+  });
+});
+
+describe('DeliverCorrectionsStep', () => {
+  async function run(t: ReturnType<typeof setup>) {
+    await t.start.handle(t.context, () => Promise.resolve());
+    await t.deliver.handle(t.context, () => {
+      t.events.push('next');
+      return Promise.resolve();
+    });
+  }
+
+  it('sends the cards before the next step and saves every mistake with cardShown', async () => {
+    const t = setup(() => Promise.resolve([TENSE, ARTICLE]));
+    await run(t);
+    expect(t.events).toEqual(['corrections', 'next']);
+    expect(t.emit.cards[0]).toMatchObject({ messageId: LEARNER_ID, hiddenCount: 0 });
+    expect(t.emit.cards[0]?.cards).toHaveLength(1);
+    expect(t.emit.cards[0]?.cards[0]).toMatchObject({
+      said: SAID,
+      wrong: 'I go',
+      category: 'tense',
+      dismissed: false,
+    });
+    const rows = [...t.store.mistakes];
+    expect(rows.map((r) => [r.position, r.category, r.cardShown, r.mode])).toEqual([
+      [0, 'tense', true, 'balanced'],
+      [1, 'article', false, 'balanced'],
+    ]);
+  });
+
+  it('sends nothing for a message without mistakes', async () => {
+    const t = setup(() => Promise.resolve([]));
+    await run(t);
+    expect(t.events).toEqual(['next']);
+    expect(t.store.mistakes).toHaveLength(0);
+  });
+
+  it('keeps small first mistakes without a card: saved, not shown, no event', async () => {
+    const t = setup(() => Promise.resolve([ARTICLE]));
+    await run(t);
+    expect(t.events).toEqual(['next']);
+    expect([...t.store.mistakes].map((r) => r.cardShown)).toEqual([false]);
+  });
+
+  it('a failed or late analysis drops the cards and the turn goes on', async () => {
+    const t = setup(() => Promise.reject(new AnalysisFailed('timeout')));
+    await run(t);
+    expect(t.events).toEqual(['next']);
+    expect(t.store.mistakes).toHaveLength(0);
+  });
+
+  it('a stopped turn delivers nothing', async () => {
+    const t = setup(() => Promise.resolve([TENSE]));
+    const controller = new AbortController();
+    t.context.signal = controller.signal;
+    await t.start.handle(t.context, () => Promise.resolve());
+    controller.abort();
+    await t.deliver.handle(t.context, () => Promise.resolve());
+    expect(t.emit.cards).toHaveLength(0);
+    expect(t.store.mistakes).toHaveLength(0);
+  });
+
+  it('a failure while saving is logged without text and does not stop the turn', async () => {
+    const t = setup(() => Promise.resolve([TENSE]));
+    jest.spyOn(t.mistakes, 'saveAll').mockRejectedValue(new Error(`db down for ${SAID}`));
+    await run(t);
+    expect(t.events).toEqual(['next']);
+    expect(logged.join('\n')).not.toContain('supermarket');
+  });
+
+  it('counts earlier mistakes of the session: the same kind again shows its card', async () => {
+    const t = setup(() => Promise.resolve([ARTICLE]));
+    const earlierId = '1a1b1c1d-1e1f-4a1b-8c1d-1e1f1a1b1c1d';
+    t.store.messages.push({ id: earlierId, sessionId: SESSION_ID, seq: 1 } as MessageRecord);
+    await t.mistakes.saveAll([
+      {
+        sessionId: SESSION_ID,
+        messageId: earlierId,
+        position: 0,
+        kind: 'grammar',
+        category: 'article',
+        changesMeaning: false,
+        wrong: 'a egg',
+        corrected: 'x',
+        natural: 'x',
+        explanationVi: 'x',
+        mode: 'balanced',
+        cardShown: false,
+      },
+    ]);
+    await run(t);
+    expect(t.emit.cards[0]?.cards.map((c) => c.category)).toEqual(['article']);
+  });
+});
+
+describe('reply and cards in one stream (feature 012, FR-009)', () => {
+  it('the speaking emitter sends the cards after the last audio and before done', async () => {
+    const events: string[] = [];
+    const inner = emitter(events);
+    const speaker = new SpeakingEmitter(inner, {
+      synthesize: () =>
+        Promise.resolve({ audio: Buffer.from('a'), mime: 'audio/ogg', durationMs: 100 }),
+      concurrency: 1,
+      signal: new AbortController().signal,
+    });
+    speaker.delta('Hello there. ');
+    speaker.corrections({
+      messageId: LEARNER_ID,
+      cards: [
+        {
+          id: '2b2c2d2e-2f2a-4b2c-8d2e-2f2a2b2c2d2e',
+          messageId: LEARNER_ID,
+          kind: 'grammar',
+          category: 'tense',
+          said: SAID,
+          wrong: 'I go',
+          corrected: 'x',
+          natural: 'x',
+          explanationVi: 'x',
+          dismissed: false,
+        },
+      ],
+      hiddenCount: 0,
+    });
+    speaker.done({ id: LEARNER_ID } as never, 1);
+    await speaker.finish();
+    expect(events.at(-1)).toBe('done');
+    expect(events.at(-2)).toBe('corrections');
+    expect(events.indexOf('audio:0')).toBeLessThan(events.indexOf('corrections'));
+  });
+});

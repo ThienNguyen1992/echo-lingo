@@ -178,6 +178,7 @@ export function freeSession(id = uuid(900)): SessionDetail {
         createdAt: '2026-12-12T08:00:01.000Z',
         hasRecording: false,
         audioDurationMs: null,
+        corrections: [],
       },
     ],
   };
@@ -217,6 +218,7 @@ export function topicSession(topic: Topic, id = uuid(900)): SessionDetail {
         createdAt: '2026-12-12T08:00:01.000Z',
         hasRecording: false,
         audioDurationMs: null,
+        corrections: [],
       },
     ],
   };

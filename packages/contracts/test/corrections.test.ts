@@ -15,8 +15,13 @@ import {
   MISTAKE_LIMITS,
   Mistake,
   MistakeCategory,
+  Message,
   MistakeList,
+  SERVER_EVENTS,
+  ServerPayloads,
+  TURN_STREAM_EVENTS,
   TEXT_MISTAKE_KINDS,
+  TurnStreamEvent,
 } from '../src/index.js';
 
 // T002 (feature 012): shapes shared by conversation-svc, user-svc, the gateway and the web.
@@ -126,5 +131,42 @@ describe('CorrectionsEvent', () => {
       false,
     );
     expect(CorrectionsEvent.safeParse({ ...ok, hiddenCount: -1 }).success).toBe(false);
+  });
+});
+
+describe('corrections on the conversation contracts (T030)', () => {
+  const EVENT = { messageId: MESSAGE_ID, cards: [CARD], hiddenCount: 0 };
+  const MESSAGE = {
+    id: MESSAGE_ID,
+    seq: 2,
+    author: 'learner',
+    content: 'Yesterday I go to the supermarket.',
+    state: 'complete',
+    createdAt: '2026-12-05T08:00:01.000Z',
+  };
+
+  it('a message has no cards unless it carries some', () => {
+    expect(Message.parse(MESSAGE).corrections).toEqual([]);
+    expect(Message.parse({ ...MESSAGE, corrections: [CARD] }).corrections).toHaveLength(1);
+    expect(Message.safeParse({ ...MESSAGE, corrections: [{ ...CARD, said: '' }] }).success).toBe(
+      false,
+    );
+  });
+
+  it('the turn stream has a corrections event with the cards payload', () => {
+    expect(TURN_STREAM_EVENTS.CORRECTIONS).toBe('corrections');
+    expect(TurnStreamEvent.parse({ event: 'corrections', data: EVENT }).event).toBe('corrections');
+    expect(
+      TurnStreamEvent.safeParse({ event: 'corrections', data: { ...EVENT, cards: [] } }).success,
+    ).toBe(false);
+  });
+
+  it('the socket has reply:corrections for the session, carrying the same payload', () => {
+    expect(SERVER_EVENTS.REPLY_CORRECTIONS).toBe('reply:corrections');
+    const payload = { sessionId: ID, ...EVENT };
+    expect(ServerPayloads[SERVER_EVENTS.REPLY_CORRECTIONS].parse(payload).cards).toHaveLength(1);
+    expect(ServerPayloads[SERVER_EVENTS.REPLY_CORRECTIONS].safeParse({ ...EVENT }).success).toBe(
+      false,
+    );
   });
 });

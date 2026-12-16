@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–2 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–3 đã commit, chưa push.
 
 ## Các phase
 
@@ -14,6 +14,7 @@
 |---|---|---:|---|---|---|
 | 01 | Setup: contracts, biến môi trường, khung bộ câu có đáp án | T001–T004 | `feature-12-correction-modes-phase-01-setup` | `1d1076e` | 🟡 đã commit, chưa push |
 | 02 | Nền: cột `correctionMode` (user-svc), bảng `mistakes`, bộ phân tích | T005–T014 | `feature-12-correction-modes-phase-02-foundational` | `e02fd51` | 🟡 đã commit, chưa push |
+| 03 | US2: chọn và nhớ chế độ sửa lỗi (web, đọc chế độ mỗi lượt) | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | `2d660af` | 🟡 đã commit, chưa push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -63,3 +64,23 @@
 | 2.6 | Contracts, gateway, web | `npm run test --workspace=@echo-lingo/contracts; npm run test --workspace=api-gateway; npm run test --workspace=web` | 139, 78, 159 test pass |
 
 **Checkpoint:** chọn chế độ lưu được ở hồ sơ, bảng `mistakes` và bộ phân tích sẵn sàng; chưa có bước nào trong lượt hội thoại gọi bộ phân tích nên người dùng chưa thấy thẻ. Đã chạy ngày 2026-12-15: pass (eslint 0 lỗi, prettier sạch, typecheck sạch, 3 spec Playwright settings/onboarding/conversation 13 pass). Chưa chạy: Gemini thật, Docker CI.
+
+## Phase 3 — US2: chọn và nhớ chế độ sửa lỗi 🟡 (T015–T021)
+
+**Đã làm:**
+- Web: ba chế độ "Ưu tiên trôi chảy", "Cân bằng" (mặc định), "Ưu tiên chính xác" với mô tả tiếng Việt (`lib/corrections/mode-copy.ts`); chọn xong lưu ngay vào hồ sơ qua `PATCH /api/users/me` (`lib/corrections/api.ts`), thẻ đã chọn hiện ngay và quay về chế độ cũ nếu lưu lỗi.
+- Ba chỗ chọn: trang Cài đặt (mục "Cách sửa lỗi"), màn "Luyện nói" trước khi bắt đầu, và nút trên đầu khung trò chuyện luôn ghi chế độ đang dùng ("Sửa lỗi: Cân bằng") để đổi giữa buổi.
+- conversation-svc: bước mới `ResolveCorrectionModeStep` đọc chế độ từ hồ sơ ở mỗi lượt (không cache) và đặt vào `context.correctionMode`; không đọc được hồ sơ thì lượt đó không có chế độ (không sửa lỗi) nhưng vẫn trả lời bình thường.
+
+**Chuẩn bị:** `npm run build --workspace=@echo-lingo/contracts`; DB local đã migrate ở phase 2.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 3.1 | Tên và mô tả ba chế độ, mặc định Cân bằng (T015, FR-001, FR-003) | `cd apps/web; node --test src/lib/corrections/mode-copy.test.mjs` | 6 test pass |
+| 3.2 | Chọn, lưu, giữ sau khi tải lại; đổi ở Cài đặt, màn bắt đầu, đầu khung chat; lỗi lưu (T016, FR-002, FR-004, FR-005) | `cd apps/web; npx playwright test e2e/corrections-mode.spec.ts --workers=1` | 5 test pass |
+| 3.3 | Mỗi lượt đọc chế độ mới, đổi giữa hai lượt có hiệu lực ngay (T017, FR-004, FR-006) | `npm run test --workspace=conversation-svc -- correction-mode` | 7 test pass |
+| 3.4 | Thử tay | Mở `/settings`, chọn "Ưu tiên chính xác", tải lại: vẫn chọn. Vào một buổi trò chuyện: nút đầu khung ghi "Sửa lỗi: Ưu tiên chính xác", đổi sang "Cân bằng" ngay trong buổi | Giá trị được nhớ; chưa có thẻ sửa lỗi nào hiện (phase 4 mới làm) |
+
+**Checkpoint:** chọn được và nhớ được chế độ ở cả ba chỗ, mỗi lượt đọc đúng chế độ; chưa ảnh hưởng nội dung hội thoại. Đã chạy ngày 2026-12-15: conversation-svc 52 suite 510 test pass; web unit 165 pass; Playwright 113 pass, 1 test của voice.spec (thông báo không nghe rõ) lỗi một lần khi chạy 2 luồng song song và pass 2 lần khi chạy riêng; eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.

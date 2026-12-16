@@ -1,13 +1,38 @@
-import type { Message, SessionDetail, SessionSummary } from '@echo-lingo/contracts';
+import type { Correction, Message, SessionDetail, SessionSummary } from '@echo-lingo/contracts';
 
-import type { MessageRecord, SessionRecord, WordUseRecord } from '../persistence/records';
+import type {
+  MessageRecord,
+  MistakeRecord,
+  SessionRecord,
+  WordUseRecord,
+} from '../persistence/records';
 
 /** A recording is kept 30 days (bucket lifecycle rule, data-model.md Message.audio_key). */
 export const RECORDING_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Stored rows → the shapes of contracts/conversation-api.md (dates as ISO strings). */
 
-export function toMessage(record: MessageRecord, now = new Date()): Message {
+/** A saved mistake as a card; `said` is the learner's message it belongs to (feature 012). */
+export function toCorrection(record: MistakeRecord, said: string): Correction {
+  return {
+    id: record.id,
+    messageId: record.messageId,
+    kind: record.kind,
+    category: record.category,
+    said,
+    wrong: record.wrong,
+    corrected: record.corrected,
+    natural: record.natural,
+    explanationVi: record.explanationVi,
+    dismissed: record.dismissedAt !== null,
+  };
+}
+
+export function toMessage(
+  record: MessageRecord,
+  now = new Date(),
+  cards: readonly MistakeRecord[] = [],
+): Message {
   return {
     id: record.id,
     seq: record.seq,
@@ -18,6 +43,7 @@ export function toMessage(record: MessageRecord, now = new Date()): Message {
     hasRecording:
       record.audioKey !== null && now.getTime() - record.createdAt.getTime() < RECORDING_TTL_MS,
     audioDurationMs: record.audioDurationMs,
+    corrections: cards.map((card) => toCorrection(card, record.content)),
   };
 }
 
@@ -45,10 +71,11 @@ export function toDetail(
   session: SessionRecord,
   messages: MessageRecord[],
   wordUses: WordUseRecord[] = [],
+  cards: ReadonlyMap<string, MistakeRecord[]> = new Map(),
 ): SessionDetail {
   return {
     ...toSummary(session, wordUses.length),
-    messages: messages.map((message) => toMessage(message)),
+    messages: messages.map((message) => toMessage(message, new Date(), cards.get(message.id))),
     topic: session.topicSnapshot,
     usedWords: wordUses.map(({ word, messageId }) => ({ word, messageId })),
   };

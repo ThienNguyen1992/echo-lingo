@@ -64,6 +64,7 @@ const session = (id: string): SessionDetail => ({
       createdAt: '2026-12-10T08:00:01.000Z',
       hasRecording: false,
       audioDurationMs: null,
+      corrections: [],
     },
   ],
 });
@@ -726,6 +727,7 @@ const spokenSession = (id: string, kept: boolean): SessionDetail => {
         content: SPOKEN,
         hasRecording: kept,
         audioDurationMs: 2300,
+        corrections: [],
       },
     ],
   };

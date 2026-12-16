@@ -1,9 +1,10 @@
-import type { MessageAuthor, MessageState } from '@echo-lingo/contracts';
+import type { Correction, MessageAuthor, MessageState } from '@echo-lingo/contracts';
 import { Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { ListenAgain } from '@/components/conversation/listen-again';
+import { CorrectionCard } from '@/components/corrections/correction-card';
 import type { SpokenSentence } from '@/lib/conversation/conversation-store';
 import {
   NO_AUDIO_LABEL,
@@ -34,6 +35,8 @@ interface MessageBubbleProps {
   ownVoice?: ReactNode;
   /** Subtitles on this device (FR-022); off hides the partner's text, never the learner's. */
   subtitles?: boolean;
+  /** Feature 012: the correction cards of a learner message, shown under it. */
+  corrections?: readonly Correction[];
 }
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -51,6 +54,7 @@ export function MessageBubble({
   listenDisabled,
   subtitles = true,
   ownVoice,
+  corrections,
 }: MessageBubbleProps) {
   const learner = author === 'learner';
   // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
@@ -79,6 +83,7 @@ export function MessageBubble({
         listenDisabled={listenDisabled}
         ownVoice={ownVoice}
       />
+      <LearnerCards learner={learner} cards={corrections} />
     </li>
   );
 }
@@ -244,4 +249,10 @@ function Segment({
       )}
     </>
   );
+}
+
+/** Feature 012: the correction cards under the learner's own message (never under the partner's). */
+function LearnerCards({ learner, cards }: { learner: boolean; cards?: readonly Correction[] }) {
+  if (!learner || !cards) return null;
+  return cards.map((card) => <CorrectionCard key={card.id} card={card} />);
 }

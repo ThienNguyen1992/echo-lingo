@@ -1,4 +1,4 @@
-import type { Message, RepeatNotice, SentenceAudio } from '@echo-lingo/contracts';
+import type { CorrectionsEvent, Message, RepeatNotice, SentenceAudio } from '@echo-lingo/contracts';
 
 import { OrderedSynthesis } from '../speech/ordered-synthesis';
 import { SentenceChunker } from '../speech/sentence-chunker';
@@ -22,7 +22,8 @@ export interface SpeakingOptions {
  * is still writing (FR-012). Speech is sent as `audio` strictly in sentence order.
  *
  * `done` is held back until `finish()` has sent the last sentence's audio, so the stream ends
- * with the audio and not before it (contracts/voice-api.md).
+ * with the audio and not before it (contracts/voice-api.md); the `corrections` event is held with
+ * it and goes out just before it.
  */
 export class SpeakingEmitter implements TurnEmitter {
   private readonly chunker = new SentenceChunker();
@@ -30,6 +31,7 @@ export class SpeakingEmitter implements TurnEmitter {
   private readonly texts: string[] = [];
   private firstAudioSent = false;
   private held: { message: Message; turnCount: number } | null = null;
+  private heldCorrections: CorrectionsEvent | null = null;
 
   constructor(
     private readonly inner: TurnEmitter,
@@ -71,6 +73,11 @@ export class SpeakingEmitter implements TurnEmitter {
     this.inner.vocab(words);
   }
 
+  /** Held like `done`: the cards go after the last audio and right before it. */
+  corrections(event: CorrectionsEvent): void {
+    this.heldCorrections = event;
+  }
+
   done(message: Message, turnCount: number): void {
     this.held = { message, turnCount };
   }
@@ -86,6 +93,9 @@ export class SpeakingEmitter implements TurnEmitter {
     }
     const held = this.held;
     this.held = null;
+    const cards = this.heldCorrections;
+    this.heldCorrections = null;
+    if (cards) this.inner.corrections(cards);
     if (held) this.inner.done(held.message, held.turnCount);
   }
 

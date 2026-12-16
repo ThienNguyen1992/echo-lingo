@@ -255,6 +255,11 @@ export class TurnRelay {
         toRoom(SERVER_EVENTS.VOCAB_USED, { sessionId, words: data.words });
         return undefined;
       },
+      corrections: (data) => {
+        // Feature 012: the cards of this turn, to every tab, just before `reply:done`.
+        toRoom(SERVER_EVENTS.REPLY_CORRECTIONS, { sessionId, ...data });
+        return undefined;
+      },
       delta: (data) => {
         toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: data.text });
         return undefined;

@@ -82,6 +82,7 @@ function makeContext(
       audio: jest.fn(),
       repeat: jest.fn(),
       vocab: (words) => vocabEvents.push(words),
+      corrections: jest.fn(),
       done: jest.fn(),
     },
   });

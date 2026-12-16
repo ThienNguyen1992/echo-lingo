@@ -153,7 +153,51 @@ function emitScriptedVocab(room, sessionId, text) {
  * Streams the reply word by word. With `speech`, each sentence is announced and its clip sent as
  * soon as its last word has been written, as speech-svc does while the model is still writing.
  */
-async function streamReply(room, sessionId, text, delayMs, stopped, speech = null) {
+/**
+ * Feature 012: a message that says "Yesterday I go" gets one correction card, sent after the reply
+ * text and before `reply:done` like the real stream; "She don't like" gets two; any other none.
+ */
+function scriptedCorrections(sessionId, learner) {
+  const card = (n, wrong, corrected, natural, category) => ({
+    id: randomUUID(),
+    messageId: learner.id,
+    kind: 'grammar',
+    category,
+    said: learner.content,
+    wrong,
+    corrected,
+    natural,
+    explanationVi: `Giải thích ${n}: dùng đúng dạng của từ.`,
+    dismissed: false,
+  });
+  if (learner.content.includes('Yesterday I go')) {
+    return {
+      sessionId,
+      messageId: learner.id,
+      hiddenCount: 0,
+      cards: [
+        card(
+          1,
+          'I go',
+          'Yesterday I went to the supermarket.',
+          'I went grocery shopping yesterday.',
+          'tense',
+        ),
+      ],
+    };
+  }
+  return null;
+}
+
+async function streamReply(
+  room,
+  sessionId,
+  text,
+  delayMs,
+  stopped,
+  speech = null,
+  corrections = null,
+) {
   const sentences = sentencesOf(text);
   let written = '';
   let spoken = 0;
@@ -173,6 +217,7 @@ async function streamReply(room, sessionId, text, delayMs, stopped, speech = nul
       spoken += 1;
     }
   }
+  if (corrections) room.emit('reply:corrections', corrections);
   room.emit('reply:done', {
     sessionId,
     message: message(sessionId, 'partner', text),
@@ -193,7 +238,8 @@ io.of('/conversation').on('connection', (socket) => {
       ROOM_SESSIONS.has(sessionId) || vocabSessions.has(sessionId)
         ? io.of('/conversation').to(`session:${sessionId}`)
         : socket;
-    room.emit('turn:accepted', { message: message(sessionId, 'learner', text) });
+    const learner = message(sessionId, 'learner', text);
+    room.emit('turn:accepted', { message: learner });
     emitScriptedVocab(room, sessionId, text);
     if (text.includes('trigger:blocked')) {
       room.emit('error', { code: 'LLM_BLOCKED', message: 'blocked', sessionId });
@@ -209,6 +255,7 @@ io.of('/conversation').on('connection', (socket) => {
       slow ? 250 : 30,
       () => turn.stopped,
       voice === false ? null : { silentIndex: text.includes('trigger:no-audio') ? 1 : -1 },
+      scriptedCorrections(sessionId, learner),
     );
     running.delete(socket.id);
   });

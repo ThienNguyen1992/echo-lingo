@@ -1,0 +1,225 @@
+import type { AuthResponse, Me, SessionDetail } from '@echo-lingo/contracts';
+import { expect, test } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
+
+// T026 (feature 012, US1): the correction card appears under the learner's message, with its four
+// lines; a correct message gets none; the card is still there after a reload. REST is mocked with
+// page.route; Socket.IO goes to e2e/support/mock-conversation-gateway.mjs.
+
+const ORIGIN = 'http://127.0.0.1:3100';
+const MOCK_SOCKET = 'http://127.0.0.1:3101';
+const CORS = {
+  'access-control-allow-origin': ORIGIN,
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': 'content-type, x-request-id, authorization',
+  'access-control-allow-methods': 'GET, POST, PATCH',
+  'access-control-expose-headers': 'x-request-id, x-access-token',
+};
+
+const LEARNER: Me = {
+  id: '7a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d',
+  email: 'lan@example.com',
+  emailVerified: true,
+  hasPassword: true,
+  linkedProviders: [],
+  profile: {
+    displayName: 'Lan',
+    cefrLevel: 'B1',
+    goals: ['travel'],
+    preferredVoice: 'af_heart',
+    speechRate: 'normal',
+    saveRecordings: true,
+    correctionMode: 'balanced',
+    nativeLanguage: 'vi',
+    avatarUrl: null,
+    onboardingCompleted: true,
+  },
+};
+
+const SAID = 'Yesterday I go to the supermarket.';
+
+const baseMessage = {
+  state: 'complete' as const,
+  createdAt: '2026-12-05T08:00:01.000Z',
+  hasRecording: false,
+  audioDurationMs: null,
+  corrections: [],
+};
+
+const OPEN_SESSION: SessionDetail = {
+  id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c21',
+  mode: 'free',
+  status: 'open',
+  cefrLevel: 'B1',
+  startedAt: '2026-12-05T08:00:00.000Z',
+  endedAt: null,
+  durationSec: null,
+  turnCount: 0,
+  topicTitle: null,
+  topicKind: null,
+  targetWords: null,
+  topic: null,
+  usedWords: [],
+  messages: [
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e21',
+      seq: 1,
+      author: 'partner',
+      content: "Hi, I'm Sam!",
+    },
+  ],
+};
+
+/** A session already stored with one card on the learner's message (what a reload reads). */
+const STORED_SESSION: SessionDetail = {
+  ...OPEN_SESSION,
+  id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c22',
+  turnCount: 1,
+  messages: [
+    ...OPEN_SESSION.messages,
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e22',
+      seq: 2,
+      author: 'learner',
+      content: SAID,
+      corrections: [
+        {
+          id: '9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e5f',
+          messageId: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e22',
+          kind: 'grammar',
+          category: 'tense',
+          said: SAID,
+          wrong: 'I go',
+          corrected: 'Yesterday I went to the supermarket.',
+          natural: 'I went grocery shopping yesterday.',
+          explanationVi: 'Dùng quá khứ đơn khi nói về việc đã xảy ra.',
+          dismissed: false,
+        },
+      ],
+    },
+    {
+      ...baseMessage,
+      id: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0e23',
+      seq: 3,
+      author: 'partner',
+      content: 'Oh, nice! What did you buy?',
+    },
+  ],
+};
+
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+async function signedInLearner(page: Page, context: BrowserContext): Promise<void> {
+  await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
+  await page.route('http://gateway.test/socket.io/**', async (route) => {
+    const url = route.request().url().replace('http://gateway.test', MOCK_SOCKET);
+    await route.fulfill({ response: await route.fetch({ url }) });
+  });
+  await page.route('**/api/**', async (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (pathname === '/api/auth/refresh') {
+      const body: AuthResponse = { accessToken: 'token', user: LEARNER };
+      return route.fulfill({ status: 200, headers: CORS, json: body });
+    }
+    for (const session of [OPEN_SESSION, STORED_SESSION]) {
+      if (pathname === `/api/sessions/${session.id}`) {
+        return route.fulfill({ status: 200, headers: CORS, json: session });
+      }
+    }
+    return route.fulfill({ status: 404, headers: CORS, json: {} });
+  });
+}
+
+async function send(page: Page, text: string): Promise<void> {
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await expect(box).toBeVisible();
+  await expect(page.getByText('Đang kết nối…')).toBeHidden();
+  await box.fill(text);
+  await box.press('Enter');
+}
+
+test('a mistake that matters shows a four-line card under the learner message', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, SAID);
+
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  const learner = messages.locator('[data-author="learner"]').last();
+  const card = learner.getByTestId('correction-card');
+  await expect(card).toBeVisible();
+
+  await expect(card.getByText('Bạn nói', { exact: true })).toBeVisible();
+  await expect(card.getByText('Đúng là', { exact: true })).toBeVisible();
+  await expect(card.getByText('Tự nhiên hơn', { exact: true })).toBeVisible();
+  await expect(card.getByText('Vì sao', { exact: true })).toBeVisible();
+  await expect(card.locator('[data-line="said"]')).toHaveText(SAID);
+  await expect(card.getByTestId('wrong-part')).toHaveText('I go');
+  await expect(card.locator('[data-line="corrected"]')).toHaveText(
+    'Yesterday I went to the supermarket.',
+  );
+  await expect(card.locator('[data-line="natural"]')).toHaveText(
+    'I went grocery shopping yesterday.',
+  );
+  await expect(card.locator('[data-line="why"]')).toContainText('Giải thích');
+
+  // English lines are marked English, the explanation Vietnamese.
+  await expect(card.locator('[data-line="corrected"]')).toHaveAttribute('lang', 'en');
+  await expect(card.locator('[data-line="why"]')).toHaveAttribute('lang', 'vi');
+  // The card belongs to the learner message, not the partner's reply.
+  await expect(
+    messages.locator('[data-author="partner"]').getByTestId('correction-card'),
+  ).toHaveCount(0);
+});
+
+test('the composer is free as soon as the reply is done, with the card on screen', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, SAID);
+  await expect(page.getByTestId('correction-card')).toBeVisible();
+  const box = page.getByLabel('Tin nhắn của bạn');
+  await expect(box).toBeEnabled();
+  await box.fill('I like music.');
+  await expect(page.getByRole('button', { name: 'Gửi' })).toBeEnabled();
+});
+
+test('a correct message gets no card', async ({ page, context }) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, 'I like music.');
+
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  await expect(messages.locator('[data-author="learner"]').last()).toHaveText(/I like music\./);
+  await expect(
+    messages.locator('[data-author="partner"]').getByText(/What do you like to do on weekends\?/),
+  ).toBeVisible();
+  await expect(page.getByTestId('correction-card')).toHaveCount(0);
+});
+
+test('the card is still under the message after a reload', async ({ page, context }) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${STORED_SESSION.id}`);
+
+  const learner = page.getByRole('list', { name: 'Tin nhắn' }).locator('[data-author="learner"]');
+  const card = learner.getByTestId('correction-card');
+  await expect(card).toBeVisible();
+  await expect(card.locator('[data-line="said"]')).toHaveText(SAID);
+  await expect(card.getByTestId('wrong-part')).toHaveText('I go');
+
+  await page.reload();
+  await expect(learner.getByTestId('correction-card')).toHaveCount(1);
+  await expect(
+    learner.getByTestId('correction-card').locator('[data-line="corrected"]'),
+  ).toHaveText('Yesterday I went to the supermarket.');
+});

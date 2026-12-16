@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { Uuid } from './common.js';
 import { Message, RepeatNotice, SentenceAudio, TurnText } from './conversation.js';
+import { CorrectionsEvent } from './corrections.js';
 import { ImageResult, VideoResult } from './media.js';
 import { AUDIO_MAX_BYTES, AudioMime } from './speech.js';
 import { TargetWordCount } from './topics.js';
@@ -33,6 +34,8 @@ export const SERVER_EVENTS = {
   ATTACHMENT_IMAGE: 'attachment:image',
   MC_STATE: 'mc:state',
   VOCAB_USED: 'vocab:used',
+  /** Feature 012: correction cards for the learner message of this turn, before `reply:done`. */
+  REPLY_CORRECTIONS: 'reply:corrections',
   REPORT_READY: 'report:ready',
   ERROR: 'error',
   SESSION_ENDED: 'session:ended',
@@ -84,6 +87,7 @@ export const ServerPayloads = {
   }),
   /** Feature 005: target words used for the first time, to every tab of the session. */
   [SERVER_EVENTS.VOCAB_USED]: SessionRef.extend({ words: z.array(z.string().min(1)).min(1) }),
+  [SERVER_EVENTS.REPLY_CORRECTIONS]: SessionRef.extend(CorrectionsEvent.shape),
   [SERVER_EVENTS.REPORT_READY]: SessionRef,
   [SERVER_EVENTS.ERROR]: z.object({
     code: z.string(),

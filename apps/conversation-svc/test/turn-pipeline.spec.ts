@@ -49,6 +49,7 @@ function context(): TurnContext {
       audio: jest.fn(),
       repeat: jest.fn(),
       vocab: jest.fn(),
+      corrections: jest.fn(),
       done: jest.fn(),
     },
   });

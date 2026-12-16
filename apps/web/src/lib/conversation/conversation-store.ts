@@ -1,4 +1,11 @@
-import type { Message, RepeatNotice, TargetWordCount } from '@echo-lingo/contracts';
+import type {
+  CorrectionsEvent,
+  Message,
+  RepeatNotice,
+  TargetWordCount,
+} from '@echo-lingo/contracts';
+
+import { applyCorrections, mergeCards } from '../corrections/cards.ts';
 
 /**
  * T037: the state of one conversation screen, outside React (Observer: components subscribe with
@@ -79,6 +86,8 @@ export type ConversationAction =
       usedWords?: readonly string[];
     }
   | { type: 'vocabUsed'; words: readonly string[] }
+  /** Feature 012: the correction cards of the turn, shown under the learner's message. */
+  | { type: 'corrections'; event: CorrectionsEvent }
   | { type: 'disconnected' }
   /** A recording was handed to the socket: it is being recognised. */
   | { type: 'audioSent' }
@@ -147,7 +156,11 @@ function mergeWords(existing: readonly string[], added: readonly string[]): stri
 /** Adds or replaces messages by id and keeps them ordered by `seq`. */
 function merge(messages: Message[], added: Message[]): Message[] {
   const byId = new Map(messages.map((m) => [m.id, m]));
-  for (const message of added) byId.set(message.id, message);
+  for (const message of added) {
+    // The same message again without cards (another tab, a re-sent copy) keeps the ones shown.
+    const cards = mergeCards(byId.get(message.id)?.corrections ?? [], message.corrections ?? []);
+    byId.set(message.id, cards.length === 0 ? message : { ...message, corrections: cards });
+  }
   return [...byId.values()].sort((a, b) => a.seq - b.seq);
 }
 
@@ -170,6 +183,7 @@ function finalReply(
       createdAt: at,
       hasRecording: false,
       audioDurationMs: null,
+      corrections: [],
     },
   ];
 }
@@ -234,6 +248,10 @@ const HANDLERS: Handlers = {
   vocabUsed: (state, { words }) => ({
     ...state,
     usedWords: mergeWords(state.usedWords, words),
+  }),
+  corrections: (state, { event }) => ({
+    ...state,
+    messages: applyCorrections(state.messages, event),
   }),
   disconnected: (state) => ({
     ...state,

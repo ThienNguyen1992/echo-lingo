@@ -60,6 +60,7 @@ const SESSION: SessionDetail = {
       createdAt: '2026-12-05T08:00:01.000Z',
       hasRecording: false,
       audioDurationMs: null,
+      corrections: [],
     },
   ],
 };

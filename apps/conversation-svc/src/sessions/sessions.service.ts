@@ -20,6 +20,7 @@ import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
 import { ConversationModeRegistry } from '../modes/mode.registry';
 import { MessageRepository } from '../persistence/message.repository';
+import { MistakeRepository } from '../persistence/mistake.repository';
 import type { SessionRecord, TopicRecord } from '../persistence/records';
 import { SessionRepository } from '../persistence/session.repository';
 import { PromptBuilder } from '../prompts/prompt-builder';
@@ -48,6 +49,7 @@ export class SessionsService {
     private readonly relay: OutboxRelay,
     private readonly topics: TopicsService,
     private readonly wordUses: WordUseRepository,
+    private readonly mistakes: MistakeRepository,
   ) {}
 
   /**
@@ -134,7 +136,10 @@ export class SessionsService {
       this.messages.listBySession(session.id),
       session.topicSnapshot ? this.wordUses.listBySession(session.id) : Promise.resolve([]),
     ]);
-    return toDetail(session, messages, uses);
+    // Feature 012: the cards shown for each learner message, so a reload still has them.
+    const learnerIds = messages.filter((m) => m.author === 'learner').map((m) => m.id);
+    const cards = await this.mistakes.cardsOfMessages(learnerIds);
+    return toDetail(session, messages, uses, cards);
   }
 
   /**

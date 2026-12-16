@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CefrLevel, ConversationMode, Uuid } from './common.js';
+import { Correction, CorrectionsEvent } from './corrections.js';
 import { SttWord } from './speech.js';
 import { TargetWordCount, TopicKind, TopicSnapshot, UsedWord } from './topics.js';
 
@@ -85,6 +86,8 @@ export const Message = z.object({
   hasRecording: z.boolean().default(false),
   /** Feature 004: length of the speech (data-model.md Message.audio_duration_ms); null for typed text. */
   audioDurationMs: z.int().min(0).nullable().default(null),
+  /** Feature 012: the correction cards shown for this learner message ([] when none, or a partner message). */
+  corrections: z.array(Correction).default([]),
 });
 export type Message = z.infer<typeof Message>;
 
@@ -170,6 +173,8 @@ export const TURN_STREAM_EVENTS = {
   REPEAT: 'repeat',
   /** Feature 005: target words the learner used for the first time in this turn. */
   VOCAB: 'vocab',
+  /** Feature 012: the correction cards of this turn, once, after the last audio and before `done`. */
+  CORRECTIONS: 'corrections',
   DONE: 'done',
   ERROR: 'error',
 } as const;
@@ -186,6 +191,7 @@ export const TurnStreamPayloads = {
   [TURN_STREAM_EVENTS.AUDIO]: SentenceAudio,
   [TURN_STREAM_EVENTS.REPEAT]: RepeatNotice,
   [TURN_STREAM_EVENTS.VOCAB]: z.object({ words: z.array(z.string().min(1)).min(1) }),
+  [TURN_STREAM_EVENTS.CORRECTIONS]: CorrectionsEvent,
   [TURN_STREAM_EVENTS.DONE]: z.object({ message: Message, turnCount: z.int().min(0) }),
   [TURN_STREAM_EVENTS.ERROR]: z.object({ code: ConversationErrorCode, message: z.string() }),
 } as const;
@@ -198,6 +204,7 @@ export const TurnStreamEvent = z.discriminatedUnion('event', [
   z.object({ event: z.literal('audio'), data: TurnStreamPayloads.audio }),
   z.object({ event: z.literal('repeat'), data: TurnStreamPayloads.repeat }),
   z.object({ event: z.literal('vocab'), data: TurnStreamPayloads.vocab }),
+  z.object({ event: z.literal('corrections'), data: TurnStreamPayloads.corrections }),
   z.object({ event: z.literal('done'), data: TurnStreamPayloads.done }),
   z.object({ event: z.literal('error'), data: TurnStreamPayloads.error }),
 ]);

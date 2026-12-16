@@ -48,6 +48,7 @@ function context(voice = true): {
         events.push(`audio:${speech.index}:${speech.audioBase64 === null ? 'none' : 'ok'}`),
       repeat: jest.fn(),
       vocab: jest.fn(),
+      corrections: jest.fn(),
       done: () => events.push('done'),
     },
   });
