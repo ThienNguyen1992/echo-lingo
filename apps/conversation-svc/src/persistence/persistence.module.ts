@@ -7,6 +7,7 @@ import { TopicRepository } from '../topics/topic.repository';
 import { PrismaWordUseRepository } from '../vocabulary/prisma-word-use.repository';
 import { WordUseRepository } from '../vocabulary/word-use.repository';
 
+import { MessageVideoRepository, PrismaMessageVideoRepository } from './message-video.repository';
 import { MessageRepository, PrismaMessageRepository } from './message.repository';
 import { MistakeRepository, PrismaMistakeRepository } from './mistake.repository';
 import { OutboxRepository, PrismaOutboxRepository } from './outbox.repository';
@@ -27,6 +28,8 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     { provide: WordUseRepository, useClass: PrismaWordUseRepository },
     // Feature 012.
     { provide: MistakeRepository, useClass: PrismaMistakeRepository },
+    // Feature 006.
+    { provide: MessageVideoRepository, useClass: PrismaMessageVideoRepository },
   ],
   exports: [
     SessionRepository,
@@ -36,6 +39,7 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     TopicGenerationRepository,
     WordUseRepository,
     MistakeRepository,
+    MessageVideoRepository,
   ],
 })
 export class PersistenceModule {}

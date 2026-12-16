@@ -84,6 +84,8 @@ export interface MessageRecord {
   audioDurationMs: number | null;
   /** Feature 004 (data-model.md Message.words): recognised words with times; null when typed. */
   words: SttWord[] | null;
+  /** Feature 006 (data-model.md messages.video_offer_topic): the topic of the video this partner message offered. */
+  videoOfferTopic: string | null;
 }
 
 export interface OutboxRecord {
@@ -112,5 +114,24 @@ export interface MistakeRecord {
   mode: CorrectionMode;
   cardShown: boolean;
   dismissedAt: Date | null;
+  createdAt: Date;
+}
+
+/** Feature 006 data-model.md message_videos: one video card under one partner message. */
+export interface MessageVideoRecord {
+  id: string;
+  messageId: string;
+  /** Order of the card under the message: 0, 1 or 2. */
+  position: number;
+  videoId: string;
+  title: string;
+  channel: string;
+  durationSec: number;
+  thumbnailUrl: string;
+  hasCaptions: boolean;
+  /** Used only for the follow-up question; never sent to the page. */
+  description: string;
+  /** When the follow-up question of this card was made; null until then. */
+  followedUpAt: Date | null;
   createdAt: Date;
 }

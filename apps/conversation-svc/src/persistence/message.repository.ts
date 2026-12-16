@@ -12,6 +12,8 @@ export interface NewMessage {
   /** Spoken learner message (feature 004): length of the speech and the recognised words. */
   audioDurationMs?: number | null;
   words?: SttWord[] | null;
+  /** Partner message that offered a video (feature 006): the trimmed topic, 1–120 characters. */
+  videoOfferTopic?: string | null;
 }
 
 /** Tries before giving up when two writers take the same `seq` at once. */

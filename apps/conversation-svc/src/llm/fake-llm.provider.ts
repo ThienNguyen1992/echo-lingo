@@ -1,12 +1,19 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { scriptedToolStep, textAfterTool } from './fake-tools';
 import { LlmError, LlmProvider } from './llm-provider';
-import type { LlmEvent, LlmRequest } from './llm-provider';
+import type { LlmEvent, LlmRequest, LlmToolCall } from './llm-provider';
 
 export interface FakeLlmOptions {
   /** Pause between text pieces (ms). `trigger:slow` and "long story" use `slowDelayMs`. */
   delayMs?: number;
   slowDelayMs?: number;
+}
+
+interface FakePlan {
+  text: string;
+  slow: boolean;
+  call?: LlmToolCall;
 }
 
 export const FAKE_OPENER = "Hi, I'm Sam! It's nice to meet you. How's your day going so far?";
@@ -46,7 +53,7 @@ export class FakeLlmProvider extends LlmProvider {
   async *streamChat(request: LlmRequest, signal: AbortSignal): AsyncIterable<LlmEvent> {
     const last = request.history.at(-1)?.text.toLowerCase() ?? '';
     if (request.purpose === 'reply') failOnTrigger(last);
-    const { text, slow } = this.script(request.purpose, last);
+    const { text, slow, call } = this.plan(request, last);
     const pause = slow ? this.slowDelayMs : this.delayMs;
     // fail_after_text: three pieces, then the model fails.
     const failAfter = last.includes(FAKE_TRIGGERS.FAIL_AFTER_TEXT) ? 3 : Infinity;
@@ -55,7 +62,16 @@ export class FakeLlmProvider extends LlmProvider {
       if (!(await pauseUnlessAborted(pause, signal))) return;
       yield { type: 'text', text: piece };
     }
+    if (call) yield { type: 'tool_call', call };
     yield { type: 'done', finishReason: 'stop', usage: { promptTokens: 0, outputTokens: 0 } };
+  }
+
+  /** What to say, how slowly, and which tool to call afterwards (feature 006). */
+  private plan(request: LlmRequest, last: string): FakePlan {
+    if (request.toolResult) return { text: textAfterTool(request.toolResult.result), slow: false };
+    const tool = scriptedToolStep(request, last);
+    if (tool) return { text: tool.text, slow: false, call: tool.call };
+    return this.script(request.purpose, last);
   }
 
   private script(purpose: LlmRequest['purpose'], last: string): { text: string; slow: boolean } {

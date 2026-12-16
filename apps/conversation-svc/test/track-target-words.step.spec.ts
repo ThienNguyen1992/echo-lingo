@@ -62,6 +62,7 @@ function makeLearnerMessage(content: string, id = 'msg-1'): MessageRecord {
     audioKey: null,
     audioDurationMs: null,
     words: null,
+    videoOfferTopic: null,
   };
 }
 

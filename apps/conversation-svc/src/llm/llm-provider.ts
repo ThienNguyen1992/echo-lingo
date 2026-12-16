@@ -10,6 +10,31 @@ export interface ChatTurn {
   text: string;
 }
 
+/**
+ * A function the model may call (feature 006, SD-17). Every parameter is a required string; that is
+ * all the two video tools need, and it maps to every provider's function declaration.
+ */
+export interface LlmToolDeclaration {
+  name: string;
+  /** When the model should call it: the model decides from the meaning of the conversation. */
+  description: string;
+  /** Parameter name → what it holds. Empty for a tool without arguments. */
+  parameters: Record<string, string>;
+}
+
+/** A call the model made. `raw` is the provider's own record of the model's turn, kept to send back. */
+export interface LlmToolCall {
+  name: string;
+  args: Record<string, unknown>;
+  raw?: unknown;
+}
+
+/** What the tool answered, handed back so the model can write its line about it. */
+export interface LlmToolResult {
+  call: LlmToolCall;
+  result: Record<string, unknown>;
+}
+
 export interface LlmRequest {
   /** `opener`: the partner starts the conversation; `reply`: answer the last learner turn. */
   purpose: 'opener' | 'reply';
@@ -19,6 +44,10 @@ export interface LlmRequest {
   history: ChatTurn[];
   /** For an opener: what the mode wants the partner to open with. */
   instruction?: string;
+  /** Functions the model may call in this reply (feature 006); a provider without support ignores them. */
+  tools?: LlmToolDeclaration[];
+  /** Set on the second request of a tool round: the call the model made and its result. */
+  toolResult?: LlmToolResult;
 }
 
 /** Token counts reported by the model, logged per turn (never the text). */
@@ -30,6 +59,8 @@ export interface LlmUsage {
 
 export type LlmEvent =
   | { type: 'text'; text: string }
+  /** The model calls a function instead of (or after some) text; at most one per stream, before `done`. */
+  | { type: 'tool_call'; call: LlmToolCall }
   | { type: 'done'; finishReason: 'stop' | 'max_tokens'; usage?: LlmUsage };
 
 /** Why the model could not answer; mapped to CONVERSATION_ERROR_CODES by the turn pipeline. */

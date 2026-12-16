@@ -135,9 +135,13 @@ model Message {
   audioDurationMs Int?            @map("audio_duration_ms")
   /// Feature 004: `[{ word, start, end }]` in seconds from the start of the recording.
   words           Json?
+  /// Feature 006: the topic of the video this partner message offered ("Would you like to watch…?"),
+  /// 1–120 characters, null when it offered none. A stopped or failed message never keeps it.
+  videoOfferTopic String?         @map("video_offer_topic") @db.VarChar(120)
   session         Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   wordUses        TargetWordUse[]
   mistakes        Mistake[]
+  videos          MessageVideo[]
 
   @@unique([sessionId, seq])
   @@map("messages")
@@ -239,4 +243,31 @@ model Mistake {
   @@index([sessionId, createdAt])
   @@index([sessionId, category])
   @@map("mistakes")
+}
+
+/// Feature 006 data-model.md MessageVideo — one video card under one partner message, shown again
+/// after a reload. Removed with its message.
+model MessageVideo {
+  id           String    @id @default(uuid()) @db.Uuid
+  messageId    String    @map("message_id") @db.Uuid
+  /// Order of the card under the message: 0, 1 or 2.
+  position     Int       @db.SmallInt
+  /// The YouTube video id (letters, digits, `-` and `_`, checked in the application and in the database).
+  videoId      String    @map("video_id") @db.VarChar(32)
+  title        String    @db.VarChar(200)
+  channel      String    @db.VarChar(120)
+  /// 1 to 1200 seconds.
+  durationSec  Int       @map("duration_sec")
+  /// An `https://i.ytimg.com/…` address.
+  thumbnailUrl String    @map("thumbnail_url") @db.VarChar(300)
+  hasCaptions  Boolean   @map("has_captions")
+  /// Used only for the follow-up question; never sent to the page.
+  description  String    @db.VarChar(300)
+  /// When the follow-up question of this card was made; at most once per card.
+  followedUpAt DateTime? @map("followed_up_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  message      Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, position])
+  @@map("message_videos")
 }

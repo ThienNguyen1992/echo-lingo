@@ -4,7 +4,7 @@
 > Mục tiêu: khi người học nói thẳng hoặc ngầm muốn xem video, đối tác AI hỏi trước, đồng ý thì hiện 1–3 thẻ video YouTube thật (tiếng Anh, nhúng được, an toàn, ≤ 20 phút) ngay trong hội thoại; xem xong được hỏi một câu mở. Việc nhận ra ý định do mô hình quyết bằng function calling, không dò từ khoá.
 > Phụ thuộc: 003 (hội thoại), 002 (cấp độ), 004–005 (giọng, socket), khung media-svc. Nên xong trước 007.
 > Xong khi: câu thường như “I like pho” không mở video; hỏi → đồng ý → thẻ thật; từ chối thì không thẻ; cùng chủ đề trong 24 giờ không tìm lại; lỗi thì đối tác nói nhẹ nhàng; đo trên 30 câu: recall ≥ 85 %, precision ≥ 90 %.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: chưa bắt đầu.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1 đã commit (còn T004 cần owner).
 
 ## Các phase
 
@@ -12,7 +12,7 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Setup: contracts, biến môi trường, spike Gemini, khung bộ câu | T001–T005 | `feature-06-youtube-suggestion-phase-01-setup` | — | ⚪ |
+| 01 | Setup: contracts, biến môi trường, khung bộ câu (T004 spike là việc của owner) | T001–T003, T005 | `feature-06-youtube-suggestion-phase-01-setup` | `ede25f1` | 🟡 đã commit, chưa push |
 | 02 | Nền: migration, media-svc tìm video + cache + hạn mức, `VideoFinder`, tool trong `LlmProvider` | T006–T017 | `feature-06-youtube-suggestion-phase-02-foundational` | — | ⚪ |
 | 03 | US1: đề nghị video rồi hiện thẻ khi đồng ý (2 tool, sự kiện `videos`, thẻ ở web) | T018–T031 | `feature-06-youtube-suggestion-phase-03-us1-offer-and-cards` | — | ⚪ |
 | 04 | US2: nói bình thường hoặc từ chối thì không mở video | T032–T036 | `feature-06-youtube-suggestion-phase-04-us2-no-accidental-video` | — | ⚪ |
@@ -20,6 +20,29 @@
 | 06 | US4: không có video hoặc dịch vụ lỗi thì nói nhẹ nhàng | T045–T049 | `feature-06-youtube-suggestion-phase-06-us4-failures` | — | ⚪ |
 | 07 | US5: cùng chủ đề không tốn lượt tìm thứ hai, chặn `/api/media/videos` | T050–T054 | `feature-06-youtube-suggestion-phase-07-us5-reuse` | — | ⚪ |
 | 08 | Hoàn thiện: bộ 30 câu, script đo, ADR, smoke, ảnh, converge | T055–T064 | `feature-06-youtube-suggestion-phase-08-polish` | — | ⚪ |
+
+## Phase 1 — Setup 🟡 (T001–T003, T005)
+
+**Đã làm:**
+- `packages/contracts/src/video.ts`: `VideoCard`, `VideoCandidate`, `VideoSearchResult`, `VideoUsage`, `VideosEvent`, `VideoWatched`, `VideoTopic`, `VIDEO_LIMITS`, `VIDEO_ERROR_CODES`. `Message` có thêm `videos` và `videoOffer`; luồng lượt có sự kiện `videos`; socket có `reply:videos` và `video:watched`; thêm mã lỗi `FOLLOW_UP_DONE`. Mã video chỉ nhận đúng bảng chữ của YouTube, ảnh chỉ nhận từ `https://i.ytimg.com`.
+- Thay chỗ giữ chỗ cũ `VideoResult` và sự kiện `attachment:video` (feature 001, chưa ai dùng).
+- Biến môi trường: media-svc có `YOUTUBE_API_KEY` (để trống = dùng bộ tìm giả), `VIDEO_CACHE_TTL_SEC`, `VIDEO_SEARCH_TIMEOUT_MS`, `VIDEO_SEARCHES_PER_LEARNER_PER_HOUR`, `VIDEO_DAILY_UNIT_LIMIT`; conversation-svc có `MEDIA_SVC_URL` (nay bắt buộc) và `VIDEO_TOOL_TIMEOUT_MS`.
+- Khung `video-intent-set.json` (rỗng, điền ở phase 8) và test hình dạng.
+- Để mọi service vẫn biên dịch: `toMessage` trả `videos: []`, `videoOffer: null` tạm thời; gateway chuyển tiếp `videos` thành `reply:videos`.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 1.1 | Hình dạng video, giới hạn, sự kiện (T002) | `npm run build --workspace=@echo-lingo/contracts; npm run test --workspace=@echo-lingo/contracts` | 165 test pass |
+| 1.2 | Biến môi trường của media-svc (T003) | `cd apps/media-svc; npx jest` | 14 test pass |
+| 1.3 | Biến môi trường của conversation-svc (T003) | `npm run test --workspace=conversation-svc -- env-schema` | 11 test pass |
+| 1.4 | Khung bộ câu ý định (T005) | `npm run test --workspace=conversation-svc -- video-intent` | 3 test pass |
+| 1.5 | Không service nào vỡ biên dịch | `npm run typecheck; npx tsc --noEmit -p apps/conversation-svc/tsconfig.json` (và api-gateway, media-svc, user-svc) | không lỗi |
+
+**Chưa làm:** T004 (owner): thử function calling với khoá Gemini thật, ghi vào `research.md` (có phải gửi lại `thoughtSignature`, thời điểm `functionCall`, độ trễ lần gọi thứ hai).
+
+**Checkpoint:** chưa có hành vi mới; chỉ có hình dạng dữ liệu và cấu hình.
 
 ## Quyết định chính (từ plan)
 

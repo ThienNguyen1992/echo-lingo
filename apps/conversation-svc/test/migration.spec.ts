@@ -31,6 +31,9 @@ const TOPIC_STATEMENT =
 // T008 (feature 012): 0004_corrections adds the mistakes table and its three enums.
 const MISTAKE_STATEMENT =
   /"mistakes"|"(?:CorrectionMode|MistakeKind|MistakeCategory)"|"mistakes_(?:session|message)_id_/;
+// T006 (feature 006): 0005_videos adds one column to Message and the message_videos table.
+const VIDEO_COLUMNS = ['"video_offer_topic" VARCHAR(120)'];
+const VIDEO_STATEMENT = /"message_videos"/;
 const isColumn = (line: string, columns: string[]) =>
   columns.some((column) => line.trim() === `${column},`);
 
@@ -51,7 +54,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init + 0002_voice + 0003_topics + 0004_corrections)', () => {
+describe('prisma/migrations (0001_init … 0005_videos)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -62,9 +65,19 @@ describe('prisma/migrations (0001_init + 0002_voice + 0003_topics + 0004_correct
     const withoutLater = statements(
       normalise(expected)
         .split('\n')
-        .filter((line) => !isColumn(line, VOICE_COLUMNS) && !isColumn(line, TOPIC_COLUMNS))
+        .filter(
+          (line) =>
+            !isColumn(line, VOICE_COLUMNS) &&
+            !isColumn(line, TOPIC_COLUMNS) &&
+            !isColumn(line, VIDEO_COLUMNS),
+        )
         .join('\n'),
-    ).filter((statement) => !TOPIC_STATEMENT.test(statement) && !MISTAKE_STATEMENT.test(statement));
+    ).filter(
+      (statement) =>
+        !TOPIC_STATEMENT.test(statement) &&
+        !MISTAKE_STATEMENT.test(statement) &&
+        !VIDEO_STATEMENT.test(statement),
+    );
     expect(statements(migration('0001_init'))).toEqual(withoutLater);
   });
 
@@ -137,6 +150,40 @@ describe('prisma/migrations (0001_init + 0002_voice + 0003_topics + 0004_correct
     );
     expect(migration('0004_corrections')).toContain(
       'CREATE UNIQUE INDEX "mistakes_message_id_position_key"',
+    );
+  });
+
+  it('0005 adds the offer column and exactly the video table statements of the schema, plus its check rules', () => {
+    const [header, ...rest] = migration('0005_videos').split('-- Rules Prisma cannot express');
+    const generated = statements(header ?? '');
+    const addColumn = generated.filter((statement) =>
+      statement.startsWith('ALTER TABLE "messages"'),
+    );
+    expect(addColumn.map((statement) => statement.replace(/\s+/g, ' '))).toEqual([
+      `ALTER TABLE "messages" ADD COLUMN ${VIDEO_COLUMNS.join(', ADD COLUMN ')};`,
+    ]);
+    for (const column of VIDEO_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
+    const schemaStatements = statements(expected).filter((statement) =>
+      VIDEO_STATEMENT.test(statement),
+    );
+    const tableStatements = generated.filter((statement) => !addColumn.includes(statement));
+    expect([...tableStatements].sort()).toEqual([...schemaStatements].sort());
+    const checks = rest.join('');
+    for (const name of [
+      'messages_video_offer_topic_check',
+      'message_videos_position_check',
+      'message_videos_video_id_check',
+      'message_videos_duration_check',
+      'message_videos_thumbnail_check',
+    ]) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
+    // Cards go with their message, and a message holds one card per position.
+    expect(migration('0005_videos')).toContain(
+      '"message_videos_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "messages"("id") ON DELETE CASCADE',
+    );
+    expect(migration('0005_videos')).toContain(
+      'CREATE UNIQUE INDEX "message_videos_message_id_position_key"',
     );
   });
 

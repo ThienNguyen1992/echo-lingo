@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { MessageVideoRepository } from '../../src/persistence/message-video.repository';
+import type { NewMessageVideo } from '../../src/persistence/message-video.repository';
 import type { NewMessage } from '../../src/persistence/message.repository';
 import { MessageRepository } from '../../src/persistence/message.repository';
 import { MistakeRepository } from '../../src/persistence/mistake.repository';
@@ -7,6 +9,7 @@ import type { NewMistake } from '../../src/persistence/mistake.repository';
 import { OutboxRepository } from '../../src/persistence/outbox.repository';
 import type {
   MessageRecord,
+  MessageVideoRecord,
   OutboxRecord,
   SessionRecord,
   TopicRecord,
@@ -48,6 +51,7 @@ export class InMemoryStore {
   topicGenerations: { id: string; userId: string; createdAt: Date }[] = [];
   wordUses: WordUseRecord[] = [];
   mistakes: MistakeRecord[] = [];
+  videos: MessageVideoRecord[] = [];
 
   messagesOf(sessionId: string): MessageRecord[] {
     return this.messages.filter((m) => m.sessionId === sessionId).sort((a, b) => a.seq - b.seq);
@@ -150,6 +154,7 @@ export class InMemoryMessageRepository extends MessageRepository {
       audioKey: null,
       audioDurationMs: message.audioDurationMs ?? null,
       words: message.words ?? null,
+      videoOfferTopic: message.videoOfferTopic ?? null,
     };
     this.store.messages.push(record);
     return Promise.resolve({ ...record });
@@ -453,6 +458,66 @@ export class InMemoryMistakeRepository extends MistakeRepository {
   }
 }
 
+/** Feature 006: cards under partner messages, with the owner filter of the database adapter. */
+export class InMemoryMessageVideoRepository extends MessageVideoRepository {
+  private readonly now = tick();
+  private nextId = 1;
+
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  saveAll(items: NewMessageVideo[]): Promise<MessageVideoRecord[]> {
+    const saved: MessageVideoRecord[] = [];
+    for (const item of items) {
+      const exists = this.store.videos.some(
+        (v) => v.messageId === item.messageId && v.position === item.position,
+      );
+      if (exists) continue;
+      const record: MessageVideoRecord = {
+        ...item,
+        id: `00000000-0000-4000-8000-${String(this.nextId++).padStart(12, '0')}`,
+        followedUpAt: null,
+        createdAt: this.now(),
+      };
+      this.store.videos.push(record);
+      saved.push({ ...record });
+    }
+    return Promise.resolve(saved);
+  }
+
+  cardsOfMessages(messageIds: string[]): Promise<Map<string, MessageVideoRecord[]>> {
+    const cards = new Map<string, MessageVideoRecord[]>();
+    const rows = this.store.videos
+      .filter((v) => messageIds.includes(v.messageId))
+      .sort((a, b) => a.position - b.position);
+    for (const row of rows)
+      cards.set(row.messageId, [...(cards.get(row.messageId) ?? []), { ...row }]);
+    return Promise.resolve(cards);
+  }
+
+  findCard(
+    userId: string,
+    sessionId: string,
+    messageId: string,
+    videoId: string,
+  ): Promise<MessageVideoRecord | null> {
+    const owned = this.store.sessions.get(sessionId)?.userId === userId;
+    const inSession = this.store.messages.some(
+      (m) => m.id === messageId && m.sessionId === sessionId,
+    );
+    const found = this.store.videos.find((v) => v.messageId === messageId && v.videoId === videoId);
+    return Promise.resolve(owned && inSession && found ? { ...found } : null);
+  }
+
+  markFollowedUp(cardId: string, now: Date): Promise<boolean> {
+    const card = this.store.videos.find((v) => v.id === cardId);
+    if (!card || card.followedUpAt) return Promise.resolve(false);
+    card.followedUpAt = now;
+    return Promise.resolve(true);
+  }
+}
+
 /** Overrides for `Test.createTestingModule(...).overrideProvider(...)`. */
 export function inMemoryRepositories(store = new InMemoryStore()) {
   return {
@@ -465,6 +530,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [TopicGenerationRepository, new InMemoryTopicGenerationRepository(store)],
       [WordUseRepository, new InMemoryWordUseRepository(store)],
       [MistakeRepository, new InMemoryMistakeRepository(store)],
+      [MessageVideoRepository, new InMemoryMessageVideoRepository(store)],
     ] as const,
   };
 }

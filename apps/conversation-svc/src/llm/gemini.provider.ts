@@ -1,9 +1,22 @@
-import { ApiError, FinishReason, GoogleGenAI } from '@google/genai';
-import type { Content, GenerateContentParameters, GenerateContentResponse } from '@google/genai';
+import { ApiError, FinishReason, GoogleGenAI, Type } from '@google/genai';
+import type {
+  Content,
+  FunctionDeclaration,
+  GenerateContentParameters,
+  GenerateContentResponse,
+  Part,
+} from '@google/genai';
 import { Logger } from '@nestjs/common';
 
 import { LlmError, LlmProvider } from './llm-provider';
-import type { ChatTurn, LlmEvent, LlmRequest, LlmUsage } from './llm-provider';
+import type {
+  ChatTurn,
+  LlmEvent,
+  LlmRequest,
+  LlmToolCall,
+  LlmToolDeclaration,
+  LlmUsage,
+} from './llm-provider';
 
 /** The one SDK call the adapter needs (lets the tests replace the SDK). */
 export interface GeminiModels {
@@ -49,7 +62,7 @@ export class GeminiProvider extends LlmProvider {
   }
 
   async *streamChat(request: LlmRequest, signal: AbortSignal): AsyncIterable<LlmEvent> {
-    const state: StreamState = {};
+    const state: StreamState = { parts: [] };
     try {
       const stream = await this.models.generateContentStream(this.params(request, signal));
       for await (const chunk of stream) {
@@ -57,6 +70,7 @@ export class GeminiProvider extends LlmProvider {
         const text = readChunk(chunk, state);
         if (text) yield { type: 'text', text };
       }
+      if (state.call) yield { type: 'tool_call', call: state.call };
     } catch (error) {
       if (signal.aborted) return;
       throw toLlmError(error);
@@ -74,11 +88,16 @@ export class GeminiProvider extends LlmProvider {
       request.purpose === 'opener'
         ? [{ role: 'learner', text: request.instruction ?? 'Start the conversation.' }]
         : request.history;
+    const contents = toContents(turns);
+    if (request.toolResult) contents.push(...toolRound(request.toolResult));
     return {
       model: this.options.model,
-      contents: toContents(turns),
+      contents,
       config: {
         systemInstruction: request.systemInstruction,
+        ...(request.tools?.length
+          ? { tools: [{ functionDeclarations: request.tools.map(toFunctionDeclaration) }] }
+          : {}),
         maxOutputTokens: this.options.maxOutputTokens,
         abortSignal: signal,
         ...(this.options.model.includes('flash') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
@@ -105,6 +124,49 @@ export function toContents(turns: ChatTurn[]): Content[] {
 interface StreamState {
   finishReason?: string;
   usage?: LlmUsage;
+  /** Every part of the model's turn so far, kept so a tool round can send the turn back as it was. */
+  parts: Part[];
+  /** The first function the model called (later ones in the same turn are not answered). */
+  call?: LlmToolCall;
+}
+
+/** A tool declaration as Gemini wants it: an object of required string parameters. */
+export function toFunctionDeclaration(tool: LlmToolDeclaration): FunctionDeclaration {
+  const names = Object.keys(tool.parameters);
+  return {
+    name: tool.name,
+    description: tool.description,
+    ...(names.length > 0
+      ? {
+          parameters: {
+            type: Type.OBJECT,
+            properties: Object.fromEntries(
+              names.map((name) => [
+                name,
+                { type: Type.STRING, description: tool.parameters[name] },
+              ]),
+            ),
+            required: names,
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * The two contents that follow the learner's turn in the second request of a tool round: the
+ * model's own turn, with its call (parts kept as they came, so a thought signature stays with the
+ * call), then the tool's answer as the user's `functionResponse`.
+ */
+export function toolRound({ call, result }: NonNullable<LlmRequest['toolResult']>): Content[] {
+  const parts =
+    Array.isArray(call.raw) && call.raw.length > 0
+      ? (call.raw as Part[])
+      : [{ functionCall: { name: call.name, args: call.args } }];
+  return [
+    { role: 'model', parts },
+    { role: 'user', parts: [{ functionResponse: { name: call.name, response: result } }] },
+  ];
 }
 
 /** The text of one chunk; records finish reason and usage; throws when the reply is blocked. */
@@ -115,7 +177,22 @@ function readChunk(chunk: GenerateContentResponse, state: StreamState): string {
     throw new LlmError('blocked', `reply blocked (${state.finishReason})`);
   }
   state.usage = usageOf(chunk) ?? state.usage;
+  recordParts(chunk, state);
   return textOf(chunk);
+}
+
+/** Keeps the model's parts, and the first function it called, for a tool round. */
+function recordParts(chunk: GenerateContentResponse, state: StreamState): void {
+  const parts = chunk.candidates?.[0]?.content?.parts ?? [];
+  state.parts.push(...parts);
+  const called = parts.find((part) => part.functionCall?.name)?.functionCall;
+  if (called?.name && !state.call) {
+    state.call = {
+      name: called.name,
+      args: (called.args ?? {}) as Record<string, unknown>,
+      raw: state.parts,
+    };
+  }
 }
 
 /** Token counts and finish reason for the log line (never the text). */
