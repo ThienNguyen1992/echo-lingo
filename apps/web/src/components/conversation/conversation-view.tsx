@@ -30,6 +30,7 @@ import {
 } from '@/lib/conversation/messages';
 import { useConversationSocket } from '@/lib/conversation/use-conversation-socket';
 import type { ConversationSocket } from '@/lib/conversation/use-conversation-socket';
+import { ANOTHER_REQUEST, anotherDisabled, latestPictureMessageId } from '@/lib/images/another';
 import { cn } from '@/lib/utils';
 import { RECOGNISING_LABEL } from '@/lib/voice/mic-errors';
 import { takeOpenerToSpeak } from '@/lib/voice/replay';
@@ -148,6 +149,15 @@ function spokenOf(speech: ConversationState['speech'], messageId: string | null)
   return { sentences: speech.sentences, speaking: speech.speaking };
 }
 
+/** Feature 007: **Ảnh khác** for the newest message that has pictures; it waits for a running reply. */
+function anotherPictureFor(offered: boolean, { state, send }: ConversationSocket) {
+  if (!offered) return undefined;
+  return {
+    onAnother: () => send(ANOTHER_REQUEST),
+    disabled: anotherDisabled(state.status, state.ended !== null),
+  };
+}
+
 function MessageList({
   socket,
   subtitles,
@@ -158,6 +168,7 @@ function MessageList({
   subtitles: boolean;
 }) {
   const { state, speak: onListen, videoWatched: onVideoWatched } = socket;
+  const anotherFor = latestPictureMessageId(state.messages);
   const { speech } = state;
   const bottom = useRef<HTMLLIElement>(null);
 
@@ -186,6 +197,7 @@ function MessageList({
           corrections={message.corrections}
           videos={message.videos}
           images={message.images}
+          anotherPicture={anotherPictureFor(message.id === anotherFor, socket)}
           messageId={message.id}
           onVideoWatched={onVideoWatched}
           sessionId={sessionId}

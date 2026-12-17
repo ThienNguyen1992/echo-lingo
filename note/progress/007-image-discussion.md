@@ -4,7 +4,7 @@
 > Mục tiêu: đối tác AI đưa ảnh thật (Unsplash, dự phòng Pexels) khi ảnh giúp hiểu hơn; có chế độ "Image talk" dẫn 3 bước Mô tả → Đoán → Ý kiến như phần tả tranh IELTS; người học tự tải ảnh của mình lên (jpg/png/webp ≤ 5 MB, không lưu trên máy chủ); đối tác thực sự nhìn ảnh để hỏi và sửa câu mô tả.
 > Phụ thuộc: 006 (tool, media-svc, cache), 003–005 (lượt hội thoại, socket, chế độ), 012 (chế độ sửa lỗi), 002 (cấp độ).
 > Xong khi: ảnh chỉ hiện khi có ích (≤ 1 trong 20 câu thường); "Ảnh khác" không lặp; Image talk đi đủ 3 bước, chỉ báo khớp; ảnh tải lên không để lại bản sao nào; Unsplash lỗi thì sang Pexels; cùng chủ đề trong 24 giờ không tìm lại; đo trên 10 ảnh: câu hỏi mở đầu nhắc ≥ 9/10 chi tiết nhìn thấy, không bịa.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–2 đã commit (21/87 task, còn T006 cần owner); chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–3 đã commit (35/87 task, còn T006 cần owner); chưa push.
 
 ## Quyết định đã chốt
 
@@ -23,7 +23,7 @@
 |---|---|---:|---|---|---|
 | 01 | Setup: contracts, biến môi trường, `sharp`, ảnh mẫu, khung bộ câu (T006 spike là việc của owner) | T001–T005, T007 | `feature-07-image-discussion-phase-01-setup` | `a932943` | 🟡 đã commit, chưa push (T006 cần owner) |
 | 02 | Nền: 2 refactoring, media-svc tìm ảnh (Unsplash → Pexels, cache, hạn mức, tải byte), migration, `ImageFinder`, bộ nhớ tạm, ảnh trong `LlmProvider` | T008–T022 | `feature-07-image-discussion-phase-02-foundational` | `a4bb130` | 🟡 đã commit, chưa push |
-| 03 | US1: ảnh thật khi có ích (tool `show_image`, sự kiện `images`, thẻ ảnh, nhãn, ghi công, phóng to) | T023–T036 | `feature-07-image-discussion-phase-03-us1-pictures-when-helpful` | — | ⚪ chưa làm |
+| 03 | US1: ảnh thật khi có ích (tool `show_image`, sự kiện `images`, thẻ ảnh, nhãn, ghi công, phóng to) | T023–T036 | `feature-07-image-discussion-phase-03-us1-pictures-when-helpful` | `d695b0f` | 🟡 đã commit, chưa push |
 | 04 | US3: "Ảnh khác" không lặp | T037–T040 | `feature-07-image-discussion-phase-04-us3-another-picture` | — | ⚪ chưa làm |
 | 05 | US2: Image talk 3 bước, chủ đề, chỉ báo bước | T041–T052 | `feature-07-image-discussion-phase-05-us2-image-talk` | — | ⚪ chưa làm |
 | 06 | US4: tải ảnh của mình, kiểm tra, xoá EXIF, không lưu | T053–T062 | `feature-07-image-discussion-phase-06-us4-own-photo` | — | ⚪ chưa làm |
@@ -84,6 +84,36 @@ Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T
 **Chưa làm / cần owner:** T006 (thử gửi ảnh cho Gemini thật, cả ở lượt tool). Các tên trường của Unsplash và Pexels viết theo tài liệu công khai, owner kiểm với khoá thật ở phase 9 (mỗi dịch vụ chỉ một hàm ánh xạ).
 
 **Checkpoint:** chưa có hành vi nhìn thấy được; chạy `media-svc` không khoá sẽ dùng bản giả và ghi một cảnh báo.
+
+## Phase 3 — US1: ảnh thật khi có ích 🟡 (T023–T036)
+
+**Đã làm:**
+- Quyết định nằm ở mô hình: tool `show_image(subjects, learner_asked)` nhận 1–3 chủ đề tiếng Anh, tìm song song qua media-svc, mỗi chủ đề lấy ảnh đầu tiên phiên này chưa xem. Kết quả trả cho mô hình: `ok` (chủ đề và mô tả của dịch vụ được trích như dữ liệu một dòng), `none`, `unavailable`, `limit`, `too_soon`, `exhausted`.
+- Luật "không quá một câu trong ba" do server giữ: có ảnh trong một trong hai lượt trả lời gần nhất của đối tác và người học không nhờ thì tool trả `too_soon`.
+- Đối tác thật sự nhìn ảnh: ảnh hiện tại đi kèm mỗi yêu cầu; ảnh vừa tìm đi kèm yêu cầu thứ hai của vòng tool, nên câu nói về ảnh khớp với ảnh. Không lấy được byte thì ảnh vẫn hiện nhưng mô hình được báo là không nhìn thấy và không được tả.
+- Sự kiện `images` đi trước câu nói về ảnh và trước `done`; trả lời bị dừng giữa chừng không lưu thẻ; tải lại trang vẫn thấy ảnh (không bao giờ lộ địa chỉ báo cáo của Unsplash). Unsplash được báo ảnh đã hiển thị.
+- Prompt `image.v1.md` (khi nào ảnh có ích, cách gọi tool, nói thật `learner_asked`, chỉ tả điều nhìn thấy, không nói người trong ảnh là ai, không tìm ảnh người cụ thể), `PROMPT_VERSION` 8.
+- Gateway chuyển `images` thành `reply:images` cho mọi tab. Web: thẻ ảnh dưới tin nhắn của đối tác (một ảnh lớn hoặc hàng tối đa ba ảnh), dòng nguồn "Ảnh thật · Unsplash · tên" có liên kết ghi công, mô tả thay thế, phóng to bằng hộp thoại (Esc hoặc Đóng, tiêu điểm quay lại ảnh).
+- Chưa có: nút **Ảnh khác** (phase 4), chế độ Image talk (phase 5), ảnh người học tự tải lên (phase 6), lời nói nhẹ nhàng cho từng loại lỗi (phase 7).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 3.1 | Trạng thái ảnh từ lịch sử và chọn ảnh chưa xem (T023, T029) | `cd apps/conversation-svc; npx jest image-state` | pass |
+| 3.2 | Tool `show_image`: tách `;`, song song, trích dữ liệu, `too_soon`, `exhausted`, không trùng ảnh (T024, T031) | `npx jest show-image` | pass |
+| 3.3 | Một lượt hội thoại hoàn chỉnh trên mô hình giả: sự kiện, lưu, tải lại, mô hình được đưa ảnh, ngừng giữa chừng (T025, T032, T033) | `npx jest image-turn` | 11 pass |
+| 3.4 | Prompt có phần ảnh, đúng thứ tự, trích chủ đề an toàn (T030) | `npx jest image-prompt prompt-builder` | pass |
+| 3.5 | Gateway chuyển `reply:images` đúng thứ tự (T026, T034) | `cd apps/api-gateway; npx jest image-relay` | 1 pass |
+| 3.6 | Thư viện web: dòng nguồn, liên kết, mô tả thay thế, phóng to, store (T027) | `cd apps/web; npm test` | 228 pass |
+| 3.7 | Trình duyệt: một ảnh có ghi công, phóng to và đóng, ba ảnh một hàng, không ảnh khi nói chuyện thường, không tìm thấy, tải lại (T028, T035, T036) | `cd apps/web; npx playwright test images --workers=2` | 6 pass |
+| 3.8 | Không có gì vỡ | `npm run typecheck; npx eslint .; npx prettier --check apps packages scripts docs .github compose.yml note/progress` | không lỗi; 31 cảnh báo (mức nền) |
+
+**Thử bằng tay (chạy `npm run dev:local` với mô hình giả, không cần khoá):** mở một cuộc trò chuyện, gõ `I want to visit Da Nang.` → dưới câu trả lời có một ảnh kèm dòng "Ảnh thật · Unsplash · Lan Pham" (ảnh giả từ media-svc), bấm vào ảnh để phóng to, Esc để đóng; gõ `I'm tired today.` → không ảnh; gõ `Let's talk about famous places in Paris.` hai lượt sau (hoặc nhờ "Can you show me a picture of ...") → ba ảnh một hàng. Với khoá thật, ảnh là ảnh thật của Unsplash hoặc Pexels.
+
+**Chưa kiểm chứng:** mô hình Gemini thật chưa chạy (T006, owner): chưa biết nó có tự gọi `show_image` đúng lúc không và có nhìn ảnh ở lượt tool không.
+
+**Checkpoint:** hỏi về một địa danh thì hiện ảnh có nhãn và ghi công; tải lại vẫn còn; nói chuyện thường không hiện ảnh.
 
 ## Hướng dẫn test
 

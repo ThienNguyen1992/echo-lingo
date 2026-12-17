@@ -94,6 +94,9 @@ const NOTHING = sessionCopy('04');
 const ENLARGE = sessionCopy('05');
 const FIGURE_ONE = sessionCopy('06');
 const FIGURE_THREE = sessionCopy('07');
+const ANOTHER_ONE = sessionCopy('09');
+const ANOTHER_LAST = sessionCopy('0a');
+const FIGURE_ANOTHER = sessionCopy('0b');
 
 const STORED_CARD: ImageCard = {
   id: '9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e71',
@@ -169,6 +172,9 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<voi
       ENLARGE,
       FIGURE_ONE,
       FIGURE_THREE,
+      ANOTHER_ONE,
+      ANOTHER_LAST,
+      FIGURE_ANOTHER,
       STORED_SESSION,
     ]) {
       if (pathname === `/api/sessions/${session.id}`) {
@@ -305,4 +311,63 @@ test('a reload shows the same picture with its source line', async ({ page, cont
   );
   // Only the reply that had a picture shows one.
   await expect(page.getByRole('list', { name: 'Ảnh minh hoạ' })).toHaveCount(1);
+});
+
+// T038 (feature 007, US3): Ảnh khác asks for another picture of the same subject.
+const ANOTHER_TEXT = 'Could you show me another picture, please?';
+const another = (page: Page) => page.getByRole('button', { name: 'Ảnh khác' });
+const pictureLists = (page: Page) => page.getByRole('list', { name: 'Ảnh minh hoạ' });
+const ready = (page: Page) => expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+
+test('Ảnh khác sends the fixed request, adds a new photo and keeps the earlier one', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${ANOTHER_ONE.id}`);
+  await send(page, 'I want to visit Da Nang.');
+  await expect(pictureLists(page)).toHaveCount(1);
+  await ready(page);
+  // One button, under the newest message that has pictures.
+  await expect(another(page)).toHaveCount(1);
+  await expect(another(page)).toBeEnabled();
+
+  await another(page).click();
+  await expect(
+    messages(page).locator('[data-author="learner"]').last().getByText(ANOTHER_TEXT),
+  ).toBeVisible();
+  await expect(lastPartner(page).getByText('What is different?')).toBeVisible();
+  await expect(pictureLists(page)).toHaveCount(2);
+  await expect(
+    pictureLists(page).last().getByRole('img', { name: 'Another view of the beach, number 1' }),
+  ).toBeVisible();
+  await expect(
+    pictureLists(page).first().getByRole('img', { name: 'Waves on a sandy beach' }),
+  ).toBeVisible();
+  await ready(page);
+  // The button moved to the newest picture message: it is not under the first one any more.
+  await expect(another(page)).toHaveCount(1);
+  await expect(lastPartner(page).getByRole('button', { name: 'Ảnh khác' })).toBeVisible();
+});
+
+test('after the last photo the partner says there are no more and the earlier ones stay', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${ANOTHER_LAST.id}`);
+  await send(page, 'I want to visit Da Nang.');
+  await expect(pictureLists(page)).toHaveCount(1);
+  for (const count of [2, 3]) {
+    await ready(page);
+    await another(page).click();
+    await expect(pictureLists(page)).toHaveCount(count);
+  }
+  await ready(page);
+  await another(page).click();
+  await expect(messages(page).getByText("That's all the photos I have of this.")).toBeVisible();
+  await expect(pictureLists(page)).toHaveCount(3);
+  await ready(page);
+  // The button stays under the last message that has a picture, not under the answer without one.
+  await expect(another(page)).toHaveCount(1);
 });

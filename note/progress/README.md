@@ -14,7 +14,7 @@
 | [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 105 / 105 | ✅ xong; đã push 10 nhánh (2026-12-11); đã đo SC-001…006 bằng model thật (đạt); converge làm tay |
 | [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 86 / 86 | 🟡 phase 9 (prompt v6, đo vòng 3, 17 chủ đề) đã push 2026-12-13; phase 10 (đo SC-006 vòng 4) đã commit, chưa push; converge: Converged |
 | [006 youtube-suggestion](006-youtube-suggestion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 59 / 64 | 8 / 8 | 🟡 phase 1–7 đã push 2026-12-16; phase 8 (`fa311da`) đã push 2026-12-16; còn T004, T058, T059, T063, T064 cần owner và khoá thật |
-| [007 image-discussion](007-image-discussion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 21 / 87 | 2 / 9 | 🟡 phase 1 (`a932943`) và 2 (`a4bb130`) đã commit, chưa push; T006, T084–T087 cần owner |
+| [007 image-discussion](007-image-discussion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 35 / 87 | 3 / 9 | 🟡 phase 1 (`a932943`), 2 (`a4bb130`) và 3 (`d695b0f`) đã commit, chưa push; T006, T084–T087 cần owner |
 | [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 89 / 92 | 🟡 phase 1–10 đã push 2026-12-15; còn T090 (20 bản ghi nghiệm thu), T091 (chạy tay + hallway test), T092 (converge) |
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |
 | [010 session-feedback](010-session-feedback.md) | ❌ | — | — | ⚪ |

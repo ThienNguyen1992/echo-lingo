@@ -288,12 +288,30 @@ const photoCard = (n, subject, alt) => ({
   kept: true,
 });
 
+/** Feature 007: how many other photos of the beach each session was given (two exist, then none). */
+const anotherGiven = new Map();
+
+/** "Another picture": a new photo twice, then the partner says there are no more. */
+function scriptedAnother(sessionId) {
+  const given = (anotherGiven.get(sessionId) ?? 0) + 1;
+  anotherGiven.set(sessionId, given);
+  if (given > 2) {
+    return { reply: "That's all the photos I have of this. Would you like to see something else?" };
+  }
+  return {
+    reply: 'Sure! Here is another one. What is different?',
+    splitAfter: 'Sure! ',
+    images: [photoCard(1 + given, 'My Khe beach', `Another view of the beach, number ${given}`)],
+  };
+}
+
 /**
  * Feature 007: "I want to visit Da Nang" gets one photo, "famous places in Paris" three, between the
  * first words and the line about them, like the real stream; "nothing-found" gets a calm line and no
  * card; anything else is an ordinary reply.
  */
-function scriptedImages(text) {
+function scriptedImages(sessionId, text) {
+  if (/\banother (?:one|picture|photo|image)\b/i.test(text)) return scriptedAnother(sessionId);
   if (/\bda nang\b/i.test(text)) {
     return {
       reply: 'Let me show you a picture! Here is My Khe beach. What can you see?',
@@ -322,7 +340,7 @@ function scriptedImages(text) {
 
 /** The video offer or cards, else the picture cards, a message calls for; null for an ordinary reply. */
 function scriptedExtras(sessionId, text) {
-  return scriptedVideo(sessionId, text) ?? scriptedImages(text);
+  return scriptedVideo(sessionId, text) ?? scriptedImages(sessionId, text);
 }
 
 /** What a scripted reply has sent so far (words written, sentences spoken, cards out). */

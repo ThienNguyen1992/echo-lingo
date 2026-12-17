@@ -43,6 +43,10 @@ export function topicOf(text: string): string {
 }
 
 /** A wish to see a picture: the table that stands in for the model's judgement (feature 007). */
+/** The subject of the pictures the system says are in front of the learner (feature 007). */
+const CURRENT_PICTURES = /Pictures in front of the learner now: "([^"\n]+)"/;
+const ANOTHER_PICTURE = /\banother (?:one|picture|photo|image)\b/i;
+
 const PICTURE_WISHES: Array<{
   pattern: RegExp;
   subjects: (match: RegExpExecArray) => string;
@@ -65,7 +69,14 @@ const PICTURE_WISHES: Array<{
 ];
 
 /** The partner shows a picture for these sentences, whatever else it was going to say. */
-function pictureStep(last: string): FakeToolStep | null {
+function pictureStep(last: string, instruction: string): FakeToolStep | null {
+  const current = CURRENT_PICTURES.exec(instruction)?.[1];
+  if (current && ANOTHER_PICTURE.test(last)) {
+    return {
+      text: 'Sure! ',
+      call: { name: 'show_image', args: { subjects: current, learner_asked: 'yes' } },
+    };
+  }
   for (const { pattern, subjects, asked } of PICTURE_WISHES) {
     const match = pattern.exec(last);
     if (!match) continue;
@@ -112,7 +123,7 @@ export function scriptedToolStep(request: LlmRequest, last: string): FakeToolSte
   if (names.size === 0 || request.purpose !== 'reply') return null;
   const agreed = agreementStep(request, last);
   if (agreed) return agreed;
-  const picture = names.has('show_image') ? pictureStep(last) : null;
+  const picture = names.has('show_image') ? pictureStep(last, request.systemInstruction) : null;
   if (picture) return picture;
   return names.has('offer_video') ? offerStep(last) : null;
 }
