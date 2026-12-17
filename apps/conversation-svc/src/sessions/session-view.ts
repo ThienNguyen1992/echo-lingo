@@ -100,8 +100,8 @@ export function toMessage(
     images: [...images]
       .sort((a, b) => a.position - b.position)
       .flatMap((row) => toImageCard(row) ?? []),
-    // Feature 007: the step of Image talk is filled in phase 5.
-    imageStep: null,
+    // Feature 007: the step of an Image talk reply, as it was when the reply was written.
+    imageStep: record.imageStep,
   };
 }
 
@@ -122,8 +122,8 @@ export function toSummary(session: SessionRecord, usedWordCount = 0): SessionSum
     topicTitle: session.topicSnapshot?.title ?? null,
     topicKind: session.topicSnapshot?.kind ?? null,
     targetWords,
-    // Feature 007: filled when the Image talk mode exists (phase 5).
-    imageTheme: null,
+    // Feature 007: the theme of an Image talk; null for every other mode.
+    imageTheme: session.imageTheme,
   };
 }
 

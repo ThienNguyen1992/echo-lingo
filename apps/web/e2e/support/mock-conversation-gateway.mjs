@@ -338,9 +338,49 @@ function scriptedImages(sessionId, text) {
   return null;
 }
 
+/** Feature 007: sessions whose id starts with 1a9e are Image talks (the page never says its mode to the mock). */
+const IMAGE_TALK_SESSION = /^1a9e/;
+/** Where each Image talk stands: the step and how many questions of it were asked (the opener asked one). */
+const talkState = new Map();
+const TALK_QUESTIONS = {
+  1: ['What else can you see in the picture?', 'Can you tell me more about the people there?'],
+  2: ['What do you think is happening here? What happened just before?', 'What will happen next?'],
+  3: [
+    'What do you think about this picture? Have you seen something like it?',
+    'Is there a place like this near your home?',
+  ],
+  4: ['Well done! Would you like another picture, or shall we stop here?', 'Shall we stop here?'],
+};
+
+/** The server's rule (research R8): two questions per step, the closing stays, "advance" jumps. */
+function nextTalkState({ step, asked }, advance) {
+  if (step === 4) return { step, asked: asked + 1 };
+  if (advance || asked >= 2) return { step: step + 1, asked: 1 };
+  return { step, asked: asked + 1 };
+}
+
+/** One reply of an Image talk: the question of the step, or another picture (back to step 1). */
+function scriptedImageTalk(sessionId, text, advance) {
+  if (!IMAGE_TALK_SESSION.test(sessionId)) return null;
+  const before = talkState.get(sessionId) ?? { step: 1, asked: 1 };
+  const another = scriptedImages(sessionId, text);
+  if (another?.images) {
+    talkState.set(sessionId, { step: 1, asked: 1 });
+    return { ...another, imageStep: 1 };
+  }
+  const state = nextTalkState(before, advance);
+  talkState.set(sessionId, state);
+  const asks = TALK_QUESTIONS[state.step];
+  return { reply: another?.reply ?? asks[state.asked >= 2 ? 1 : 0], imageStep: state.step };
+}
+
 /** The video offer or cards, else the picture cards, a message calls for; null for an ordinary reply. */
-function scriptedExtras(sessionId, text) {
-  return scriptedVideo(sessionId, text) ?? scriptedImages(sessionId, text);
+function scriptedExtras(sessionId, text, advance = false) {
+  return (
+    scriptedImageTalk(sessionId, text, advance) ??
+    scriptedVideo(sessionId, text) ??
+    scriptedImages(sessionId, text)
+  );
 }
 
 /** What a scripted reply has sent so far (words written, sentences spoken, cards out). */
@@ -380,6 +420,7 @@ function finishReply(room, sessionId, text, corrections, video) {
       videos: video?.cards ?? [],
       videoOffer: video?.offer ?? null,
       images: video?.images ?? [],
+      imageStep: video?.imageStep ?? null,
     }),
     state: 'complete',
     turnCount: 1,
@@ -415,7 +456,7 @@ io.of('/conversation').on('connection', (socket) => {
     socket.join(`session:${sessionId}`);
     ack?.({ ok: true });
   });
-  socket.on('turn:text', async ({ sessionId, text, voice }) => {
+  socket.on('turn:text', async ({ sessionId, text, voice, advanceStep }) => {
     // Only the sending socket (parallel tests share one session id) unless the session is a room.
     const room =
       ROOM_SESSIONS.has(sessionId) || vocabSessions.has(sessionId)
@@ -431,7 +472,7 @@ io.of('/conversation').on('connection', (socket) => {
     const turn = { stopped: false };
     running.set(socket.id, turn);
     const slow = text.toLowerCase().includes('long story');
-    const video = scriptedExtras(sessionId, text);
+    const video = scriptedExtras(sessionId, text, advanceStep === true);
     await streamReply(
       room,
       sessionId,

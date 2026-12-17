@@ -6,6 +6,7 @@ import type { ConversationConfig } from '../config/env.schema';
 import { HttpImageFinder } from './http-image.finder';
 import { ImageFinder } from './image-finder';
 import { InMemoryPictureMemory } from './in-memory-picture.memory';
+import { OpeningPictureFinder } from './opening-picture';
 import { PictureLoader } from './picture-loader';
 import { PictureMemory } from './picture-memory';
 
@@ -14,6 +15,7 @@ import { PictureMemory } from './picture-memory';
   providers: [
     { provide: ImageFinder, useClass: HttpImageFinder },
     PictureLoader,
+    OpeningPictureFinder,
     {
       provide: PictureMemory,
       inject: [APP_CONFIG],
@@ -24,6 +26,6 @@ import { PictureMemory } from './picture-memory';
         }),
     },
   ],
-  exports: [ImageFinder, PictureMemory, PictureLoader],
+  exports: [ImageFinder, PictureMemory, PictureLoader, OpeningPictureFinder],
 })
 export class ImagesModule {}

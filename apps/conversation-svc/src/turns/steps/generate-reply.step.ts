@@ -75,7 +75,13 @@ export class GenerateReplyStep extends TurnStep {
       this.bundle,
       session.cefrLevel,
       this.modes.get(session.mode),
-      { level: session.cefrLevel, topic: session.topicSnapshot, unusedWords: context.unusedWords },
+      {
+        level: session.cefrLevel,
+        topic: session.topicSnapshot,
+        unusedWords: context.unusedWords,
+        imageStep: context.imageStep,
+        hasPicture: imageState.current.length > 0,
+      },
       videoState,
       { state: imageState, cannotSee: !looked.complete },
     );

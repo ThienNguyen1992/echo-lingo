@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import type { ImageStoredTheme } from '@echo-lingo/contracts';
+
 import {
   MessageImageRepository,
   prepareImages,
@@ -116,6 +118,13 @@ export class InMemorySessionRepository extends SessionRepository {
       items: own.slice(skip, skip + take).map((s) => ({ ...s })),
       total: own.length,
     });
+  }
+
+  lastImageTheme(userId: string): Promise<ImageStoredTheme | null> {
+    const newest = [...this.store.sessions.values()]
+      .filter((s) => s.userId === userId && s.imageTheme !== null)
+      .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())[0];
+    return Promise.resolve(newest?.imageTheme ?? null);
   }
 
   incrementTurnCount(id: string): Promise<number> {

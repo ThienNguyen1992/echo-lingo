@@ -129,10 +129,10 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
     if (!payload.success) {
       return sendError(toSender, ERROR_CODES.VALIDATION_FAILED, 'Write 1 to 1,000 characters');
     }
-    const { sessionId, text, voice } = payload.data as ClientPayload<
+    const { sessionId, text, voice, advanceStep } = payload.data as ClientPayload<
       typeof CLIENT_EVENTS.TURN_TEXT
     >;
-    await this.startTurn(socket, userId, sessionId, { kind: 'text', text, voice });
+    await this.startTurn(socket, userId, sessionId, { kind: 'text', text, voice, advanceStep });
   }
 
   /**

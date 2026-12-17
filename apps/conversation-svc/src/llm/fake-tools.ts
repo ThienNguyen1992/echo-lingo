@@ -42,11 +42,11 @@ export function topicOf(text: string): string {
     .slice(0, 120);
 }
 
-/** A wish to see a picture: the table that stands in for the model's judgement (feature 007). */
 /** The subject of the pictures the system says are in front of the learner (feature 007). */
 const CURRENT_PICTURES = /Pictures in front of the learner now: "([^"\n]+)"/;
 const ANOTHER_PICTURE = /\banother (?:one|picture|photo|image)\b/i;
 
+/** A wish to see a picture: the table that stands in for the model's judgement (feature 007). */
 const PICTURE_WISHES: Array<{
   pattern: RegExp;
   subjects: (match: RegExpExecArray) => string;

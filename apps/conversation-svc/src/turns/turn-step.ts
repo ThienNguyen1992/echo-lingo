@@ -13,6 +13,7 @@ import type {
 
 import type { AnalysedMistake } from '../corrections/analysis-schema';
 import type { ImageState } from '../images/image-state';
+import type { ImageStepState } from '../images/image-step';
 import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
 import type { MessageRecord, MessageVideoRecord, SessionRecord } from '../persistence/records';
@@ -98,6 +99,10 @@ export interface TurnContext {
   imageState?: ImageState;
   /** Feature 007: the stock photos shown in this reply, stored with the message. */
   images?: TurnImage[];
+  /** Feature 007: the learner pressed "Sang bước tiếp" (an Image talk's text turn only). */
+  advanceStep?: boolean;
+  /** Feature 007: the step this reply is in, set for a mode that uses steps (LoadHistoryStep). */
+  imageStep?: ImageStepState;
   /** Feature 006: the card whose video was just watched; set in a follow-up turn, which has no learner message. */
   followUp?: MessageVideoRecord;
   /** Stage timings of this turn (never audio or text). */

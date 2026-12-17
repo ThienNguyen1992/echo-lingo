@@ -53,6 +53,8 @@ export abstract class SessionRepository {
     userId: string,
     page: SessionPageRequest,
   ): Promise<{ items: SessionRecord[]; total: number }>;
+  /** Feature 007: the theme of the learner's newest Image talk, or null when there was none. */
+  abstract lastImageTheme(userId: string): Promise<ImageStoredTheme | null>;
   /** Adds one answered turn; returns the new `turnCount`. */
   abstract incrementTurnCount(id: string): Promise<number>;
   /**
@@ -117,6 +119,15 @@ export class PrismaSessionRepository extends SessionRepository {
       this.prisma.session.count({ where: { userId } }),
     ]);
     return { items: items.map(toRecord), total };
+  }
+
+  async lastImageTheme(userId: string): Promise<ImageStoredTheme | null> {
+    const row = await this.prisma.session.findFirst({
+      where: { userId, imageTheme: { not: null } },
+      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+      select: { imageTheme: true },
+    });
+    return (row?.imageTheme as ImageStoredTheme | null | undefined) ?? null;
   }
 
   async incrementTurnCount(id: string): Promise<number> {

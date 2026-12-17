@@ -24,8 +24,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   006) added to every reply; the other parts are unchanged.
  * - 8: + `image.v1.md` (when a picture helps, the `show_image` tool, how to speak about pictures,
  *   feature 007) added to every reply; the other parts are unchanged.
+ * - 9: + `image-talk.v1.md` (the Image talk mode: the steps, one question at a time, kind pointers,
+ *   feature 007); the other parts are unchanged.
  */
-export const PROMPT_VERSION = 8;
+export const PROMPT_VERSION = 9;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

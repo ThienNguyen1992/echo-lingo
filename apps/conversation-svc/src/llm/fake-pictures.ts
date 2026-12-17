@@ -14,6 +14,7 @@ export const FAKE_NO_PICTURE =
  */
 const VISIBLE: ReadonlyArray<{ word: string; thing: string }> = [
   { word: 'market', thing: 'a stall with fruit and a woman selling it' },
+  { word: 'stall', thing: 'a stall with fruit and a woman selling it' },
   { word: 'beach', thing: 'waves on a sandy beach' },
   { word: 'paris', thing: 'a tall iron tower' },
   { word: 'dog', thing: 'a small brown dog' },

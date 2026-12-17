@@ -17,6 +17,7 @@ import { useReplyVoice } from './use-reply-voice';
 
 import { API_URL, apiAuthed } from '@/lib/api-client';
 import { authStore, refreshSession } from '@/lib/auth-store';
+import { STEP_COPY } from '@/lib/images/steps';
 import type { AudioQueuePlayer } from '@/lib/voice/audio-queue-player';
 import { interruptReply, sendAfterInterrupt } from '@/lib/voice/interrupt';
 
@@ -44,6 +45,11 @@ export interface ConversationSocket {
    * one open question about it. The card is marked at once, so the report goes out once.
    */
   videoWatched(messageId: string, videoId: string): void;
+  /**
+   * Feature 007: **Sang bước tiếp** in an Image talk. It sends a fixed learner message with
+   * `advanceStep`, and the partner asks the first question of the next step.
+   */
+  advanceStep(): void;
   /** Kết thúc: ends the conversation for good (FR-018). */
   end(): void;
   dismissError(): void;
@@ -125,6 +131,16 @@ export function useConversationSocket(
     },
     [socket, sessionId, store, partnerVoice, beginTurn],
   );
+  const advanceStep = useCallback(() => {
+    if (!socket?.connected || store.getSnapshot().status !== 'ready') return;
+    beginTurn();
+    socket.emit(CLIENT_EVENTS.TURN_TEXT, {
+      sessionId,
+      text: STEP_COPY.advanceRequest,
+      voice: partnerVoice,
+      advanceStep: true,
+    });
+  }, [socket, sessionId, store, partnerVoice, beginTurn]);
   const videoWatched = useCallback(
     (messageId: string, videoId: string) => {
       if (!socket?.connected || store.getSnapshot().status !== 'ready') return;
@@ -169,6 +185,7 @@ export function useConversationSocket(
     stop,
     interrupt,
     videoWatched,
+    advanceStep,
     end,
     dismissError,
     dismissVoiceNote,

@@ -32,7 +32,7 @@ describe('message image repository on PostgreSQL', () => {
       userId,
       mode,
       cefrLevel: 'B1',
-      promptVersion: 'free@8',
+      promptVersion: 'free@9',
       ...(mode === 'image' ? { imageTheme: 'markets' as const } : {}),
     });
     created.push(row.id);
@@ -64,6 +64,21 @@ describe('message image repository on PostgreSQL', () => {
     expect(message.imageStep).toBe(2);
     const [stored] = await messages.recent(mine.sessionId, 1);
     expect(stored?.imageStep).toBe(2);
+  });
+
+  it('finds the theme of the learner’s newest Image talk, and none for a learner without one', async () => {
+    const mine = await session('image');
+    expect(await sessions.lastImageTheme(mine.userId)).toBe('markets');
+    const second = await sessions.create({
+      userId: mine.userId,
+      mode: 'image',
+      cefrLevel: 'B1',
+      promptVersion: 'image@9',
+      imageTheme: 'own',
+    });
+    created.push(second.id);
+    expect(await sessions.lastImageTheme(mine.userId)).toBe('own');
+    expect(await sessions.lastImageTheme(randomUUID())).toBeNull();
   });
 
   it('removes the pictures with their message (cascade)', async () => {

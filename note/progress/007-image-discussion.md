@@ -4,7 +4,7 @@
 > Mục tiêu: đối tác AI đưa ảnh thật (Unsplash, dự phòng Pexels) khi ảnh giúp hiểu hơn; có chế độ "Image talk" dẫn 3 bước Mô tả → Đoán → Ý kiến như phần tả tranh IELTS; người học tự tải ảnh của mình lên (jpg/png/webp ≤ 5 MB, không lưu trên máy chủ); đối tác thực sự nhìn ảnh để hỏi và sửa câu mô tả.
 > Phụ thuộc: 006 (tool, media-svc, cache), 003–005 (lượt hội thoại, socket, chế độ), 012 (chế độ sửa lỗi), 002 (cấp độ).
 > Xong khi: ảnh chỉ hiện khi có ích (≤ 1 trong 20 câu thường); "Ảnh khác" không lặp; Image talk đi đủ 3 bước, chỉ báo khớp; ảnh tải lên không để lại bản sao nào; Unsplash lỗi thì sang Pexels; cùng chủ đề trong 24 giờ không tìm lại; đo trên 10 ảnh: câu hỏi mở đầu nhắc ≥ 9/10 chi tiết nhìn thấy, không bịa.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–3 đã commit (35/87 task, còn T006 cần owner); chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–4 đã commit (39/87 task, còn T006 cần owner); chưa push.
 
 ## Quyết định đã chốt
 
@@ -24,7 +24,7 @@
 | 01 | Setup: contracts, biến môi trường, `sharp`, ảnh mẫu, khung bộ câu (T006 spike là việc của owner) | T001–T005, T007 | `feature-07-image-discussion-phase-01-setup` | `a932943` | 🟡 đã commit, chưa push (T006 cần owner) |
 | 02 | Nền: 2 refactoring, media-svc tìm ảnh (Unsplash → Pexels, cache, hạn mức, tải byte), migration, `ImageFinder`, bộ nhớ tạm, ảnh trong `LlmProvider` | T008–T022 | `feature-07-image-discussion-phase-02-foundational` | `a4bb130` | 🟡 đã commit, chưa push |
 | 03 | US1: ảnh thật khi có ích (tool `show_image`, sự kiện `images`, thẻ ảnh, nhãn, ghi công, phóng to) | T023–T036 | `feature-07-image-discussion-phase-03-us1-pictures-when-helpful` | `d695b0f` | 🟡 đã commit, chưa push |
-| 04 | US3: "Ảnh khác" không lặp | T037–T040 | `feature-07-image-discussion-phase-04-us3-another-picture` | — | ⚪ chưa làm |
+| 04 | US3: "Ảnh khác" không lặp | T037–T040 | `feature-07-image-discussion-phase-04-us3-another-picture` | `aae5075` | 🟡 đã commit, chưa push |
 | 05 | US2: Image talk 3 bước, chủ đề, chỉ báo bước | T041–T052 | `feature-07-image-discussion-phase-05-us2-image-talk` | — | ⚪ chưa làm |
 | 06 | US4: tải ảnh của mình, kiểm tra, xoá EXIF, không lưu | T053–T062 | `feature-07-image-discussion-phase-06-us4-own-photo` | — | ⚪ chưa làm |
 | 07 | US5: không tìm được ảnh thì nói nhẹ nhàng, dự phòng Pexels | T063–T068 | `feature-07-image-discussion-phase-07-us5-failures` | — | ⚪ chưa làm |
@@ -114,6 +114,27 @@ Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T
 **Chưa kiểm chứng:** mô hình Gemini thật chưa chạy (T006, owner): chưa biết nó có tự gọi `show_image` đúng lúc không và có nhìn ảnh ở lượt tool không.
 
 **Checkpoint:** hỏi về một địa danh thì hiện ảnh có nhãn và ghi công; tải lại vẫn còn; nói chuyện thường không hiện ảnh.
+
+## Phase 4 — US3: ảnh khác 🟡 (T037–T040)
+
+**Đã làm:**
+- Không thêm tool mới: "ảnh khác" là cùng lời gọi `show_image`. Prompt dặn gọi lại với chủ đề của ảnh đang hiện và `learner_asked` = `yes`; khi `exhausted` thì nói nhẹ là hết ảnh của chủ đề đó, gợi ý chủ đề khác, không gọi lại.
+- Phía server đã có từ phase 3: lấy ảnh kế tiếp chưa xem, người học tự nhờ thì bỏ qua luật "không quá một câu trong ba", ảnh cũ vẫn lưu dưới tin nhắn của chúng.
+- Web: nút **Ảnh khác** dưới tin nhắn đối tác mới nhất có ảnh thật (cả trang chỉ một nút), gửi câu cố định "Could you show me another picture, please?" như một lượt thường; tắt khi đối tác đang trả lời hoặc cuộc trò chuyện đã kết thúc.
+- Chưa có: nút trong thanh Image talk (phase 5).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 4.1 | Ba lần xin ảnh khác ra ba ảnh khác nhau cùng chủ đề; hết ảnh thì nói hết và gợi ý; ảnh cũ vẫn lưu; không trùng giữa các chủ đề (T037, T039) | `cd apps/conversation-svc; npx jest another-image` | 5 pass |
+| 4.2 | Nút: tin nhắn nào có nút, khi nào bấm được, câu gửi đi (T040) | `cd apps/web; npm test` | 232 pass |
+| 4.3 | Trình duyệt: bấm Ảnh khác → câu cố định, ảnh mới, ảnh cũ còn, nút chuyển xuống tin mới; sau ảnh cuối đối tác nói hết ảnh (T038) | `npx playwright test images --workers=2` | 8 pass |
+| 4.4 | Không có gì vỡ | `npm run typecheck; npx eslint .; npx prettier --check apps packages scripts docs .github compose.yml note/progress` | không lỗi; 31 cảnh báo (mức nền) |
+
+**Thử bằng tay (mô hình giả):** gõ `I want to visit Da Nang.`, bấm **Ảnh khác** vài lần: mỗi lần một ảnh khác của bãi biển; sau khi hết ảnh (mặc định 4 ảnh mỗi chủ đề) đối tác nói không còn và gợi ý xem thứ khác.
+
+**Checkpoint:** mở một ảnh, bấm Ảnh khác hai lần, thấy hai ảnh mới và không lặp.
 
 ## Hướng dẫn test
 

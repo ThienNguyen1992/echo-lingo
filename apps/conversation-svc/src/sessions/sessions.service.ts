@@ -7,6 +7,8 @@ import {
 } from '@echo-lingo/contracts';
 import type {
   CreateSessionRequest,
+  ImageStoredTheme,
+  ImageThemeChoice,
   SessionDetail,
   SessionPage,
   SessionSummary,
@@ -15,15 +17,21 @@ import { ApiException } from '@echo-lingo/nest-common';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { OutboxRelay } from '../events/outbox-relay';
+import { ImageFinder } from '../images/image-finder';
+import { FIRST_STEP } from '../images/image-step';
+import { chooseTheme } from '../images/image-themes';
+import { OpeningPictureFinder } from '../images/opening-picture';
+import type { OpeningPicture } from '../images/opening-picture';
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
+import type { ConversationModeStrategy, ModeContext } from '../modes/conversation-mode.strategy';
 import { ConversationModeRegistry } from '../modes/mode.registry';
 import { MessageImageRepository } from '../persistence/message-image.repository';
 import { MessageVideoRepository } from '../persistence/message-video.repository';
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';
-import type { SessionRecord, TopicRecord } from '../persistence/records';
+import type { MessageImageRecord, SessionRecord, TopicRecord } from '../persistence/records';
 import { SessionRepository } from '../persistence/session.repository';
 import { PromptBuilder } from '../prompts/prompt-builder';
 import { PromptBundle } from '../prompts/prompt-bundle';
@@ -54,6 +62,8 @@ export class SessionsService {
     private readonly mistakes: MistakeRepository,
     private readonly videoCards: MessageVideoRepository,
     private readonly imageCards: MessageImageRepository,
+    private readonly openings: OpeningPictureFinder,
+    private readonly finder: ImageFinder,
   ) {}
 
   /**
@@ -62,27 +72,46 @@ export class SessionsService {
    * session still starts and the answer carries `openerError`; the learner can write first.
    */
   async create(userId: string, request: CreateSessionRequest): Promise<SessionDetail> {
-    const { mode } = request;
-    const strategy = this.modes.get(mode);
+    const strategy = this.modes.get(request.mode);
     const level = await this.learners.level(userId);
     const topic = 'topicId' in request ? await this.topicFor(userId, request) : null;
+    const imageTheme = 'theme' in request ? await this.themeOf(userId, request.theme) : null;
     const session = await this.sessions.create({
       userId,
-      mode,
+      mode: request.mode,
       cefrLevel: level,
-      promptVersion: this.bundle.versionFor(mode),
+      promptVersion: this.bundle.versionFor(request.mode),
       ...(topic ? { topicId: topic.id, topicSnapshot: toSnapshot(topic) } : {}),
+      ...(imageTheme ? { imageTheme } : {}),
     });
-    const context = { level, topic: session.topicSnapshot };
+    // Feature 007 (research R9): a mode that opens with a picture gets one the server chose.
+    const wantsPicture = strategy.opensWithPicture && imageTheme !== null && imageTheme !== 'own';
+    const opening = wantsPicture ? await this.openings.find(session.id, userId, imageTheme) : null;
+    return this.writeOpener(session, strategy, openerContext(session, strategy, opening), opening);
+  }
+
+  /** Asks the partner for the opener and stores it; a model failure still starts the session (FR-001). */
+  private async writeOpener(
+    session: SessionRecord,
+    strategy: ConversationModeStrategy,
+    context: ModeContext,
+    opening: OpeningPicture | null,
+  ): Promise<SessionDetail> {
     const signal = AbortSignal.timeout(OPENER_BUDGET_MS);
     try {
       const text = await collectText(
         this.llm.streamChat(
           {
             purpose: 'opener',
-            systemInstruction: PromptBuilder.standard(this.bundle, level, strategy, context),
+            systemInstruction: PromptBuilder.standard(
+              this.bundle,
+              session.cefrLevel,
+              strategy,
+              context,
+            ),
             history: [],
             instruction: strategy.openingInstruction(context),
+            ...(opening ? { pictures: opening.pictures } : {}),
           },
           signal,
         ),
@@ -92,13 +121,52 @@ export class SessionsService {
         author: 'partner',
         content: text,
         state: 'complete',
+        imageStep: strategy.usesImageSteps ? 1 : null,
       });
-      return toDetail(session, [opener]);
+      const images = opening ? await this.saveOpening(opener.id, opening) : new Map();
+      return toDetail(session, [opener], [], new Map(), new Map(), images);
     } catch (error) {
       const code = llmErrorCode(error);
       this.logger.warn(`opener failed for session ${session.id}: ${code}`);
       return { ...toDetail(session, []), openerError: code };
     }
+  }
+
+  /** What the learner chose becomes the theme saved on the session; a surprise avoids the last one (R9). */
+  private async themeOf(userId: string, choice: ImageThemeChoice): Promise<ImageStoredTheme> {
+    return chooseTheme(
+      choice,
+      choice === 'surprise' ? await this.sessions.lastImageTheme(userId) : null,
+    );
+  }
+
+  /** The opening photo is saved under the opener with the id its bytes were kept under, and Unsplash is told. */
+  private async saveOpening(
+    messageId: string,
+    { id, subject, photo }: OpeningPicture,
+  ): Promise<Map<string, MessageImageRecord[]>> {
+    const saved = await this.imageCards.saveAll([
+      {
+        kind: 'stock',
+        id,
+        messageId,
+        position: 0,
+        provider: photo.provider,
+        providerImageId: photo.imageId,
+        url: photo.url,
+        thumbUrl: photo.thumbUrl,
+        width: photo.width,
+        height: photo.height,
+        alt: photo.alt,
+        photographer: photo.photographer,
+        photographerUrl: photo.photographerUrl,
+        pageUrl: photo.pageUrl,
+        subject,
+        reportUrl: photo.reportUrl ?? null,
+      },
+    ]);
+    if (photo.reportUrl) void this.finder.report(photo.reportUrl);
+    return new Map([[messageId, saved]]);
   }
 
   /** The visible topic of a topic request; its kind must fit the mode (library ⇔ `topic`). */
@@ -187,4 +255,29 @@ export class SessionsService {
     if (!session) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Conversation not found');
     return session;
   }
+}
+
+/** How an Image talk opens: with the photo that was found, inviting the learner's own, or saying none was found. */
+function openerKind(
+  theme: ImageStoredTheme | null,
+  opening: OpeningPicture | null,
+): 'picture' | 'none' | 'own' {
+  if (theme === 'own') return 'own';
+  return opening ? 'picture' : 'none';
+}
+
+/** What the mode may use to write the opener: the level, the topic, and for a picture talk how it opens. */
+function openerContext(
+  session: SessionRecord,
+  strategy: ConversationModeStrategy,
+  opening: OpeningPicture | null,
+): ModeContext {
+  return {
+    level: session.cefrLevel,
+    topic: session.topicSnapshot,
+    ...(strategy.opensWithPicture
+      ? { opener: openerKind(session.imageTheme, opening), hasPicture: opening !== null }
+      : {}),
+    ...(strategy.usesImageSteps ? { imageStep: FIRST_STEP } : {}),
+  };
 }

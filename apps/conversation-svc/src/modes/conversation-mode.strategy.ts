@@ -1,5 +1,7 @@
 import type { CefrLevel, ConversationMode, TopicSnapshot } from '@echo-lingo/contracts';
 
+import type { ImageStepState } from '../images/image-step';
+
 /** What a mode may use to shape the partner. */
 export interface ModeContext {
   level: CefrLevel;
@@ -7,6 +9,12 @@ export interface ModeContext {
   topic?: TopicSnapshot | null;
   /** Feature 005: target words the learner has not used yet (for the reply hint). */
   unusedWords?: readonly string[];
+  /** Feature 007: where an Image talk stands (the step and which question of it), decided by the server. */
+  imageStep?: ImageStepState;
+  /** Feature 007: a picture is in front of the learner now (so the step's question can refer to it). */
+  hasPicture?: boolean;
+  /** Feature 007: how an Image talk opens: with a stock photo, with none found, or inviting the learner's own. */
+  opener?: 'picture' | 'none' | 'own';
 }
 
 /**
@@ -28,6 +36,14 @@ export abstract class ConversationModeStrategy {
   instructions(_context: ModeContext): readonly string[] {
     return [];
   }
+
+  /**
+   * Feature 007: the mode begins with a picture the server chooses (Image talk), so the opener request
+   * carries one. A mode never has to be named to know this (Principle III).
+   */
+  readonly opensWithPicture: boolean = false;
+  /** Feature 007: the partner moves through the steps of a picture talk and the page shows them. */
+  readonly usesImageSteps: boolean = false;
 
   /** Model tools the mode allows (video, image… in later features). */
   enabledTools(): readonly string[] {

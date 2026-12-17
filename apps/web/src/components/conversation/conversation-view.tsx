@@ -18,6 +18,7 @@ import { VocabularyPanel } from '@/components/conversation/vocabulary-panel';
 import { VoiceControls } from '@/components/conversation/voice-controls';
 import { VoiceSwitch } from '@/components/conversation/voice-switch';
 import { ModeSwitcher } from '@/components/corrections/mode-switcher';
+import { ImageTalkTop } from '@/components/images/image-talk-top';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import type { ConversationState, SessionEndSummary } from '@/lib/conversation/conversation-store';
 import {
@@ -31,6 +32,7 @@ import {
 import { useConversationSocket } from '@/lib/conversation/use-conversation-socket';
 import type { ConversationSocket } from '@/lib/conversation/use-conversation-socket';
 import { ANOTHER_REQUEST, anotherDisabled, latestPictureMessageId } from '@/lib/images/another';
+import { pinnedPictures } from '@/lib/images/steps';
 import { cn } from '@/lib/utils';
 import { RECOGNISING_LABEL } from '@/lib/voice/mic-errors';
 import { takeOpenerToSpeak } from '@/lib/voice/replay';
@@ -70,24 +72,9 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
   const { partnerVoice, setPartnerVoice, subtitles, setSubtitles } = useDeviceSettings();
   const initialUsedWords = useMemo(() => session.usedWords.map((u) => u.word), [session.usedWords]);
   const socket = useConversationSocket(sessionId, session.messages, partnerVoice, initialUsedWords);
-  const { state, end, speak } = socket;
+  const { state, end } = socket;
   const ended = endedOf(state, session);
-  const queryClient = useQueryClient();
-
-  // The list and the stored session now say "ended" (the history page shows it at once).
-  const justEnded = state.ended !== null;
-  useEffect(() => {
-    if (!justEnded) return;
-    void queryClient.invalidateQueries({ queryKey: ['sessions'] });
-    void queryClient.invalidateQueries({ queryKey: ['session', sessionId] });
-  }, [justEnded, queryClient, sessionId]);
-
-  // A conversation that was just created: its opener is spoken once (T054).
-  const opener = session.messages.find((m) => m.author === 'partner')?.id;
-  useEffect(() => {
-    if (!opener || !partnerVoice || !takeOpenerToSpeak(sessionId)) return;
-    speak(opener);
-  }, [opener, partnerVoice, sessionId, speak]);
+  useChatEffects({ sessionId, session, socket, partnerVoice });
 
   const { topic } = session;
   return (
@@ -123,12 +110,72 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
             <VocabularyPanel topic={topic} usedWords={state.usedWords} ended={ended !== null} />
           </div>
         )}
-        <div className="flex min-h-0 flex-1 flex-col gap-3 md:order-1">
-          <MessageList socket={socket} subtitles={subtitles} sessionId={sessionId} />
-          <ChatFooter socket={socket} ended={ended} />
-        </div>
+        <TalkColumn
+          socket={socket}
+          sessionId={sessionId}
+          subtitles={subtitles}
+          ended={ended}
+          imageTalk={session.mode === 'image'}
+        />
       </div>
     </section>
+  );
+}
+
+/** What a conversation does beside showing messages: refresh the lists once ended, speak a new opener. */
+function useChatEffects({
+  sessionId,
+  session,
+  socket: { state, speak },
+  partnerVoice,
+}: {
+  sessionId: string;
+  session: SessionDetail;
+  socket: ConversationSocket;
+  partnerVoice: boolean;
+}) {
+  const queryClient = useQueryClient();
+  // The list and the stored session now say "ended" (the history page shows it at once).
+  const justEnded = state.ended !== null;
+  useEffect(() => {
+    if (!justEnded) return;
+    void queryClient.invalidateQueries({ queryKey: ['sessions'] });
+    void queryClient.invalidateQueries({ queryKey: ['session', sessionId] });
+  }, [justEnded, queryClient, sessionId]);
+
+  // A conversation that was just created: its opener is spoken once (T054).
+  const opener = session.messages.find((m) => m.author === 'partner')?.id;
+  useEffect(() => {
+    if (!opener || !partnerVoice || !takeOpenerToSpeak(sessionId)) return;
+    speak(opener);
+  }, [opener, partnerVoice, sessionId, speak]);
+}
+
+/** The messages and the composer; an Image talk has its pinned picture and steps on top (feature 007). */
+function TalkColumn({
+  socket,
+  sessionId,
+  subtitles,
+  ended,
+  imageTalk,
+}: {
+  socket: ConversationSocket;
+  sessionId: string;
+  subtitles: boolean;
+  ended: SessionEndSummary | null;
+  imageTalk: boolean;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 md:order-1">
+      {imageTalk && <ImageTalkTop socket={socket} ended={ended !== null} />}
+      <MessageList
+        socket={socket}
+        subtitles={subtitles}
+        sessionId={sessionId}
+        imageTalk={imageTalk}
+      />
+      <ChatFooter socket={socket} ended={ended} />
+    </div>
   );
 }
 
@@ -162,13 +209,17 @@ function MessageList({
   socket,
   subtitles,
   sessionId,
+  imageTalk,
 }: {
   socket: ConversationSocket;
   sessionId: string;
   subtitles: boolean;
+  imageTalk: boolean;
 }) {
   const { state, speak: onListen, videoWatched: onVideoWatched } = socket;
-  const anotherFor = latestPictureMessageId(state.messages);
+  const anotherFor = imageTalk ? null : latestPictureMessageId(state.messages);
+  // In an Image talk the newest picture is pinned on top, so it is not shown again under its message.
+  const pinnedId = imageTalk ? pinnedPictures(state.messages, state.liveImages).id : null;
   const { speech } = state;
   const bottom = useRef<HTMLLIElement>(null);
 
@@ -196,7 +247,7 @@ function MessageList({
           subtitles={subtitles}
           corrections={message.corrections}
           videos={message.videos}
-          images={message.images}
+          images={message.id === pinnedId ? undefined : message.images}
           anotherPicture={anotherPictureFor(message.id === anotherFor, socket)}
           messageId={message.id}
           onVideoWatched={onVideoWatched}
@@ -222,7 +273,7 @@ function MessageList({
           content={state.live}
           live
           videos={state.liveVideos}
-          images={state.liveImages}
+          images={imageTalk ? undefined : state.liveImages}
           {...spokenOf(speech, null)}
           subtitles={subtitles}
         />

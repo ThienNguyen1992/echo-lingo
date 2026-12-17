@@ -1,4 +1,5 @@
 import { VIDEO_LIMITS } from '@echo-lingo/contracts';
+import type { ImageStep } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { llmErrorCode } from '../../llm/llm-error-code';
@@ -64,6 +65,7 @@ export class PersistPartnerMessageStep extends TurnStep {
       errorCode: failure !== undefined ? llmErrorCode(failure) : stopped ? 'CANCELLED' : null,
       // Feature 006: a stopped or failed reply keeps neither the offer nor the cards.
       videoOfferTopic: stopped ? null : (context.offerTopic ?? null),
+      imageStep: stopped ? null : stepOf(context),
     });
   }
 
@@ -113,4 +115,13 @@ export class PersistPartnerMessageStep extends TurnStep {
       })),
     );
   }
+}
+
+/**
+ * Feature 007: the Image talk step saved on a reply. A reply that shows a new picture is step 1 again
+ * (research R8); a mode without steps saves none.
+ */
+function stepOf(context: TurnContext): ImageStep | null {
+  if (!context.imageStep) return null;
+  return context.images?.length ? 1 : context.imageStep.step;
 }

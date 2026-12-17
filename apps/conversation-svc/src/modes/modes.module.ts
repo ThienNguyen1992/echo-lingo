@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 
 import { ConversationModeStrategy } from './conversation-mode.strategy';
 import { FreeTalkMode } from './free-talk.mode';
+import { ImageTalkMode } from './image-talk.mode';
 import { LibraryTopicMode } from './library-topic.mode';
 import { ConversationModeRegistry, MODE_STRATEGIES } from './mode.registry';
 import { OwnTopicMode } from './own-topic.mode';
@@ -13,9 +14,10 @@ import { OwnTopicMode } from './own-topic.mode';
     FreeTalkMode,
     LibraryTopicMode,
     OwnTopicMode,
+    ImageTalkMode,
     {
       provide: MODE_STRATEGIES,
-      inject: [FreeTalkMode, LibraryTopicMode, OwnTopicMode],
+      inject: [FreeTalkMode, LibraryTopicMode, OwnTopicMode, ImageTalkMode],
       useFactory: (...strategies: ConversationModeStrategy[]) => strategies,
     },
     ConversationModeRegistry,

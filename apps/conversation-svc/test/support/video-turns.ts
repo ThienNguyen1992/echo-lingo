@@ -51,17 +51,23 @@ export class VideoTurns {
     await this.t.close();
   }
 
-  async session(): Promise<string> {
+  async session(body: object = { mode: 'free' }): Promise<string> {
+    return (await this.open(body)).id;
+  }
+
+  /** Starts a conversation and returns what the learner's page gets back. */
+  async open(body: object = { mode: 'free' }): Promise<SessionDetail> {
     const res = await request(this.t.app.getHttpServer())
       .post('/sessions')
       .set(USER_ID_HEADER, this.userId)
-      .send({ mode: 'free' })
+      .send(body)
       .expect(201);
-    return SessionDetail.parse(res.body).id;
+    return SessionDetail.parse(res.body);
   }
 
-  async turn(sessionId: string, text: string): Promise<TurnResult> {
-    const res = await postTurn(this.baseUrl, this.userId, sessionId, { text });
+  /** `extra` adds fields to the turn body, like `advanceStep: true` (feature 007). */
+  async turn(sessionId: string, text: string, extra: object = {}): Promise<TurnResult> {
+    const res = await postTurn(this.baseUrl, this.userId, sessionId, { text, ...extra });
     const events = parseSse(await res.text()).map((e) => TurnStreamEvent.parse(e));
     const names = events.map((e) => e.event);
     const text_ = events.flatMap((e) => (e.event === 'delta' ? [e.data.text] : [])).join('');

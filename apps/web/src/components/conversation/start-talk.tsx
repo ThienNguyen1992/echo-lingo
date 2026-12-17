@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { ModePicker } from '@/components/corrections/mode-picker';
+import { ImageTalkCard } from '@/components/images/image-talk-card';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
 import { markOpenerToSpeak } from '@/lib/voice/replay';
@@ -40,6 +41,7 @@ export function StartTalk() {
           secondaryLabel="Chủ đề của tôi"
         />
       </div>
+      <ImageTalkCard />
     </section>
   );
 }

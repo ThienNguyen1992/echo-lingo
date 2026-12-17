@@ -21,7 +21,7 @@ describe('MessageImageRepository (in memory)', () => {
           userId,
           mode: 'free',
           cefrLevel: 'B1',
-          promptVersion: 'free@8',
+          promptVersion: 'free@9',
         });
         return {
           userId,
@@ -47,7 +47,7 @@ describe('image step and theme on messages and sessions (in memory)', () => {
       userId: crypto.randomUUID(),
       mode: 'image',
       cefrLevel: 'B1',
-      promptVersion: 'image@8',
+      promptVersion: 'image@9',
       imageTheme: 'markets',
     });
     const messages = new InMemoryMessageRepository(store);

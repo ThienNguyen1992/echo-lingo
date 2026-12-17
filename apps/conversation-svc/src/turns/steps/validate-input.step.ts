@@ -27,6 +27,7 @@ export class ValidateInputStep extends TurnStep {
       const request = TurnRequest.parse(context.body ?? {});
       context.input = request.text;
       context.voice = request.voice ?? true;
+      context.advanceStep = request.advanceStep === true;
     }
     await next();
   }

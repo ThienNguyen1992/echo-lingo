@@ -43,7 +43,8 @@ interface RunningTurn {
 export type Emit = <E extends ServerEvent>(event: E, payload: ServerPayload<E>) => void;
 
 export type TurnInput =
-  | { kind: 'text'; text: string; voice?: boolean }
+  /** `advanceStep` (feature 007): the learner pressed "Sang bước tiếp" in an Image talk. */
+  | { kind: 'text'; text: string; voice?: boolean; advanceStep?: boolean }
   | { kind: 'audio'; audio: AudioTurn['audio']; mime: string; voice?: boolean }
   /** Feature 006: the learner watched a video; the partner asks its follow-up question. */
   | { kind: 'video-watched'; messageId: string; videoId: string; voice?: boolean };
@@ -228,7 +229,11 @@ export class TurnRelay {
         return fetch(this.url(`/sessions/${sessionId}/turns`), {
           method: 'POST',
           headers: json,
-          body: JSON.stringify({ text: input.text, voice: input.voice }),
+          body: JSON.stringify({
+            text: input.text,
+            voice: input.voice,
+            advanceStep: input.advanceStep,
+          }),
           signal,
         });
     }
