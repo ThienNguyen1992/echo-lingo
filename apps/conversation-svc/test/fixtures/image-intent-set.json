@@ -1,0 +1,4 @@
+{
+  "description": "Labelled sentences for measuring when the partner shows a picture (feature 007, SC-002): `wants` is true when a picture would help (a place, an object or an unfamiliar word, or a request to see something), false for feelings, plans and ordinary facts. Each is sent in a new conversation. The set is filled in phase 9 (T076): 20 ordinary and 10 place or object sentences.",
+  "sentences": []
+}

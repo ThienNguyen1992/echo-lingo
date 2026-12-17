@@ -166,6 +166,7 @@ export function freeSession(id = uuid(900)): SessionDetail {
     topicTitle: null,
     topicKind: null,
     targetWords: null,
+    imageTheme: null,
     topic: null,
     usedWords: [],
     messages: [
@@ -181,6 +182,8 @@ export function freeSession(id = uuid(900)): SessionDetail {
         corrections: [],
         videos: [],
         videoOffer: null,
+        images: [],
+        imageStep: null,
       },
     ],
   };
@@ -200,6 +203,7 @@ export function topicSession(topic: Topic, id = uuid(900)): SessionDetail {
     topicTitle: topic.title,
     topicKind: topic.kind,
     targetWords: null,
+    imageTheme: null,
     topic: {
       title: topic.title,
       summaryVi: topic.summaryVi,
@@ -223,6 +227,8 @@ export function topicSession(topic: Topic, id = uuid(900)): SessionDetail {
         corrections: [],
         videos: [],
         videoOffer: null,
+        images: [],
+        imageStep: null,
       },
     ],
   };

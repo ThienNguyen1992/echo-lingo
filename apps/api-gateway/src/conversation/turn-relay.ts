@@ -317,6 +317,11 @@ function streamHandlers(
     data: Extract<TurnStreamEvent, { event: K }>['data'],
   ) => StreamOutcome;
 } {
+  /** Sends one event to the room and keeps the stream going. */
+  const push = <E extends ServerEvent>(event: E, payload: ServerPayload<E>): StreamOutcome => {
+    toRoom(event, payload);
+    return undefined;
+  };
   return {
     transcript: (data) => {
       toRoom(SERVER_EVENTS.TURN_TRANSCRIPT, { text: data.text });
@@ -327,20 +332,13 @@ function streamHandlers(
       toRoom(SERVER_EVENTS.TURN_ACCEPTED, { message: data.learnerMessage });
       return undefined;
     },
-    vocab: (data) => {
-      toRoom(SERVER_EVENTS.VOCAB_USED, { sessionId, words: data.words });
-      return undefined;
-    },
-    corrections: (data) => {
-      // Feature 012: the cards of this turn, to every tab, just before `reply:done`.
-      toRoom(SERVER_EVENTS.REPLY_CORRECTIONS, { sessionId, ...data });
-      return undefined;
-    },
-    videos: (data) => {
-      // Feature 006: the video cards of this turn, to every tab, as soon as the search returned.
-      toRoom(SERVER_EVENTS.REPLY_VIDEOS, { sessionId, ...data });
-      return undefined;
-    },
+    vocab: (data) => push(SERVER_EVENTS.VOCAB_USED, { sessionId, words: data.words }),
+    // Feature 012: the cards of this turn, to every tab, just before `reply:done`.
+    corrections: (data) => push(SERVER_EVENTS.REPLY_CORRECTIONS, { sessionId, ...data }),
+    // Feature 006: the video cards of this turn, to every tab, as soon as the search returned.
+    videos: (data) => push(SERVER_EVENTS.REPLY_VIDEOS, { sessionId, ...data }),
+    // Feature 007: the picture cards of this turn, to every tab, as soon as they are found.
+    images: (data) => push(SERVER_EVENTS.REPLY_IMAGES, { sessionId, ...data }),
     delta: (data) => {
       toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: data.text });
       return undefined;

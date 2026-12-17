@@ -207,6 +207,8 @@ function finalReply(
       corrections: [],
       videos: [],
       videoOffer: null,
+      images: [],
+      imageStep: null,
     },
   ];
 }

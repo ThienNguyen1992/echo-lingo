@@ -39,18 +39,20 @@ describe('ConversationModeRegistry', () => {
     expect(free.openingInstruction({ level: 'A1' })).toContain('A1');
   });
 
-  it('refuses a registered mode that is not available yet, and an unregistered one (400)', () => {
-    for (const mode of ['image', 'custom'] as const) {
-      const failure = (() => {
-        try {
-          return registry.get(mode);
-        } catch (error) {
-          return error;
-        }
-      })();
-      expect(failure).toBeInstanceOf(ApiException);
-      expect(failure).toMatchObject({ code: 'VALIDATION_FAILED' });
-    }
+  it('hands out an available registered mode (Image talk is available since feature 007)', () => {
+    expect(registry.get('image')).toBeInstanceOf(ImageMode);
+  });
+
+  it('refuses a mode with no registered strategy (400)', () => {
+    const failure = (() => {
+      try {
+        return registry.get('custom');
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect(failure).toBeInstanceOf(ApiException);
+    expect(failure).toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 });
 

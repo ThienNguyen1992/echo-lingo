@@ -52,6 +52,7 @@ const session = (id: string): SessionDetail => ({
   topicTitle: null,
   topicKind: null,
   targetWords: null,
+  imageTheme: null,
   topic: null,
   usedWords: [],
   messages: [
@@ -67,6 +68,8 @@ const session = (id: string): SessionDetail => ({
       corrections: [],
       videos: [],
       videoOffer: null,
+      images: [],
+      imageStep: null,
     },
   ],
 });
@@ -732,6 +735,8 @@ const spokenSession = (id: string, kept: boolean): SessionDetail => {
         corrections: [],
         videos: [],
         videoOffer: null,
+        images: [],
+        imageStep: null,
       },
     ],
   };

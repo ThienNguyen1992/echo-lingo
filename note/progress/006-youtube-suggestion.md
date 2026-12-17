@@ -4,7 +4,7 @@
 > Mục tiêu: khi người học nói thẳng hoặc ngầm muốn xem video, đối tác AI hỏi trước, đồng ý thì hiện 1–3 thẻ video YouTube thật (tiếng Anh, nhúng được, an toàn, ≤ 20 phút) ngay trong hội thoại; xem xong được hỏi một câu mở. Việc nhận ra ý định do mô hình quyết bằng function calling, không dò từ khoá.
 > Phụ thuộc: 003 (hội thoại), 002 (cấp độ), 004–005 (giọng, socket), khung media-svc. Nên xong trước 007.
 > Xong khi: câu thường như “I like pho” không mở video; hỏi → đồng ý → thẻ thật; từ chối thì không thẻ; cùng chủ đề trong 24 giờ không tìm lại; lỗi thì đối tác nói nhẹ nhàng; đo trên 30 câu: recall ≥ 85 %, precision ≥ 90 %.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–7 đã commit (còn T004 cần owner).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–8 đã push (còn T004, T058, T059, T063, T064 cần owner và khoá thật).
 
 ## Các phase
 
@@ -19,7 +19,7 @@
 | 05 | US3: xem ngay trong hội thoại rồi được hỏi một câu mở | T037–T044 | `feature-06-youtube-suggestion-phase-05-us3-watch-and-talk` | `0251c40` | ✅ đã push 2026-12-16 |
 | 06 | US4: không có video hoặc dịch vụ lỗi thì nói nhẹ nhàng | T045–T049 | `feature-06-youtube-suggestion-phase-06-us4-failures` | `16ccefc` | ✅ đã push 2026-12-16 |
 | 07 | US5: cùng chủ đề không tốn lượt tìm thứ hai, chặn `/api/media/videos` | T050–T054 | `feature-06-youtube-suggestion-phase-07-us5-reuse` | `1fe6b58` | ✅ đã push 2026-12-16 |
-| 08 | Hoàn thiện: bộ 30 câu, script đo, ADR, smoke, ảnh, converge | T055–T064 | `feature-06-youtube-suggestion-phase-08-polish` | — | ⚪ |
+| 08 | Hoàn thiện: bộ 30 câu, script đo, ADR, smoke, ảnh, converge | T055–T064 | `feature-06-youtube-suggestion-phase-08-polish` | `fa311da` | ✅ đã push 2026-12-16 |
 
 ## Phase 1 — Setup 🟡 (T001–T003, T005)
 
@@ -181,6 +181,39 @@
 **Lưu ý:** gọi tới các đường dẫn này khi chưa đăng nhập vẫn nhận 401 trước (như mọi route khác). Một test của user-svc (`pronunciation-progress`) từng lỗi một lần khi chạy song song, chạy riêng và chạy lại đều pass; không liên quan thay đổi này.
 
 **Checkpoint:** cùng một chủ đề hai lần chỉ tìm một lần. Đạt trên bản giả (chưa tìm bằng YouTube thật).
+
+## Phase 8 — Hoàn thiện 🟡 (T055–T057, T060–T062; T058, T059, T063, T064 cần owner)
+
+**Đã làm:**
+- ADR-0015 và sáu dòng trong `docs/patterns.md`; comment pattern ở các bước follow-up và `VideoStore`.
+- Ngưỡng coverage 70 %: conversation-svc tính thêm `src/tools` và `src/videos` (đo được 100 % câu lệnh), media-svc tính `src/videos` (đo được 91 %) và có script `test:coverage`; CI chạy cả hai.
+- Bộ 30 câu (10 nói thẳng, 8 ngầm, 12 không được kích hoạt, trong đó 7 câu chỉ nhắc tới video; 5 câu tiếng Việt hoặc trộn) và test đếm số lượng.
+- Script `eval-video-intent.mjs` (đo SC-001) và `measure-videos.mjs` (đo SC-005), mỗi script có file thuần và test; `smoke-videos.mjs` (22 kiểm tra) chạy được trên stack thật bằng model giả và đã thêm vào job Docker của CI.
+- Năm ảnh cho báo cáo `docs/report/figures/006-*.png` (đề nghị, thẻ, trình phát, câu hỏi sau khi xem, thông báo không có video).
+- Chạy quickstart mục 1–2 trên stack thật (model giả, searcher giả); nhật ký ở cuối `specs/006-youtube-suggestion/quickstart.md` (cục bộ, không vào git).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 8.1 | Bộ 30 câu đúng số lượng (T057) | `npm run test --workspace=conversation-svc -- video-intent` | 6 test pass |
+| 8.2 | Phần thuần của hai script đo (T058, T059) | `npm run test:scripts` | 67 test pass |
+| 8.3 | Ngưỡng coverage (T056) | `npm run test:coverage --workspace=conversation-svc`; `npm run test:coverage --workspace=media-svc` | vượt 70 %, không báo threshold |
+| 8.4 | Smoke trên stack (T060) | `npm run infra:up`, chạy user-svc, conversation-svc, media-svc, api-gateway với `LLM_PROVIDER=fake`, rồi `node scripts/smoke-videos.mjs` | 22 kiểm tra pass, in `all checks passed` |
+| 8.5 | Đo thời gian trên bản giả (T059) | `TRIES=3 TURN_DELAY_MS=300 node scripts/measure-videos.mjs` | thẻ trong vài chục ms, `SC-005: met` |
+| 8.6 | Ảnh báo cáo (T061) | `cd apps/web; CAPTURE_FIGURES=1 npx playwright test e2e/videos --workers=1 -g figure` | 5 test pass, 5 file `006-*.png` |
+
+**Việc của owner (cần khoá thật):**
+- T004: thử function calling với Gemini thật (script bỏ đi `scripts/spike-function-calling.mjs` chưa được viết), ghi kết quả vào `research.md`.
+- T058: `WRITE=1 node scripts/eval-video-intent.mjs` (Gemini thật, `GEMINI_API_KEY` trong shell phải bỏ trống) → SC-001: recall ≥ 85 %, precision ≥ 90 %.
+- T059: `WRITE=1 SOURCE="YouTube Data API" node scripts/measure-videos.mjs` (Gemini + `YOUTUBE_API_KEY`; mười chủ đề mới tốn 1.010 đơn vị) → SC-005.
+- T063: chạy quickstart mục 4 với khoá YouTube riêng cho ngày demo, ghi số liệu `/videos/usage`.
+- T064: `/speckit-converge` sau T058.
+- T062 (phần người): thử hành lang SC-010 với 5 người.
+
+**Chưa làm / chưa kiểm:** `test:int -- video` (cần cơ sở dữ liệu thử `CONVERSATION_DB_TEST_URL`); nút **Phát** và trình phát trong trình duyệt chỉ kiểm bằng gateway giả và YouTube giả (id của searcher giả không phải video thật); CSP vẫn chưa có trong `next.config.ts`; job Docker của CI chưa chạy.
+
+**Checkpoint:** tính năng chạy đủ luồng đề nghị, đồng ý, thẻ, xem, hỏi tiếp, dùng lại kết quả và lỗi trên model và searcher giả. Đã chạy ngày 2026-12-16: conversation-svc 706 test, media-svc 102, api-gateway 96, nest-common 76, user-svc 149, contracts 165, web 211, script 67, Playwright 40 pass (10 bỏ qua), eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, YouTube thật, Docker CI.
 
 ## Quyết định chính (từ plan)
 

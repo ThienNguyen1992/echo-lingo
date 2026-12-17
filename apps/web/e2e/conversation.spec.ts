@@ -48,6 +48,7 @@ const SESSION: SessionDetail = {
   topicTitle: null,
   topicKind: null,
   targetWords: null,
+  imageTheme: null,
   topic: null,
   usedWords: [],
   messages: [
@@ -63,6 +64,8 @@ const SESSION: SessionDetail = {
       corrections: [],
       videos: [],
       videoOffer: null,
+      images: [],
+      imageStep: null,
     },
   ],
 };

@@ -49,6 +49,8 @@ const baseMessage = {
   corrections: [],
   videos: [],
   videoOffer: null,
+  images: [],
+  imageStep: null,
 };
 
 const OPEN_SESSION: SessionDetail = {
@@ -63,6 +65,7 @@ const OPEN_SESSION: SessionDetail = {
   topicTitle: null,
   topicKind: null,
   targetWords: null,
+  imageTheme: null,
   topic: null,
   usedWords: [],
   messages: [
@@ -117,6 +120,8 @@ const FIGURE_NO_VIDEO_SESSION: SessionDetail = {
       author: 'partner',
       content: 'Would you like to watch a short video about how hand-made noodles are cut?',
       videoOffer: 'how hand-made noodles are cut',
+      images: [],
+      imageStep: null,
     },
     {
       ...baseMessage,
@@ -168,6 +173,8 @@ const STORED_SESSION: SessionDetail = {
       author: 'partner',
       content: 'Would you like to watch a short video about how sushi is made?',
       videoOffer: 'how sushi is made',
+      images: [],
+      imageStep: null,
     },
     {
       ...baseMessage,

@@ -46,6 +46,8 @@ const baseMessage = {
   corrections: [],
   videos: [],
   videoOffer: null,
+  images: [],
+  imageStep: null,
 };
 
 const OPEN_SESSION: SessionDetail = {
@@ -60,6 +62,7 @@ const OPEN_SESSION: SessionDetail = {
   topicTitle: null,
   topicKind: null,
   targetWords: null,
+  imageTheme: null,
   topic: null,
   usedWords: [],
   messages: [

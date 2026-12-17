@@ -68,6 +68,7 @@ function sessionPage(): SessionPage {
     topicTitle: null,
     topicKind: null,
     targetWords: null,
+    imageTheme: null,
   };
   return {
     items: [

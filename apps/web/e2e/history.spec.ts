@@ -54,6 +54,7 @@ const summary = (n: number, over: Partial<SessionSummary> = {}): SessionSummary 
   topicTitle: null,
   topicKind: null,
   targetWords: null,
+  imageTheme: null,
   ...over,
 });
 
@@ -69,6 +70,8 @@ const message = (seq: number, author: 'learner' | 'partner', content: string) =>
   corrections: [],
   videos: [],
   videoOffer: null,
+  images: [],
+  imageStep: null,
 });
 
 const newest = summary(1, { status: 'open', endedAt: null, durationSec: null, turnCount: 1 });

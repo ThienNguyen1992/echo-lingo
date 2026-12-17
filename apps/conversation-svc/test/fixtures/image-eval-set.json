@@ -1,0 +1,4 @@
+{
+  "description": "Ten pictures for judging whether the partner's questions match what is in the picture (feature 007, SC-001): `address` is the public photo address, `visible` the hand-written list of what can be seen, `falseDetail` a deliberate wrong statement a learner might make, `expected` what the partner should do with it. The set is filled in phase 9 (T075); the owner runs it with the real model.",
+  "pictures": []
+}

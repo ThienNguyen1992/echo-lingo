@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Uuid } from './common.js';
 import { Message, RepeatNotice, SentenceAudio, TurnText } from './conversation.js';
 import { CorrectionsEvent } from './corrections.js';
-import { ImageResult } from './media.js';
+import { IMAGE_LIMITS, ImagesEvent, ImageUploadMime } from './image.js';
 import { AUDIO_MAX_BYTES, AudioMime } from './speech.js';
 import { TargetWordCount } from './topics.js';
 import { VideosEvent, VideoWatched } from './video.js';
@@ -21,6 +21,8 @@ export const CLIENT_EVENTS = {
   SESSION_END: 'session:end',
   /** Feature 006: a video was watched to its end, or marked "Đã xem xong" after playing. */
   VIDEO_WATCHED: 'video:watched',
+  /** Feature 007: the learner adds a photo (jpg, png or webp, at most 5 MB). */
+  IMAGE_UPLOAD: 'image:upload',
 } as const;
 
 /** Events the gateway pushes to the browser (SD-10). */
@@ -35,7 +37,8 @@ export const SERVER_EVENTS = {
   REPLY_DONE: 'reply:done',
   /** Feature 006: 1–3 video cards, once per turn, before the model's line about them. */
   REPLY_VIDEOS: 'reply:videos',
-  ATTACHMENT_IMAGE: 'attachment:image',
+  /** Feature 007: 1–3 picture cards, once per reply, as soon as they are found. */
+  REPLY_IMAGES: 'reply:images',
   MC_STATE: 'mc:state',
   VOCAB_USED: 'vocab:used',
   /** Feature 012: correction cards for the learner message of this turn, before `reply:done`. */
@@ -51,7 +54,12 @@ const SessionRef = z.object({ sessionId: Uuid });
 export const ClientPayloads = {
   [CLIENT_EVENTS.SESSION_JOIN]: SessionRef,
   /** `voice: false` skips speech synthesis for this reply (default true). */
-  [CLIENT_EVENTS.TURN_TEXT]: SessionRef.extend({ text: TurnText, voice: z.boolean().optional() }),
+  /** `advanceStep: true` moves an Image talk to its next step at once (feature 007). */
+  [CLIENT_EVENTS.TURN_TEXT]: SessionRef.extend({
+    text: TurnText,
+    voice: z.boolean().optional(),
+    advanceStep: z.boolean().optional(),
+  }),
   [CLIENT_EVENTS.TURN_AUDIO]: SessionRef.extend({
     audio: z
       .instanceof(ArrayBuffer)
@@ -65,6 +73,17 @@ export const ClientPayloads = {
   [CLIENT_EVENTS.MC_ADVANCE]: SessionRef,
   [CLIENT_EVENTS.SESSION_END]: SessionRef,
   [CLIENT_EVENTS.VIDEO_WATCHED]: SessionRef.extend(VideoWatched.shape),
+  [CLIENT_EVENTS.IMAGE_UPLOAD]: SessionRef.extend({
+    image: z
+      .instanceof(ArrayBuffer)
+      .refine((a) => a.byteLength >= 1 && a.byteLength <= IMAGE_LIMITS.UPLOAD_MAX_BYTES, {
+        error: 'image must be 1 byte to 5 MB',
+      }),
+    mime: ImageUploadMime,
+    /** An optional line that goes with the photo. */
+    text: TurnText.optional(),
+    voice: z.boolean().optional(),
+  }),
 } as const;
 
 /** Payload schema of each server → client event. */
@@ -84,7 +103,7 @@ export const ServerPayloads = {
     turnCount: z.int().min(0),
   }),
   [SERVER_EVENTS.REPLY_VIDEOS]: SessionRef.extend(VideosEvent.shape),
-  [SERVER_EVENTS.ATTACHMENT_IMAGE]: ImageResult,
+  [SERVER_EVENTS.REPLY_IMAGES]: SessionRef.extend(ImagesEvent.shape),
   [SERVER_EVENTS.MC_STATE]: z.object({
     state: z.string(),
     step: z.int().min(0),

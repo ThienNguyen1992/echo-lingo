@@ -33,4 +33,7 @@ export const LLM_ERROR_MESSAGES: Record<ConversationErrorCode, string> = {
   TOPIC_REJECTED: 'This topic cannot be used for practice',
   TOPIC_LIMIT_REACHED: 'You have made as many topics as you can today',
   FOLLOW_UP_DONE: 'This video was already talked about',
+  IMAGE_TOO_LARGE: 'The photo is larger than 5 MB',
+  IMAGE_UNSUPPORTED: 'The photo must be a jpg, png or webp',
+  IMAGE_UNREADABLE: 'The photo could not be read as a picture',
 };

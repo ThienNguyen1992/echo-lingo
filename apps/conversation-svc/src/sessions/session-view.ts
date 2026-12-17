@@ -68,6 +68,9 @@ export function toMessage(
     corrections: cards.map((card) => toCorrection(card, record.content)),
     videos: videos.map(toVideoCard),
     videoOffer: record.videoOfferTopic,
+    // Feature 007: filled from `message_images` and `messages.image_step` in phases 3 and 5.
+    images: [],
+    imageStep: null,
   };
 }
 
@@ -88,6 +91,8 @@ export function toSummary(session: SessionRecord, usedWordCount = 0): SessionSum
     topicTitle: session.topicSnapshot?.title ?? null,
     topicKind: session.topicSnapshot?.kind ?? null,
     targetWords,
+    // Feature 007: filled when the Image talk mode exists (phase 5).
+    imageTheme: null,
   };
 }
 

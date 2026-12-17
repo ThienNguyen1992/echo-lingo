@@ -66,6 +66,14 @@ export const conversationEnvSchema = z.object({
   MEDIA_SVC_URL: env.url({ protocols: ['http', 'https'] }),
   /** Time the model's video tool waits for media-svc, in ms, 1000–15000 (default 6 s; its own search takes 5). */
   VIDEO_TOOL_TIMEOUT_MS: env.int({ min: 1000, max: 15_000, default: 6000 }),
+
+  // Feature 007 (specs/007-image-discussion/research.md R5, R6, R11).
+  /** Time the model's picture tool waits for media-svc, in ms, 1000–15000 (default 6 s; its own search takes 5). */
+  IMAGE_TOOL_TIMEOUT_MS: env.int({ min: 1000, max: 15_000, default: 6000 }),
+  /** How long a photo may stay in temporary memory, in seconds, 60–7200 (default and most: 2 hours, FR-026). */
+  PICTURE_MEMORY_TTL_SEC: env.int({ min: 60, max: 7200, default: 7200 }),
+  /** All photos in temporary memory together, in bytes, 1 MB–512 MB (default 64 MB); the oldest leave first. */
+  PICTURE_MEMORY_MAX_BYTES: env.int({ min: 1_048_576, max: 536_870_912, default: 67_108_864 }),
 });
 
 export type ConversationConfig = AppConfig<typeof conversationEnvSchema>;

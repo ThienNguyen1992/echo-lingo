@@ -2,6 +2,15 @@ import { z } from 'zod';
 
 import { CefrLevel, ConversationMode, Uuid } from './common.js';
 import { Correction, CorrectionsEvent } from './corrections.js';
+import {
+  IMAGE_LIMITS,
+  IMAGE_UPLOAD_ERROR_CODES,
+  ImageCard,
+  ImagesEvent,
+  ImageStep,
+  ImageStoredTheme,
+  ImageThemeChoice,
+} from './image.js';
 import { SttWord } from './speech.js';
 import { TargetWordCount, TopicKind, TopicSnapshot, UsedWord } from './topics.js';
 import { VIDEO_LIMITS, VideoCard, VideosEvent, VideoTopic } from './video.js';
@@ -30,11 +39,12 @@ export type MessageState = z.infer<typeof MessageState>;
 export const TURN_TEXT_MAX = 1000;
 export const TurnText = z.string().trim().min(1).max(TURN_TEXT_MAX);
 
-/** Modes a learner can start: free talk (003), library topic and own topic (005). */
+/** Modes a learner can start: free talk (003), library topic and own topic (005), Image talk (007). */
 export const AVAILABLE_MODES = [
   'free',
   'topic',
   'custom',
+  'image',
 ] as const satisfies readonly ConversationMode[];
 
 /** Error codes added by feature 003 (on top of ERROR_CODES). */
@@ -53,6 +63,8 @@ export const CONVERSATION_ERROR_CODES = {
   TOPIC_LIMIT_REACHED: 'TOPIC_LIMIT_REACHED',
   // Feature 006 (rest-and-events.md §3): the follow-up question of this video was already made.
   FOLLOW_UP_DONE: 'FOLLOW_UP_DONE',
+  // Feature 007 (rest-and-events.md §3): an uploaded photo was refused.
+  ...IMAGE_UPLOAD_ERROR_CODES,
 } as const;
 export type ConversationErrorCode =
   (typeof CONVERSATION_ERROR_CODES)[keyof typeof CONVERSATION_ERROR_CODES];
@@ -74,6 +86,7 @@ export const CreateSessionRequest = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('free') }),
   z.strictObject({ mode: z.literal('topic'), topicId: Uuid }),
   z.strictObject({ mode: z.literal('custom'), topicId: Uuid }),
+  z.strictObject({ mode: z.literal('image'), theme: ImageThemeChoice }),
 ]);
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequest>;
 
@@ -95,6 +108,10 @@ export const Message = z.object({
   videos: z.array(VideoCard).max(VIDEO_LIMITS.MAX_CARDS).default([]),
   /** Feature 006: the topic of the video this partner message offered, null when it offered none. */
   videoOffer: VideoTopic.nullable().default(null),
+  /** Feature 007: the pictures of this message: stock photos under a partner message, an upload under a learner message ([] when none). */
+  images: z.array(ImageCard).max(IMAGE_LIMITS.MAX_PER_REPLY).default([]),
+  /** Feature 007: the Image talk step of a partner message (1 Describe … 4 Closing), null elsewhere. */
+  imageStep: ImageStep.nullable().default(null),
 });
 export type Message = z.infer<typeof Message>;
 
@@ -113,6 +130,8 @@ export const SessionSummary = z.object({
   topicKind: TopicKind.nullable().default(null),
   /** Feature 005: target words used out of the total (null for free talk). */
   targetWords: TargetWordCount.nullable().default(null),
+  /** Feature 007: the theme of an Image talk (a theme id or `own`), null for other modes. */
+  imageTheme: ImageStoredTheme.nullable().default(null),
 });
 export type SessionSummary = z.infer<typeof SessionSummary>;
 
@@ -145,6 +164,8 @@ export const TurnRequest = z.strictObject({
   text: TurnText,
   /** Feature 004: false skips speech synthesis for this reply (default true). */
   voice: z.boolean().optional(),
+  /** Feature 007: the learner pressed "Sang bước tiếp" (Image talk only; ignored elsewhere). */
+  advanceStep: z.boolean().optional(),
 });
 export type TurnRequest = z.infer<typeof TurnRequest>;
 
@@ -184,6 +205,8 @@ export const TURN_STREAM_EVENTS = {
   CORRECTIONS: 'corrections',
   /** Feature 006: the video cards of this turn, once, when the search returned (before `done`). */
   VIDEOS: 'videos',
+  /** Feature 007: the picture cards of this turn, once, as soon as they are found (before `done`). */
+  IMAGES: 'images',
   DONE: 'done',
   ERROR: 'error',
 } as const;
@@ -202,6 +225,7 @@ export const TurnStreamPayloads = {
   [TURN_STREAM_EVENTS.VOCAB]: z.object({ words: z.array(z.string().min(1)).min(1) }),
   [TURN_STREAM_EVENTS.CORRECTIONS]: CorrectionsEvent,
   [TURN_STREAM_EVENTS.VIDEOS]: VideosEvent,
+  [TURN_STREAM_EVENTS.IMAGES]: ImagesEvent,
   [TURN_STREAM_EVENTS.DONE]: z.object({ message: Message, turnCount: z.int().min(0) }),
   [TURN_STREAM_EVENTS.ERROR]: z.object({ code: ConversationErrorCode, message: z.string() }),
 } as const;
@@ -216,6 +240,7 @@ export const TurnStreamEvent = z.discriminatedUnion('event', [
   z.object({ event: z.literal('vocab'), data: TurnStreamPayloads.vocab }),
   z.object({ event: z.literal('corrections'), data: TurnStreamPayloads.corrections }),
   z.object({ event: z.literal('videos'), data: TurnStreamPayloads.videos }),
+  z.object({ event: z.literal('images'), data: TurnStreamPayloads.images }),
   z.object({ event: z.literal('done'), data: TurnStreamPayloads.done }),
   z.object({ event: z.literal('error'), data: TurnStreamPayloads.error }),
 ]);

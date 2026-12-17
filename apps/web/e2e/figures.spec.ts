@@ -55,6 +55,7 @@ const open: SessionDetail = {
   topicTitle: null,
   topicKind: null,
   targetWords: null,
+  imageTheme: null,
   topic: null,
   usedWords: [],
   messages: [
@@ -70,6 +71,8 @@ const open: SessionDetail = {
       corrections: [],
       videos: [],
       videoOffer: null,
+      images: [],
+      imageStep: null,
     },
   ],
 };
@@ -85,6 +88,7 @@ const history = Array.from({ length: 6 }, (_, i) => ({
   topicTitle: null,
   topicKind: null,
   targetWords: null,
+  imageTheme: null,
 }));
 
 test.afterEach(async ({ page }) => {
