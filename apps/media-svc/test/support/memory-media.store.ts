@@ -1,7 +1,7 @@
-import { VideoStore } from '../../src/videos/video-store';
+import { MediaStore } from '../../src/store/media-store';
 
 /** In-process stand-in for Redis with a clock the tests can move (same rules as the real store). */
-export class MemoryVideoStore extends VideoStore {
+export class MemoryMediaStore extends MediaStore {
   private readonly values = new Map<string, { value: unknown; expiresAt: number }>();
   /** Set to make every call fail, like an unreachable Redis. */
   down = false;

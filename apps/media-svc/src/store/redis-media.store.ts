@@ -1,9 +1,9 @@
 import Redis from 'ioredis';
 
-import { VideoStore } from './video-store';
+import { MediaStore } from './media-store';
 
-/** Adapter pattern: `VideoStore` on Redis. A failure surfaces as a rejected call, never as an event. */
-export class RedisVideoStore extends VideoStore {
+/** Adapter pattern: `MediaStore` on Redis. A failure surfaces as a rejected call, never as an event. */
+export class RedisMediaStore extends MediaStore {
   private readonly redis: Redis;
 
   constructor(url: string) {

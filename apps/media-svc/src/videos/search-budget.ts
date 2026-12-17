@@ -1,7 +1,8 @@
 import type { VideoUsage } from '@echo-lingo/contracts';
 
+import type { MediaStore } from '../store/media-store';
+
 import { UNITS_PER_SEARCH, VideoLimitReached, VideoQuotaExhausted } from './video-searcher';
-import type { VideoStore } from './video-store';
 
 export interface SearchBudgetOptions {
   /** Searches one learner may start per hour (FR-016). */
@@ -25,7 +26,7 @@ export class SearchBudget {
   private readonly now: () => Date;
 
   constructor(
-    private readonly store: VideoStore,
+    private readonly store: MediaStore,
     private readonly options: SearchBudgetOptions,
   ) {
     this.now = options.now ?? (() => new Date());

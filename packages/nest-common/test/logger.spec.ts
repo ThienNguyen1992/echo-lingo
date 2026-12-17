@@ -113,6 +113,18 @@ describe('JSON logs (data-model.md LogRecord)', () => {
     expect(line.req.query).toEqual({ q: '[Redacted]', level: 'B1' });
   });
 
+  it('keeps the saved address of a photo out of the logs (feature 007, FR-035)', async () => {
+    await request(app.getHttpServer())
+      .get('/hello?url=https%3A%2F%2Fimages.unsplash.com%2Fphoto-secret-1&page=2')
+      .set('x-request-id', 'log-test-0004');
+    const text = JSON.stringify(capture.lines);
+    expect(text).not.toMatch(/photo-secret-1/);
+    const line = capture.lines.find((l) => l.requestId === 'log-test-0004' && l.req) as {
+      req: { query: Record<string, string> };
+    };
+    expect(line.req.query).toEqual({ url: '[Redacted]', page: '2' });
+  });
+
   it('does not log health checks without a request id (Docker healthcheck noise)', async () => {
     const before = capture.lines.length;
     await request(app.getHttpServer()).get('/health');

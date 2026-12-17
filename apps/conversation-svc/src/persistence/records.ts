@@ -2,6 +2,9 @@ import type {
   CefrLevel,
   ConversationMode,
   CorrectionMode,
+  ImageProvider,
+  ImageStep,
+  ImageStoredTheme,
   MessageAuthor,
   MessageErrorCode,
   MessageState,
@@ -37,6 +40,8 @@ export interface SessionRecord {
   topicId: string | null;
   /** Feature 005 (data-model.md sessions.topic_snapshot): the topic as the session started it. */
   topicSnapshot: TopicSnapshot | null;
+  /** Feature 007 (data-model.md sessions.image_theme): the theme of an Image talk; null for every other mode. */
+  imageTheme: ImageStoredTheme | null;
 }
 
 /** Feature 005 data-model.md topics: a ready-made (library) or own role-play topic. */
@@ -86,6 +91,8 @@ export interface MessageRecord {
   words: SttWord[] | null;
   /** Feature 006 (data-model.md messages.video_offer_topic): the topic of the video this partner message offered. */
   videoOfferTopic: string | null;
+  /** Feature 007 (data-model.md messages.image_step): the Image talk step of this partner message, 1–4. */
+  imageStep: ImageStep | null;
 }
 
 export interface OutboxRecord {
@@ -133,5 +140,32 @@ export interface MessageVideoRecord {
   description: string;
   /** When the follow-up question of this card was made; null until then. */
   followedUpAt: Date | null;
+  createdAt: Date;
+}
+
+/**
+ * Feature 007 data-model.md message_images: one picture under one message. A `stock` row holds
+ * the whole photo's description; an `upload` row holds nothing about the photo (SD-15) and only
+ * says that one existed, so every other field is null.
+ */
+export interface MessageImageRecord {
+  id: string;
+  messageId: string;
+  /** Order of the picture under the message: 0, 1 or 2. */
+  position: number;
+  kind: 'stock' | 'upload';
+  provider: ImageProvider | null;
+  providerImageId: string | null;
+  url: string | null;
+  thumbUrl: string | null;
+  width: number | null;
+  height: number | null;
+  alt: string | null;
+  photographer: string | null;
+  photographerUrl: string | null;
+  pageUrl: string | null;
+  subject: string | null;
+  /** Unsplash's use-report address; never sent to the page. */
+  reportUrl: string | null;
   createdAt: Date;
 }

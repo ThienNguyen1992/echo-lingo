@@ -32,7 +32,8 @@ interface OllamaMessage {
  * Adapter pattern (https://refactoring.guru/design-patterns/adapter): a local Ollama server
  * (`POST /api/chat`, streamed) behind `LlmProvider`, for working offline with an open model. The
  * system instruction is the first `system` message; learner turns are `user`, partner turns
- * `assistant`. Token counts are logged, never the text. Uses the built-in `fetch`, no SDK.
+ * `assistant`. Token counts are logged, never the text. Uses the built-in `fetch`, no SDK. It
+ * ignores `LlmRequest.pictures` (and tools): an open local model is for offline work on the words only.
  */
 export class OllamaProvider extends LlmProvider {
   private readonly logger = new Logger(OllamaProvider.name);

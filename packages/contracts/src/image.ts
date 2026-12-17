@@ -48,9 +48,17 @@ const REPORT_PATH = /^\/photos\/[A-Za-z0-9_-]{1,64}\/download$/;
 export const ImageReportUrl = z
   .url({ protocol: /^https$/, hostname: /^api\.unsplash\.com$/ })
   .max(IMAGE_LIMITS.LINK_MAX)
-  .refine((value) => REPORT_PATH.test(new URL(value).pathname), {
-    error: 'must be /photos/<id>/download',
-  });
+  .refine(
+    (value) => {
+      // The check runs even when the address itself was refused, so it must not throw on garbage.
+      try {
+        return REPORT_PATH.test(new URL(value).pathname);
+      } catch {
+        return false;
+      }
+    },
+    { error: 'must be /photos/<id>/download' },
+  );
 
 /** The service's own photo id; it ends up in saved rows and links (`message_images.provider_image_id`). */
 export const IMAGE_ID = /^[A-Za-z0-9_-]{1,64}$/;

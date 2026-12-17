@@ -5,11 +5,11 @@ import { Test } from '@nestjs/testing';
 import pino from 'pino';
 import request from 'supertest';
 
+import { MEDIA_STORE } from '../src/store/media-store';
 import { FakeVideoSearcher } from '../src/videos/fake-video.searcher';
-import { VIDEO_STORE } from '../src/videos/video-store';
 import { BASE_VIDEO_SEARCHER } from '../src/videos/videos.module';
 
-import { MemoryVideoStore } from './support/memory-video.store';
+import { MemoryMediaStore } from './support/memory-media.store';
 
 // T054 (feature 006, FR-029): what media-svc writes to its log is counts and the kind of failure,
 // never the topic, the titles or who asked.
@@ -34,8 +34,8 @@ describe('media-svc logs', () => {
     // Loaded after the spy: the logger module opens its destination when AppModule is evaluated.
     const { AppModule } = jest.requireActual<{ AppModule: Type<unknown> }>('../src/app.module');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(VIDEO_STORE)
-      .useValue(new MemoryVideoStore())
+      .overrideProvider(MEDIA_STORE)
+      .useValue(new MemoryMediaStore())
       .overrideProvider(BASE_VIDEO_SEARCHER)
       .useValue(new FakeVideoSearcher())
       .compile();

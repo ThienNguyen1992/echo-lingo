@@ -2,11 +2,12 @@ import { VideoCandidate } from '@echo-lingo/contracts';
 import { Logger } from '@nestjs/common';
 import { z } from 'zod';
 
+import type { MediaStore } from '../store/media-store';
+
 import { normaliseTopic } from './normalise-topic';
 import type { SearchBudget } from './search-budget';
 import { VideoSearcher } from './video-searcher';
 import type { VideoSearchContext, VideoSearchOutcome } from './video-searcher';
-import type { VideoStore } from './video-store';
 
 const CachedEntry = z.object({ candidates: z.array(VideoCandidate).min(1).max(10) });
 
@@ -22,7 +23,7 @@ export class CachedVideoSearcher extends VideoSearcher {
 
   constructor(
     private readonly inner: VideoSearcher,
-    private readonly store: VideoStore,
+    private readonly store: MediaStore,
     private readonly budget: SearchBudget,
     private readonly ttlSec: number,
   ) {

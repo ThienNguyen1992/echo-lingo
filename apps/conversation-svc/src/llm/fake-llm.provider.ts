@@ -1,8 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { FAKE_LOOK, lookAt } from './fake-pictures';
 import { FOLLOW_UP_MARK, scriptedToolStep, textAfterTool } from './fake-tools';
 import { LlmError, LlmProvider } from './llm-provider';
-import type { LlmEvent, LlmRequest, LlmToolCall } from './llm-provider';
+import type { LlmEvent, LlmPicture, LlmRequest, LlmToolCall } from './llm-provider';
 
 export interface FakeLlmOptions {
   /** Pause between text pieces (ms). `trigger:slow` and "long story" use `slowDelayMs`. */
@@ -46,6 +47,8 @@ export const FAKE_TRIGGERS = {
 export class FakeLlmProvider extends LlmProvider {
   private readonly delayMs: number;
   private readonly slowDelayMs: number;
+  /** The pictures each request was given, in order (feature 007): tests read what the model was shown. */
+  readonly picturesSeen: Array<LlmPicture[] | undefined> = [];
 
   constructor({ delayMs = 0, slowDelayMs = 150 }: FakeLlmOptions = {}) {
     super();
@@ -55,6 +58,7 @@ export class FakeLlmProvider extends LlmProvider {
 
   async *streamChat(request: LlmRequest, signal: AbortSignal): AsyncIterable<LlmEvent> {
     const last = request.history.at(-1)?.text.toLowerCase() ?? '';
+    this.picturesSeen.push(request.pictures);
     if (request.purpose === 'reply') failOnTrigger(last);
     const { text, slow, call } = this.plan(request, last);
     const pause = slow ? this.slowDelayMs : this.delayMs;
@@ -76,6 +80,7 @@ export class FakeLlmProvider extends LlmProvider {
       const slow = request.systemInstruction.toLowerCase().includes(FAKE_TRIGGERS.SLOW);
       return { text: FAKE_FOLLOW_UP, slow };
     }
+    if (last.includes(FAKE_LOOK)) return { text: lookAt(request.pictures), slow: false };
     if (request.toolResult) return { text: textAfterTool(request.toolResult.result), slow: false };
     const tool = scriptedToolStep(request, last);
     if (tool) return { text: tool.text, slow: false, call: tool.call };

@@ -46,6 +46,7 @@ function makeSession(topicSnapshot: TopicSnapshot | null = SNAPSHOT): SessionRec
     turnCount: 0,
     topicId: topicSnapshot ? 'topic-1' : null,
     topicSnapshot,
+    imageTheme: null,
   };
 }
 
@@ -63,6 +64,7 @@ function makeLearnerMessage(content: string, id = 'msg-1'): MessageRecord {
     audioDurationMs: null,
     words: null,
     videoOfferTopic: null,
+    imageStep: null,
   };
 }
 

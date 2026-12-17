@@ -35,6 +35,18 @@ export interface LlmToolResult {
   result: Record<string, unknown>;
 }
 
+/**
+ * A picture the model looks at in this request (feature 007, research R5). The bytes are sent with
+ * the request and kept nowhere by the model adapter; the label is how the model is told which
+ * picture is which ("Picture 1 ...", "The learner's own photo"). A provider that cannot see
+ * pictures ignores them.
+ */
+export interface LlmPicture {
+  label: string;
+  mime: 'image/jpeg' | 'image/png' | 'image/webp';
+  data: Uint8Array;
+}
+
 export interface LlmRequest {
   /** `opener`: the partner starts the conversation; `reply`: answer the last learner turn. */
   purpose: 'opener' | 'reply';
@@ -48,6 +60,11 @@ export interface LlmRequest {
   tools?: LlmToolDeclaration[];
   /** Set on the second request of a tool round: the call the model made and its result. */
   toolResult?: LlmToolResult;
+  /**
+   * Pictures the model should look at while answering (feature 007): added after the last learner
+   * turn, or after the tool's answer in a tool round.
+   */
+  pictures?: LlmPicture[];
 }
 
 /** Token counts reported by the model, logged per turn (never the text). */

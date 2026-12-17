@@ -5,11 +5,11 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
+import { MEDIA_STORE } from '../src/store/media-store';
 import { FakeVideoSearcher } from '../src/videos/fake-video.searcher';
-import { VIDEO_STORE } from '../src/videos/video-store';
 import { BASE_VIDEO_SEARCHER } from '../src/videos/videos.module';
 
-import { MemoryVideoStore } from './support/memory-video.store';
+import { MemoryMediaStore } from './support/memory-media.store';
 
 // T051 (feature 006, US5, FR-016): the learner's hour and the day's allowance, and what a cache
 // hit costs (nothing).
@@ -26,8 +26,8 @@ describe('search limits', () => {
     Object.assign(process.env, { REDIS_URL: 'redis://127.0.0.1:9', ...env });
     fake = new FakeVideoSearcher();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(VIDEO_STORE)
-      .useValue(new MemoryVideoStore())
+      .overrideProvider(MEDIA_STORE)
+      .useValue(new MemoryMediaStore())
       .overrideProvider(BASE_VIDEO_SEARCHER)
       .useValue(fake)
       .compile();

@@ -1,4 +1,9 @@
-import type { CefrLevel, ConversationMode, TopicSnapshot } from '@echo-lingo/contracts';
+import type {
+  CefrLevel,
+  ConversationMode,
+  ImageStoredTheme,
+  TopicSnapshot,
+} from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import type { Prisma } from '../generated/prisma/client';
@@ -14,6 +19,8 @@ export interface NewSession {
   /** Feature 005: the topic and its copy, for topic and own-topic conversations only. */
   topicId?: string | null;
   topicSnapshot?: TopicSnapshot | null;
+  /** Feature 007: the theme of an Image talk (a surprise is already the theme it became). */
+  imageTheme?: ImageStoredTheme | null;
 }
 
 /** An event to write in the same transaction as the change (Transactional Outbox, R10). */
@@ -66,11 +73,18 @@ export function durationSec(startedAt: Date, endedAt: Date): number {
   return Math.max(0, Math.floor((endedAt.getTime() - startedAt.getTime()) / 1000));
 }
 
-type SessionRow = Omit<SessionRecord, 'topicSnapshot'> & { topicSnapshot: unknown };
+type SessionRow = Omit<SessionRecord, 'topicSnapshot' | 'imageTheme'> & {
+  topicSnapshot: unknown;
+  imageTheme: string | null;
+};
 
 /** A Prisma row as a record: the JSON snapshot was written from a TopicSnapshot. */
 function toRecord(row: SessionRow): SessionRecord {
-  return { ...row, topicSnapshot: (row.topicSnapshot ?? null) as TopicSnapshot | null };
+  return {
+    ...row,
+    topicSnapshot: (row.topicSnapshot ?? null) as TopicSnapshot | null,
+    imageTheme: row.imageTheme as ImageStoredTheme | null,
+  };
 }
 
 /** Adapter pattern: SessionRepository on the Prisma client. */

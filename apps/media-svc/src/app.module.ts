@@ -5,6 +5,7 @@ import { Module } from '@nestjs/common';
 
 import { mediaEnvSchema } from './config/env.schema';
 import { healthIndicators } from './health/health.config';
+import { ImagesModule } from './images/images.module';
 import { VideosModule } from './videos/videos.module';
 
 export const SERVICE_NAME = 'media-svc';
@@ -19,6 +20,7 @@ export const DEFAULT_PORT = 4003;
       healthIndicators,
     }),
     VideosModule,
+    ImagesModule,
   ],
 })
 export class AppModule {}

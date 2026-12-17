@@ -34,6 +34,8 @@ export const mediaEnvSchema = z.object({
   UNSPLASH_HOURLY_LIMIT: env.int({ min: 1, max: 5000, default: 45 }),
   /** Searches at Pexels per hour before it answers "no allowance"; its own limit is 200. */
   PEXELS_HOURLY_LIMIT: env.int({ min: 1, max: 200, default: 180 }),
+  /** `1` makes the first fake photo service fail so the second answers (local runs and tests only). */
+  FAKE_IMAGE_FAIL_FIRST: env.string().optional(),
 });
 
 export type MediaConfig = AppConfig<typeof mediaEnvSchema>;

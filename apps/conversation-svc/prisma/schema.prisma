@@ -109,6 +109,9 @@ model Session {
   topicId       String?          @map("topic_id") @db.Uuid
   /// Feature 005: copy of the topic when the session started (TopicSnapshot); never changes.
   topicSnapshot Json?            @map("topic_snapshot")
+  /// Feature 007: the theme of an Image talk (a theme id or `own`; a surprise is stored as the theme it became);
+  /// null for every other mode. Never changes.
+  imageTheme    String?          @map("image_theme") @db.VarChar(24)
   topic         Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
   messages      Message[]
   wordUses      TargetWordUse[]
@@ -138,10 +141,14 @@ model Message {
   /// Feature 006: the topic of the video this partner message offered ("Would you like to watch…?"),
   /// 1–120 characters, null when it offered none. A stopped or failed message never keeps it.
   videoOfferTopic String?         @map("video_offer_topic") @db.VarChar(120)
+  /// Feature 007: the step of an Image talk this partner message was in (1 Describe, 2 Guess, 3 Opinion,
+  /// 4 Closing); null everywhere else. A stopped or failed message keeps none.
+  imageStep       Int?            @map("image_step") @db.SmallInt
   session         Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   wordUses        TargetWordUse[]
   mistakes        Mistake[]
   videos          MessageVideo[]
+  images          MessageImage[]
 
   @@unique([sessionId, seq])
   @@map("messages")
@@ -270,4 +277,37 @@ model MessageVideo {
 
   @@unique([messageId, position])
   @@map("message_videos")
+}
+
+/// Feature 007 data-model.md message_images — one picture under one message: a stock photo under a
+/// partner message, or the mark of an uploaded photo under the learner message that carried it.
+/// An `upload` row has every stock column null: it holds nothing about the photo (SD-15).
+model MessageImage {
+  id              String   @id @default(uuid()) @db.Uuid
+  messageId       String   @map("message_id") @db.Uuid
+  /// Order of the picture under the message: 0, 1 or 2.
+  position        Int      @db.SmallInt
+  /// `stock` or `upload` (checked in the database).
+  kind            String   @db.VarChar(8)
+  /// `unsplash` or `pexels`; with `providerImageId` it is what "already shown" means.
+  provider        String?  @db.VarChar(16)
+  providerImageId String?  @map("provider_image_id") @db.VarChar(64)
+  /// An https address on `images.unsplash.com` or `images.pexels.com` (it is later used as a request target).
+  url             String?  @db.VarChar(500)
+  thumbUrl        String?  @map("thumb_url") @db.VarChar(500)
+  width           Int?
+  height          Int?
+  alt             String?  @db.VarChar(200)
+  photographer    String?  @db.VarChar(120)
+  photographerUrl String?  @map("photographer_url") @db.VarChar(300)
+  pageUrl         String?  @map("page_url") @db.VarChar(300)
+  /// The English subject the picture was searched for (the theme of "another picture").
+  subject         String?  @db.VarChar(80)
+  /// Unsplash's use-report address; never sent to the page.
+  reportUrl       String?  @map("report_url") @db.VarChar(300)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  message         Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, position])
+  @@map("message_images")
 }

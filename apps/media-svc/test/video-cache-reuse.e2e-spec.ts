@@ -6,11 +6,11 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
+import { MEDIA_STORE } from '../src/store/media-store';
 import { FakeVideoSearcher } from '../src/videos/fake-video.searcher';
-import { VIDEO_STORE } from '../src/videos/video-store';
 import { BASE_VIDEO_SEARCHER } from '../src/videos/videos.module';
 
-import { MemoryVideoStore } from './support/memory-video.store';
+import { MemoryMediaStore } from './support/memory-media.store';
 
 // T050 (feature 006, US5, FR-013, FR-014, FR-015): the same topic is not paid for twice.
 
@@ -21,14 +21,14 @@ describe('video results are reused', () => {
   const savedEnv = { ...process.env };
   let app: INestApplication;
   let fake: FakeVideoSearcher;
-  let store: MemoryVideoStore;
+  let store: MemoryMediaStore;
 
   beforeEach(async () => {
     Object.assign(process.env, { REDIS_URL: 'redis://127.0.0.1:9' });
     fake = new FakeVideoSearcher();
-    store = new MemoryVideoStore();
+    store = new MemoryMediaStore();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(VIDEO_STORE)
+      .overrideProvider(MEDIA_STORE)
       .useValue(store)
       .overrideProvider(BASE_VIDEO_SEARCHER)
       .useValue(fake)

@@ -10,7 +10,7 @@ import {
   VideoUnavailable,
 } from '../src/videos/video-searcher';
 
-import { MemoryVideoStore } from './support/memory-video.store';
+import { MemoryMediaStore } from './support/memory-media.store';
 
 // T011 (feature 006, FR-013, FR-014, FR-015, FR-016): the cache and the budget around a search.
 const USER = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c11';
@@ -20,7 +20,7 @@ function setup(
   options: { perLearnerPerHour?: number; dailyUnitLimit?: number; ttlSec?: number } = {},
 ) {
   const clock = { now: Date.parse('2026-12-16T10:00:00.000Z') };
-  const store = new MemoryVideoStore(() => clock.now);
+  const store = new MemoryMediaStore(() => clock.now);
   const fake = new FakeVideoSearcher();
   const budget = new SearchBudget(store, {
     perLearnerPerHour: options.perLearnerPerHour ?? 10,

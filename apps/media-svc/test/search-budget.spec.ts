@@ -1,7 +1,7 @@
 import { SearchBudget } from '../src/videos/search-budget';
 import { VideoLimitReached, VideoQuotaExhausted } from '../src/videos/video-searcher';
 
-import { MemoryVideoStore } from './support/memory-video.store';
+import { MemoryMediaStore } from './support/memory-media.store';
 
 // T010 (feature 006, FR-016): the day's counters and each learner's hour.
 const USER = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c11';
@@ -9,7 +9,7 @@ const OTHER = '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f';
 
 function setup(options: { perLearnerPerHour?: number; dailyUnitLimit?: number } = {}) {
   let now = new Date('2026-12-16T10:15:00.000Z');
-  const store = new MemoryVideoStore(() => now.getTime());
+  const store = new MemoryMediaStore(() => now.getTime());
   const budget = new SearchBudget(store, {
     perLearnerPerHour: 3,
     dailyUnitLimit: 1000,

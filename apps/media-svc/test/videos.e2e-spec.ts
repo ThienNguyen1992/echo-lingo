@@ -6,11 +6,11 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
+import { MEDIA_STORE } from '../src/store/media-store';
 import { FakeVideoSearcher } from '../src/videos/fake-video.searcher';
-import { VIDEO_STORE } from '../src/videos/video-store';
 import { BASE_VIDEO_SEARCHER } from '../src/videos/videos.module';
 
-import { MemoryVideoStore } from './support/memory-video.store';
+import { MemoryMediaStore } from './support/memory-media.store';
 
 // T012 (feature 006, contracts/rest-and-events.md §1): the two internal routes on the fake searcher.
 const USER = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c11';
@@ -20,14 +20,14 @@ describe('media-svc videos', () => {
   const savedEnv = { ...process.env };
   let app: INestApplication;
   let fake: FakeVideoSearcher;
-  let store: MemoryVideoStore;
+  let store: MemoryMediaStore;
 
   async function start(env: Record<string, string> = {}): Promise<void> {
     Object.assign(process.env, { REDIS_URL: 'redis://127.0.0.1:9', ...env });
     fake = new FakeVideoSearcher();
-    store = new MemoryVideoStore();
+    store = new MemoryMediaStore();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(VIDEO_STORE)
+      .overrideProvider(MEDIA_STORE)
       .useValue(store)
       .overrideProvider(BASE_VIDEO_SEARCHER)
       .useValue(fake)

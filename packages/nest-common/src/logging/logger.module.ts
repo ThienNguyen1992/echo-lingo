@@ -37,6 +37,8 @@ export const REDACTED_QUERY_PARAMS = [
   'id_token',
   // Search text, such as the topic of a video search (feature 006, FR-029).
   'q',
+  // The saved address of a photo that media-svc fetches for the model (feature 007, FR-035).
+  'url',
 ];
 
 interface SerializedRequest {

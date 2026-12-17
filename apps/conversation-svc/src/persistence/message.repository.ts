@@ -1,4 +1,10 @@
-import type { MessageAuthor, MessageErrorCode, MessageState, SttWord } from '@echo-lingo/contracts';
+import type {
+  ImageStep,
+  MessageAuthor,
+  MessageErrorCode,
+  MessageState,
+  SttWord,
+} from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from './prisma.service';
@@ -14,6 +20,8 @@ export interface NewMessage {
   words?: SttWord[] | null;
   /** Partner message that offered a video (feature 006): the trimmed topic, 1–120 characters. */
   videoOfferTopic?: string | null;
+  /** Partner message of an Image talk (feature 007): the step it was in, 1–4. */
+  imageStep?: ImageStep | null;
 }
 
 /** Tries before giving up when two writers take the same `seq` at once. */

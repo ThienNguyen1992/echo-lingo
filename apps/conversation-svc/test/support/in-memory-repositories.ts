@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
+import {
+  MessageImageRepository,
+  prepareImages,
+} from '../../src/persistence/message-image.repository';
+import type { NewMessageImage, SeenImage } from '../../src/persistence/message-image.repository';
 import { MessageVideoRepository } from '../../src/persistence/message-video.repository';
 import type { NewMessageVideo } from '../../src/persistence/message-video.repository';
 import type { NewMessage } from '../../src/persistence/message.repository';
@@ -8,6 +13,7 @@ import { MistakeRepository } from '../../src/persistence/mistake.repository';
 import type { NewMistake } from '../../src/persistence/mistake.repository';
 import { OutboxRepository } from '../../src/persistence/outbox.repository';
 import type {
+  MessageImageRecord,
   MessageRecord,
   MessageVideoRecord,
   OutboxRecord,
@@ -52,6 +58,7 @@ export class InMemoryStore {
   wordUses: WordUseRecord[] = [];
   mistakes: MistakeRecord[] = [];
   videos: MessageVideoRecord[] = [];
+  images: MessageImageRecord[] = [];
 
   messagesOf(sessionId: string): MessageRecord[] {
     return this.messages.filter((m) => m.sessionId === sessionId).sort((a, b) => a.seq - b.seq);
@@ -74,11 +81,17 @@ export class InMemorySessionRepository extends SessionRepository {
     super();
   }
 
-  create({ topicId = null, topicSnapshot = null, ...session }: NewSession): Promise<SessionRecord> {
+  create({
+    topicId = null,
+    topicSnapshot = null,
+    imageTheme = null,
+    ...session
+  }: NewSession): Promise<SessionRecord> {
     const record: SessionRecord = {
       ...session,
       topicId,
       topicSnapshot,
+      imageTheme,
       id: randomUUID(),
       status: 'open',
       startedAt: this.now(),
@@ -155,6 +168,7 @@ export class InMemoryMessageRepository extends MessageRepository {
       audioDurationMs: message.audioDurationMs ?? null,
       words: message.words ?? null,
       videoOfferTopic: message.videoOfferTopic ?? null,
+      imageStep: message.imageStep ?? null,
     };
     this.store.messages.push(record);
     return Promise.resolve({ ...record });
@@ -518,6 +532,102 @@ export class InMemoryMessageVideoRepository extends MessageVideoRepository {
   }
 }
 
+/** Every column an upload row leaves empty. */
+const NO_PHOTO = {
+  provider: null,
+  providerImageId: null,
+  url: null,
+  thumbUrl: null,
+  width: null,
+  height: null,
+  alt: null,
+  photographer: null,
+  photographerUrl: null,
+  pageUrl: null,
+  subject: null,
+  reportUrl: null,
+} as const;
+
+/** Feature 007: pictures under messages, with the same rules as the database adapter. */
+export class InMemoryMessageImageRepository extends MessageImageRepository {
+  private readonly now = tick();
+  private nextId = 1;
+
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  saveAll(items: NewMessageImage[]): Promise<MessageImageRecord[]> {
+    let ready: NewMessageImage[];
+    try {
+      ready = prepareImages(items);
+    } catch (error) {
+      // Like the database adapter, a refusal is a rejected promise, never a throw.
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    const saved: MessageImageRecord[] = [];
+    for (const item of ready) {
+      const exists = this.store.images.some(
+        (row) => row.messageId === item.messageId && row.position === item.position,
+      );
+      if (exists) continue;
+      const record = this.toRecord(item);
+      this.store.images.push(record);
+      saved.push({ ...record });
+    }
+    return Promise.resolve(saved);
+  }
+
+  /** A row as the database would store it: an upload keeps nothing about the photo. */
+  private toRecord(item: NewMessageImage): MessageImageRecord {
+    return {
+      ...NO_PHOTO,
+      ...(item.kind === 'stock' ? { ...item, reportUrl: item.reportUrl ?? null } : {}),
+      id: item.id ?? `00000000-0000-4000-9000-${String(this.nextId++).padStart(12, '0')}`,
+      messageId: item.messageId,
+      position: item.position,
+      kind: item.kind,
+      createdAt: this.now(),
+    };
+  }
+
+  cardsOfMessages(messageIds: string[]): Promise<Map<string, MessageImageRecord[]>> {
+    const cards = new Map<string, MessageImageRecord[]>();
+    const rows = this.store.images
+      .filter((row) => messageIds.includes(row.messageId))
+      .sort((a, b) => a.position - b.position);
+    for (const row of rows) {
+      cards.set(row.messageId, [...(cards.get(row.messageId) ?? []), { ...row }]);
+    }
+    return Promise.resolve(cards);
+  }
+
+  seenOfSession(sessionId: string): Promise<SeenImage[]> {
+    const inSession = new Set(this.store.messagesOf(sessionId).map((m) => m.id));
+    return Promise.resolve(
+      this.store.images.flatMap((row) =>
+        row.kind === 'stock' && row.provider && row.providerImageId && inSession.has(row.messageId)
+          ? [{ provider: row.provider, providerImageId: row.providerImageId }]
+          : [],
+      ),
+    );
+  }
+
+  latestWithStock(sessionId: string): Promise<MessageImageRecord[]> {
+    const partner = this.store
+      .messagesOf(sessionId)
+      .filter((m) => m.author === 'partner')
+      .reverse();
+    for (const message of partner) {
+      const rows = this.store.images
+        .filter((row) => row.messageId === message.id && row.kind === 'stock')
+        .sort((a, b) => a.position - b.position);
+      if (rows.length > 0) return Promise.resolve(rows.map((row) => ({ ...row })));
+    }
+    return Promise.resolve([]);
+  }
+}
+
 /** Overrides for `Test.createTestingModule(...).overrideProvider(...)`. */
 export function inMemoryRepositories(store = new InMemoryStore()) {
   return {
@@ -531,6 +641,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [WordUseRepository, new InMemoryWordUseRepository(store)],
       [MistakeRepository, new InMemoryMistakeRepository(store)],
       [MessageVideoRepository, new InMemoryMessageVideoRepository(store)],
+      [MessageImageRepository, new InMemoryMessageImageRepository(store)],
     ] as const,
   };
 }

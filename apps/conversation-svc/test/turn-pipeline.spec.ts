@@ -38,6 +38,7 @@ function context(): TurnContext {
       turnCount: 2,
       topicId: null,
       topicSnapshot: null,
+      imageTheme: null,
     },
     body: { text: 'hi' },
     signal: new AbortController().signal,

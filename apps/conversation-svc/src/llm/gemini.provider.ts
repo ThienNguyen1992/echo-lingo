@@ -12,6 +12,7 @@ import { LlmError, LlmProvider } from './llm-provider';
 import type {
   ChatTurn,
   LlmEvent,
+  LlmPicture,
   LlmRequest,
   LlmToolCall,
   LlmToolDeclaration,
@@ -61,7 +62,32 @@ export class GeminiProvider extends LlmProvider {
     return new GeminiProvider(new GoogleGenAI({ apiKey }).models, options);
   }
 
+  /**
+   * One request. When it carries pictures and the model refuses them before saying anything, the
+   * same request is sent once more without them, so the learner still gets an answer (feature 007).
+   */
   async *streamChat(request: LlmRequest, signal: AbortSignal): AsyncIterable<LlmEvent> {
+    if (!request.pictures?.length) {
+      yield* this.run(request, signal);
+      return;
+    }
+    let started = false;
+    try {
+      for await (const event of this.run(request, signal)) {
+        started = true;
+        yield event;
+      }
+      return;
+    } catch (error) {
+      if (started || signal.aborted || !refusedPictures(error)) throw error;
+      this.logger.warn('gemini refused the pictures: asking again without them');
+    }
+    const withoutPictures: LlmRequest = { ...request };
+    delete withoutPictures.pictures;
+    yield* this.run(withoutPictures, signal);
+  }
+
+  private async *run(request: LlmRequest, signal: AbortSignal): AsyncIterable<LlmEvent> {
     const state: StreamState = { parts: [] };
     try {
       const stream = await this.models.generateContentStream(this.params(request, signal));
@@ -90,6 +116,7 @@ export class GeminiProvider extends LlmProvider {
         : request.history;
     const contents = toContents(turns);
     if (request.toolResult) contents.push(...toolRound(request.toolResult));
+    if (request.pictures?.length) addPictures(contents, request.pictures);
     return {
       model: this.options.model,
       contents,
@@ -119,6 +146,26 @@ export function toContents(turns: ChatTurn[]): Content[] {
     contents.unshift({ role: 'user', parts: [{ text: '(The learner joins the conversation.)' }] });
   }
   return contents;
+}
+
+/**
+ * Puts the pictures at the end of the last user turn (after the learner's words, or after the
+ * tool's answer in a tool round), each one named by a text part so the model can tell them apart.
+ */
+export function addPictures(contents: Content[], pictures: LlmPicture[]): void {
+  const parts: Part[] = pictures.flatMap((picture) => [
+    { text: `${picture.label}:` },
+    { inlineData: { mimeType: picture.mime, data: Buffer.from(picture.data).toString('base64') } },
+  ]);
+  const last = contents.at(-1);
+  if (last?.role === 'user') last.parts = [...(last.parts ?? []), ...parts];
+  else contents.push({ role: 'user', parts });
+}
+
+/** The model said no to the request itself (a bad or too large picture), not to the conversation. */
+function refusedPictures(error: unknown): boolean {
+  const cause = error instanceof LlmError ? error.options.cause : undefined;
+  return cause instanceof ApiError && [400, 413, 415].includes(cause.status);
 }
 
 interface StreamState {

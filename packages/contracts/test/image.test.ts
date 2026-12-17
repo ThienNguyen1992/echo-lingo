@@ -14,6 +14,7 @@ import {
   IMAGE_THEMES,
   ImageCandidate,
   ImageCard,
+  ImageReportUrl,
   ImagesEvent,
   ImageSearchResult,
   ImageStep,
@@ -240,5 +241,13 @@ describe('turn stream and socket events', () => {
 
   it('no longer has the placeholder attachment:image event', () => {
     expect(Object.values(SERVER_EVENTS)).not.toContain('attachment:image');
+  });
+});
+
+describe('ImageReportUrl on garbage', () => {
+  it('refuses text that is not an address without throwing', () => {
+    for (const value of ['nonsense', '', 'http://', '/photos/a/download']) {
+      expect(ImageReportUrl.safeParse(value).success).toBe(false);
+    }
   });
 });

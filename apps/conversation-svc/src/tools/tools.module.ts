@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ImagesModule } from '../images/images.module';
 import { VideosModule } from '../videos/videos.module';
 
 import { CONVERSATION_TOOLS } from './conversation-tool';
@@ -9,7 +10,7 @@ import { ConversationToolRegistry } from './tool-registry';
 
 /** The tools the partner may call in a reply; a new tool is one more class in this list. */
 @Module({
-  imports: [VideosModule],
+  imports: [VideosModule, ImagesModule],
   providers: [
     OfferVideoTool,
     SuggestYoutubeVideoTool,

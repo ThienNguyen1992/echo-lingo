@@ -34,6 +34,9 @@ const MISTAKE_STATEMENT =
 // T006 (feature 006): 0005_videos adds one column to Message and the message_videos table.
 const VIDEO_COLUMNS = ['"video_offer_topic" VARCHAR(120)'];
 const VIDEO_STATEMENT = /"message_videos"/;
+// T018 (feature 007): 0006_images adds one column to Session, one to Message and the message_images table.
+const IMAGE_COLUMNS = ['"image_theme" VARCHAR(24)', '"image_step" SMALLINT'];
+const IMAGE_STATEMENT = /"message_images"/;
 const isColumn = (line: string, columns: string[]) =>
   columns.some((column) => line.trim() === `${column},`);
 
@@ -54,7 +57,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init … 0005_videos)', () => {
+describe('prisma/migrations (0001_init … 0006_images)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -69,14 +72,16 @@ describe('prisma/migrations (0001_init … 0005_videos)', () => {
           (line) =>
             !isColumn(line, VOICE_COLUMNS) &&
             !isColumn(line, TOPIC_COLUMNS) &&
-            !isColumn(line, VIDEO_COLUMNS),
+            !isColumn(line, VIDEO_COLUMNS) &&
+            !isColumn(line, IMAGE_COLUMNS),
         )
         .join('\n'),
     ).filter(
       (statement) =>
         !TOPIC_STATEMENT.test(statement) &&
         !MISTAKE_STATEMENT.test(statement) &&
-        !VIDEO_STATEMENT.test(statement),
+        !VIDEO_STATEMENT.test(statement) &&
+        !IMAGE_STATEMENT.test(statement),
     );
     expect(statements(migration('0001_init'))).toEqual(withoutLater);
   });
@@ -184,6 +189,49 @@ describe('prisma/migrations (0001_init … 0005_videos)', () => {
     );
     expect(migration('0005_videos')).toContain(
       'CREATE UNIQUE INDEX "message_videos_message_id_position_key"',
+    );
+  });
+
+  it('0006 adds the theme and step columns and exactly the image table statements of the schema, plus its check rules', () => {
+    const [header, ...rest] = migration('0006_images').split('-- Rules Prisma cannot express');
+    const generated = statements(header ?? '');
+    const addColumns = generated.filter(
+      (statement) =>
+        statement.startsWith('ALTER TABLE "sessions"') ||
+        statement.startsWith('ALTER TABLE "messages"'),
+    );
+    expect(addColumns.map((statement) => statement.replace(/\s+/g, ' '))).toEqual([
+      'ALTER TABLE "sessions" ADD COLUMN "image_theme" VARCHAR(24);',
+      'ALTER TABLE "messages" ADD COLUMN "image_step" SMALLINT;',
+    ]);
+    for (const column of IMAGE_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
+    const schemaStatements = statements(expected).filter((statement) =>
+      IMAGE_STATEMENT.test(statement),
+    );
+    const tableStatements = generated.filter((statement) => !addColumns.includes(statement));
+    expect([...tableStatements].sort()).toEqual([...schemaStatements].sort());
+    const checks = rest.join('');
+    for (const name of [
+      'sessions_image_theme_check',
+      'messages_image_step_check',
+      'message_images_position_check',
+      'message_images_kind_check',
+      'message_images_provider_check',
+      'message_images_provider_image_id_check',
+      'message_images_url_check',
+      'message_images_thumb_url_check',
+      'message_images_size_check',
+      'message_images_report_url_check',
+      'message_images_kind_columns_check',
+    ]) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
+    // Pictures go with their message, and a message holds one picture per position.
+    expect(migration('0006_images')).toContain(
+      '"message_images_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "messages"("id") ON DELETE CASCADE',
+    );
+    expect(migration('0006_images')).toContain(
+      'CREATE UNIQUE INDEX "message_images_message_id_position_key"',
     );
   });
 
