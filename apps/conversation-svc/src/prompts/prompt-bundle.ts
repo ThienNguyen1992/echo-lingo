@@ -22,8 +22,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   unchanged.
  * - 7: + `video.v1.md` (when to offer a video, the two tools, how to speak after a result, feature
  *   006) added to every reply; the other parts are unchanged.
+ * - 8: + `image.v1.md` (when a picture helps, the `show_image` tool, how to speak about pictures,
+ *   feature 007) added to every reply; the other parts are unchanged.
  */
-export const PROMPT_VERSION = 7;
+export const PROMPT_VERSION = 8;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

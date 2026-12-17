@@ -1,6 +1,7 @@
 import { VIDEO_LIMITS } from '@echo-lingo/contracts';
 import type { CefrLevel } from '@echo-lingo/contracts';
 
+import type { ImageState } from '../images/image-state';
 import type { ConversationModeStrategy, ModeContext } from '../modes/conversation-mode.strategy';
 import type { MessageVideoRecord } from '../persistence/records';
 import { quoteData } from '../videos/quote-data';
@@ -29,9 +30,11 @@ export class PromptBuilder {
     mode: ConversationModeStrategy,
     context: ModeContext = { level },
     videos?: VideoState,
+    images?: { state: ImageState; cannotSee: boolean },
   ): string {
     const builder = new PromptBuilder(bundle).persona().level(level).correction().length().safety();
     if (videos) builder.video(videos);
+    if (images) builder.image(images.state, images.cannotSee);
     return builder.mode(mode, { ...context, level }).build();
   }
 
@@ -92,6 +95,30 @@ export class PromptBuilder {
     if (state.declined.length > 0) {
       const topics = state.declined.map((topic) => `"${quoteTopic(topic)}"`).join(', ');
       lines.push(`Do not offer a video about these topics again yet: ${topics}`);
+    }
+    return this.add(lines.join('\n\n'));
+  }
+
+  /**
+   * Feature 007: when a picture helps and how to speak about pictures, then what the history says: a
+   * picture shown lately (the frequency rule) and the pictures now in front of the learner. Only a
+   * `reply` has it; the opener has no tools.
+   */
+  image(state: ImageState, cannotSee = false): this {
+    const lines = [this.bundle.part('image')];
+    if (state.shownRecently) {
+      lines.push(
+        'A picture was shown in one of your last two replies: do not call show_image unless the learner asks to see a picture.',
+      );
+    }
+    if (state.current.length > 0) {
+      const subjects = state.current.map((row) => `"${quoteTopic(row.subject ?? 'photo')}"`);
+      lines.push(`Pictures in front of the learner now: ${subjects.join(', ')}.`);
+      lines.push(
+        cannotSee
+          ? 'You cannot see these pictures right now: do not describe what is in them.'
+          : 'You can see these pictures as attached images: speak only about what is really in them.',
+      );
     }
     return this.add(lines.join('\n\n'));
   }

@@ -316,6 +316,9 @@ function bindServerEvents(
       store.dispatch({ type: 'corrections', event: { messageId, cards, hiddenCount } });
     },
   );
+  client.on(SERVER_EVENTS.REPLY_IMAGES, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_IMAGES>) => {
+    if (p.sessionId === sessionId) store.dispatch({ type: 'images', cards: p.cards });
+  });
   client.on(SERVER_EVENTS.REPLY_VIDEOS, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_VIDEOS>) => {
     if (p.sessionId === sessionId) store.dispatch({ type: 'videos', cards: p.cards });
   });

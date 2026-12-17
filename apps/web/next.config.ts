@@ -20,6 +20,13 @@ validateWebEnv();
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Feature 007: the two photo services' own image hosts, and nothing else.
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'images.pexels.com' },
+    ],
+  },
 };
 
 export default nextConfig;

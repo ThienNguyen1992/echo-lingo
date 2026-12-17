@@ -81,7 +81,10 @@ export class FakeLlmProvider extends LlmProvider {
       return { text: FAKE_FOLLOW_UP, slow };
     }
     if (last.includes(FAKE_LOOK)) return { text: lookAt(request.pictures), slow: false };
-    if (request.toolResult) return { text: textAfterTool(request.toolResult.result), slow: false };
+    if (request.toolResult) {
+      const { call, result } = request.toolResult;
+      return { text: textAfterTool(result, call, request.pictures), slow: false };
+    }
     const tool = scriptedToolStep(request, last);
     if (tool) return { text: tool.text, slow: false, call: tool.call };
     return this.script(request.purpose, last);

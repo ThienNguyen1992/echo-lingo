@@ -3,6 +3,7 @@ import type {
   Message,
   RepeatNotice,
   SentenceAudio,
+  ImagesEvent,
   VideosEvent,
 } from '@echo-lingo/contracts';
 
@@ -74,6 +75,10 @@ export class SpeakingEmitter implements TurnEmitter {
   /** Cards are not spoken: they pass straight through, before the line about them. */
   videos(event: VideosEvent): void {
     this.inner.videos(event);
+  }
+
+  images(event: ImagesEvent): void {
+    this.inner.images(event);
   }
 
   repeat(notice: RepeatNotice): void {

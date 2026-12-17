@@ -113,6 +113,7 @@ export class TurnsService {
         vocab: (words) => sse.send(TURN_STREAM_EVENTS.VOCAB, { words }),
         corrections: (event) => sse.send(TURN_STREAM_EVENTS.CORRECTIONS, event),
         videos: (event) => sse.send(TURN_STREAM_EVENTS.VIDEOS, event),
+        images: (event) => sse.send(TURN_STREAM_EVENTS.IMAGES, event),
         done: (message, turnCount) => sse.send(TURN_STREAM_EVENTS.DONE, { message, turnCount }),
       },
     });

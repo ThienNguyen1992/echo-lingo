@@ -19,6 +19,7 @@ import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
 import { ConversationModeRegistry } from '../modes/mode.registry';
+import { MessageImageRepository } from '../persistence/message-image.repository';
 import { MessageVideoRepository } from '../persistence/message-video.repository';
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';
@@ -52,6 +53,7 @@ export class SessionsService {
     private readonly wordUses: WordUseRepository,
     private readonly mistakes: MistakeRepository,
     private readonly videoCards: MessageVideoRepository,
+    private readonly imageCards: MessageImageRepository,
   ) {}
 
   /**
@@ -144,7 +146,9 @@ export class SessionsService {
     // Feature 006: the video cards of each partner message come back with the session.
     const partnerIds = messages.filter((m) => m.author === 'partner').map((m) => m.id);
     const videos = await this.videoCards.cardsOfMessages(partnerIds);
-    return toDetail(session, messages, uses, cards, videos);
+    // Feature 007: the pictures under each partner message come back with the session too.
+    const images = await this.imageCards.cardsOfMessages(partnerIds);
+    return toDetail(session, messages, uses, cards, videos, images);
   }
 
   /**

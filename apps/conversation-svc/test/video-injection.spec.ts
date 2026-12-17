@@ -1,6 +1,7 @@
 import type { VideoCandidate } from '@echo-lingo/contracts';
 import { VIDEO_LIMITS } from '@echo-lingo/contracts';
 
+import { NO_IMAGE_STATE } from '../src/images/image-state';
 import { FreeTalkMode } from '../src/modes/free-talk.mode';
 import { PromptBuilder } from '../src/prompts/prompt-builder';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
@@ -32,6 +33,8 @@ describe('a hostile title, channel and description', () => {
         userId: 'u',
         level: 'B1',
         signal: new AbortController().signal,
+        sessionId: 's1',
+        images: NO_IMAGE_STATE,
         pendingOfferTopic: 'pho',
       },
     );

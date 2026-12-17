@@ -52,6 +52,7 @@ function context(): TurnContext {
       vocab: jest.fn(),
       corrections: jest.fn(),
       videos: jest.fn(),
+      images: jest.fn(),
       done: jest.fn(),
     },
   });

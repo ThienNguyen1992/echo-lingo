@@ -49,6 +49,7 @@ function emitter(events: string[]): TurnEmitter & { cards: CorrectionsEvent[] } 
     repeat: jest.fn(),
     vocab: jest.fn(),
     videos: () => undefined,
+    images: () => undefined,
     corrections: (event) => {
       cards.push(event);
       events.push('corrections');

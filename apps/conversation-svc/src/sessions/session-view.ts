@@ -1,5 +1,7 @@
+import { StockImageCard } from '@echo-lingo/contracts';
 import type {
   Correction,
+  ImageCard,
   Message,
   SessionDetail,
   SessionSummary,
@@ -7,6 +9,7 @@ import type {
 } from '@echo-lingo/contracts';
 
 import type {
+  MessageImageRecord,
   MessageRecord,
   MessageVideoRecord,
   MistakeRecord,
@@ -49,11 +52,37 @@ export function toVideoCard(record: MessageVideoRecord): VideoCard {
   };
 }
 
+/**
+ * A saved picture as the page gets it: never the use-report address (data-model.md). An upload keeps
+ * nothing about the photo, so its card is only the mark that it was there (FR-026, FR-029). A row
+ * whose columns the database would not allow is left out rather than shown half.
+ */
+export function toImageCard(record: MessageImageRecord): ImageCard | null {
+  if (record.kind === 'upload') return { id: record.id, kind: 'upload', kept: false };
+  const stock = StockImageCard.safeParse({
+    id: record.id,
+    kind: 'stock',
+    provider: record.provider,
+    url: record.url,
+    thumbUrl: record.thumbUrl,
+    width: record.width,
+    height: record.height,
+    alt: record.alt,
+    photographer: record.photographer,
+    photographerUrl: record.photographerUrl,
+    pageUrl: record.pageUrl,
+    subject: record.subject,
+    kept: true,
+  });
+  return stock.success ? stock.data : null;
+}
+
 export function toMessage(
   record: MessageRecord,
   now = new Date(),
   cards: readonly MistakeRecord[] = [],
   videos: readonly MessageVideoRecord[] = [],
+  images: readonly MessageImageRecord[] = [],
 ): Message {
   return {
     id: record.id,
@@ -68,8 +97,10 @@ export function toMessage(
     corrections: cards.map((card) => toCorrection(card, record.content)),
     videos: videos.map(toVideoCard),
     videoOffer: record.videoOfferTopic,
-    // Feature 007: filled from `message_images` and `messages.image_step` in phases 3 and 5.
-    images: [],
+    images: [...images]
+      .sort((a, b) => a.position - b.position)
+      .flatMap((row) => toImageCard(row) ?? []),
+    // Feature 007: the step of Image talk is filled in phase 5.
     imageStep: null,
   };
 }
@@ -102,11 +133,18 @@ export function toDetail(
   wordUses: WordUseRecord[] = [],
   cards: ReadonlyMap<string, MistakeRecord[]> = new Map(),
   videos: ReadonlyMap<string, MessageVideoRecord[]> = new Map(),
+  images: ReadonlyMap<string, MessageImageRecord[]> = new Map(),
 ): SessionDetail {
   return {
     ...toSummary(session, wordUses.length),
     messages: messages.map((message) =>
-      toMessage(message, new Date(), cards.get(message.id), videos.get(message.id)),
+      toMessage(
+        message,
+        new Date(),
+        cards.get(message.id),
+        videos.get(message.id),
+        images.get(message.id),
+      ),
     ),
     topic: session.topicSnapshot,
     usedWords: wordUses.map(({ word, messageId }) => ({ word, messageId })),

@@ -1,6 +1,8 @@
 import type {
   CorrectionMode,
   CorrectionsEvent,
+  ImageCandidate,
+  ImagesEvent,
   Message,
   RepeatNotice,
   SentenceAudio,
@@ -10,6 +12,7 @@ import type {
 } from '@echo-lingo/contracts';
 
 import type { AnalysedMistake } from '../corrections/analysis-schema';
+import type { ImageState } from '../images/image-state';
 import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
 import type { MessageRecord, MessageVideoRecord, SessionRecord } from '../persistence/records';
@@ -35,6 +38,8 @@ export interface TurnEmitter {
   corrections(event: CorrectionsEvent): void;
   /** Feature 006: the video cards of this turn, once, before the model's line about them. */
   videos(event: VideosEvent): void;
+  /** Feature 007: the picture cards of this turn, once, before the model's line about them. */
+  images(event: ImagesEvent): void;
   done(message: Message, turnCount: number): void;
 }
 
@@ -52,6 +57,13 @@ export type AnalysisOutcome = { ok: true; mistakes: AnalysedMistake[] } | { ok: 
 export interface TurnVideo {
   id: string;
   video: VideoCandidate;
+}
+
+/** A stock photo shown in this turn: the id of its card (the page has it before the message is stored). */
+export interface TurnImage {
+  id: string;
+  subject: string;
+  photo: ImageCandidate;
 }
 
 /** Everything one turn needs and produces, handed from step to step. */
@@ -82,6 +94,10 @@ export interface TurnContext {
   offerTopic?: string;
   /** Feature 006: the cards shown in this reply, stored with the message. */
   videos?: TurnVideo[];
+  /** Feature 007: what the history says about pictures (LoadHistoryStep). */
+  imageState?: ImageState;
+  /** Feature 007: the stock photos shown in this reply, stored with the message. */
+  images?: TurnImage[];
   /** Feature 006: the card whose video was just watched; set in a follow-up turn, which has no learner message. */
   followUp?: MessageVideoRecord;
   /** Stage timings of this turn (never audio or text). */

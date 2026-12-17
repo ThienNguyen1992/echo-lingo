@@ -6,12 +6,14 @@ import type { ConversationConfig } from '../config/env.schema';
 import { HttpImageFinder } from './http-image.finder';
 import { ImageFinder } from './image-finder';
 import { InMemoryPictureMemory } from './in-memory-picture.memory';
+import { PictureLoader } from './picture-loader';
 import { PictureMemory } from './picture-memory';
 
 /** The way to media-svc for photos and the memory for the pictures of a conversation (feature 007). */
 @Module({
   providers: [
     { provide: ImageFinder, useClass: HttpImageFinder },
+    PictureLoader,
     {
       provide: PictureMemory,
       inject: [APP_CONFIG],
@@ -22,6 +24,6 @@ import { PictureMemory } from './picture-memory';
         }),
     },
   ],
-  exports: [ImageFinder, PictureMemory],
+  exports: [ImageFinder, PictureMemory, PictureLoader],
 })
 export class ImagesModule {}

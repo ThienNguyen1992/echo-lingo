@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { CorrectionsModule } from '../corrections/corrections.module';
+import { ImagesModule } from '../images/images.module';
 import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
 import { ToolsModule } from '../tools/tools.module';
@@ -72,7 +73,7 @@ const FOLLOW_UP = [
 ];
 
 @Module({
-  imports: [SessionsModule, CorrectionsModule, ToolsModule],
+  imports: [SessionsModule, CorrectionsModule, ToolsModule, ImagesModule],
   controllers: [TurnsController, AudioTurnsController, FollowUpController],
   providers: [
     ...new Set([...STEPS, ...AUDIO_STEPS, ...FOLLOW_UP]),

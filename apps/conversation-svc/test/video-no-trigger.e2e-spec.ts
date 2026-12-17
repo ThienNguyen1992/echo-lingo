@@ -43,13 +43,14 @@ describe('ordinary sentences never open a video', () => {
     expect(v.t.videos.calls).toEqual([]);
   });
 
-  it('declares both tools on every reply, so the choice is the model’s', async () => {
+  it('declares the video tools (and the image tool) on every reply, so the choice is the model’s', async () => {
     const replies = v.requests.filter((r) => r.purpose === 'reply');
     expect(replies.length).toBeGreaterThanOrEqual(ORDINARY.length);
     for (const reply of replies) {
       expect(reply.tools?.map((tool) => tool.name)).toEqual([
         'offer_video',
         'suggest_youtube_video',
+        'show_image',
       ]);
     }
   });

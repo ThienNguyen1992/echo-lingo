@@ -1,4 +1,5 @@
-import type { LlmRequest, LlmToolCall } from './llm-provider';
+import { lookAt } from './fake-pictures';
+import type { LlmPicture, LlmRequest, LlmToolCall } from './llm-provider';
 
 /**
  * How the scripted fake partner uses the video tools (feature 006): a small table that stands in for
@@ -41,6 +42,41 @@ export function topicOf(text: string): string {
     .slice(0, 120);
 }
 
+/** A wish to see a picture: the table that stands in for the model's judgement (feature 007). */
+const PICTURE_WISHES: Array<{
+  pattern: RegExp;
+  subjects: (match: RegExpExecArray) => string;
+  asked: 'yes' | 'no';
+}> = [
+  {
+    pattern:
+      /\bshow me (?:a |an |some )?(?:pictures?|photos?|images?) (?:of|about) (.+?)[\s.?!]*$/i,
+    subjects: (match) => match[1] ?? '',
+    asked: 'yes',
+  },
+  {
+    pattern: /\bfamous places in paris\b/i,
+    subjects: () => 'Eiffel Tower; Louvre; Arc de Triomphe',
+    asked: 'no',
+  },
+  { pattern: /\bnothing-found\b/i, subjects: () => 'nothing-found', asked: 'no' },
+  { pattern: /\bda nang\b/i, subjects: () => 'My Khe beach', asked: 'no' },
+  { pattern: /\beiffel tower\b/i, subjects: () => 'Eiffel Tower', asked: 'no' },
+];
+
+/** The partner shows a picture for these sentences, whatever else it was going to say. */
+function pictureStep(last: string): FakeToolStep | null {
+  for (const { pattern, subjects, asked } of PICTURE_WISHES) {
+    const match = pattern.exec(last);
+    if (!match) continue;
+    return {
+      text: 'Let me show you a picture! ',
+      call: { name: 'show_image', args: { subjects: subjects(match), learner_asked: asked } },
+    };
+  }
+  return null;
+}
+
 export interface FakeToolStep {
   /** The text the fake says first. */
   text: string;
@@ -59,23 +95,35 @@ function offerStep(last: string): FakeToolStep | null {
   };
 }
 
+/** The learner agrees to the pending video offer: the partner finds the videos. */
+function agreementStep(request: LlmRequest, last: string): FakeToolStep | null {
+  const pending = PENDING_OFFER_LINE.exec(request.systemInstruction)?.[1];
+  const declared = (request.tools ?? []).some((tool) => tool.name === 'suggest_youtube_video');
+  if (!declared || !pending || !AGREEMENT.test(last)) return null;
+  return {
+    text: 'Great choice! Let me find something for you. ',
+    call: { name: 'suggest_youtube_video', args: {} },
+  };
+}
+
 /** What the fake partner does for this request when tools are declared, or null for the plain reply. */
 export function scriptedToolStep(request: LlmRequest, last: string): FakeToolStep | null {
   const names = new Set((request.tools ?? []).map((tool) => tool.name));
   if (names.size === 0 || request.purpose !== 'reply') return null;
-  const pending = PENDING_OFFER_LINE.exec(request.systemInstruction)?.[1];
-  if (names.has('suggest_youtube_video') && pending && AGREEMENT.test(last)) {
-    return {
-      text: 'Great choice! Let me find something for you. ',
-      call: { name: 'suggest_youtube_video', args: {} },
-    };
-  }
-  if (names.has('offer_video')) return offerStep(last);
-  return null;
+  const agreed = agreementStep(request, last);
+  if (agreed) return agreed;
+  const picture = names.has('show_image') ? pictureStep(last) : null;
+  if (picture) return picture;
+  return names.has('offer_video') ? offerStep(last) : null;
 }
 
 /** The line the fake writes once a tool answered (the model's "one short sentence after the result"). */
-export function textAfterTool(result: Record<string, unknown>): string {
+export function textAfterTool(
+  result: Record<string, unknown>,
+  call?: LlmToolCall,
+  pictures?: LlmPicture[],
+): string {
+  if (call?.name === 'show_image') return textAfterImage(result, pictures);
   switch (result['status']) {
     case 'ok':
       return 'Here are some videos for you. Watch one, then tell me what you think!';
@@ -85,5 +133,27 @@ export function textAfterTool(result: Record<string, unknown>): string {
       return 'Which video do you mean? Tell me what you would like to see.';
     default:
       return "I can't show videos right now, but I'd love to keep talking. What else is on your mind?";
+  }
+}
+
+/** The line after `show_image`: it looks at the photo only when the request carried it (FR-021). */
+function textAfterImage(result: Record<string, unknown>, pictures?: LlmPicture[]): string {
+  switch (result['status']) {
+    case 'ok': {
+      const shown = Array.isArray(result['pictures']) ? result['pictures'].length : 1;
+      if (shown > 1)
+        return 'Here are some pictures! Which of these would you like to visit first? Why?';
+      if (result['cannot_see'] || !pictures?.length)
+        return 'Here is a photo for you. What do you think of it?';
+      return `Here you go! ${lookAt(pictures)}`;
+    }
+    case 'none':
+      return "I couldn't find a good photo for that, sorry. Shall we keep talking about it?";
+    case 'exhausted':
+      return "That's all the photos I have of this. Would you like to see something else?";
+    case 'too_soon':
+      return "Let's keep talking about it. What else can you tell me?";
+    default:
+      return "I can't show pictures right now, but I'd love to keep talking. What else is on your mind?";
   }
 }

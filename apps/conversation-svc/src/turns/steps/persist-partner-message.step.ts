@@ -3,9 +3,14 @@ import { Injectable } from '@nestjs/common';
 
 import { llmErrorCode } from '../../llm/llm-error-code';
 import { LlmError } from '../../llm/llm-provider';
+import { MessageImageRepository } from '../../persistence/message-image.repository';
 import { MessageVideoRepository } from '../../persistence/message-video.repository';
 import { MessageRepository } from '../../persistence/message.repository';
-import type { MessageRecord, MessageVideoRecord } from '../../persistence/records';
+import type {
+  MessageImageRecord,
+  MessageRecord,
+  MessageVideoRecord,
+} from '../../persistence/records';
 import { SessionRepository } from '../../persistence/session.repository';
 import { toMessage } from '../../sessions/session-view';
 import { TurnStep } from '../turn-step';
@@ -25,6 +30,7 @@ export class PersistPartnerMessageStep extends TurnStep {
     private readonly messages: MessageRepository,
     private readonly sessions: SessionRepository,
     private readonly videoCards: MessageVideoRepository,
+    private readonly imageCards: MessageImageRepository,
   ) {
     super();
   }
@@ -37,10 +43,14 @@ export class PersistPartnerMessageStep extends TurnStep {
     if (!content) throw new LlmError('unavailable', 'the model returned no text');
     context.partnerMessage = await this.store(context, content, stopped);
     const cards = stopped ? [] : await this.saveVideos(context);
+    const pictures = stopped ? [] : await this.saveImages(context);
     // A follow-up after a video answers no learner message, so it adds no turn.
     if (!stopped && !context.followUp)
       context.turnCount = await this.sessions.incrementTurnCount(context.session.id);
-    context.emit.done(toMessage(context.partnerMessage, new Date(), [], cards), context.turnCount);
+    context.emit.done(
+      toMessage(context.partnerMessage, new Date(), [], cards, pictures),
+      context.turnCount,
+    );
     if (failure !== undefined) throw failure;
     await next();
   }
@@ -55,6 +65,32 @@ export class PersistPartnerMessageStep extends TurnStep {
       // Feature 006: a stopped or failed reply keeps neither the offer nor the cards.
       videoOfferTopic: stopped ? null : (context.offerTopic ?? null),
     });
+  }
+
+  /** Feature 007: the photos shown in this reply, saved under it with the ids the page already has. */
+  private saveImages(context: TurnContext): Promise<MessageImageRecord[]> {
+    const messageId = context.partnerMessage?.id;
+    if (!messageId || !context.images?.length) return Promise.resolve([]);
+    return this.imageCards.saveAll(
+      context.images.map(({ id, subject, photo }, position) => ({
+        kind: 'stock' as const,
+        id,
+        messageId,
+        position,
+        provider: photo.provider,
+        providerImageId: photo.imageId,
+        url: photo.url,
+        thumbUrl: photo.thumbUrl,
+        width: photo.width,
+        height: photo.height,
+        alt: photo.alt,
+        photographer: photo.photographer,
+        photographerUrl: photo.photographerUrl,
+        pageUrl: photo.pageUrl,
+        subject,
+        reportUrl: photo.reportUrl ?? null,
+      })),
+    );
   }
 
   /** The cards shown in this reply, saved under it with the ids the page already has. */

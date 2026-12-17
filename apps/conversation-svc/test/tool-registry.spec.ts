@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 
+import { NO_IMAGE_STATE } from '../src/images/image-state';
 import type { LlmToolDeclaration } from '../src/llm/llm-provider';
 import { ConversationTool } from '../src/tools/conversation-tool';
 import type { ToolContext, ToolOutcome } from '../src/tools/conversation-tool';
@@ -12,6 +13,8 @@ function context(overrides: Partial<ToolContext> = {}): ToolContext {
     level: 'B1',
     signal: new AbortController().signal,
     pendingOfferTopic: null,
+    sessionId: 's',
+    images: NO_IMAGE_STATE,
     ...overrides,
   };
 }

@@ -4,7 +4,7 @@
 > Mục tiêu: đối tác AI đưa ảnh thật (Unsplash, dự phòng Pexels) khi ảnh giúp hiểu hơn; có chế độ "Image talk" dẫn 3 bước Mô tả → Đoán → Ý kiến như phần tả tranh IELTS; người học tự tải ảnh của mình lên (jpg/png/webp ≤ 5 MB, không lưu trên máy chủ); đối tác thực sự nhìn ảnh để hỏi và sửa câu mô tả.
 > Phụ thuộc: 006 (tool, media-svc, cache), 003–005 (lượt hội thoại, socket, chế độ), 012 (chế độ sửa lỗi), 002 (cấp độ).
 > Xong khi: ảnh chỉ hiện khi có ích (≤ 1 trong 20 câu thường); "Ảnh khác" không lặp; Image talk đi đủ 3 bước, chỉ báo khớp; ảnh tải lên không để lại bản sao nào; Unsplash lỗi thì sang Pexels; cùng chủ đề trong 24 giờ không tìm lại; đo trên 10 ảnh: câu hỏi mở đầu nhắc ≥ 9/10 chi tiết nhìn thấy, không bịa.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1 đã commit (6/87 task, còn T006 cần owner); chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–2 đã commit (21/87 task, còn T006 cần owner); chưa push.
 
 ## Quyết định đã chốt
 
@@ -22,7 +22,7 @@
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Setup: contracts, biến môi trường, `sharp`, ảnh mẫu, khung bộ câu (T006 spike là việc của owner) | T001–T005, T007 | `feature-07-image-discussion-phase-01-setup` | `a932943` | 🟡 đã commit, chưa push (T006 cần owner) |
-| 02 | Nền: 2 refactoring, media-svc tìm ảnh (Unsplash → Pexels, cache, hạn mức, tải byte), migration, `ImageFinder`, bộ nhớ tạm, ảnh trong `LlmProvider` | T008–T022 | `feature-07-image-discussion-phase-02-foundational` | — | ⚪ chưa làm |
+| 02 | Nền: 2 refactoring, media-svc tìm ảnh (Unsplash → Pexels, cache, hạn mức, tải byte), migration, `ImageFinder`, bộ nhớ tạm, ảnh trong `LlmProvider` | T008–T022 | `feature-07-image-discussion-phase-02-foundational` | `a4bb130` | 🟡 đã commit, chưa push |
 | 03 | US1: ảnh thật khi có ích (tool `show_image`, sự kiện `images`, thẻ ảnh, nhãn, ghi công, phóng to) | T023–T036 | `feature-07-image-discussion-phase-03-us1-pictures-when-helpful` | — | ⚪ chưa làm |
 | 04 | US3: "Ảnh khác" không lặp | T037–T040 | `feature-07-image-discussion-phase-04-us3-another-picture` | — | ⚪ chưa làm |
 | 05 | US2: Image talk 3 bước, chủ đề, chỉ báo bước | T041–T052 | `feature-07-image-discussion-phase-05-us2-image-talk` | — | ⚪ chưa làm |
@@ -56,6 +56,34 @@ Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T
 **Chưa làm:** T006 (owner): thử gửi ảnh cho Gemini thật, cả ở lượt tool, ghi kết quả vào `research.md`.
 
 **Checkpoint:** chưa có hành vi mới; chỉ có hình dạng dữ liệu, cấu hình và ảnh mẫu.
+
+## Phase 2 — Nền 🟡 (T008–T022)
+
+**Đã làm:**
+- Hai refactoring của code 006 (ghi trong `docs/refactoring-log.md`): `VideoStore` → `MediaStore` (cùng `RedisMediaStore`, `MemoryMediaStore`, token `MEDIA_STORE`, một `StoreModule` dùng chung cho video và ảnh); khối "hạn chót + cầu dao" trong `ResilientVideoSearcher` tách thành `ResilientCall` dùng lại cho ảnh. Test 006 vẫn xanh.
+- media-svc tìm ảnh (`src/images/`): luật lọc ảnh (ngang, rộng ≥ 1000, https đúng host của dịch vụ, có tên tác giả và link, tối đa 10, không trùng), adapter Unsplash và Pexels (mỗi bên một hàm ánh xạ), `ImageBudget` (giờ của người học, giờ của từng dịch vụ, số liệu trong ngày), các decorator Budgeted / LearnerLimited / Resilient / Fallback (Unsplash hết hạn mức hoặc lỗi hoặc rỗng thì sang Pexels; tổng 5 giây) / Cached (24 giờ, không lưu lỗi hay rỗng), `HttpImageFetcher` (chỉ https trên hai host ảnh, không theo redirect, ≤ 3 MB, 3 giây, chỉ jpeg/png/webp và byte đầu khớp loại), bản giả cho chạy cục bộ.
+- Bốn route nội bộ `GET /images/search`, `GET /images/content`, `POST /images/report`, `GET /images/usage`; tham số `url` được che trong log. Thiếu mã người học trả 401 như route video.
+- conversation-svc: migration `0006_images` (cột `sessions.image_theme`, `messages.image_step`, bảng `message_images` với các ràng buộc), đã chạy trên `conversation_db` ở máy; `MessageImageRepository` (Prisma + bộ nhớ, dùng chung một bộ test hợp đồng); `ImageFinder` (HTTP + bản giả); `PictureMemory` trong tiến trình (3 ảnh/phiên, giới hạn byte, tối đa 2 giờ, quét mỗi phút); `LlmRequest.pictures` (mô hình giả chỉ "nhìn thấy" khi được đưa ảnh; Gemini gửi ảnh nội tuyến, thử lại một lần không ảnh nếu bị từ chối).
+- Chưa nối vào hội thoại: tool `show_image`, thẻ ảnh… làm ở phase 3.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 2.1 | Hai refactoring không đổi hành vi (T008, T009) | `cd apps/media-svc; npx jest` | 232 test pass (gồm các test video của 006) |
+| 2.2 | Luật lọc ảnh, chuẩn hoá chủ đề, host được phép, bản giả (T010, T011) | `npx jest filter-candidates fake-image` | 38 pass |
+| 2.3 | Adapter Unsplash và Pexels trên câu trả lời ghi sẵn: bình thường, rỗng, 403/429 hết hạn mức, 5xx, thiếu tên tác giả (T012, T013) | `npx jest unsplash pexels` | 16 pass |
+| 2.4 | Hạn mức, decorator, fallback sang Pexels, cache 24 giờ không tìm lại (T014, T015) | `npx jest image-budget budgeted fallback cached-image resilient-image` | 31 pass |
+| 2.5 | Tải ảnh an toàn: host lạ, http, userinfo, redirect, quá 3 MB, sai loại, quá giờ, 404 (T016) | `npx jest http-image` | 11 pass |
+| 2.6 | Bốn route và log không lộ tham số `url` (T017) | `npx jest images.controller` rồi `npm run test --workspace=@echo-lingo/nest-common` | 15 pass; 77 pass |
+| 2.7 | Migration khớp schema và các ràng buộc (T018) | `cd apps/conversation-svc; npx jest migration` | 7 pass |
+| 2.8 | Kho ảnh trên PostgreSQL thật, gồm ràng buộc của cơ sở dữ liệu (T018, T019) | `npm run db:migrate:local`, đặt `CONVERSATION_DB_TEST_URL` (từ `.env`), `npm run test:int -- message-image` | 34 pass (cùng message-video) |
+| 2.9 | Kho ảnh trong bộ nhớ, `ImageFinder`, `PictureMemory`, ảnh trong mô hình (T019–T022) | `npx jest message-image http-image picture-memory llm-pictures gemini-pictures` | pass |
+| 2.10 | Không có gì vỡ | `npm run typecheck; npx eslint .` | không lỗi; 31 cảnh báo (mức nền) |
+
+**Chưa làm / cần owner:** T006 (thử gửi ảnh cho Gemini thật, cả ở lượt tool). Các tên trường của Unsplash và Pexels viết theo tài liệu công khai, owner kiểm với khoá thật ở phase 9 (mỗi dịch vụ chỉ một hàm ánh xạ).
+
+**Checkpoint:** chưa có hành vi nhìn thấy được; chạy `media-svc` không khoá sẽ dùng bản giả và ghi một cảnh báo.
 
 ## Hướng dẫn test
 

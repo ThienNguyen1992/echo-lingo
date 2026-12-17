@@ -2,6 +2,8 @@ import { APP_CONFIG } from '@echo-lingo/nest-common';
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { ConversationConfig } from '../../config/env.schema';
+import { buildImageState } from '../../images/image-state';
+import { MessageImageRepository } from '../../persistence/message-image.repository';
 import { MessageVideoRepository } from '../../persistence/message-video.repository';
 import { MessageRepository } from '../../persistence/message.repository';
 import type { MessageRecord } from '../../persistence/records';
@@ -17,6 +19,7 @@ export class LoadHistoryStep extends TurnStep {
   constructor(
     private readonly messages: MessageRepository,
     private readonly videoCards: MessageVideoRepository,
+    private readonly imageCards: MessageImageRepository,
     @Inject(APP_CONFIG) private readonly config: Pick<ConversationConfig, 'LLM_HISTORY_TURNS'>,
   ) {
     super();
@@ -31,6 +34,9 @@ export class LoadHistoryStep extends TurnStep {
       .filter((message) => message.state !== 'failed' && message.content.length > 0)
       .map((message) => ({ role: message.author, text: message.content }));
     context.videoState = await this.videoStateOf(recent);
+    // Feature 007: one read of the saved pictures of the recent partner messages (FR-003, R5).
+    const partnerIds = recent.filter((m) => m.author === 'partner').map((m) => m.id);
+    context.imageState = buildImageState(recent, await this.imageCards.cardsOfMessages(partnerIds));
     await next();
   }
 

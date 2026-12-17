@@ -1,10 +1,17 @@
-import type { Correction, MessageAuthor, MessageState, VideoCard } from '@echo-lingo/contracts';
+import type {
+  Correction,
+  ImageCard,
+  MessageAuthor,
+  MessageState,
+  VideoCard,
+} from '@echo-lingo/contracts';
 import { Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { ListenAgain } from '@/components/conversation/listen-again';
 import { CorrectionCard } from '@/components/corrections/correction-card';
+import { ImageCards } from '@/components/images/image-cards';
 import { VideoCards } from '@/components/videos/video-cards';
 import type { SpokenSentence } from '@/lib/conversation/conversation-store';
 import {
@@ -45,6 +52,8 @@ interface MessageBubbleProps {
   hiddenCount?: number;
   /** Feature 006: the video cards under a partner message. */
   videos?: readonly VideoCard[];
+  /** Feature 007: the picture cards under a partner message. */
+  images?: readonly ImageCard[];
   /** The stored message id, for the cards (absent while the reply is being written). */
   messageId?: string;
   /** Feature 006: the learner watched a card's video (the end of it, or "Đã xem xong"). */
@@ -70,6 +79,7 @@ export function MessageBubble({
   sessionId,
   hiddenCount = 0,
   videos,
+  images,
   messageId,
   onVideoWatched,
 }: MessageBubbleProps) {
@@ -100,6 +110,7 @@ export function MessageBubble({
         listenDisabled={listenDisabled}
         ownVoice={ownVoice}
       />
+      <ImageCards cards={images} />
       <VideoCards cards={videos} messageId={messageId} onWatched={onVideoWatched} />
       <LearnerCards
         learner={learner}

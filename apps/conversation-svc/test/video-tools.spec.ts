@@ -1,5 +1,6 @@
 import type { VideoCandidate } from '@echo-lingo/contracts';
 
+import { NO_IMAGE_STATE } from '../src/images/image-state';
 import type { ToolContext } from '../src/tools/conversation-tool';
 import { OfferVideoTool } from '../src/tools/offer-video.tool';
 import { quoted, SuggestYoutubeVideoTool } from '../src/tools/suggest-youtube-video.tool';
@@ -8,7 +9,14 @@ import { FakeVideoFinder } from '../src/videos/fake-video.finder';
 // T019 (feature 006, FR-003, FR-004, FR-008, FR-026): the two tools the partner may call.
 
 function context(pendingOfferTopic: string | null): ToolContext {
-  return { userId: 'u1', level: 'A2', signal: new AbortController().signal, pendingOfferTopic };
+  return {
+    userId: 'u1',
+    level: 'A2',
+    signal: new AbortController().signal,
+    pendingOfferTopic,
+    sessionId: 's1',
+    images: NO_IMAGE_STATE,
+  };
 }
 
 const VIDEO = (n: number, extra: Partial<VideoCandidate> = {}): VideoCandidate => ({

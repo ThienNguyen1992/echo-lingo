@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, level, new FreeTalkMode());
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 6 (role-play.v6 and topic-generator.v6 added; free-talk text is unchanged)', () => {
-    expect(PROMPT_VERSION).toBe(7);
-    expect(bundle.versionFor('free')).toBe('free@7');
+  it('uses bundle version 8 (image.v1 added; the instruction without the picture part is unchanged)', () => {
+    expect(PROMPT_VERSION).toBe(8);
+    expect(bundle.versionFor('free')).toBe('free@8');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {

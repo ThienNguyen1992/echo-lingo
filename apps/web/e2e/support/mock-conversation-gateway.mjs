@@ -271,6 +271,60 @@ function scriptedVideo(sessionId, text) {
   return null;
 }
 
+/** Feature 007: the photo cards the mock "finds" (the page asks the two photo hosts for their pictures). */
+const photoCard = (n, subject, alt) => ({
+  id: randomUUID(),
+  kind: 'stock',
+  provider: 'unsplash',
+  url: `https://images.unsplash.com/mock-${n}?w=1080`,
+  thumbUrl: `https://images.unsplash.com/mock-${n}?w=400`,
+  width: 1200,
+  height: 800,
+  alt,
+  photographer: 'Lan Pham',
+  photographerUrl: 'https://unsplash.com/@lanpham?utm_source=echolingo&utm_medium=referral',
+  pageUrl: `https://unsplash.com/photos/mock-${n}?utm_source=echolingo&utm_medium=referral`,
+  subject,
+  kept: true,
+});
+
+/**
+ * Feature 007: "I want to visit Da Nang" gets one photo, "famous places in Paris" three, between the
+ * first words and the line about them, like the real stream; "nothing-found" gets a calm line and no
+ * card; anything else is an ordinary reply.
+ */
+function scriptedImages(text) {
+  if (/\bda nang\b/i.test(text)) {
+    return {
+      reply: 'Let me show you a picture! Here is My Khe beach. What can you see?',
+      splitAfter: 'Let me show you a picture! ',
+      images: [photoCard(1, 'My Khe beach', 'Waves on a sandy beach')],
+    };
+  }
+  if (/famous places in paris/i.test(text)) {
+    return {
+      reply: 'Here are some famous places! Which of these would you like to visit first? Why?',
+      splitAfter: 'Here are some famous places! ',
+      images: [
+        photoCard(1, 'Eiffel Tower', 'A tall iron tower at sunset'),
+        photoCard(2, 'Louvre', 'A glass pyramid in front of a palace'),
+        photoCard(3, 'Arc de Triomphe', 'A stone arch at the end of a wide street'),
+      ],
+    };
+  }
+  if (/nothing-found/i.test(text)) {
+    return {
+      reply: "I couldn't find a good photo for that, sorry. Shall we keep talking about it?",
+    };
+  }
+  return null;
+}
+
+/** The video offer or cards, else the picture cards, a message calls for; null for an ordinary reply. */
+function scriptedExtras(sessionId, text) {
+  return scriptedVideo(sessionId, text) ?? scriptedImages(text);
+}
+
 /** What a scripted reply has sent so far (words written, sentences spoken, cards out). */
 function newProgress() {
   return { written: '', spoken: 0, videosSent: false };
@@ -278,10 +332,11 @@ function newProgress() {
 
 /** Sends the cards once the text before them is written. */
 function sendVideosAt(room, sessionId, video, progress) {
-  if (progress.videosSent || !video?.cards) return;
+  if (progress.videosSent || !(video?.cards || video?.images)) return;
   if (progress.written.length < video.splitAfter.length) return;
   progress.videosSent = true;
-  room.emit('reply:videos', { sessionId, cards: video.cards });
+  if (video.cards) room.emit('reply:videos', { sessionId, cards: video.cards });
+  if (video.images) room.emit('reply:images', { sessionId, cards: video.images });
 }
 
 /** Announces a finished sentence and sends its clip (as speech-svc does while the model writes). */
@@ -306,6 +361,7 @@ function finishReply(room, sessionId, text, corrections, video) {
     message: message(sessionId, 'partner', text, {
       videos: video?.cards ?? [],
       videoOffer: video?.offer ?? null,
+      images: video?.images ?? [],
     }),
     state: 'complete',
     turnCount: 1,
@@ -357,7 +413,7 @@ io.of('/conversation').on('connection', (socket) => {
     const turn = { stopped: false };
     running.set(socket.id, turn);
     const slow = text.toLowerCase().includes('long story');
-    const video = scriptedVideo(sessionId, text);
+    const video = scriptedExtras(sessionId, text);
     await streamReply(
       room,
       sessionId,

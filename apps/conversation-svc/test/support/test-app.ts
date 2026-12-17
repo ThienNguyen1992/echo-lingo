@@ -5,6 +5,8 @@ import { Test } from '@nestjs/testing';
 import pino from 'pino';
 
 import { OutboxPublisher } from '../../src/events/outbox-publisher';
+import { FakeImageFinder } from '../../src/images/fake-image.finder';
+import { ImageFinder } from '../../src/images/image-finder';
 import { LearnerProfileClient } from '../../src/learners/learner-profile.client';
 import type { LearnerProfile } from '../../src/learners/learner-profile.client';
 import { MemoryRecordingStorage } from '../../src/recordings/memory-recording.storage';
@@ -64,6 +66,8 @@ export interface TestApp {
   recordings: MemoryRecordingStorage;
   /** Scripted media-svc: set `outcome`, read `calls` (feature 006). */
   videos: FakeVideoFinder;
+  /** Scripted media-svc photo search (feature 007): set `outcome`, read `calls`, `fetched`, `reported`. */
+  images: FakeImageFinder;
   events: RecordingOutboxPublisher;
   /** Every JSON log line written by the app. */
   logLines: string[];
@@ -92,6 +96,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const recordings = new MemoryRecordingStorage();
   const events = new RecordingOutboxPublisher();
   const videos = new FakeVideoFinder();
+  const images = new FakeImageFinder();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LearnerProfileClient)
     .useValue(learners)
@@ -101,6 +106,8 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     .useValue(recordings)
     .overrideProvider(VideoFinder)
     .useValue(videos)
+    .overrideProvider(ImageFinder)
+    .useValue(images)
     .overrideProvider(OutboxPublisher)
     .useValue(events)
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
@@ -119,6 +126,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     speech,
     recordings,
     videos,
+    images,
     events,
     logLines,
     async close() {

@@ -567,3 +567,81 @@ describe('video cards', () => {
     assert.deepEqual(state.messages.at(-1)?.videos, []);
   });
 });
+
+// T027 (feature 007): the picture cards follow the same life as the video cards.
+const PICTURE = {
+  id: '33333333-3333-4333-8333-333333333333',
+  kind: 'stock',
+  provider: 'unsplash',
+  url: 'https://images.unsplash.com/photo-1?w=1080',
+  thumbUrl: 'https://images.unsplash.com/photo-1?w=400',
+  width: 4000,
+  height: 2667,
+  alt: 'Waves on a sandy beach',
+  photographer: 'Lan Pham',
+  photographerUrl: 'https://unsplash.com/@lanpham',
+  pageUrl: 'https://unsplash.com/photos/abc',
+  subject: 'My Khe beach',
+  kept: true,
+};
+
+describe('conversation store: picture cards', () => {
+  it('keeps the cards with the live reply, then with the stored reply', () => {
+    let state = run([
+      { type: 'joined' },
+      { type: 'accepted', message: message(2, 'learner', 'I want to visit Da Nang.') },
+      { type: 'delta', text: 'Let me show you a picture! ' },
+      { type: 'images', cards: [PICTURE] },
+    ]);
+    assert.deepEqual(state.liveImages, [PICTURE]);
+    state = run(
+      [
+        { type: 'delta', text: 'Here you go.' },
+        {
+          type: 'done',
+          message: {
+            ...message(3, 'partner', 'Let me show you a picture! Here you go.'),
+            images: [PICTURE],
+          },
+          state: 'complete',
+          at: 'now',
+        },
+      ],
+      state,
+    );
+    assert.deepEqual(state.liveImages, []);
+    assert.deepEqual(state.messages.at(-1)?.images, [PICTURE]);
+  });
+
+  it('keeps the cards of a stored message when the same message comes without them', () => {
+    const withCards = { ...message(3, 'partner', 'Here you go.'), images: [PICTURE] };
+    const state = run([
+      { type: 'loaded', messages: [withCards] },
+      { type: 'loaded', messages: [message(3, 'partner', 'Here you go.')] },
+    ]);
+    assert.deepEqual(state.messages[0]?.images, [PICTURE]);
+  });
+
+  it('drops live cards when the next message starts, the connection drops or an error ends the reply', () => {
+    for (const action of [
+      { type: 'accepted', message: message(4, 'learner', 'next') },
+      { type: 'disconnected' },
+      { type: 'error', code: 'LLM_UNAVAILABLE' },
+      { type: 'snapshot', messages: [], ended: null },
+    ]) {
+      const state = run([{ type: 'images', cards: [PICTURE] }, action]);
+      assert.deepEqual(state.liveImages, [], action.type);
+    }
+  });
+
+  it('loses the live cards of a reply stopped before it was stored (the server keeps none)', () => {
+    const state = run([
+      { type: 'accepted', message: message(2, 'learner', 'Da Nang') },
+      { type: 'delta', text: 'Sure' },
+      { type: 'images', cards: [PICTURE] },
+      { type: 'done', message: null, state: 'stopped', at: 'now' },
+    ]);
+    assert.deepEqual(state.liveImages, []);
+    assert.deepEqual(state.messages.at(-1)?.images, []);
+  });
+});

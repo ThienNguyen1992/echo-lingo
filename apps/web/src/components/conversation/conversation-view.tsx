@@ -185,6 +185,7 @@ function MessageList({
           subtitles={subtitles}
           corrections={message.corrections}
           videos={message.videos}
+          images={message.images}
           messageId={message.id}
           onVideoWatched={onVideoWatched}
           sessionId={sessionId}
@@ -209,6 +210,7 @@ function MessageList({
           content={state.live}
           live
           videos={state.liveVideos}
+          images={state.liveImages}
           {...spokenOf(speech, null)}
           subtitles={subtitles}
         />
