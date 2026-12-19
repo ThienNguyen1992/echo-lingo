@@ -10,8 +10,9 @@ import { OutboxRelay } from '../events/outbox-relay';
 import { LlmError } from '../llm/llm-provider';
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';
-import type { SessionRecord } from '../persistence/records';
+import type { SessionRecord, SessionReportRecord } from '../persistence/records';
 import { SessionReportRepository } from '../persistence/session-report.repository';
+import type { NewOutboxEvent } from '../persistence/session.repository';
 import { SessionRepository } from '../persistence/session.repository';
 
 import { SessionReportBuilder } from './session-report.builder';
@@ -166,22 +167,45 @@ export class ReportWorker {
       durationSec: session.durationSec,
       topic: session.topicSnapshot,
     });
-    const result = await this.reports.saveAndEnqueue(draft, (report) => {
-      const event = createEnvelope(
-        ROUTING_KEYS.SESSION_REPORT_READY,
-        {
-          userId: session.userId,
-          sessionId: session.id,
-          wpm: report.wordsPerMinute ?? 0,
-          correctionCount: report.corrections.length,
-          pronunciationAvg: report.avgPronunciationScore,
-        },
-        { requestId },
-      );
-      return { eventId: event.eventId, type: event.type, envelope: event };
-    });
+    const result = await this.reports.saveAndEnqueue(draft, (report) =>
+      outboxEventsFor(session.userId, session.id, report, requestId),
+    );
     return { saved: result.saved };
   }
+}
+
+function outboxEventsFor(
+  userId: string,
+  sessionId: string,
+  report: SessionReportRecord,
+  requestId?: string,
+): NewOutboxEvent[] {
+  const ready = createEnvelope(
+    ROUTING_KEYS.SESSION_REPORT_READY,
+    {
+      userId,
+      sessionId,
+      wpm: report.wordsPerMinute ?? 0,
+      correctionCount: report.corrections.length,
+      pronunciationAvg: report.avgPronunciationScore,
+    },
+    { requestId },
+  );
+  const events: NewOutboxEvent[] = [{ eventId: ready.eventId, type: ready.type, envelope: ready }];
+  // Feature 011 (T004): hand off review items only for finished `ready` reports with >= 1 item.
+  if (report.status === 'ready' && report.reviewItems.length > 0) {
+    const reviewItems = createEnvelope(
+      ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY,
+      { userId, sessionId, items: report.reviewItems },
+      { requestId },
+    );
+    events.push({
+      eventId: reviewItems.eventId,
+      type: reviewItems.type,
+      envelope: reviewItems,
+    });
+  }
+  return events;
 }
 
 function isTransientFailure(error: unknown): boolean {

@@ -30,6 +30,7 @@ import {
   InvalidSessionReport,
   prepareSessionReport,
   SessionReportRepository,
+  toEventList,
 } from '../../src/persistence/session-report.repository';
 import type {
   NewSessionReport,
@@ -680,15 +681,16 @@ export class InMemorySessionReportRepository extends SessionReportRepository {
 
   async saveAndEnqueue(
     item: NewSessionReport,
-    event: (report: SessionReportRecord) => NewOutboxEvent,
+    event: (report: SessionReportRecord) => NewOutboxEvent | NewOutboxEvent[],
   ): Promise<{ report: SessionReportRecord; saved: boolean }> {
     const existing = this.store.reports.get(item.sessionId);
     if (existing && (existing.status === 'ready' || existing.status === 'short')) {
       return { report: cloneReport(existing), saved: false };
     }
     const report = await this.upsert(item);
-    const { eventId, type, envelope } = event(report);
-    this.store.outbox.push({ eventId, type, envelope, createdAt: this.now(), publishedAt: null });
+    for (const { eventId, type, envelope } of toEventList(event(report))) {
+      this.store.outbox.push({ eventId, type, envelope, createdAt: this.now(), publishedAt: null });
+    }
     return { report, saved: true };
   }
 

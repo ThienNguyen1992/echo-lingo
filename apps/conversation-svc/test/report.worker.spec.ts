@@ -28,12 +28,14 @@ const bundle = PromptBundle.load();
 
 class ScriptedStructuredLlm extends StructuredLlm {
   calls = 0;
-  constructor(private readonly fn: (req: StructuredRequest) => Promise<unknown>) {
+  constructor(
+    private readonly fn: (req: StructuredRequest, signal: AbortSignal) => Promise<unknown>,
+  ) {
     super();
   }
-  generateObject(request: StructuredRequest): Promise<unknown> {
+  generateObject(request: StructuredRequest, signal: AbortSignal): Promise<unknown> {
     this.calls += 1;
-    return this.fn(request);
+    return this.fn(request, signal);
   }
 }
 
@@ -122,17 +124,26 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
     const saved = await reports.findBySessionId(sessionId);
     expect(saved?.status).toBe('ready');
     expect(saved?.avgPronunciationScore).toBeNull();
-    expect(publisher.published).toHaveLength(1);
-    expect((publisher.published[0] as { type: string }).type).toBe(
+    const types = publisher.published.map((e) => (e as { type: string }).type);
+    expect(types).toEqual([
       ROUTING_KEYS.SESSION_REPORT_READY,
-    );
+      ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY,
+    ]);
+    const itemsEvent = publisher.published[1] as {
+      payload: { userId: string; sessionId: string; items: unknown[] };
+    };
+    expect(itemsEvent.payload).toEqual({
+      userId,
+      sessionId,
+      items: saved?.reviewItems,
+    });
 
     // Redelivered event (same or different eventId for same session) does not rebuild or republish.
     await worker.onSessionEnded({ ...envelope, eventId: randomUUID() });
     await relay.kick();
     // One analysis (duplicates are skipped), then the practice call of the same report.
     expect(llm.requests.map((r) => r.purpose)).toEqual(['report_analysis', 'report_practice']);
-    expect(publisher.published).toHaveLength(1);
+    expect(publisher.published).toHaveLength(2);
   });
 
   it('retries bounded times on transient errors and succeeds when recovery happens', async () => {
@@ -250,7 +261,11 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
       const readyEvents = publisher.published.filter(
         (e) => (e as { type?: string }).type === ROUTING_KEYS.SESSION_REPORT_READY,
       );
+      const reviewEvents = publisher.published.filter(
+        (e) => (e as { type?: string }).type === ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY,
+      );
       expect(readyEvents).toHaveLength(1);
+      expect(reviewEvents).toHaveLength(1);
     });
 
     it('ends as unavailable again when the model is still down, keeping the count of tries', async () => {
@@ -288,5 +303,110 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
     expect(REPORT_RETRY_QUEUE).not.toBe(REPORT_QUEUE);
     expect(JSON.stringify(meta)).toContain(ROUTING_KEYS.SESSION_REPORT_REQUESTED);
     expect(JSON.stringify(meta)).toContain(EVENTS_DLX);
+  });
+
+  it('enqueues only session.report_ready when a ready report has no review items', async () => {
+    const store = new InMemoryStore();
+    const { userId, sessionId } = await seedEndedSession(store, 3);
+    store.outbox.length = 0;
+
+    const fallback = new FakeStructuredLlm();
+    const llm = new ScriptedStructuredLlm((req, signal) =>
+      req.purpose === 'report_analysis'
+        ? Promise.resolve({
+            summary: 'Bạn nói rõ ràng và tự nhiên.',
+            corrections: [],
+            vocabulary: [],
+            goodPhrases: [],
+          })
+        : fallback.generateObject(req, signal),
+    );
+    const { worker, publisher, relay } = makeWorker(llm, store);
+
+    await worker.onSessionEnded(
+      createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
+        userId,
+        sessionId,
+        mode: 'free',
+        durationSec: 45,
+        turnCount: 3,
+      }),
+    );
+    expect(store.outbox.map((e) => e.type)).toEqual([ROUTING_KEYS.SESSION_REPORT_READY]);
+
+    await relay.kick();
+    expect(publisher.published.map((e) => (e as { type: string }).type)).toEqual([
+      ROUTING_KEYS.SESSION_REPORT_READY,
+    ]);
+  });
+
+  it('never enqueues session.review_items_ready for a short report, even with turn mistakes', async () => {
+    const store = new InMemoryStore();
+    const { userId, sessionId } = await seedEndedSession(store, 2);
+    const firstMessageId = store.messagesOf(sessionId)[0]?.id;
+    if (!firstMessageId) throw new Error('expected learner message');
+    await new InMemoryMistakeRepository(store).saveAll([
+      {
+        sessionId,
+        messageId: firstMessageId,
+        position: 0,
+        kind: 'grammar',
+        category: 'tense',
+        changesMeaning: false,
+        wrong: 'Yesterday I go to the supermarket.',
+        corrected: 'Yesterday I went to the supermarket.',
+        natural: 'Yesterday I went to the supermarket.',
+        explanationVi: 'Dùng quá khứ đơn cho Yesterday.',
+        mode: 'balanced',
+        cardShown: true,
+      },
+    ]);
+    store.outbox.length = 0;
+
+    const { worker, reports, publisher, relay } = makeWorker(new FakeStructuredLlm(), store);
+    await worker.onSessionEnded(
+      createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
+        userId,
+        sessionId,
+        mode: 'free',
+        durationSec: 20,
+        turnCount: 2,
+      }),
+    );
+
+    const saved = await reports.findBySessionId(sessionId);
+    expect(saved?.status).toBe('short');
+    expect(saved?.reviewItems.length).toBeGreaterThan(0);
+    expect(store.outbox.map((e) => e.type)).toEqual([ROUTING_KEYS.SESSION_REPORT_READY]);
+
+    await relay.kick();
+    expect(publisher.published.map((e) => (e as { type: string }).type)).toEqual([
+      ROUTING_KEYS.SESSION_REPORT_READY,
+    ]);
+  });
+
+  it('writes no outbox rows when a report ends as unavailable', async () => {
+    const store = new InMemoryStore();
+    const { userId, sessionId } = await seedEndedSession(store, 3);
+    store.outbox.length = 0;
+
+    const llm = new ScriptedStructuredLlm(() =>
+      Promise.reject(new LlmError('blocked', 'policy blocked')),
+    );
+    const { worker, reports } = makeWorker(llm, store);
+
+    await expect(
+      worker.onSessionEnded(
+        createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
+          userId,
+          sessionId,
+          mode: 'free',
+          durationSec: 45,
+          turnCount: 3,
+        }),
+      ),
+    ).rejects.toThrow('report analysis failed: blocked');
+    expect((await reports.findBySessionId(sessionId))?.status).toBe('unavailable');
+    expect(store.outbox).toHaveLength(0);
   });
 });

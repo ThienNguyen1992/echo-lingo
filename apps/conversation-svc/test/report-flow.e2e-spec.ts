@@ -73,6 +73,16 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
       );
   }
 
+  function publishedReviewItemsFor(sessionId: string) {
+    return v.t.events.published
+      .map((item) => item as EventEnvelope<'session.review_items_ready'>)
+      .filter(
+        (event) =>
+          event.type === ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY &&
+          event.payload.sessionId === sessionId,
+      );
+  }
+
   it('produces a full ready report: POST /end → 202 pending → outbox/worker → 200 ready + report_ready event', async () => {
     const id = await v.session();
     await v.turn(id, 'Yesterday I go to the supermarket.');
@@ -104,6 +114,10 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
     expect(ready.body.corrections.length).toBeGreaterThan(0);
     expect(ready.body.vocabulary.length).toBeGreaterThan(0);
     expect(publishedReportReadyFor(id)).toHaveLength(1);
+    const reviewEvents = publishedReviewItemsFor(id);
+    expect(reviewEvents).toHaveLength(1);
+    expect(reviewEvents[0]?.payload.userId).toBe(v.userId);
+    expect(reviewEvents[0]?.payload.items.length).toBeGreaterThan(0);
   });
 
   it('produces a short report without calling the LLM when the learner has fewer than 3 turns', async () => {
@@ -128,6 +142,7 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
       .expect(200);
     expect(res.body).toMatchObject({ sessionId: id, status: 'short', corrections: [] });
     expect(publishedReportReadyFor(id)).toHaveLength(1);
+    expect(publishedReviewItemsFor(id)).toHaveLength(0);
   });
 
   it('retries on transient LLM failures and completes the report cleanly once recovered', async () => {
@@ -219,6 +234,7 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
     expect(dlq).toHaveLength(dlqBefore + 1);
     expect(dlq.at(-1)?.event.payload.sessionId).toBe(id);
     expect(publishedReportReadyFor(id)).toHaveLength(0);
+    expect(publishedReviewItemsFor(id)).toHaveLength(0);
 
     const res = await getReport(id).expect(200);
     expect(res.body).toEqual({ sessionId: id, status: 'unavailable', retriesLeft: 3 });
@@ -244,6 +260,7 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
       status: 'ready',
     });
     expect(publishedReportReadyFor(id)).toHaveLength(1);
+    expect(publishedReviewItemsFor(id)).toHaveLength(1);
     // A report that is finished cannot be tried again.
     await retry(id).expect(409);
   });
@@ -295,5 +312,28 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
 
     await slowReport;
     expect(reportDone).toBe(true);
+  });
+
+  it('publishes only session.report_ready when a ready report has zero review items', async () => {
+    const llm = v.t.app.get(StructuredLlm);
+    const original = llm.generateObject.bind(llm);
+    jest.spyOn(llm, 'generateObject').mockImplementation((req, signal) => {
+      if (req.purpose === 'report_analysis') {
+        return Promise.resolve({
+          summary: 'Cuộc trò chuyện mượt mà, không có mục cần ôn.',
+          corrections: [],
+          vocabulary: [],
+          goodPhrases: [],
+        });
+      }
+      return original(req, signal);
+    });
+
+    const id = await endedSession();
+    await flushOutboxAndRunWorker();
+
+    expect((await getReport(id).expect(200)).body.status).toBe('ready');
+    expect(publishedReportReadyFor(id)).toHaveLength(1);
+    expect(publishedReviewItemsFor(id)).toHaveLength(0);
   });
 });

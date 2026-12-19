@@ -1,0 +1,19 @@
+{
+  "eventId": "4f8c2a1d-7b3e-4d9a-9c61-2e5f8a0b1c3f",
+  "type": "session.review_items_ready",
+  "version": 1,
+  "occurredAt": "2026-12-19T10:06:00.000Z",
+  "payload": {
+    "userId": "7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10",
+    "sessionId": "2b6f1f63-1e8a-4f5d-8c8e-6b0e4f1f2a77",
+    "items": [
+      {
+        "itemKey": "not-16-hex",
+        "kind": "word",
+        "group": "vocabulary",
+        "prompt": "fresh produce",
+        "answer": "nông sản tươi sống"
+      }
+    ]
+  }
+}

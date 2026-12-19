@@ -8,6 +8,7 @@ import type {
   SessionReportStatus,
 } from '../src/persistence/records';
 import { PrismaSessionReportRepository } from '../src/persistence/session-report.repository';
+import type { NewOutboxEvent } from '../src/persistence/session.repository';
 
 import {
   InMemorySessionReportRepository,
@@ -78,7 +79,10 @@ function newRow(create: Partial<FakeRow> & { sessionId: string; status: SessionR
   return { ...ROW_DEFAULTS, ...nulled(create), id: randomUUID(), createdAt: new Date() } as FakeRow;
 }
 
-function createFakePrisma(sessions: Map<string, string>) {
+function createFakePrisma(
+  sessions: Map<string, string>,
+  outbox: Array<{ eventId: string; type: string; envelope: unknown }> = [],
+) {
   const rows = new Map<string, FakeRow>();
   const delegate = {
     upsert: ({
@@ -156,7 +160,12 @@ function createFakePrisma(sessions: Map<string, string>) {
   };
   const prisma = {
     sessionReport: delegate,
-    outboxEvent: { create: () => Promise.resolve({}) },
+    outboxEvent: {
+      create: ({ data }: { data: { eventId: string; type: string; envelope: unknown } }) => {
+        outbox.push(data);
+        return Promise.resolve({});
+      },
+    },
     $transaction: <T>(work: (tx: unknown) => Promise<T>) => work(prisma),
   };
   return prisma as unknown as PrismaService;
@@ -186,5 +195,56 @@ describe('PrismaSessionReportRepository (adapter contract)', () => {
       readyReport(sessionId, { corrections: [old as unknown as ReportCorrectionItem] }),
     );
     expect((await repository.findBySessionId(sessionId))?.corrections[0]?.category).toBe('other');
+  });
+
+  it('saveAndEnqueue writes multiple outbox events in one transaction, and none if already finished (T003)', async () => {
+    const owners = new Map<string, string>();
+    const outbox: Array<{ eventId: string; type: string; envelope: unknown }> = [];
+    const repository = new PrismaSessionReportRepository(createFakePrisma(owners, outbox));
+    const sessionId = randomUUID();
+    owners.set(sessionId, randomUUID());
+
+    const makeEvents = (): NewOutboxEvent[] => [
+      { eventId: randomUUID(), type: 'session.report_ready', envelope: { a: 1 } },
+      { eventId: randomUUID(), type: 'session.review_items_ready', envelope: { b: 2 } },
+    ];
+    const first = await repository.saveAndEnqueue(readyReport(sessionId), makeEvents);
+    expect(first.saved).toBe(true);
+    expect(outbox.map((row) => row.type)).toEqual([
+      'session.report_ready',
+      'session.review_items_ready',
+    ]);
+
+    const second = await repository.saveAndEnqueue(readyReport(sessionId), makeEvents);
+    expect(second.saved).toBe(false);
+    expect(outbox).toHaveLength(2);
+  });
+
+  it('saveAndEnqueue in-memory writes multiple outbox events and skips existing reports (T003)', async () => {
+    const store = new InMemoryStore();
+    const sessions = new InMemorySessionRepository(store);
+    const repository = new InMemorySessionReportRepository(store);
+    const row = await sessions.create({
+      userId: randomUUID(),
+      mode: 'free',
+      cefrLevel: 'B1',
+      promptVersion: 'free@12',
+    });
+
+    const first = await repository.saveAndEnqueue(readyReport(row.id), () => [
+      { eventId: randomUUID(), type: 'session.report_ready', envelope: { a: 1 } },
+      { eventId: randomUUID(), type: 'session.review_items_ready', envelope: { b: 2 } },
+    ]);
+    expect(first.saved).toBe(true);
+    expect(store.outbox.map((e) => e.type)).toEqual([
+      'session.report_ready',
+      'session.review_items_ready',
+    ]);
+
+    const second = await repository.saveAndEnqueue(readyReport(row.id), () => [
+      { eventId: randomUUID(), type: 'session.report_ready', envelope: { a: 2 } },
+    ]);
+    expect(second.saved).toBe(false);
+    expect(store.outbox).toHaveLength(2);
   });
 });

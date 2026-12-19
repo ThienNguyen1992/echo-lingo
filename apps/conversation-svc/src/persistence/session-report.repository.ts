@@ -128,12 +128,12 @@ export abstract class SessionReportRepository {
   /** Inserts or updates the unique report for `item.sessionId`. Throws `InvalidSessionReport`. */
   abstract upsert(item: NewSessionReport): Promise<SessionReportRecord>;
   /**
-   * Atomically stores a finished report and writes `session.report_ready` to `outbox_events` if no
-   * completed (`ready` or `short`) report already exists for `item.sessionId`.
+   * Atomically stores a finished report and writes one or more outbox events if no completed
+   * (`ready` or `short`) report already exists for `item.sessionId`.
    */
   abstract saveAndEnqueue(
     item: NewSessionReport,
-    event: (report: SessionReportRecord) => NewOutboxEvent,
+    event: (report: SessionReportRecord) => NewOutboxEvent | NewOutboxEvent[],
   ): Promise<{ report: SessionReportRecord; saved: boolean }>;
   /** Inserts a `pending` row if no report exists yet for `sessionId`; otherwise returns the existing one. */
   abstract createPending(sessionId: string): Promise<SessionReportRecord>;
@@ -180,7 +180,7 @@ export class PrismaSessionReportRepository extends SessionReportRepository {
 
   async saveAndEnqueue(
     item: NewSessionReport,
-    event: (report: SessionReportRecord) => NewOutboxEvent,
+    event: (report: SessionReportRecord) => NewOutboxEvent | NewOutboxEvent[],
   ): Promise<{ report: SessionReportRecord; saved: boolean }> {
     const clean = prepareSessionReport(item);
     const data = toPrismaData(clean);
@@ -195,10 +195,11 @@ export class PrismaSessionReportRepository extends SessionReportRepository {
         update: data,
       });
       const report = toRecord(row);
-      const { eventId, type, envelope } = event(report);
-      await tx.outboxEvent.create({
-        data: { eventId, type, envelope: envelope as InputJsonValue },
-      });
+      for (const { eventId, type, envelope } of toEventList(event(report))) {
+        await tx.outboxEvent.create({
+          data: { eventId, type, envelope: envelope as InputJsonValue },
+        });
+      }
       return { report, saved: true };
     });
   }
@@ -263,6 +264,11 @@ export class PrismaSessionReportRepository extends SessionReportRepository {
       return { outcome: 'accepted', retriesLeft: REPORT_RETRY_LIMIT - row.retryCount - 1 };
     });
   }
+}
+
+/** Normalises one or many outbox events passed to `saveAndEnqueue` (feature 011 T003). */
+export function toEventList(events: NewOutboxEvent | NewOutboxEvent[]): NewOutboxEvent[] {
+  return Array.isArray(events) ? events : [events];
 }
 
 function toPrismaData(item: NewSessionReport) {

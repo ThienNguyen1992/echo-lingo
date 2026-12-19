@@ -3,7 +3,7 @@
 > Spec: `specs/010-session-feedback/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/11-session-feedback.md`
 > Mục tiêu: Kết thúc phiên → hệ thống tạo báo cáo (lỗi đã sửa, từ vựng mới, tốc độ nói, điểm phát âm) **bất đồng bộ qua event**; dashboard hiển thị tiến độ, streak.
 > Phụ thuộc: feature 004 (mốc thời gian từng từ), feature 008 (event điểm phát âm).
-> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–7 đã commit (chưa push); còn T070–T073 của owner.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–7 đã push (2026-12-19); còn T070–T073 của owner.
 
 ## Các phase
 
@@ -12,13 +12,13 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Báo cáo, tiến độ, dashboard (nền) | T001–T027 | `feature-10-session-feedback-phase-01-report-progress-dashboard` | `904c9f0` | 🟡 đã commit, chưa push |
-| 02 | Báo cáo v2: contracts, bảng cần ôn, cụm từ hay, review items | T028–T039 | `feature-10-session-feedback-phase-02-report-v2-core` | `dc9859d` | 🟡 đã commit, chưa push |
-| 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | `feature-10-session-feedback-phase-03-unavailable-retry` | `75bf0ce` | 🟡 đã commit, chưa push |
-| 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | `feature-10-session-feedback-phase-04-practice-exercises` | `47096e7` | 🟡 đã commit, chưa push |
-| 05 | Web cho các phần mới | T057–T065 | `feature-10-session-feedback-phase-05-web-new-parts` | `772f83f` | 🟡 đã commit, chưa push |
-| 06 | Kiểm chứng, tài liệu, việc của owner | T066–T069 | `feature-10-session-feedback-phase-06-verification-docs` | `dcff354` | 🟡 đã commit, chưa push |
-| 07 | Converge: 3 chỗ code đã có chưa đúng spec | T074–T076 | `feature-10-session-feedback-phase-07-convergence` | `PHASE7HASH` | 🟡 đã commit, chưa push |
+| 01 | Báo cáo, tiến độ, dashboard (nền) | T001–T027 | `feature-10-session-feedback-phase-01-report-progress-dashboard` | `904c9f0` | ✅ đã push 2026-12-19 |
+| 02 | Báo cáo v2: contracts, bảng cần ôn, cụm từ hay, review items | T028–T039 | `feature-10-session-feedback-phase-02-report-v2-core` | `dc9859d` | ✅ đã push 2026-12-19 |
+| 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | `feature-10-session-feedback-phase-03-unavailable-retry` | `75bf0ce` | ✅ đã push 2026-12-19 |
+| 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | `feature-10-session-feedback-phase-04-practice-exercises` | `47096e7` | ✅ đã push 2026-12-19 |
+| 05 | Web cho các phần mới | T057–T065 | `feature-10-session-feedback-phase-05-web-new-parts` | `772f83f` | ✅ đã push 2026-12-19 |
+| 06 | Kiểm chứng, tài liệu, việc của owner | T066–T069 | `feature-10-session-feedback-phase-06-verification-docs` | `dcff354` | ✅ đã push 2026-12-19 |
+| 07 | Converge: 3 chỗ code đã có chưa đúng spec | T074–T076 | `feature-10-session-feedback-phase-07-convergence` | `7fd213c` | ✅ đã push 2026-12-19 |
 
 ## Hướng dẫn test phase 7 (converge: 3 lỗi nền)
 

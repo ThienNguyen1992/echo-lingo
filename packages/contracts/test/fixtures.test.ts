@@ -58,4 +58,28 @@ describe('createEnvelope', () => {
       createEnvelope(ROUTING_KEYS.PRONUNCIATION_ASSESSED, { overall: 120 } as never),
     ).toThrow();
   });
+
+  it('builds and validates session.review_items_ready envelopes (feature 011)', () => {
+    const envelope = createEnvelope(ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY, {
+      userId: '7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10',
+      sessionId: '2b6f1f63-1e8a-4f5d-8c8e-6b0e4f1f2a77',
+      items: [
+        {
+          itemKey: '0123456789abcdef',
+          kind: 'phrase',
+          group: 'expression',
+          prompt: 'sounds like a plan',
+          answer: 'nghe hợp lý đấy',
+        },
+      ],
+    });
+    expect(parseEvent(envelope)).toEqual(envelope);
+    expect(() =>
+      createEnvelope(ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY, {
+        userId: '7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10',
+        sessionId: '2b6f1f63-1e8a-4f5d-8c8e-6b0e4f1f2a77',
+        items: [],
+      }),
+    ).toThrow();
+  });
 });

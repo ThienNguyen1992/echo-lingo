@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, Strict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, Strict, StringConstraints
 
 EVENTS_EXCHANGE = "english.events"
 EVENTS_DLX = "english.events.dlx"
@@ -21,6 +21,9 @@ REQUEST_ID_PATTERN = r"^[A-Za-z0-9-]{8,64}$"
 Score = Annotated[float, Strict(), Field(ge=0, le=100)]
 Count = Annotated[int, Strict(), Field(ge=0)]
 ConversationMode = Literal["free", "topic", "custom", "image"]
+ReviewKind = Literal["mistake", "word", "phrase"]
+ReviewGroup = Literal["pronunciation", "grammar", "vocabulary", "expression"]
+ITEM_KEY_PATTERN = r"^[0-9a-f]{16}$"
 
 
 class _Strict(BaseModel):
@@ -49,6 +52,30 @@ class SessionReportRequested(_Strict):
     sessionId: uuid.UUID  # noqa: N815
 
 
+class ReviewItem(_Strict):
+    itemKey: Annotated[str, Strict(), Field(pattern=ITEM_KEY_PATTERN)]  # noqa: N815
+    kind: ReviewKind
+    group: ReviewGroup
+    prompt: Annotated[
+        str, Strict(), StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+    answer: Annotated[
+        str, Strict(), StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+    example: (
+        Annotated[
+            str, Strict(), StringConstraints(strip_whitespace=True, min_length=1, max_length=300)
+        ]
+        | None
+    ) = None
+
+
+class SessionReviewItemsReady(_Strict):
+    userId: uuid.UUID  # noqa: N815
+    sessionId: uuid.UUID  # noqa: N815
+    items: Annotated[list[ReviewItem], Field(min_length=1, max_length=40)]
+
+
 class PronunciationAssessed(_Strict):
     userId: uuid.UUID  # noqa: N815
     category: Annotated[str, Field(min_length=1)]
@@ -63,6 +90,7 @@ EVENT_PAYLOADS: dict[str, tuple[type[_Strict], int]] = {
     "session.ended": (SessionEnded, 1),
     "session.report_ready": (SessionReportReady, 1),
     "session.report_requested": (SessionReportRequested, 1),
+    "session.review_items_ready": (SessionReviewItemsReady, 1),
     "pronunciation.assessed": (PronunciationAssessed, 1),
 }
 EVENT_TYPES = tuple(EVENT_PAYLOADS)
