@@ -19,6 +19,8 @@ import { VoiceControls } from '@/components/conversation/voice-controls';
 import { VoiceSwitch } from '@/components/conversation/voice-switch';
 import { ModeSwitcher } from '@/components/corrections/mode-switcher';
 import { ImageTalkTop } from '@/components/images/image-talk-top';
+import { PhotoPreviewsProvider } from '@/components/images/photo-previews';
+import { PhotoUpload } from '@/components/images/upload-button';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import type { ConversationState, SessionEndSummary } from '@/lib/conversation/conversation-store';
 import {
@@ -110,13 +112,15 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
             <VocabularyPanel topic={topic} usedWords={state.usedWords} ended={ended !== null} />
           </div>
         )}
-        <TalkColumn
-          socket={socket}
-          sessionId={sessionId}
-          subtitles={subtitles}
-          ended={ended}
-          imageTalk={session.mode === 'image'}
-        />
+        <PhotoPreviewsProvider value={socket.photoPreviews}>
+          <TalkColumn
+            socket={socket}
+            sessionId={sessionId}
+            subtitles={subtitles}
+            ended={ended}
+            imageTalk={session.mode === 'image'}
+          />
+        </PhotoPreviewsProvider>
       </div>
     </section>
   );
@@ -174,7 +178,7 @@ function TalkColumn({
         sessionId={sessionId}
         imageTalk={imageTalk}
       />
-      <ChatFooter socket={socket} ended={ended} />
+      <ChatFooter socket={socket} sessionId={sessionId} ended={ended} />
     </div>
   );
 }
@@ -286,10 +290,22 @@ function MessageList({
 
 /** The error notice, then the composer — or the summary once the conversation has ended. */
 function ChatFooter({
-  socket: { state, send, sendAudio, stop, interrupt, dismissError, unlockSound, dismissVoiceNote },
+  socket: {
+    state,
+    send,
+    sendAudio,
+    sendPhoto,
+    stop,
+    interrupt,
+    dismissError,
+    unlockSound,
+    dismissVoiceNote,
+  },
+  sessionId,
   ended,
 }: {
   socket: ConversationSocket;
+  sessionId: string;
   ended: SessionEndSummary | null;
 }) {
   const hint =
@@ -318,6 +334,13 @@ function ChatFooter({
           onSend={send}
           onStop={state.status === 'replying' ? stop : undefined}
           stopping={state.stopping}
+          attach={
+            <PhotoUpload
+              sessionId={sessionId}
+              disabled={state.status !== 'ready' || state.ending}
+              onSend={sendPhoto}
+            />
+          }
           speak={
             <SpeakButton
               // While the partner answers the button stays usable: pressing it cuts in (FR-018).

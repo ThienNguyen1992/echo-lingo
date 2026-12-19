@@ -20,6 +20,14 @@ export interface TurnResult {
   videoCards: number;
 }
 
+/** What a photo turn answered: a stream (`events`), or a refusal before it opened (`json`). */
+export interface UploadResult {
+  status: number;
+  json?: { code?: string };
+  events: TurnStreamEvent[];
+  text: string;
+}
+
 /**
  * A test app, a learner and helpers to run turns on the fake model for the video tests: `turn()`
  * returns what the stream held, and `requests` holds every request the model got (feature 006).
@@ -31,8 +39,8 @@ export class VideoTurns {
   baseUrl = '';
   private spy?: jest.SpyInstance;
 
-  async start(): Promise<void> {
-    this.t = await createTestApp();
+  async start(env: Record<string, string> = {}): Promise<void> {
+    this.t = await createTestApp(env);
     this.baseUrl = await baseUrlOf(this.t.app);
     const original = FakeLlmProvider.prototype.streamChat;
     const requests = this.requests;
@@ -75,6 +83,43 @@ export class VideoTurns {
     if (last?.event !== 'done') throw new Error(`the turn ended with ${last?.event}`);
     const cards = events.flatMap((e) => (e.event === 'videos' ? e.data.cards : []));
     return { events, names, text: text_, done: last.data.message, videoCards: cards.length };
+  }
+
+  /**
+   * A photo turn: `POST /sessions/:id/turns/image` as the gateway sends it (multipart). A stream is read
+   * to its end; a refusal before it opens comes back as `json`.
+   */
+  async upload(
+    sessionId: string,
+    photo: Uint8Array,
+    fields: { text?: string; voice?: boolean; mime?: string } = {},
+    userId = this.userId,
+  ): Promise<UploadResult> {
+    const form = new FormData();
+    form.append(
+      'image',
+      new Blob([Buffer.from(photo)], { type: fields.mime ?? 'image/jpeg' }),
+      'photo',
+    );
+    if (fields.text !== undefined) form.append('text', fields.text);
+    if (fields.voice !== undefined) form.append('voice', String(fields.voice));
+    const res = await fetch(`${this.baseUrl}/sessions/${sessionId}/turns/image`, {
+      method: 'POST',
+      headers: { [USER_ID_HEADER]: userId },
+      body: form,
+    });
+    const body = await res.text();
+    if (!res.headers.get('content-type')?.includes('text/event-stream')) {
+      return {
+        status: res.status,
+        json: JSON.parse(body) as { code?: string },
+        events: [],
+        text: '',
+      };
+    }
+    const events = parseSse(body).map((e) => TurnStreamEvent.parse(e));
+    const text = events.flatMap((e) => (e.event === 'delta' ? [e.data.text] : [])).join('');
+    return { status: res.status, events, text };
   }
 
   /** A watched video: `POST /sessions/:id/video-follow-ups`, the stream read to its end. */

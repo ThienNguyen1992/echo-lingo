@@ -107,6 +107,7 @@ describe('ImageTalkMode', () => {
         shownRecently: true,
         lastSubject: 'fruit market',
         current: [{ subject: 'fruit market' } as never],
+        upload: null,
       },
       cannotSee: true,
     };

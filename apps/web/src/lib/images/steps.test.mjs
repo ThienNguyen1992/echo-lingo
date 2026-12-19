@@ -92,7 +92,15 @@ describe('pinnedPictures', () => {
     assert.deepEqual(pinnedPictures(messages, live), { id: null, cards: live });
     assert.deepEqual(pinnedPictures(messages, []), { id: 'p1', cards: [STOCK] });
   });
-  it('is nothing when no stock picture was shown, an upload alone does not pin', () => {
+  it('pins the learner’s own photo while it is newer than the stock pictures, and the stock one after', () => {
+    const own = learner('l1');
+    own.images = [UPLOAD];
+    const before = [partner('p1', 1, { images: [STOCK] }), own];
+    assert.deepEqual(pinnedPictures(before, []), { id: 'l1', cards: [UPLOAD] });
+    const after = [...before, partner('p2', 1, { images: [STOCK] })];
+    assert.deepEqual(pinnedPictures(after, []), { id: 'p2', cards: [STOCK] });
+  });
+  it('is nothing when no stock picture was shown, a mark under a partner message does not pin', () => {
     assert.deepEqual(pinnedPictures([partner('p1', 1), learner('l1')], []), {
       id: null,
       cards: [],

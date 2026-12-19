@@ -21,6 +21,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 import { checkAudioTurn } from './audio-turn';
 import { ChatLimit } from './chat-limit';
+import { checkImageTurn } from './image-upload';
 import { authenticateSocket, tokenExpired } from './socket-auth';
 import type { HandshakeAuth, SocketIdentity } from './socket-auth';
 import { TurnRelay } from './turn-relay';
@@ -184,6 +185,31 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
     }
     const { sessionId, audio, mime, voice } = checked.turn;
     await this.startTurn(socket, userId, sessionId, { kind: 'audio', audio, mime, voice });
+  }
+
+  /**
+   * The learner adds a photo of their own (feature 007, research R7): the same per-learner limits, one reply at a
+   * time and Stop as for text. Size, type and caption are checked before anything leaves the gateway; the photo
+   * is only passed on, never stored here.
+   */
+  @SubscribeMessage(CLIENT_EVENTS.IMAGE_UPLOAD)
+  async imageUpload(
+    @ConnectedSocket() socket: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<void> {
+    const userId = this.activeUser(socket);
+    if (!userId) return;
+    const checked = checkImageTurn(body);
+    if (!checked.ok) {
+      return sendError(
+        (event, payload) => socket.emit(event, payload),
+        checked.code,
+        checked.message,
+        checked.sessionId,
+      );
+    }
+    const { sessionId, ...photo } = checked.turn;
+    await this.startTurn(socket, userId, sessionId, { kind: 'image', ...photo });
   }
 
   /** The checks every turn shares, then the relay (not awaited: the socket keeps listening). */

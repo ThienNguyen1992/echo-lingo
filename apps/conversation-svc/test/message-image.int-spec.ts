@@ -32,7 +32,7 @@ describe('message image repository on PostgreSQL', () => {
       userId,
       mode,
       cefrLevel: 'B1',
-      promptVersion: 'free@9',
+      promptVersion: 'free@10',
       ...(mode === 'image' ? { imageTheme: 'markets' as const } : {}),
     });
     created.push(row.id);
@@ -73,7 +73,7 @@ describe('message image repository on PostgreSQL', () => {
       userId: mine.userId,
       mode: 'image',
       cefrLevel: 'B1',
-      promptVersion: 'image@9',
+      promptVersion: 'image@10',
       imageTheme: 'own',
     });
     created.push(second.id);

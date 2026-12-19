@@ -1,6 +1,9 @@
+'use client';
+
 import type { ImageCard as ImageCardData } from '@echo-lingo/contracts';
 
 import { ImageLabel } from '@/components/images/image-label';
+import { usePhotoPreview } from '@/components/images/photo-previews';
 import { IMAGE_COPY } from '@/lib/images/copy';
 import { imageAlt, pictureSource } from '@/lib/images/label';
 import { cn } from '@/lib/utils';
@@ -13,12 +16,12 @@ interface ImageCardProps {
 }
 
 /**
- * T035 (feature 007, FR-009, FR-038): one picture card — the photo as a button that enlarges it, its
- * source line below. The photo is a plain `<img>` of the service's own host with a text alternative.
- * An uploaded photo keeps no picture on the server, so its card is only the label (phase 6 adds the
- * live preview).
+ * T035 (feature 007, FR-009, FR-038): one picture card — the photo as a button that enlarges
+ * it, its source line below. An uploaded photo keeps no picture on the server: its card shows the preview made in this page
+ * while the page has it, and afterwards only "Ảnh của bạn · không được lưu trên máy chủ" (SD-15).
  */
 export function ImageCard({ card, shared, onEnlarge }: ImageCardProps) {
+  const preview = usePhotoPreview(card.id);
   return (
     <li
       className={cn(
@@ -44,8 +47,21 @@ export function ImageCard({ card, shared, onEnlarge }: ImageCardProps) {
           />
         </button>
       )}
+      {card.kind === 'upload' && preview && (
+        <img
+          src={preview}
+          alt={IMAGE_COPY.ownLabel}
+          className="max-h-72 w-full rounded-lg bg-muted object-contain"
+        />
+      )}
       <div className="px-2 pb-1">
-        <ImageLabel card={card} />
+        {card.kind === 'upload' && !preview ? (
+          <p className="text-xs text-muted-foreground" data-testid="own-not-kept">
+            {IMAGE_COPY.ownNotKept}
+          </p>
+        ) : (
+          <ImageLabel card={card} />
+        )}
       </div>
     </li>
   );

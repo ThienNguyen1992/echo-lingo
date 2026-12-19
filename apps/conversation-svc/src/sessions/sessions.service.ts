@@ -22,6 +22,7 @@ import { FIRST_STEP } from '../images/image-step';
 import { chooseTheme } from '../images/image-themes';
 import { OpeningPictureFinder } from '../images/opening-picture';
 import type { OpeningPicture } from '../images/opening-picture';
+import { PictureMemory } from '../images/picture-memory';
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
@@ -64,6 +65,7 @@ export class SessionsService {
     private readonly imageCards: MessageImageRepository,
     private readonly openings: OpeningPictureFinder,
     private readonly finder: ImageFinder,
+    private readonly pictures: PictureMemory,
   ) {}
 
   /**
@@ -214,8 +216,8 @@ export class SessionsService {
     // Feature 006: the video cards of each partner message come back with the session.
     const partnerIds = messages.filter((m) => m.author === 'partner').map((m) => m.id);
     const videos = await this.videoCards.cardsOfMessages(partnerIds);
-    // Feature 007: the pictures under each partner message come back with the session too.
-    const images = await this.imageCards.cardsOfMessages(partnerIds);
+    // Feature 007: the pictures under each partner message, and the mark of a learner's own photo, come back too.
+    const images = await this.imageCards.cardsOfMessages(messages.map((m) => m.id));
     return toDetail(session, messages, uses, cards, videos, images);
   }
 
@@ -242,6 +244,7 @@ export class SessionsService {
       return { eventId: envelope.eventId, type: envelope.type, envelope };
     });
     if (!result) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Conversation not found');
+    this.pictures.forgetSession(id); // a photo of the learner is kept for the conversation only (SD-15)
     if (result.ended) void this.relay.kick();
     const used = result.session.topicSnapshot
       ? ((await this.wordUses.countBySessions([result.session.id])).get(result.session.id) ?? 0)

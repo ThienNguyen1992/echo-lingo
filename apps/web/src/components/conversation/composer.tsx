@@ -14,6 +14,8 @@ interface ComposerProps {
   stopping?: boolean;
   /** Next to the send button: the speak button (feature 004), so typing stays available. */
   speak?: ReactNode;
+  /** Feature 007: the button that adds the learner's own photo, and its panel above the box. */
+  attach?: ReactNode;
 }
 
 /**
@@ -27,6 +29,7 @@ export function Composer({
   onStop,
   stopping,
   speak,
+  attach,
 }: ComposerProps) {
   const [text, setText] = useState('');
   const trimmed = text.trim();
@@ -46,7 +49,7 @@ export function Composer({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-1 border-t pt-3">
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <label htmlFor="composer" className="sr-only">
           Tin nhắn của bạn
         </label>
@@ -59,8 +62,9 @@ export function Composer({
           placeholder="Viết bằng tiếng Anh… (Enter để gửi, Shift+Enter để xuống dòng)"
           aria-invalid={tooLong}
           aria-describedby="composer-hint"
-          className="min-h-[3rem] flex-1 resize-none rounded-lg border bg-card px-3 py-2 text-sm"
+          className="min-h-[3rem] min-w-0 flex-1 resize-none rounded-lg border bg-card px-3 py-2 text-sm"
         />
+        {attach}
         {speak}
         {onStop ? (
           <button

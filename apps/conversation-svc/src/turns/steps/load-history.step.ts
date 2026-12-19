@@ -3,7 +3,8 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import type { ConversationConfig } from '../../config/env.schema';
 import { buildImageState } from '../../images/image-state';
-import { nextImageStep } from '../../images/image-step';
+import type { ImageState } from '../../images/image-state';
+import { FIRST_STEP, nextImageStep } from '../../images/image-step';
 import { ConversationModeRegistry } from '../../modes/mode.registry';
 import { MessageImageRepository } from '../../persistence/message-image.repository';
 import { MessageVideoRepository } from '../../persistence/message-video.repository';
@@ -39,12 +40,20 @@ export class LoadHistoryStep extends TurnStep {
     context.videoState = await this.videoStateOf(recent);
     // Feature 007: one read of the saved pictures of the recent partner messages (FR-003, R5).
     const cards = await this.imageCards.cardsOfMessages(recent.map((m) => m.id));
-    context.imageState = buildImageState(recent, cards);
+    context.imageState = this.withPhoto(buildImageState(recent, cards), context);
     if (this.modes.get(context.session.mode).usesImageSteps) {
       const history = recent.map((m) => ({ ...m, hasPicture: (cards.get(m.id) ?? []).length > 0 }));
-      context.imageStep = nextImageStep(history, context.advanceStep === true);
+      // A photo the learner just added starts the steps over, like a new picture (research R8).
+      context.imageStep = context.photoId
+        ? FIRST_STEP
+        : nextImageStep(history, context.advanceStep === true);
     }
     await next();
+  }
+
+  /** The photo of this very turn is not stored yet: it is the picture now in front of the learner. */
+  private withPhoto(state: ImageState, context: TurnContext): ImageState {
+    return context.photoId ? { ...state, upload: { id: context.photoId } } : state;
   }
 
   /**

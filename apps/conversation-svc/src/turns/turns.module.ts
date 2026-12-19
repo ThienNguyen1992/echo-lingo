@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { CorrectionsModule } from '../corrections/corrections.module';
+import { ImageUploadValidator } from '../images/image-upload.validator';
 import { ImagesModule } from '../images/images.module';
 import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
@@ -13,6 +14,8 @@ import { FollowUpController } from './follow-up/follow-up.controller';
 import { GenerateFollowUpStep } from './follow-up/generate-follow-up.step';
 import { MarkFollowedUpStep } from './follow-up/mark-followed-up.step';
 import { ValidateFollowUpStep } from './follow-up/validate-follow-up.step';
+import { ImageTurnsController } from './image-turns.controller';
+import { AcceptUploadStep } from './steps/accept-upload.step';
 import { DeliverCorrectionsStep } from './steps/deliver-corrections.step';
 import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
@@ -25,7 +28,13 @@ import { SynthesizeSpeechStep } from './steps/synthesize-speech.step';
 import { TrackTargetWordsStep } from './steps/track-target-words.step';
 import { TranscribeAudioStep } from './steps/transcribe-audio.step';
 import { ValidateInputStep } from './steps/validate-input.step';
-import { AUDIO_TURN_STEPS, FOLLOW_UP_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
+import {
+  AUDIO_TURN_STEPS,
+  FOLLOW_UP_STEPS,
+  IMAGE_TURN_STEPS,
+  TURN_STEPS,
+  TurnPipeline,
+} from './turn-pipeline';
 import type { TurnStep } from './turn-step';
 import { TurnsController } from './turns.controller';
 import { TurnsService } from './turns.service';
@@ -59,6 +68,9 @@ const AUDIO_STEPS = [
   PersistPartnerMessageStep,
 ];
 
+/** A turn with a photo (feature 007): the same chain, with the photo checked and kept in memory first. */
+const IMAGE_STEPS = [AcceptUploadStep, ...STEPS.filter((step) => step !== ValidateInputStep)];
+
 /**
  * The follow-up after a watched video (feature 006, research R7): check the card, load history,
  * speak while writing, mark the card once a message was stored, write the question, store it.
@@ -74,9 +86,10 @@ const FOLLOW_UP = [
 
 @Module({
   imports: [SessionsModule, CorrectionsModule, ToolsModule, ImagesModule],
-  controllers: [TurnsController, AudioTurnsController, FollowUpController],
+  controllers: [TurnsController, AudioTurnsController, ImageTurnsController, FollowUpController],
   providers: [
-    ...new Set([...STEPS, ...AUDIO_STEPS, ...FOLLOW_UP]),
+    ...new Set([...STEPS, ...AUDIO_STEPS, ...IMAGE_STEPS, ...FOLLOW_UP]),
+    ImageUploadValidator,
     TargetWordMatcher,
     {
       provide: TURN_STEPS,
@@ -86,6 +99,11 @@ const FOLLOW_UP = [
     {
       provide: AUDIO_TURN_STEPS,
       inject: AUDIO_STEPS,
+      useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
+    },
+    {
+      provide: IMAGE_TURN_STEPS,
+      inject: IMAGE_STEPS,
       useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
     },
     {

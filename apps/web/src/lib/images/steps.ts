@@ -60,7 +60,10 @@ export function advanceDisabled(step: ImageStep, status: string, ended: boolean)
   return ended || status !== 'ready' || step >= 4;
 }
 
-/** The pictures pinned at the top: the ones being shown now, else those of the newest partner message with some. */
+/**
+ * The pictures pinned at the top: the ones being shown now, else those of the newest message that put a picture in
+ * front of the learner: a partner message with a stock photo, or the learner's own photo (feature 007, US4).
+ */
 export function pinnedPictures(
   messages: readonly Message[],
   live: readonly ImageCard[],
@@ -68,8 +71,8 @@ export function pinnedPictures(
   if (live.length > 0) return { id: null, cards: live };
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
-    if (message?.author !== 'partner') continue;
-    if (message.images?.some((card) => card.kind === 'stock')) {
+    const kind = message?.author === 'partner' ? 'stock' : 'upload';
+    if (message?.images?.some((card) => card.kind === kind)) {
       return { id: message.id, cards: message.images };
     }
   }

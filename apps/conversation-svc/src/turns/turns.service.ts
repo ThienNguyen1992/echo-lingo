@@ -11,7 +11,13 @@ import { RepeatCounter } from '../speech/repeat-counter';
 import { ActiveTurns } from './active-turns';
 import { SseWriter } from './sse';
 import { StageTimer } from './timing';
-import { AUDIO_TURN_STEPS, FOLLOW_UP_STEPS, TURN_STEPS, TurnPipeline } from './turn-pipeline';
+import {
+  AUDIO_TURN_STEPS,
+  FOLLOW_UP_STEPS,
+  IMAGE_TURN_STEPS,
+  TURN_STEPS,
+  TurnPipeline,
+} from './turn-pipeline';
 import { newTurnContext } from './turn-step';
 import type { TurnAudio, TurnContext } from './turn-step';
 
@@ -30,6 +36,7 @@ export class TurnsService {
     private readonly repeats: RepeatCounter,
     @Inject(TURN_STEPS) private readonly pipeline: TurnPipeline,
     @Inject(AUDIO_TURN_STEPS) private readonly audioPipeline: TurnPipeline,
+    @Inject(IMAGE_TURN_STEPS) private readonly imagePipeline: TurnPipeline,
     @Inject(FOLLOW_UP_STEPS) private readonly followUpPipeline: TurnPipeline,
   ) {}
 
@@ -53,6 +60,23 @@ export class TurnsService {
   ): Promise<void> {
     const session = await this.openSession(userId, sessionId);
     await this.stream(session, this.audioPipeline, res, { body: undefined, audio, voice });
+  }
+
+  /**
+   * A turn with a photo: `POST /sessions/:id/turns/image` (feature 007, research R7). The photo is checked and
+   * re-encoded before anything is stored; the rest is a typed turn. The slot is taken first, so a photo sent
+   * while a reply runs is refused as `REPLY_IN_PROGRESS` without being decoded.
+   */
+  async runImage(
+    userId: string,
+    sessionId: string,
+    photo: Uint8Array,
+    body: unknown,
+    res: Response,
+  ): Promise<void> {
+    const session = await this.openSession(userId, sessionId);
+    this.repeats.reset(session.id);
+    await this.stream(session, this.imagePipeline, res, { body, upload: photo });
   }
 
   /**
@@ -85,7 +109,7 @@ export class TurnsService {
     session: SessionRecord,
     pipeline: TurnPipeline,
     res: Response,
-    request: Pick<TurnContext, 'body'> & Partial<Pick<TurnContext, 'audio' | 'voice'>>,
+    request: Pick<TurnContext, 'body'> & Partial<Pick<TurnContext, 'audio' | 'upload' | 'voice'>>,
   ): Promise<void> {
     const controller = this.active.start(session.id);
     // The gateway closing the call (Stop, socket gone) stops the reply (FR-007).

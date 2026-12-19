@@ -111,7 +111,16 @@ export class PromptBuilder {
         'A picture was shown in one of your last two replies: do not call show_image unless the learner asks to see a picture.',
       );
     }
-    if (state.current.length > 0) {
+    if (state.upload) {
+      lines.push(
+        'The learner shared a photo of their own, and it is the picture in front of them now.',
+      );
+      lines.push(
+        cannotSee
+          ? 'You cannot see that photo any more (it is not kept after the conversation or a long pause): do not describe it. Say so kindly and ask the learner to tell you about it.'
+          : 'You can see the photo as an attached image: speak only about what is really in it.',
+      );
+    } else if (state.current.length > 0) {
       const subjects = state.current.map((row) => `"${quoteTopic(row.subject ?? 'photo')}"`);
       lines.push(`Pictures in front of the learner now: ${subjects.join(', ')}.`);
       lines.push(

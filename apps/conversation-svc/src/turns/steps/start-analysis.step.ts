@@ -1,3 +1,4 @@
+import { UPLOAD_PLACEHOLDER } from '@echo-lingo/contracts';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { AnalysisFailed, MistakeAnalyser } from '../../corrections/mistake-analyser';
@@ -28,7 +29,9 @@ export class StartAnalysisStep extends TurnStep {
   }
 
   async handle(context: TurnContext, next: () => Promise<void>): Promise<void> {
-    if (context.learnerMessage && this.policies.find(context.correctionMode)) {
+    // A photo with no caption has no words of the learner to check (feature 007).
+    const noWords = context.photoId !== undefined && context.input === UPLOAD_PLACEHOLDER;
+    if (!noWords && context.learnerMessage && this.policies.find(context.correctionMode)) {
       context.analysis = this.analyser
         .analyse(context.learnerMessage.content, context.session.cefrLevel, context.signal)
         .then((mistakes) => ({ ok: true as const, mistakes }))

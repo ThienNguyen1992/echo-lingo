@@ -7,7 +7,7 @@ import {
   SOCKET_NAMESPACE,
 } from '@echo-lingo/contracts';
 import type { Message, ServerPayload } from '@echo-lingo/contracts';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 
@@ -50,6 +50,13 @@ export interface ConversationSocket {
    * `advanceStep`, and the partner asks the first question of the next step.
    */
   advanceStep(): void;
+  /**
+   * Feature 007: sends a photo of the learner's own, with an optional line. False when it could not go
+   * (socket down, or a reply is running). The page keeps a local preview of it for this visit only.
+   */
+  sendPhoto(file: File, caption: string): Promise<boolean>;
+  /** Feature 007: local previews of the photos added in this visit, by the id of their card (never from the server). */
+  photoPreviews: Readonly<Record<string, string>>;
   /** Kết thúc: ends the conversation for good (FR-018). */
   end(): void;
   dismissError(): void;
@@ -131,6 +138,13 @@ export function useConversationSocket(
     },
     [socket, sessionId, store, partnerVoice, beginTurn],
   );
+  const { sendPhoto, photoPreviews } = usePhotos({
+    socket,
+    sessionId,
+    store,
+    partnerVoice,
+    beginTurn,
+  });
   const advanceStep = useCallback(() => {
     if (!socket?.connected || store.getSnapshot().status !== 'ready') return;
     beginTurn();
@@ -186,6 +200,8 @@ export function useConversationSocket(
     interrupt,
     videoWatched,
     advanceStep,
+    sendPhoto,
+    photoPreviews,
     end,
     dismissError,
     dismissVoiceNote,
@@ -361,4 +377,91 @@ function bindServerEvents(
     }
     store.dispatch({ type: 'error', code: p.code });
   });
+}
+
+/** The ids of the learner's own-photo cards, in the order of the messages. */
+function ownPhotoCards(messages: readonly Message[]): string[] {
+  return messages
+    .filter((m) => m.author === 'learner')
+    .flatMap((m) => m.images ?? [])
+    .flatMap((c) => (c.kind === 'upload' ? [c.id] : []));
+}
+
+function usePhotoPreviewBinding(
+  store: ConversationStore,
+  setPreviews: React.Dispatch<React.SetStateAction<Record<string, string>>>,
+) {
+  /** The preview of the photo just sent, and the own-photo cards that were already there when it went. */
+  const waiting = useRef<{ url: string; before: ReadonlySet<string> } | null>(null);
+  const urls = useRef<string[]>([]);
+  const { messages, error } = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getSnapshot,
+  );
+  useEffect(() => {
+    const sent = waiting.current;
+    if (!sent) return;
+    // Only a card that came after the send: an older own photo (no preview after a reload) is not this one.
+    const card = ownPhotoCards(messages).find((id) => !sent.before.has(id));
+    if (!card) return;
+    waiting.current = null;
+    setPreviews((known) => ({ ...known, [card]: sent.url }));
+  }, [messages, setPreviews]);
+  useEffect(() => {
+    if (error && waiting.current) {
+      URL.revokeObjectURL(waiting.current.url);
+      waiting.current = null;
+    }
+  }, [error]);
+  useEffect(
+    () => () => {
+      for (const url of urls.current) URL.revokeObjectURL(url);
+    },
+    [],
+  );
+  return { waiting, urls };
+}
+
+/**
+ * Feature 007 (US4): adding the learner's own photo. The photo goes to the gateway as bytes; the page keeps an
+ * object URL of the file as a local preview and ties it to the id of the card the server answers with, so the
+ * learner sees the photo for this visit and the server keeps nothing (SD-15).
+ */
+function usePhotos({
+  socket,
+  sessionId,
+  store,
+  partnerVoice,
+  beginTurn,
+}: {
+  socket: Socket | null;
+  sessionId: string;
+  store: ConversationStore;
+  partnerVoice: boolean;
+  beginTurn: () => void;
+}) {
+  const [photoPreviews, setPreviews] = useState<Record<string, string>>({});
+  const { waiting, urls } = usePhotoPreviewBinding(store, setPreviews);
+
+  const sendPhoto = useCallback(
+    async (file: File, caption: string) => {
+      if (!socket?.connected || store.getSnapshot().status !== 'ready') return false;
+      const image = await file.arrayBuffer();
+      beginTurn();
+      const url = URL.createObjectURL(file);
+      urls.current.push(url);
+      waiting.current = { url, before: new Set(ownPhotoCards(store.getSnapshot().messages)) };
+      socket.emit(CLIENT_EVENTS.IMAGE_UPLOAD, {
+        sessionId,
+        image,
+        mime: file.type,
+        ...(caption ? { text: caption } : {}),
+        voice: partnerVoice,
+      });
+      return true;
+    },
+    [socket, sessionId, store, partnerVoice, beginTurn, urls, waiting],
+  );
+  return { sendPhoto, photoPreviews };
 }
