@@ -27,8 +27,12 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  * - 9: + `image-talk.v1.md` (the Image talk mode: the steps, one question at a time, kind pointers,
  *   feature 007); the other parts are unchanged.
  * - 10: `image.v1.md` adds the learner's own photo rules (feature 007, US4).
+ * - 11: `image.v1.md` adds wording rules for missing, none, unavailable and limit `show_image`
+ *   outcomes (feature 007, US5).
+ * - 12: `image-talk.v1.md` documents opening wording without a photo and for the `own` theme
+ *   (feature 007, US5).
  */
-export const PROMPT_VERSION = 10;
+export const PROMPT_VERSION = 12;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

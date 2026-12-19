@@ -142,6 +142,7 @@ export class GenerateReplyStep extends TurnStep {
    * the photos were shown. Returns what the model gets to look at.
    */
   private async showImages(found: ShownPicture[], context: TurnContext): Promise<LoadedPictures> {
+    if (found.length === 0) return { pictures: [], complete: true };
     const shown: TurnImage[] = found.map(({ subject, photo }) => ({
       id: randomUUID(),
       subject,

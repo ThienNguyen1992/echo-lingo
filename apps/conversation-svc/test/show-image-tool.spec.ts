@@ -23,7 +23,7 @@ async function setup() {
     userId: crypto.randomUUID(),
     mode: 'free',
     cefrLevel: 'B1',
-    promptVersion: 'free@10',
+    promptVersion: 'free@12',
   });
   const finder = new FakeImageFinder();
   const tool = new ShowImageTool(finder, images);

@@ -57,7 +57,7 @@ function beforeQuestion(last: string, picture: LlmPicture | undefined): string {
 function opener(request: LlmRequest): string {
   const instruction = request.instruction ?? '';
   if (instruction.includes('No picture could be found')) {
-    return "Sorry, I couldn't find a good photo just now. Would you like to ask for another picture, or add a photo of your own?";
+    return "Sorry, I couldn't find a good photo just now. Would you like to ask for another picture, try another theme, or add a photo of your own?";
   }
   if (instruction.includes('add a photo of their own')) {
     return 'Hello! Add a photo of your own, a trip, a dish or a pet, and we will talk about it.';

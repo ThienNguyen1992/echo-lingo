@@ -97,6 +97,8 @@ const FIGURE_THREE = sessionCopy('07');
 const ANOTHER_ONE = sessionCopy('09');
 const ANOTHER_LAST = sessionCopy('0a');
 const FIGURE_ANOTHER = sessionCopy('0b');
+const BROKEN_PHOTO = sessionCopy('0c');
+const FIGURE_NO_PICTURE = sessionCopy('0d');
 
 const STORED_CARD: ImageCard = {
   id: '9d1e2f3a-4b5c-4d6e-8f70-0a1b2c3d4e71',
@@ -175,6 +177,8 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<voi
       ANOTHER_ONE,
       ANOTHER_LAST,
       FIGURE_ANOTHER,
+      BROKEN_PHOTO,
+      FIGURE_NO_PICTURE,
       STORED_SESSION,
     ]) {
       if (pathname === `/api/sessions/${session.id}`) {
@@ -370,4 +374,76 @@ test('after the last photo the partner says there are no more and the earlier on
   await ready(page);
   // The button stays under the last message that has a picture, not under the answer without one.
   await expect(another(page)).toHaveCount(1);
+});
+
+// T065 (feature 007, US5): a removed/broken stock photo keeps its card size, label and credits,
+// shows "Ảnh này không còn hiển thị được", and leaves the conversation working.
+test('a photo that fails with 404 keeps its label, credits and box size, and the talk goes on', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  let release404!: () => void;
+  const gate404 = new Promise<void>((resolve) => {
+    release404 = resolve;
+  });
+  await page.route('https://images.unsplash.com/**', async (route) => {
+    await gate404;
+    await route.fulfill({ status: 404 });
+  });
+
+  await page.goto(`/talk/${BROKEN_PHOTO.id}`);
+  await send(page, 'I want to visit Da Nang.');
+  await expect(lastPartner(page).getByText('What can you see?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dừng' })).toBeHidden();
+
+  const card = lastPartner(page).getByTestId('image-card');
+  await expect(card.locator('img')).toBeVisible();
+  const before = await card.boundingBox();
+  expect(before).not.toBeNull();
+
+  release404();
+  await expect(card.getByTestId('image-broken')).toHaveText('Ảnh này không còn hiển thị được');
+  await expect(card.getByTestId('image-label')).toHaveText('Ảnh thật · Unsplash · Lan Pham');
+  await expect(card.getByRole('link', { name: 'Unsplash' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Lan Pham' })).toBeVisible();
+
+  const after = await card.boundingBox();
+  expect(Math.abs((after?.width ?? 0) - (before?.width ?? 0))).toBeLessThanOrEqual(1);
+  expect(Math.abs((after?.height ?? 0) - (before?.height ?? 0))).toBeLessThanOrEqual(1);
+
+  await send(page, 'That is okay, let us keep talking.');
+  await expect(lastPartner(page).getByText('Nice to meet you!')).toBeVisible();
+});
+
+// T081 (feature 007): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/images --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: stock picture cards side by side in conversation', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1200 });
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${FIGURE_THREE.id}`);
+  await send(page, "Let's talk about famous places in Paris.");
+  const partner = lastPartner(page);
+  await expect(
+    partner.getByText('Which of these would you like to visit first? Why?'),
+  ).toBeVisible();
+  await expect(partner.getByTestId('image-card')).toHaveCount(3);
+  await ready(page);
+  await page.screenshot({ path: `${FIGURES}/007-cards.png` });
+});
+
+figure('figure: partner says calmly when no stock picture is found', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1200 });
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${FIGURE_NO_PICTURE.id}`);
+  await send(page, 'nothing-found please');
+  await expect(lastPartner(page).getByText("I couldn't find a good photo")).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dừng' })).toBeHidden();
+  await expect(page.getByText('Sam đang trả lời…')).toBeHidden();
+  await expect(page.getByRole('list', { name: 'Ảnh minh hoạ' })).toHaveCount(0);
+  await ready(page);
+  await page.screenshot({ path: `${FIGURES}/007-no-picture.png` });
 });

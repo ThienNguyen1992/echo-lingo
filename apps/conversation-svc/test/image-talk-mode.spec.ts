@@ -80,6 +80,8 @@ describe('ImageTalkMode', () => {
   it('with no picture it says so and never asks about one', () => {
     const none = mode.openingInstruction({ level: 'B1', opener: 'none' });
     expect(none).toMatch(/No picture could be found/);
+    expect(none).toMatch(/another theme/i);
+    expect(none).toMatch(/Never mention any photo service/i);
     expect(none).toMatch(/Do not describe any picture/);
     expect(
       mode.instructions({ level: 'B1', hasPicture: false, imageStep: { step: 2, question: 1 } })[0],
