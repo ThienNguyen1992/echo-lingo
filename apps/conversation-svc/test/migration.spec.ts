@@ -45,6 +45,13 @@ const REPORT_V2_COLUMNS = [
   '"review_items" JSONB NOT NULL DEFAULT \'[]\'',
   '"practice_minutes" INTEGER NOT NULL DEFAULT 0',
 ];
+// Feature 010 unavailable and retry: 0009_report_unavailable adds a status value and two columns.
+const REPORT_RETRY_COLUMNS = [
+  '"retry_count" SMALLINT NOT NULL DEFAULT 0',
+  '"failure_kind" VARCHAR(24)',
+];
+const WITH_UNAVAILABLE = `'pending', 'ready', 'short', 'unavailable'`;
+const WITHOUT_UNAVAILABLE = `'pending', 'ready', 'short'`;
 const isColumn = (line: string, columns: string[]) =>
   columns.some((column) => line.trim() === `${column},`);
 
@@ -65,7 +72,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init … 0008_report_v2)', () => {
+describe('prisma/migrations (0001_init … 0009_report_unavailable)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -82,7 +89,8 @@ describe('prisma/migrations (0001_init … 0008_report_v2)', () => {
             !isColumn(line, TOPIC_COLUMNS) &&
             !isColumn(line, VIDEO_COLUMNS) &&
             !isColumn(line, IMAGE_COLUMNS) &&
-            !isColumn(line, REPORT_V2_COLUMNS),
+            !isColumn(line, REPORT_V2_COLUMNS) &&
+            !isColumn(line, REPORT_RETRY_COLUMNS),
         )
         .join('\n'),
     ).filter(
@@ -251,8 +259,9 @@ describe('prisma/migrations (0001_init … 0008_report_v2)', () => {
     );
     const withoutV2 = statements(
       normalise(expected)
+        .replace(WITH_UNAVAILABLE, WITHOUT_UNAVAILABLE)
         .split('\n')
-        .filter((line) => !isColumn(line, REPORT_V2_COLUMNS))
+        .filter((line) => !isColumn(line, [...REPORT_V2_COLUMNS, ...REPORT_RETRY_COLUMNS]))
         .join('\n'),
     ).filter((statement) => REPORT_STATEMENT.test(statement));
     expect([...statements(header ?? '')].sort()).toEqual([...withoutV2].sort());
@@ -292,6 +301,27 @@ describe('prisma/migrations (0001_init … 0008_report_v2)', () => {
     ]) {
       expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
     }
+  });
+
+  it('0009 adds the unavailable status and the retry columns, plus its check rules', () => {
+    const [header, ...rest] = migration('0009_report_unavailable').split(
+      '-- Rules Prisma cannot express',
+    );
+    expect(statements(header ?? '').map((statement) => statement.replace(/\s+/g, ' '))).toEqual([
+      `ALTER TYPE "SessionReportStatus" ADD VALUE 'unavailable';`,
+      `ALTER TABLE "session_reports" ADD COLUMN ${REPORT_RETRY_COLUMNS.join(', ADD COLUMN ')};`,
+    ]);
+    expect(normalise(expected)).toContain(WITH_UNAVAILABLE);
+    for (const column of REPORT_RETRY_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
+    const checks = rest.join('');
+    for (const name of [
+      'session_reports_retry_count_check',
+      'session_reports_unavailable_failure_kind_check',
+    ]) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
+    // A value added in this migration cannot be used by it, so the rule compares the status as text.
+    expect(checks).toContain(`"status"::text <> 'unavailable'`);
   });
 
   it('creates the tables of data-model.md with their indexes', () => {

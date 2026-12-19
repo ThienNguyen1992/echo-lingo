@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
-import type { ImageStoredTheme } from '@echo-lingo/contracts';
+import { REPORT_RETRY_LIMIT } from '@echo-lingo/contracts';
+import type { ImageStoredTheme, ReportFailureKind } from '@echo-lingo/contracts';
 
 import {
   MessageImageRepository,
@@ -30,7 +31,10 @@ import {
   prepareSessionReport,
   SessionReportRepository,
 } from '../../src/persistence/session-report.repository';
-import type { NewSessionReport } from '../../src/persistence/session-report.repository';
+import type {
+  NewSessionReport,
+  RetryOutcome,
+} from '../../src/persistence/session-report.repository';
 import type {
   EndResult,
   NewOutboxEvent,
@@ -662,6 +666,8 @@ export class InMemorySessionReportRepository extends SessionReportRepository {
     const existing = this.store.reports.get(clean.sessionId);
     const record: SessionReportRecord = {
       ...clean,
+      retryCount: existing?.retryCount ?? 0,
+      failureKind: null,
       id: existing?.id ?? `00000000-0000-4000-9100-${String(this.nextId++).padStart(12, '0')}`,
       createdAt: existing?.createdAt ?? this.now(),
     };
@@ -699,6 +705,44 @@ export class InMemorySessionReportRepository extends SessionReportRepository {
       fillerCount: 0,
       avgTurnWords: 0,
       avgPronunciationScore: null,
+    });
+  }
+
+  async markUnavailable(
+    sessionId: string,
+    failureKind: ReportFailureKind,
+  ): Promise<SessionReportRecord | null> {
+    const existing = this.store.reports.get(sessionId);
+    if (existing && (existing.status === 'ready' || existing.status === 'short')) return null;
+    const pending = existing ?? (await this.createPending(sessionId));
+    const record: SessionReportRecord = { ...pending, status: 'unavailable', failureKind };
+    this.store.reports.set(sessionId, cloneReport(record));
+    return cloneReport(record);
+  }
+
+  requestRetry(
+    userId: string,
+    sessionId: string,
+    event: () => NewOutboxEvent,
+  ): Promise<RetryOutcome> {
+    const row =
+      this.store.sessions.get(sessionId)?.userId === userId
+        ? this.store.reports.get(sessionId)
+        : undefined;
+    if (!row) return Promise.resolve({ outcome: 'missing' });
+    if (row.status !== 'unavailable') return Promise.resolve({ outcome: 'not_unavailable' });
+    if (row.retryCount >= REPORT_RETRY_LIMIT) return Promise.resolve({ outcome: 'limit' });
+    this.store.reports.set(sessionId, {
+      ...cloneReport(row),
+      status: 'pending',
+      retryCount: row.retryCount + 1,
+      failureKind: null,
+    });
+    const { eventId, type, envelope } = event();
+    this.store.outbox.push({ eventId, type, envelope, createdAt: this.now(), publishedAt: null });
+    return Promise.resolve({
+      outcome: 'accepted',
+      retriesLeft: REPORT_RETRY_LIMIT - row.retryCount - 1,
     });
   }
 

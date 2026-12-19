@@ -4,7 +4,13 @@ import {
   REQUEST_ID_HEADER,
   RequestId,
 } from '@echo-lingo/contracts';
-import type { SessionDetail, SessionPage, SessionSummary } from '@echo-lingo/contracts';
+import type {
+  ReportRetryAccepted,
+  SessionDetail,
+  SessionPage,
+  SessionSummary,
+  UnavailableSessionReport,
+} from '@echo-lingo/contracts';
 import { ApiException, CurrentUserId } from '@echo-lingo/nest-common';
 import {
   Body,
@@ -60,10 +66,25 @@ export class SessionsController {
     @CurrentUserId() userId: string,
     @Param('id') id: string,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<SessionReportPayload | { sessionId: string; status: 'pending' }> {
+  ): Promise<
+    SessionReportPayload | UnavailableSessionReport | { sessionId: string; status: 'pending' }
+  > {
     const answer = await this.sessions.report(userId, id);
     res.status(answer.status);
     return answer.body;
+  }
+
+  /** 202 when an unavailable report is being made again; 404 not the owner's, 409 not unavailable, 429 3 tries used. */
+  @Post(':id/report/retry')
+  @HttpCode(202)
+  @Header('cache-control', 'no-store')
+  retryReport(
+    @CurrentUserId() userId: string,
+    @Param('id') id: string,
+    @Headers(REQUEST_ID_HEADER) requestId?: string,
+  ): Promise<ReportRetryAccepted> {
+    const valid = RequestId.safeParse(requestId);
+    return this.sessions.retryReport(userId, id, valid.success ? valid.data : undefined);
   }
 
   /** 200 SessionSummary; idempotent (a second call returns the same values). */

@@ -10,7 +10,7 @@ import { LlmError } from '../src/llm/llm-provider';
 import { StructuredLlm } from '../src/llm/structured-llm';
 import type { StructuredRequest } from '../src/llm/structured-llm';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
-import { REPORT_QUEUE, ReportWorker } from '../src/reports/report.worker';
+import { REPORT_QUEUE, REPORT_RETRY_QUEUE, ReportWorker } from '../src/reports/report.worker';
 import { SessionReportBuilder } from '../src/reports/session-report.builder';
 import { TranscriptAnalyzer } from '../src/reports/transcript-analyzer';
 
@@ -159,43 +159,133 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
     expect((await reports.findBySessionId(sessionId))?.status).toBe('ready');
   });
 
-  it('rejects permanent errors and exhausted transient errors so RabbitMQ moves them to DLQ', async () => {
+  const ended = (userId: string, sessionId: string) =>
+    createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
+      userId,
+      sessionId,
+      mode: 'free',
+      durationSec: 20,
+      turnCount: 3,
+    });
+  const requested = (userId: string, sessionId: string) =>
+    createEnvelope(ROUTING_KEYS.SESSION_REPORT_REQUESTED, { userId, sessionId });
+
+  it('rejects a permanent error to the DLQ and ends the report as unavailable (FR-018)', async () => {
     const store = new InMemoryStore();
     const { userId, sessionId } = await seedEndedSession(store, 3);
-
-    const permanentLlm = new ScriptedStructuredLlm(() =>
+    const llm = new ScriptedStructuredLlm(() =>
       Promise.reject(new LlmError('blocked', 'policy blocked')),
     );
-    const { worker: permWorker, reports } = makeWorker(permanentLlm, store, 2);
-    await expect(
-      permWorker.onSessionEnded(
-        createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
-          userId,
-          sessionId,
-          mode: 'free',
-          durationSec: 20,
-          turnCount: 3,
-        }),
-      ),
-    ).rejects.toThrow('blocked');
-    expect(permanentLlm.calls).toBe(1); // permanent failure does not retry
-    expect(await reports.findBySessionId(sessionId)).toBeNull();
+    const { worker, reports } = makeWorker(llm, store, 2);
 
-    const transientLlm = new ScriptedStructuredLlm(() =>
+    await expect(worker.onSessionEnded(ended(userId, sessionId))).rejects.toThrow('blocked');
+    expect(llm.calls).toBe(1); // a permanent failure does not retry
+    expect(await reports.findBySessionId(sessionId)).toMatchObject({
+      status: 'unavailable',
+      failureKind: 'blocked',
+      retryCount: 0,
+    });
+  });
+
+  it('rejects an exhausted transient error to the DLQ and ends the report as unavailable', async () => {
+    const store = new InMemoryStore();
+    const { userId, sessionId } = await seedEndedSession(store, 3);
+    const llm = new ScriptedStructuredLlm(() =>
       Promise.reject(new LlmError('unavailable', 'still down', { transient: true })),
     );
-    const { worker: exhaustedWorker } = makeWorker(transientLlm, store, 2);
-    await expect(
-      exhaustedWorker.onSessionEnded(
-        createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
-          userId,
-          sessionId,
-          mode: 'free',
-          durationSec: 20,
-          turnCount: 3,
-        }),
-      ),
-    ).rejects.toThrow('unavailable');
-    expect(transientLlm.calls).toBe(3); // 1 initial + 2 retries, then rejected to DLQ
+    const { worker, reports } = makeWorker(llm, store, 2);
+
+    await expect(worker.onSessionEnded(ended(userId, sessionId))).rejects.toThrow('unavailable');
+    expect(llm.calls).toBe(3); // 1 initial + 2 retries, then rejected to DLQ
+    expect(await reports.findBySessionId(sessionId)).toMatchObject({
+      status: 'unavailable',
+      failureKind: 'unavailable',
+    });
+  });
+
+  it('does not redo an unavailable report when session.ended arrives again', async () => {
+    const store = new InMemoryStore();
+    const { userId, sessionId } = await seedEndedSession(store, 3);
+    const { reports } = makeWorker(new FakeStructuredLlm(), store);
+    await reports.markUnavailable(sessionId, 'timeout');
+    const llm = new FakeStructuredLlm();
+    const { worker } = makeWorker(llm, store);
+
+    await worker.onSessionEnded(ended(userId, sessionId));
+    expect(llm.requests).toHaveLength(0);
+    expect((await reports.findBySessionId(sessionId))?.status).toBe('unavailable');
+  });
+
+  describe('"Try again" (FR-031, research R7)', () => {
+    async function unavailableReport(store: InMemoryStore) {
+      const seeded = await seedEndedSession(store, 3);
+      const reports = new InMemorySessionReportRepository(store);
+      await reports.markUnavailable(seeded.sessionId, 'unavailable');
+      const retry = await reports.requestRetry(seeded.userId, seeded.sessionId, () => ({
+        eventId: randomUUID(),
+        type: ROUTING_KEYS.SESSION_REPORT_REQUESTED,
+        envelope: {},
+      }));
+      expect(retry).toEqual({ outcome: 'accepted', retriesLeft: 2 });
+      return seeded;
+    }
+
+    it('makes the report once and publishes one report_ready, even if the event comes twice', async () => {
+      const store = new InMemoryStore();
+      const { userId, sessionId } = await unavailableReport(store);
+      const llm = new FakeStructuredLlm();
+      const { worker, reports, publisher, relay } = makeWorker(llm, store);
+
+      await worker.onReportRequested(requested(userId, sessionId));
+      await worker.onReportRequested(requested(userId, sessionId));
+      await relay.kick();
+
+      expect(await reports.findBySessionId(sessionId)).toMatchObject({
+        status: 'ready',
+        retryCount: 1,
+        failureKind: null,
+      });
+      expect(llm.requests).toHaveLength(1);
+      const readyEvents = publisher.published.filter(
+        (e) => (e as { type?: string }).type === ROUTING_KEYS.SESSION_REPORT_READY,
+      );
+      expect(readyEvents).toHaveLength(1);
+    });
+
+    it('ends as unavailable again when the model is still down, keeping the count of tries', async () => {
+      const store = new InMemoryStore();
+      const { userId, sessionId } = await unavailableReport(store);
+      const llm = new ScriptedStructuredLlm(() =>
+        Promise.reject(new LlmError('unavailable', 'still down', { transient: true })),
+      );
+      const { worker, reports } = makeWorker(llm, store, 0);
+
+      await expect(worker.onReportRequested(requested(userId, sessionId))).rejects.toThrow();
+      expect(await reports.findBySessionId(sessionId)).toMatchObject({
+        status: 'unavailable',
+        retryCount: 1,
+      });
+    });
+
+    it('does nothing when there is no pending report to redo', async () => {
+      const store = new InMemoryStore();
+      const { userId, sessionId } = await seedEndedSession(store, 3);
+      const llm = new FakeStructuredLlm();
+      const { worker, reports } = makeWorker(llm, store);
+
+      await worker.onReportRequested(requested(userId, sessionId));
+      expect(llm.requests).toHaveLength(0);
+      expect(await reports.findBySessionId(sessionId)).toBeNull();
+    });
+  });
+
+  it('declares a second durable queue for "Try again" with DLQ routing', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(ReportWorker.prototype, 'onReportRequested');
+    const fn = descriptor?.value as object;
+    const meta = Reflect.getMetadataKeys(fn).map((k) => Reflect.getMetadata(k, fn));
+    expect(REPORT_RETRY_QUEUE).toBe('conversation-svc.session.report_requested');
+    expect(REPORT_RETRY_QUEUE).not.toBe(REPORT_QUEUE);
+    expect(JSON.stringify(meta)).toContain(ROUTING_KEYS.SESSION_REPORT_REQUESTED);
+    expect(JSON.stringify(meta)).toContain(EVENTS_DLX);
   });
 });

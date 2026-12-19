@@ -44,6 +44,11 @@ class SessionReportReady(_Strict):
     pronunciationAvg: Score | None  # noqa: N815
 
 
+class SessionReportRequested(_Strict):
+    userId: uuid.UUID  # noqa: N815
+    sessionId: uuid.UUID  # noqa: N815
+
+
 class PronunciationAssessed(_Strict):
     userId: uuid.UUID  # noqa: N815
     category: Annotated[str, Field(min_length=1)]
@@ -57,6 +62,7 @@ class PronunciationAssessed(_Strict):
 EVENT_PAYLOADS: dict[str, tuple[type[_Strict], int]] = {
     "session.ended": (SessionEnded, 1),
     "session.report_ready": (SessionReportReady, 1),
+    "session.report_requested": (SessionReportRequested, 1),
     "pronunciation.assessed": (PronunciationAssessed, 1),
 }
 EVENT_TYPES = tuple(EVENT_PAYLOADS)

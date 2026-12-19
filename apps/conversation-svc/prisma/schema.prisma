@@ -318,6 +318,8 @@ enum SessionReportStatus {
   pending
   ready
   short
+  /// Feature 010: the retries were used up; the learner may press "Try again" (at most 3 times).
+  unavailable
 }
 
 /// Feature 010 (FB-01) session_reports — asynchronous post-session report generated once per ended session.
@@ -338,6 +340,10 @@ model SessionReport {
   avgPronunciationScore Float?              @map("avg_pronunciation_score")
   /// Feature 010 report v2: whole minutes of the session.
   practiceMinutes       Int                 @default(0) @map("practice_minutes")
+  /// Feature 010: presses of "Try again", 0 to 3 (checked in the migration).
+  retryCount            Int                 @default(0) @map("retry_count") @db.SmallInt
+  /// Feature 010: why the report is `unavailable` (timeout, unavailable, invalid_answer, blocked); never learner text.
+  failureKind           String?             @map("failure_kind") @db.VarChar(24)
   createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   session               Session             @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 

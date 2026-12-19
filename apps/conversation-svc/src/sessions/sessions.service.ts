@@ -1,6 +1,7 @@
 import {
   createEnvelope,
   ERROR_CODES,
+  REPORT_RETRY_LIMIT,
   ROUTING_KEYS,
   SESSION_PAGE_SIZE,
   Uuid,
@@ -9,9 +10,11 @@ import type {
   CreateSessionRequest,
   ImageStoredTheme,
   ImageThemeChoice,
+  ReportRetryAccepted,
   SessionDetail,
   SessionPage,
   SessionSummary,
+  UnavailableSessionReport,
 } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
 import { Injectable, Logger } from '@nestjs/common';
@@ -255,28 +258,73 @@ export class SessionsService {
     return toSummary(result.session, used);
   }
 
-  /** Reads the post-session report (FB-10): 202 when pending, 200 when ready/short, 409 if still open. */
-  async report(
-    userId: string,
-    id: string,
-  ): Promise<
-    | { status: 202; body: { sessionId: string; status: 'pending' } }
-    | { status: 200; body: SessionReportPayload }
-  > {
+  /**
+   * Reads the post-session report (FB-10): 202 when pending, 200 when ready, short or unavailable,
+   * 409 if still open. A report that cannot be made ends as `unavailable` (FR-018), so a row that is
+   * `pending` is always being worked on (also after "Try again", long after the end); only a
+   * conversation with no row at all (older than reports) gives up after the wait.
+   */
+  async report(userId: string, id: string): Promise<ReportAnswer> {
     const session = await this.requireOwned(userId, id);
     if (session.status !== 'ended') {
       throw new ApiException(409, 'SESSION_NOT_ENDED', 'Conversation has not ended yet');
     }
     const found = await this.reports.findBySession(userId, id);
-    if (!found || found.status === 'pending') {
-      // A conversation that ended before reports existed, or whose report failed for good (dead
-      // queue), never gets one: after the wait it is "not found", so the page stops asking.
+    if (found?.status === 'unavailable') {
+      return {
+        status: 200,
+        body: {
+          sessionId: id,
+          status: 'unavailable',
+          retriesLeft: REPORT_RETRY_LIMIT - found.retryCount,
+        },
+      };
+    }
+    if (!found) {
       if (reportWaitIsOver(session.endedAt)) {
         throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'No report for this conversation');
       }
       return { status: 202, body: { sessionId: id, status: 'pending' } };
     }
+    if (found.status === 'pending')
+      return { status: 202, body: { sessionId: id, status: 'pending' } };
     return { status: 200, body: toSessionReport(found) };
+  }
+
+  /**
+   * "Try again" (FR-031): an `unavailable` report of this learner goes back to `pending` and a
+   * `session.report_requested` event is written with it (Transactional Outbox). 404 when it is not
+   * the learner's, 409 when the report is not `unavailable`, 429 when the 3 tries are used.
+   */
+  async retryReport(userId: string, id: string, requestId?: string): Promise<ReportRetryAccepted> {
+    await this.requireOwned(userId, id);
+    const result = await this.reports.requestRetry(userId, id, () => {
+      const envelope = createEnvelope(
+        ROUTING_KEYS.SESSION_REPORT_REQUESTED,
+        { userId, sessionId: id },
+        { requestId },
+      );
+      return { eventId: envelope.eventId, type: envelope.type, envelope };
+    });
+    switch (result.outcome) {
+      case 'missing':
+        throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'No report for this conversation');
+      case 'not_unavailable':
+        throw new ApiException(
+          409,
+          'REPORT_NOT_RETRYABLE',
+          'This report does not need another try',
+        );
+      case 'limit':
+        throw new ApiException(
+          429,
+          'REPORT_RETRY_LIMIT',
+          'The report was tried the most times it can',
+        );
+      case 'accepted':
+        void this.relay.kick();
+        return { sessionId: id, status: 'pending', retriesLeft: result.retriesLeft };
+    }
   }
 
   /** The learner's own session; a missing, foreign or malformed id is the same 404 (FR-024). */
@@ -313,6 +361,11 @@ function openerContext(
 }
 
 /** How long after the end a missing report still counts as "being made" (the worker takes seconds). */
+/** What `GET /sessions/:id/report` answers: 202 while being made, 200 for everything else. */
+export type ReportAnswer =
+  | { status: 202; body: { sessionId: string; status: 'pending' } }
+  | { status: 200; body: SessionReportPayload | UnavailableSessionReport };
+
 export const REPORT_WAIT_MS = 10 * 60_000;
 
 function reportWaitIsOver(endedAt: Date | null, now = Date.now()): boolean {

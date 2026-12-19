@@ -53,6 +53,8 @@ const ROW_DEFAULTS = {
   goodPhrases: [],
   reviewItems: [],
   practiceMinutes: 0,
+  retryCount: 0,
+  failureKind: null,
   wordsPerMinute: null,
   fillerCount: 0,
   avgTurnWords: 0,
@@ -95,6 +97,8 @@ function createFakePrisma(sessions: Map<string, string>) {
           goodPhrases: [],
           reviewItems: [],
           practiceMinutes: 0,
+          retryCount: 0,
+          failureKind: null,
           wordsPerMinute: null,
           fillerCount: 0,
           avgTurnWords: 0,
@@ -119,8 +123,27 @@ function createFakePrisma(sessions: Map<string, string>) {
       const found = rows.get(where.sessionId);
       return Promise.resolve(found ? { ...found } : null);
     },
+    updateMany: ({
+      where,
+      data,
+    }: {
+      where: { id: string; status: SessionReportStatus; retryCount: number };
+      data: Partial<FakeRow>;
+    }) => {
+      const found = [...rows.values()].find(
+        (row) =>
+          row.id === where.id && row.status === where.status && row.retryCount === where.retryCount,
+      );
+      if (found) rows.set(found.sessionId, { ...found, ...data });
+      return Promise.resolve({ count: found ? 1 : 0 });
+    },
   };
-  return { sessionReport: delegate } as unknown as PrismaService;
+  const prisma = {
+    sessionReport: delegate,
+    outboxEvent: { create: () => Promise.resolve({}) },
+    $transaction: <T>(work: (tx: unknown) => Promise<T>) => work(prisma),
+  };
+  return prisma as unknown as PrismaService;
 }
 
 describe('PrismaSessionReportRepository (adapter contract)', () => {

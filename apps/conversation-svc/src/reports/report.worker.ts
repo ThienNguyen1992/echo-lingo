@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { createEnvelope, ROUTING_KEYS } from '@echo-lingo/contracts';
-import type { EventEnvelope } from '@echo-lingo/contracts';
+import type { EventEnvelope, ReportFailureKind } from '@echo-lingo/contracts';
 import type { ProcessedEventStore } from '@echo-lingo/nest-common/messaging';
 import { EventSubscriber, InMemoryProcessedEventStore } from '@echo-lingo/nest-common/messaging';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
@@ -19,6 +19,8 @@ import { ReportAnalysisFailed } from './transcript-analyzer';
 
 /** Durable queue for report generation; failed deliveries nack to `english.events.dlx` → dead queue. */
 export const REPORT_QUEUE = 'conversation-svc.session.ended';
+/** Durable queue of "Try again" presses; its failures dead-letter like the first run (feature 010, R7). */
+export const REPORT_RETRY_QUEUE = 'conversation-svc.session.report_requested';
 
 export const REPORT_WORKER_OPTIONS = Symbol('REPORT_WORKER_OPTIONS');
 
@@ -65,25 +67,67 @@ export class ReportWorker {
   async onSessionEnded(envelope: EventEnvelope<'session.ended'>): Promise<void> {
     const { userId, sessionId } = envelope.payload;
     const existing = await this.reports.findBySessionId(sessionId);
-    if (existing && (existing.status === 'ready' || existing.status === 'short')) {
+    // Only the first run makes a report here: a finished or unavailable one is never redone by a
+    // repeated event (an unavailable one is redone by the learner's "Try again" only).
+    if (existing && existing.status !== 'pending') {
       this.logger.log({ eventId: envelope.eventId, sessionId }, 'report already exists, skipping');
       return;
     }
+    await this.generate(userId, sessionId, envelope);
+  }
 
+  /** "Try again" (FR-031): the report was set back to `pending`; make it again, once. */
+  @EventSubscriber({ type: ROUTING_KEYS.SESSION_REPORT_REQUESTED, queue: REPORT_RETRY_QUEUE })
+  async onReportRequested(envelope: EventEnvelope<'session.report_requested'>): Promise<void> {
+    const { userId, sessionId } = envelope.payload;
+    const existing = await this.reports.findBySessionId(sessionId);
+    if (existing?.status !== 'pending') {
+      this.logger.log({ eventId: envelope.eventId, sessionId }, 'no report to redo, skipping');
+      return;
+    }
+    await this.generate(userId, sessionId, envelope);
+  }
+
+  private async generate(
+    userId: string,
+    sessionId: string,
+    envelope: EventEnvelope<'session.ended' | 'session.report_requested'>,
+  ): Promise<void> {
     const session = await this.sessions.findOwned(sessionId, userId);
     if (!session) {
       this.logger.warn({ eventId: envelope.eventId, sessionId }, 'session missing for ended event');
       return;
     }
 
-    const { saved } = await this.runWithBoundedRetries(session, envelope);
+    let saved: boolean;
+    try {
+      ({ saved } = await this.runWithBoundedRetries(session, envelope));
+    } catch (error) {
+      await this.endAsUnavailable(sessionId, error);
+      throw error;
+    }
     await this.processed.markProcessed(envelope.eventId, envelope.type);
     if (saved) void this.relay.kick();
   }
 
+  /**
+   * No report stays "being made" for good (FR-018): when the retries are used up the report ends as
+   * `unavailable`, then the event still goes to the dead-letter queue for the operator.
+   */
+  private async endAsUnavailable(sessionId: string, error: unknown): Promise<void> {
+    try {
+      await this.reports.markUnavailable(sessionId, failureKindOf(error));
+    } catch (markError) {
+      this.logger.error(
+        { sessionId, error: markError instanceof Error ? markError.name : typeof markError },
+        'could not mark the report unavailable',
+      );
+    }
+  }
+
   private async runWithBoundedRetries(
     session: SessionRecord,
-    envelope: EventEnvelope<'session.ended'>,
+    envelope: EventEnvelope<'session.ended' | 'session.report_requested'>,
   ): Promise<{ saved: boolean }> {
     for (let attempt = 0; ; attempt += 1) {
       try {
@@ -147,4 +191,11 @@ function isTransientFailure(error: unknown): boolean {
     return error.transient || error.kind === 'rate_limited';
   }
   return false;
+}
+
+/** Only the kind of failure is kept, never what the learner said (data-model.md SessionReport.failure_kind). */
+export function failureKindOf(error: unknown): ReportFailureKind {
+  if (error instanceof ReportAnalysisFailed) return error.kind;
+  if (error instanceof LlmError && error.kind === 'blocked') return 'blocked';
+  return 'unavailable';
 }

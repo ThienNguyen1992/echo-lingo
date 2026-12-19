@@ -8,6 +8,7 @@ import {
 } from '@echo-lingo/contracts';
 import request from 'supertest';
 
+import { SessionReportRepository } from '../src/persistence/session-report.repository';
 import { ReportWorker } from '../src/reports/report.worker';
 import { REPORT_WAIT_MS } from '../src/sessions/sessions.service';
 
@@ -92,6 +93,38 @@ describe('GET /sessions/:id/report', () => {
         (e: unknown) => (e as { type?: string }).type === ROUTING_KEYS.SESSION_REPORT_READY,
       ),
     ).toBe(true);
+  });
+
+  it('lets only the owner read or retry an unavailable report (SC-006)', async () => {
+    const id = await v.session();
+    await v.turn(id, 'I like the sea.');
+    await request(v.t.app.getHttpServer())
+      .post(`/sessions/${id}/end`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(200);
+    await v.t.app.get(SessionReportRepository).markUnavailable(id, 'timeout');
+
+    const own = await request(v.t.app.getHttpServer())
+      .get(`/sessions/${id}/report`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(200);
+    expect(own.body).toEqual({ sessionId: id, status: 'unavailable', retriesLeft: 3 });
+
+    const stranger = randomUUID();
+    await request(v.t.app.getHttpServer())
+      .get(`/sessions/${id}/report`)
+      .set(USER_ID_HEADER, stranger)
+      .expect(404);
+    await request(v.t.app.getHttpServer())
+      .post(`/sessions/${id}/report/retry`)
+      .set(USER_ID_HEADER, stranger)
+      .expect(404);
+    // The stranger's press changed nothing: the owner still has all 3 tries.
+    const after = await request(v.t.app.getHttpServer())
+      .get(`/sessions/${id}/report`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(200);
+    expect(after.body.retriesLeft).toBe(3);
   });
 
   it('returns 404 once a conversation has waited too long for a report that never came', async () => {

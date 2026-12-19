@@ -10,6 +10,7 @@ export * from './envelope.js';
 export const ROUTING_KEYS = {
   SESSION_ENDED: 'session.ended',
   SESSION_REPORT_READY: 'session.report_ready',
+  SESSION_REPORT_REQUESTED: 'session.report_requested',
   PRONUNCIATION_ASSESSED: 'pronunciation.assessed',
 } as const;
 export type EventType = (typeof ROUTING_KEYS)[keyof typeof ROUTING_KEYS];
@@ -40,6 +41,16 @@ export const SessionReportReady = z.strictObject({
 });
 export type SessionReportReady = z.infer<typeof SessionReportReady>;
 
+/**
+ * conversation-svc → ReportWorker: the learner pressed "Try again" on a report that could not be made
+ * (feature 010, research R7). Not `session.ended` again: user-svc would count the session twice.
+ */
+export const SessionReportRequested = z.strictObject({
+  userId: Uuid,
+  sessionId: Uuid,
+});
+export type SessionReportRequested = z.infer<typeof SessionReportRequested>;
+
 /** pronunciation-svc → user-svc (pronunciation progress). */
 export const PronunciationAssessed = z.strictObject({
   userId: Uuid,
@@ -56,6 +67,7 @@ export type PronunciationAssessed = z.infer<typeof PronunciationAssessed>;
 export const EVENT_PAYLOADS = {
   [ROUTING_KEYS.SESSION_ENDED]: { schema: SessionEnded, version: 1 },
   [ROUTING_KEYS.SESSION_REPORT_READY]: { schema: SessionReportReady, version: 1 },
+  [ROUTING_KEYS.SESSION_REPORT_REQUESTED]: { schema: SessionReportRequested, version: 1 },
   [ROUTING_KEYS.PRONUNCIATION_ASSESSED]: { schema: PronunciationAssessed, version: 1 },
 } as const;
 

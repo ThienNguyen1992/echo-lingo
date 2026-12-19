@@ -86,6 +86,35 @@ export const PendingSessionReport = z.object({
 });
 export type PendingSessionReport = z.infer<typeof PendingSessionReport>;
 
+/** How many times a learner may press "Try again" on one report (data-model.md SessionReport.retry_count). */
+export const REPORT_RETRY_LIMIT = 3;
+
+/** Why a report could not be made; only the kind, never learner text. */
+export const REPORT_FAILURE_KINDS = [
+  'timeout',
+  'unavailable',
+  'invalid_answer',
+  'blocked',
+] as const;
+export const ReportFailureKind = z.enum(REPORT_FAILURE_KINDS);
+export type ReportFailureKind = z.infer<typeof ReportFailureKind>;
+
+/** `GET /sessions/:id/report` when the retries are used up (200): the page says so and offers "Try again". */
+export const UnavailableSessionReport = z.object({
+  sessionId: Uuid,
+  status: z.literal('unavailable'),
+  retriesLeft: z.int().min(0).max(REPORT_RETRY_LIMIT),
+});
+export type UnavailableSessionReport = z.infer<typeof UnavailableSessionReport>;
+
+/** `POST /sessions/:id/report/retry` (202): the report is being made again. */
+export const ReportRetryAccepted = z.object({
+  sessionId: Uuid,
+  status: z.literal('pending'),
+  retriesLeft: z.int().min(0).max(REPORT_RETRY_LIMIT),
+});
+export type ReportRetryAccepted = z.infer<typeof ReportRetryAccepted>;
+
 /** `GET /sessions/:id/report` when the report is done (200): `ready` or the `short` form. */
 export const ReadySessionReport = z.object({
   sessionId: Uuid,
@@ -108,6 +137,7 @@ export type ReadySessionReport = z.infer<typeof ReadySessionReport>;
 
 export const SessionReportResponse = z.discriminatedUnion('status', [
   PendingSessionReport,
+  UnavailableSessionReport,
   ReadySessionReport,
 ]);
 export type SessionReportResponse = z.infer<typeof SessionReportResponse>;

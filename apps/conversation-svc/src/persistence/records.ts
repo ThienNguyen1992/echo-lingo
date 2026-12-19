@@ -10,6 +10,7 @@ import type {
   MessageState,
   MistakeCategory,
   MistakeKind,
+  ReportFailureKind,
   ReviewItem,
   SessionStatus,
   SttWord,
@@ -172,7 +173,7 @@ export interface MessageImageRecord {
 }
 
 /** Feature 010 (FB-01): readiness state of a post-session feedback report. */
-export type SessionReportStatus = 'pending' | 'ready' | 'short';
+export type SessionReportStatus = 'pending' | 'ready' | 'short' | 'unavailable';
 
 /** Feature 010 (FB-04): one mistake summary entry in a post-session report. */
 export interface ReportCorrectionItem {
@@ -213,6 +214,10 @@ export interface SessionReportRecord {
   reviewItems: ReviewItem[];
   /** Whole minutes of the session. */
   practiceMinutes: number;
+  /** Presses of "Try again" so far, 0 to 3 (data-model.md SessionReport.retry_count). */
+  retryCount: number;
+  /** Why the report is `unavailable`; null otherwise (data-model.md SessionReport.failure_kind). */
+  failureKind: ReportFailureKind | null;
   /** Null when the session has no spoken turns with duration (typing-only). */
   wordsPerMinute: number | null;
   fillerCount: number;

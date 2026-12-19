@@ -3,7 +3,7 @@
 > Spec: `specs/010-session-feedback/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/11-session-feedback.md`
 > Mục tiêu: Kết thúc phiên → hệ thống tạo báo cáo (lỗi đã sửa, từ vựng mới, tốc độ nói, điểm phát âm) **bất đồng bộ qua event**; dashboard hiển thị tiến độ, streak.
 > Phụ thuộc: feature 004 (mốc thời gian từng từ), feature 008 (event điểm phát âm).
-> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–2 đã commit (chưa push); phase 3–6 chưa làm; phase 7 (converge) 3 lỗi của code đã có.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–3 đã commit (chưa push); phase 4–6 chưa làm; phase 7 (converge) 3 lỗi của code đã có.
 
 ## Các phase
 
@@ -13,12 +13,23 @@
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Báo cáo, tiến độ, dashboard (nền) | T001–T027 | `feature-10-session-feedback-phase-01-report-progress-dashboard` | `904c9f0` | 🟡 đã commit, chưa push |
-| 02 | Báo cáo v2: contracts, bảng cần ôn, cụm từ hay, review items | T028–T039 | `feature-10-session-feedback-phase-02-report-v2-core` | `PHASE2HASH` | 🟡 đã commit, chưa push |
-| 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | — | — | ⚪ chưa làm |
+| 02 | Báo cáo v2: contracts, bảng cần ôn, cụm từ hay, review items | T028–T039 | `feature-10-session-feedback-phase-02-report-v2-core` | `dc9859d` | 🟡 đã commit, chưa push |
+| 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | `feature-10-session-feedback-phase-03-unavailable-retry` | `PHASE3HASH` | 🟡 đã commit, chưa push |
 | 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | — | — | ⚪ chưa làm |
 | 05 | Web cho các phần mới | T057–T065 | — | — | ⚪ chưa làm |
 | 06 | Kiểm chứng, tài liệu, việc của owner | T066–T073 | — | — | ⚪ chưa làm |
 | 07 | Converge: 3 chỗ code đã có chưa đúng spec | T074–T076 | — | — | ⚪ chưa làm |
+
+## Hướng dẫn test phase 3 (không tạo được báo cáo + thử lại)
+
+1. `npm run db:migrate:local` trong `apps/conversation-svc` (migration `0009_report_unavailable`), rồi `npm run build --workspace=@echo-lingo/contracts`.
+2. Làm cho bước phân tích báo cáo lỗi (ví dụ tắt mạng hoặc để Gemini trả lỗi), kết thúc một phiên ≥ 3 lượt. Sau các lần thử lại của worker, `GET /api/sessions/:id/report` trả **200** `{ status: "unavailable", retriesLeft: 3 }` (không còn "đang tạo" mãi); sự kiện vẫn vào dead-letter để người vận hành thấy.
+3. Sửa lỗi, rồi `POST /api/sessions/:id/report/retry`: **202** `{ status: "pending", retriesLeft: 2 }`. Báo cáo được tạo một lần, có đúng **một** thông báo `session.report_ready`.
+4. Bấm thử lại khi báo cáo đã xong → **409**; sau lần thứ 3 vẫn lỗi → **429**; người khác bấm → **404** và không mất lượt của chủ.
+5. Event mới `session.report_requested` (không dùng lại `session.ended` để user-svc không đếm phiên hai lần). Fixture hợp lệ/không hợp lệ chạy ở cả TypeScript và Python.
+6. Một báo cáo đang thử lại luôn trả 202 (không bị 404 vì "đã quá 10 phút từ lúc kết thúc"). Chỉ phiên chưa có dòng báo cáo nào (phiên cũ) mới hết hạn chờ thành 404.
+7. Phần web chưa có nút "Thử lại" (phase 5): hiện tại trang báo cáo sẽ báo lỗi tải nếu gặp `unavailable`.
+8. Chưa chạy: RabbitMQ thật (chỉ test bằng bus trong bộ nhớ), smoke script, Gemini thật.
 
 ## Hướng dẫn test phase 2 (báo cáo v2)
 

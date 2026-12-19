@@ -52,6 +52,7 @@ export function readyReport(
 export function sessionReportContract(setup: () => SessionReportTestHarness): void {
   storageCases(setup);
   reportV2Cases(setup);
+  retryCases(setup);
   accessCases(setup);
 }
 
@@ -147,6 +148,69 @@ function reportV2Cases(setup: () => SessionReportTestHarness): void {
         InvalidSessionReport,
       );
     }
+  });
+}
+
+const anEvent = () => {
+  const eventId = randomUUID();
+  return { eventId, type: 'session.report_requested', envelope: { eventId } };
+};
+
+/** A report that could not be made ends as unavailable and may be tried again up to 3 times (FR-018, FR-031). */
+function retryCases(setup: () => SessionReportTestHarness): void {
+  it('ends a report as unavailable with the kind of failure, and never over a finished one', async () => {
+    const { repository, session } = setup();
+    const { sessionId, userId } = await session();
+
+    const failed = await repository.markUnavailable(sessionId, 'timeout');
+    expect(failed).toMatchObject({ status: 'unavailable', failureKind: 'timeout', retryCount: 0 });
+    expect((await repository.findBySession(userId, sessionId))?.status).toBe('unavailable');
+
+    await repository.upsert(readyReport(sessionId));
+    expect(await repository.markUnavailable(sessionId, 'unavailable')).toBeNull();
+    const kept = await repository.findBySessionId(sessionId);
+    expect(kept).toMatchObject({ status: 'ready', failureKind: null });
+  });
+
+  it('turns an unavailable report back into pending three times, then refuses', async () => {
+    const { repository, session } = setup();
+    const { sessionId, userId } = await session();
+    await repository.markUnavailable(sessionId, 'unavailable');
+
+    for (const retriesLeft of [2, 1, 0]) {
+      expect(await repository.requestRetry(userId, sessionId, anEvent)).toEqual({
+        outcome: 'accepted',
+        retriesLeft,
+      });
+      expect(await repository.findBySessionId(sessionId)).toMatchObject({
+        status: 'pending',
+        failureKind: null,
+      });
+      await repository.markUnavailable(sessionId, 'unavailable');
+    }
+    expect(await repository.requestRetry(userId, sessionId, anEvent)).toEqual({ outcome: 'limit' });
+    expect((await repository.findBySessionId(sessionId))?.retryCount).toBe(3);
+  });
+
+  it('answers missing for a stranger or no report, and not_unavailable for any other state', async () => {
+    const { repository, session } = setup();
+    const { sessionId, userId } = await session();
+
+    expect(await repository.requestRetry(userId, sessionId, anEvent)).toEqual({
+      outcome: 'missing',
+    });
+    await repository.createPending(sessionId);
+    expect(await repository.requestRetry(userId, sessionId, anEvent)).toEqual({
+      outcome: 'not_unavailable',
+    });
+    await repository.markUnavailable(sessionId, 'blocked');
+    expect(await repository.requestRetry(randomUUID(), sessionId, anEvent)).toEqual({
+      outcome: 'missing',
+    });
+    await repository.upsert(readyReport(sessionId));
+    expect(await repository.requestRetry(userId, sessionId, anEvent)).toEqual({
+      outcome: 'not_unavailable',
+    });
   });
 }
 

@@ -5,8 +5,11 @@ import {
   REPORT_LIMITS,
   REVIEW_GROUPS,
   ReadySessionReport,
+  REPORT_RETRY_LIMIT,
   ReportCorrection,
+  ReportRetryAccepted,
   ReviewItem,
+  UnavailableSessionReport,
   SessionReportResponse,
 } from '../src/index.js';
 
@@ -94,5 +97,17 @@ describe('report contracts (feature 010)', () => {
     expect(SessionReportResponse.parse({ sessionId, status: 'pending' }).status).toBe('pending');
     expect(SessionReportResponse.parse(report).status).toBe('ready');
     expect(SessionReportResponse.safeParse({ ...report, status: 'unknown' }).success).toBe(false);
+  });
+
+  it('describes an unavailable report with the tries left (0 to 3)', () => {
+    expect(REPORT_RETRY_LIMIT).toBe(3);
+    const body = { sessionId, status: 'unavailable', retriesLeft: 3 };
+    expect(UnavailableSessionReport.parse(body).retriesLeft).toBe(3);
+    expect(SessionReportResponse.parse(body).status).toBe('unavailable');
+    expect(UnavailableSessionReport.safeParse({ ...body, retriesLeft: 4 }).success).toBe(false);
+    expect(UnavailableSessionReport.safeParse({ ...body, retriesLeft: -1 }).success).toBe(false);
+    expect(
+      ReportRetryAccepted.safeParse({ sessionId, status: 'pending', retriesLeft: 2 }).success,
+    ).toBe(true);
   });
 });

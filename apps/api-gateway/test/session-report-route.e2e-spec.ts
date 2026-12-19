@@ -94,4 +94,53 @@ describe('/api/sessions/:id/report', () => {
 
     expect(seen[0]).toEqual({ method: 'GET', url: `/sessions/${sessionId}/report`, userId });
   });
+
+  it('passes the unavailable body and its tries left through unchanged', async () => {
+    const sessionId = randomUUID();
+    nextStatus = 200;
+    nextBody = { sessionId, status: 'unavailable', retriesLeft: 2 };
+    const res = await request(app.getHttpServer())
+      .get(`/api/sessions/${sessionId}/report`)
+      .set('authorization', await bearer(randomUUID()))
+      .expect(200);
+    expect(res.body).toEqual(nextBody);
+  });
+
+  describe('POST /api/sessions/:id/report/retry (feature 010)', () => {
+    it('needs a token and calls nothing upstream without one', async () => {
+      await request(app.getHttpServer())
+        .post(`/api/sessions/${randomUUID()}/report/retry`)
+        .expect(401);
+      expect(seen).toEqual([]);
+    });
+
+    it('forwards the learner id and passes 202, 404, 409 and 429 through', async () => {
+      const userId = randomUUID();
+      const sessionId = randomUUID();
+      const auth = await bearer(userId);
+      const retry = () =>
+        request(app.getHttpServer())
+          .post(`/api/sessions/${sessionId}/report/retry`)
+          .set('authorization', auth);
+
+      nextStatus = 202;
+      nextBody = { sessionId, status: 'pending', retriesLeft: 2 };
+      expect((await retry().expect(202)).body).toEqual(nextBody);
+      expect(seen[0]).toEqual({
+        method: 'POST',
+        url: `/sessions/${sessionId}/report/retry`,
+        userId,
+      });
+
+      for (const [status, code] of [
+        [404, 'NOT_FOUND'],
+        [409, 'REPORT_NOT_RETRYABLE'],
+        [429, 'REPORT_RETRY_LIMIT'],
+      ] as const) {
+        nextStatus = status;
+        nextBody = { code, message: 'no', requestId: randomUUID() };
+        expect((await retry().expect(status)).body).toMatchObject({ code });
+      }
+    });
+  });
 });

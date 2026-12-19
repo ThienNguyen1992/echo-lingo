@@ -17,7 +17,7 @@
 | [007 image-discussion](007-image-discussion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 81 / 87 | 9 / 9 | 🟡 phase 1–9 (`a932943`, `a4bb130`, `d695b0f`, `aae5075`, `bf63c9b`, `493e7ce`, `737a659`, `dff6ea0`, `ce84ad5`) đã commit, chưa push; T006, T082, T084–T087 cần owner |
 | [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 89 / 92 | 🟡 phase 1–10 đã push 2026-12-15; còn T090 (20 bản ghi nghiệm thu), T091 (chạy tay + hallway test), T092 (converge) |
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |
-| [010 session-feedback](010-session-feedback.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 2 / 7 | 39 / 76 | 🟡 phase 1 (code FB-01–FB-27) và phase 2 (báo cáo v2, `PHASE2HASH`) đã commit (`904c9f0`, nhánh `feature-10-session-feedback-phase-01-report-progress-dashboard`), chưa push; nhánh gộp cũ `feature-10-session-feedback` đã push |
+| [010 session-feedback](010-session-feedback.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 2 / 7 | 39 / 76 | 🟡 phase 1 (code FB-01–FB-27) và phase 2 (báo cáo v2, `dc9859d`) đã commit (`904c9f0`, nhánh `feature-10-session-feedback-phase-01-report-progress-dashboard`), chưa push; nhánh gộp cũ `feature-10-session-feedback` đã push |
 | [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | ❌ | — | — | ⚪ |
 | [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 9 / 9 | 61 / 65 | 🟡 phase 1–9 đã push (chưa có PR); còn 4 việc cần owner và khoá Gemini: T054, T058, T059, T065 |
 | 013 custom-topic-documents | ❌ | — | — | ⚪ (mới theo đề: chủ đề từ tài liệu đính kèm) |

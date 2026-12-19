@@ -79,7 +79,7 @@ flowchart LR
 ## Events
 
 Services publish on the topic exchange `english.events` with the routing key as event type
-(`session.ended`, `session.report_ready`, `pronunciation.assessed`). Every message is an
+(`session.ended`, `session.report_ready`, `session.report_requested`, `pronunciation.assessed`). Every message is an
 `EventEnvelope` (`eventId`, `type`, `version`, `occurredAt`, `requestId?`, `payload`) defined in
 `packages/contracts/src/events` and mirrored in `py_common.contracts`. Each consumer has its own
 durable queue with `x-dead-letter-exchange = english.events.dlx`: a message it rejects ends in

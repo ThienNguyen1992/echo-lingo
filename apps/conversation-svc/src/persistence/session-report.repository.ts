@@ -1,5 +1,5 @@
-import { REPORT_LIMITS } from '@echo-lingo/contracts';
-import type { ReviewItem } from '@echo-lingo/contracts';
+import { REPORT_LIMITS, REPORT_RETRY_LIMIT } from '@echo-lingo/contracts';
+import type { ReportFailureKind, ReviewItem } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import type { InputJsonValue } from '../generated/prisma/internal/prismaNamespace';
@@ -15,7 +15,17 @@ import type {
 import type { NewOutboxEvent } from './session.repository';
 
 /** Data written to create or update a session's report (the repository manages `id` and `createdAt`). */
-export type NewSessionReport = Omit<SessionReportRecord, 'id' | 'createdAt'>;
+export type NewSessionReport = Omit<
+  SessionReportRecord,
+  'id' | 'createdAt' | 'retryCount' | 'failureKind'
+>;
+
+/** What pressing "Try again" did (research R7). */
+export type RetryOutcome =
+  | { outcome: 'accepted'; retriesLeft: number }
+  | { outcome: 'missing' }
+  | { outcome: 'not_unavailable' }
+  | { outcome: 'limit' };
 
 /** Thrown when a report payload breaks a domain invariant (negative metrics or bad status/score). */
 export class InvalidSessionReport extends Error {
@@ -95,6 +105,23 @@ export abstract class SessionReportRepository {
   abstract findBySession(userId: string, sessionId: string): Promise<SessionReportRecord | null>;
   /** Reads a report by `sessionId` for internal workers (idempotency checks). */
   abstract findBySessionId(sessionId: string): Promise<SessionReportRecord | null>;
+  /**
+   * Ends a report that could not be made as `unavailable` with the kind of failure. Returns `null`
+   * and changes nothing when a finished (`ready` or `short`) report already exists.
+   */
+  abstract markUnavailable(
+    sessionId: string,
+    failureKind: ReportFailureKind,
+  ): Promise<SessionReportRecord | null>;
+  /**
+   * "Try again" (FR-031): in one transaction, an `unavailable` report of this learner with fewer than
+   * 3 presses becomes `pending` again, `retry_count` grows by one, and `event` is written to the outbox.
+   */
+  abstract requestRetry(
+    userId: string,
+    sessionId: string,
+    event: () => NewOutboxEvent,
+  ): Promise<RetryOutcome>;
 }
 
 /** Adapter pattern: SessionReportRepository backed by PostgreSQL via Prisma. */
@@ -160,6 +187,46 @@ export class PrismaSessionReportRepository extends SessionReportRepository {
     const row = await this.prisma.sessionReport.findUnique({ where: { sessionId } });
     return row ? toRecord(row) : null;
   }
+
+  async markUnavailable(
+    sessionId: string,
+    failureKind: ReportFailureKind,
+  ): Promise<SessionReportRecord | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.sessionReport.findUnique({ where: { sessionId } });
+      if (existing && (existing.status === 'ready' || existing.status === 'short')) return null;
+      const row = await tx.sessionReport.upsert({
+        where: { sessionId },
+        create: { sessionId, status: 'unavailable', failureKind },
+        update: { status: 'unavailable', failureKind },
+      });
+      return toRecord(row);
+    });
+  }
+
+  async requestRetry(
+    userId: string,
+    sessionId: string,
+    event: () => NewOutboxEvent,
+  ): Promise<RetryOutcome> {
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.sessionReport.findFirst({ where: { sessionId, session: { userId } } });
+      if (!row) return { outcome: 'missing' };
+      if (row.status !== 'unavailable') return { outcome: 'not_unavailable' };
+      if (row.retryCount >= REPORT_RETRY_LIMIT) return { outcome: 'limit' };
+      // The same press twice at once: only the one that still sees the old count wins.
+      const moved = await tx.sessionReport.updateMany({
+        where: { id: row.id, status: 'unavailable', retryCount: row.retryCount },
+        data: { status: 'pending', retryCount: row.retryCount + 1, failureKind: null },
+      });
+      if (moved.count === 0) return { outcome: 'not_unavailable' };
+      const { eventId, type, envelope } = event();
+      await tx.outboxEvent.create({
+        data: { eventId, type, envelope: envelope as InputJsonValue },
+      });
+      return { outcome: 'accepted', retriesLeft: REPORT_RETRY_LIMIT - row.retryCount - 1 };
+    });
+  }
 }
 
 function toPrismaData(item: NewSessionReport) {
@@ -171,6 +238,7 @@ function toPrismaData(item: NewSessionReport) {
     goodPhrases: item.goodPhrases as unknown as InputJsonValue,
     reviewItems: item.reviewItems as unknown as InputJsonValue,
     practiceMinutes: item.practiceMinutes,
+    failureKind: null,
     wordsPerMinute: item.wordsPerMinute,
     fillerCount: item.fillerCount,
     avgTurnWords: item.avgTurnWords,
@@ -188,6 +256,8 @@ function toRecord(row: {
   goodPhrases: unknown;
   reviewItems: unknown;
   practiceMinutes: number;
+  retryCount: number;
+  failureKind: string | null;
   wordsPerMinute: number | null;
   fillerCount: number;
   avgTurnWords: number;
@@ -204,6 +274,8 @@ function toRecord(row: {
     goodPhrases: (Array.isArray(row.goodPhrases) ? row.goodPhrases : []) as ReportGoodPhraseItem[],
     reviewItems: (Array.isArray(row.reviewItems) ? row.reviewItems : []) as ReviewItem[],
     practiceMinutes: row.practiceMinutes,
+    retryCount: row.retryCount,
+    failureKind: (row.failureKind as ReportFailureKind | null) ?? null,
     wordsPerMinute: row.wordsPerMinute,
     fillerCount: row.fillerCount,
     avgTurnWords: row.avgTurnWords,

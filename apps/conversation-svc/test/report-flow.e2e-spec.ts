@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { ROUTING_KEYS, USER_ID_HEADER } from '@echo-lingo/contracts';
 import type { EventEnvelope } from '@echo-lingo/contracts';
 import { Logger } from '@nestjs/common';
@@ -15,7 +17,10 @@ import { VideoTurns } from './support/video-turns';
 describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () => {
   const v = new VideoTurns();
   const dispatched = new Set<string>();
-  const dlq: Array<{ event: EventEnvelope<'session.ended'>; error: unknown }> = [];
+  const dlq: Array<{
+    event: EventEnvelope<'session.ended' | 'session.report_requested'>;
+    error: unknown;
+  }> = [];
 
   beforeAll(() => v.start());
   afterAll(() => v.stop());
@@ -34,20 +39,25 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
     const worker = v.t.app.get(ReportWorker);
     await relay.kick();
 
-    const pendingEnded = v.t.events.published
-      .map((item) => item as EventEnvelope<'session.ended'> | EventEnvelope<'session.report_ready'>)
-      .filter(
-        (event): event is EventEnvelope<'session.ended'> =>
-          event.type === ROUTING_KEYS.SESSION_ENDED && !dispatched.has(event.eventId),
-      );
+    const fresh = v.t.events.published
+      .map((item) => item as EventEnvelope)
+      .filter((event) => !dispatched.has(event.eventId));
 
-    for (const event of pendingEnded) {
-      dispatched.add(event.eventId);
+    for (const event of fresh) {
       try {
-        await worker.onSessionEnded(event);
+        if (event.type === ROUTING_KEYS.SESSION_ENDED) {
+          dispatched.add(event.eventId);
+          await worker.onSessionEnded(event as EventEnvelope<'session.ended'>);
+        } else if (event.type === ROUTING_KEYS.SESSION_REPORT_REQUESTED) {
+          dispatched.add(event.eventId);
+          await worker.onReportRequested(event as EventEnvelope<'session.report_requested'>);
+        }
       } catch (error) {
         // Broker rejects exhausted / permanent failures to english.events.dead (DLQ).
-        dlq.push({ event, error });
+        dlq.push({
+          event: event as EventEnvelope<'session.ended' | 'session.report_requested'>,
+          error,
+        });
       }
     }
 
@@ -156,21 +166,52 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
     expect(publishedReportReadyFor(id)).toHaveLength(1);
   }, 15_000);
 
-  it('sends permanent LLM failures straight to DLQ without retrying and leaves GET report at 202', async () => {
+  /**
+   * Makes only the report analysis fail (the mistake cards of a turn keep working) until `recover()`.
+   * `reports` counts the analysis calls.
+   */
+  function failReportAnalysis(error: () => Promise<unknown>) {
+    const llm = v.t.app.get(StructuredLlm);
+    const original = llm.generateObject.bind(llm);
+    const state = { failing: true };
+    const reports = jest.fn(error);
+    jest.spyOn(llm, 'generateObject').mockImplementation((req, signal) => {
+      const analysis = req.purpose === 'report_analysis';
+      if (analysis && state.failing) return reports();
+      return original(req, signal);
+    });
+    return {
+      reports,
+      recover: () => {
+        state.failing = false;
+      },
+    };
+  }
+
+  const getReport = (id: string, userId = v.userId) =>
+    request(v.t.app.getHttpServer()).get(`/sessions/${id}/report`).set(USER_ID_HEADER, userId);
+  const retry = (id: string, userId = v.userId) =>
+    request(v.t.app.getHttpServer())
+      .post(`/sessions/${id}/report/retry`)
+      .set(USER_ID_HEADER, userId);
+
+  async function endedSession(): Promise<string> {
     const id = await v.session();
     await v.turn(id, 'First turn in this session.');
     await v.turn(id, 'Second turn in this session.');
     await v.turn(id, 'Third turn in this session.');
-
-    const llm = v.t.app.get(StructuredLlm);
-    const spy = jest
-      .spyOn(llm, 'generateObject')
-      .mockRejectedValue(new LlmError('blocked', 'policy blocked'));
-
     await request(v.t.app.getHttpServer())
       .post(`/sessions/${id}/end`)
       .set(USER_ID_HEADER, v.userId)
       .expect(200);
+    return id;
+  }
+
+  it('sends permanent LLM failures to DLQ, then shows the report as unavailable with 3 tries left', async () => {
+    const spy = failReportAnalysis(() =>
+      Promise.reject(new LlmError('blocked', 'policy blocked')),
+    ).reports;
+    const id = await endedSession();
 
     const dlqBefore = dlq.length;
     await flushOutboxAndRunWorker();
@@ -180,10 +221,80 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
     expect(dlq.at(-1)?.event.payload.sessionId).toBe(id);
     expect(publishedReportReadyFor(id)).toHaveLength(0);
 
-    const pending = await request(v.t.app.getHttpServer())
-      .get(`/sessions/${id}/report`)
-      .set(USER_ID_HEADER, v.userId)
-      .expect(202);
-    expect(pending.body).toEqual({ sessionId: id, status: 'pending' });
+    const res = await getReport(id).expect(200);
+    expect(res.body).toEqual({ sessionId: id, status: 'unavailable', retriesLeft: 3 });
+  });
+
+  it('"Try again" makes the report once the model is back, with one report_ready (FR-031)', async () => {
+    const failing = failReportAnalysis(() =>
+      Promise.reject(new LlmError('blocked', 'policy blocked')),
+    );
+    const id = await endedSession();
+    await flushOutboxAndRunWorker();
+    expect((await getReport(id).expect(200)).body.status).toBe('unavailable');
+
+    failing.recover();
+    const accepted = await retry(id).expect(202);
+    expect(accepted.body).toEqual({ sessionId: id, status: 'pending', retriesLeft: 2 });
+    // The page asks again at once: the report is being made, not "not found" (a retry is long after the end).
+    expect((await getReport(id).expect(202)).body).toEqual({ sessionId: id, status: 'pending' });
+
+    await flushOutboxAndRunWorker();
+    expect((await getReport(id).expect(200)).body).toMatchObject({
+      sessionId: id,
+      status: 'ready',
+    });
+    expect(publishedReportReadyFor(id)).toHaveLength(1);
+    // A report that is finished cannot be tried again.
+    await retry(id).expect(409);
+  });
+
+  it('refuses the fourth "Try again" with 429 and a stranger or an open report with 404 or 409', async () => {
+    failReportAnalysis(() => Promise.reject(new LlmError('blocked', 'policy blocked')));
+    const id = await endedSession();
+    await flushOutboxAndRunWorker();
+
+    await retry(id, randomUUID()).expect(404);
+    for (const retriesLeft of [2, 1, 0]) {
+      expect((await retry(id).expect(202)).body.retriesLeft).toBe(retriesLeft);
+      await flushOutboxAndRunWorker();
+      expect((await getReport(id).expect(200)).body.status).toBe('unavailable');
+    }
+    expect((await getReport(id).expect(200)).body.retriesLeft).toBe(0);
+    await retry(id).expect(429);
+    // Nothing was published for the refused press.
+    const requested = v.t.events.published.filter(
+      (e) =>
+        (e as EventEnvelope).type === ROUTING_KEYS.SESSION_REPORT_REQUESTED &&
+        (e as EventEnvelope<'session.report_requested'>).payload.sessionId === id,
+    );
+    expect(requested).toHaveLength(3);
+  });
+
+  it('answers 404 for "Try again" on a session without a report, and 404 for another learner\'s session', async () => {
+    const open = await v.session();
+    await retry(open).expect(404);
+    await retry('not-a-uuid').expect(404);
+  });
+
+  it('a failed or slow analysis does not delay the next conversation (FR-024)', async () => {
+    failReportAnalysis(
+      () =>
+        new Promise((_resolve, reject) =>
+          setTimeout(() => reject(new LlmError('blocked', 'policy blocked')), 300),
+        ),
+    );
+    await endedSession();
+    let reportDone = false;
+    const slowReport = flushOutboxAndRunWorker().then(() => {
+      reportDone = true;
+    }); // not awaited: it runs in the background, as in production
+
+    const next = await v.session();
+    await v.turn(next, 'Hello again, I am ready for another talk.');
+    expect(reportDone).toBe(false); // the new conversation was answered while the report was still failing
+
+    await slowReport;
+    expect(reportDone).toBe(true);
   });
 });
