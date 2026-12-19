@@ -167,7 +167,7 @@ export class SessionsService {
         reportUrl: photo.reportUrl ?? null,
       },
     ]);
-    if (photo.reportUrl) void this.finder.report(photo.reportUrl);
+    if (photo.reportUrl) void this.finder.report(photo.reportUrl).catch(() => undefined);
     return new Map([[messageId, saved]]);
   }
 

@@ -135,10 +135,10 @@ function refuseBeforeProxy(req: ProxiedRequest, res: ServerResponse, url: string
 const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/(?:turns|video-follow-ups)\/?(\?.*)?$/;
 
 /**
- * Feature 006: `/api/media/videos/*` (search and usage) is for conversation-svc only. A browser
- * that could search would spend the daily allowance without an offer or an agreement (FR-003).
+ * Features 006 & 007: `/api/media/videos/*` and `/api/media/images/*` are for conversation-svc
+ * only. A browser that could search or fetch them would spend the daily allowance (FR-032).
  */
-const INTERNAL_MEDIA = /^\/api\/media\/videos(?:[/?].*)?$/;
+const INTERNAL_MEDIA = /^\/api\/media\/(?:videos|images)(?:[/?].*)?$/;
 
 function isSessionStart(method: string | undefined, url: string): boolean {
   return method === 'POST' && /^\/api\/sessions\/?(\?.*)?$/.test(url);

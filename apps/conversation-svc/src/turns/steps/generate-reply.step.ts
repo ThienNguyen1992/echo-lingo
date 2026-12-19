@@ -166,7 +166,9 @@ export class GenerateReplyStep extends TurnStep {
         kept: true as const,
       })),
     });
-    for (const { photo } of shown) if (photo.reportUrl) void this.finder.report(photo.reportUrl);
+    for (const { photo } of shown) {
+      if (photo.reportUrl) void this.finder.report(photo.reportUrl).catch(() => undefined);
+    }
     return this.pictures.load(
       context.session.id,
       shown.map(({ id, photo, subject }) => ({ id, url: photo.url, subject })),
