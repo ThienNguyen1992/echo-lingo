@@ -36,4 +36,9 @@ export const LLM_ERROR_MESSAGES: Record<ConversationErrorCode, string> = {
   IMAGE_TOO_LARGE: 'The photo is larger than 5 MB',
   IMAGE_UNSUPPORTED: 'The photo must be a jpg, png or webp',
   IMAGE_UNREADABLE: 'The photo could not be read as a picture',
+  DOCUMENT_TOO_LARGE: 'The file is larger than 2 MB',
+  DOCUMENT_UNSUPPORTED: 'The file must be a PDF, DOCX or UTF-8 TXT',
+  DOCUMENT_UNREADABLE: 'No readable text could be extracted from the file',
+  DOCUMENT_PERSONAL_DATA: 'Remove phone numbers and e-mail addresses and try again',
+  DOCUMENT_MISSING: 'Please attach a document',
 };

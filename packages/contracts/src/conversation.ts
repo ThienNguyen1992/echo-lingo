@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { CefrLevel, ConversationMode, Uuid } from './common.js';
 import { Correction, CorrectionsEvent } from './corrections.js';
+import { DOCUMENT_ERROR_CODES } from './document.js';
 import {
   IMAGE_LIMITS,
   IMAGE_UPLOAD_ERROR_CODES,
@@ -65,6 +66,8 @@ export const CONVERSATION_ERROR_CODES = {
   FOLLOW_UP_DONE: 'FOLLOW_UP_DONE',
   // Feature 007 (rest-and-events.md §3): an uploaded photo was refused.
   ...IMAGE_UPLOAD_ERROR_CODES,
+  // Feature 013 (rest-and-errors.md): attached document upload or extraction error.
+  ...DOCUMENT_ERROR_CODES,
 } as const;
 export type ConversationErrorCode =
   (typeof CONVERSATION_ERROR_CODES)[keyof typeof CONVERSATION_ERROR_CODES];

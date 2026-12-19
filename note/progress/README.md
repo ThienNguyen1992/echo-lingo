@@ -18,9 +18,9 @@
 | [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 89 / 92 | 🟡 phase 1–10 đã push 2026-12-15; còn T090 (20 bản ghi nghiệm thu), T091 (chạy tay + hallway test), T092 (converge) |
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | ❌ | — | — | ⚪ |
 | [010 session-feedback](010-session-feedback.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 7 / 7 | 72 / 76 | 🟡 phase 1–7 (`904c9f0`, `dc9859d`, `75bf0ce`, `47096e7`, `772f83f`, `dcff354`, `7fd213c`) đã push 2026-12-19; còn T070–T073 cần owner và model thật; nhánh gộp cũ `feature-10-session-feedback` đã push |
-| [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 4 / 4 | 25 / 27 | 🟡 phase 1–4 (`72f4da1`, `57cfbfd`, `2888971`, `cbd2a64`) đã commit, chưa push; còn T026–T027 cần owner |
+| [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 4 / 4 | 25 / 27 | 🟡 phase 1–4 (`72f4da1`, `57cfbfd`, `2888971`, `44d7620`) đã push 2026-12-20; còn T026–T027 cần owner |
 | [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 9 / 9 | 61 / 65 | 🟡 phase 1–9 đã push (chưa có PR); còn 4 việc cần owner và khoá Gemini: T054, T058, T059, T065 |
-| 013 custom-topic-documents | ❌ | — | — | ⚪ (mới theo đề: chủ đề từ tài liệu đính kèm) |
+| [013 custom-topic-documents](013-custom-topic-documents.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 1 / 3 | 5 / 19 | 🟡 phase 1 (`PHASE1HASH`) đã commit, chưa push |
 | 014 weakness-practice | ❌ | — | — | ⚪ (nâng cao, nếu còn thời gian) |
 | 015 account-deletion | ❌ | — | — | ⚪ (mới: xóa tài khoản và dữ liệu) |
 

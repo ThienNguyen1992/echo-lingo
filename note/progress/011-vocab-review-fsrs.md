@@ -3,16 +3,16 @@
 > Spec: `specs/011-vocab-review-fsrs/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/14-stretch.md`
 > Mục tiêu: ôn từ vựng và mẫu câu bằng flashcard theo thuật toán FSRS.
 > Thuộc nhóm _Won't (lần này)_ trong MoSCoW, bổ sung sau khi hoàn thành Must + Should.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (27 task, 4 phase) · implement: phase 1–4 đã commit (chưa push); còn T026–T027 của owner.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (27 task, 4 phase) · implement: phase 1–4 đã push 2026-12-20; còn T026–T027 của owner.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Hợp đồng chung và event gửi mục ôn tập | T001–T004 | `feature-11-vocab-review-fsrs-phase-01-contracts-event` | `72f4da1` | 🟡 đã commit, chưa push |
-| 02 | user-svc: thẻ ôn, FSRS, REST, gateway | T005–T013 | `feature-11-vocab-review-fsrs-phase-02-user-svc-cards` | `57cfbfd` | 🟡 đã commit, chưa push |
-| 03 | Web: trang ôn tập và các lối vào | T014–T021 | `feature-11-vocab-review-fsrs-phase-03-web-review` | `2888971` | 🟡 đã commit, chưa push |
-| 04 | Kiểm chứng, tài liệu, việc của owner | T022–T025 | `feature-11-vocab-review-fsrs-phase-04-verification-docs` | `cbd2a64` | 🟡 đã commit, chưa push (T026–T027 của owner) |
+| 01 | Hợp đồng chung và event gửi mục ôn tập | T001–T004 | `feature-11-vocab-review-fsrs-phase-01-contracts-event` | `72f4da1` | 🟡 đã push 2026-12-20 |
+| 02 | user-svc: thẻ ôn, FSRS, REST, gateway | T005–T013 | `feature-11-vocab-review-fsrs-phase-02-user-svc-cards` | `57cfbfd` | 🟡 đã push 2026-12-20 |
+| 03 | Web: trang ôn tập và các lối vào | T014–T021 | `feature-11-vocab-review-fsrs-phase-03-web-review` | `2888971` | 🟡 đã push 2026-12-20 |
+| 04 | Kiểm chứng, tài liệu, việc của owner | T022–T025 | `feature-11-vocab-review-fsrs-phase-04-verification-docs` | `44d7620` | 🟡 đã push 2026-12-20 (T026–T027 của owner) |
 
 ## Hướng dẫn test phase 4
 
