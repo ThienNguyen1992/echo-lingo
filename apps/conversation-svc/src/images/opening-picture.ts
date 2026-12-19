@@ -26,6 +26,9 @@ export interface OpeningPicture {
  * (a new conversation has seen none), then gets its bytes so the opener can look at it. When anything fails,
  * or the bytes cannot be had (the model must not speak about a picture it cannot see), the answer is `null`
  * and the talk opens without a picture, as 006's opener does when its model fails.
+ *
+ * Facade pattern (https://refactoring.guru/design-patterns/facade): coordinates theme selection,
+ * `ImageFinder` search, and byte loading behind one call for `ImageTalkMode`.
  */
 @Injectable()
 export class OpeningPictureFinder {

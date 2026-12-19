@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { AccountNav } from '@/components/account-nav';
 import { BrandLogo } from '@/components/brand-logo';
 import { MobileDrawer } from '@/components/mobile-drawer';
+import { ReportReadyToastHost } from '@/components/report/report-ready-toast';
 import { SidebarNav } from '@/components/sidebar-nav';
 import { SiteFooter } from '@/components/site-footer';
 import { isPublicPath } from '@/lib/navigation';
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       {inApp ? null : <SiteFooter />}
       {drawerOpen ? <MobileDrawer onClose={closeDrawer} returnFocusTo={menuButton} /> : null}
+      <ReportReadyToastHost pathname={pathname} inApp={inApp} />
     </>
   );
 }

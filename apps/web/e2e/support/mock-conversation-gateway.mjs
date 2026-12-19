@@ -66,6 +66,7 @@ const vocabSessions = new Map();
 
 /** Feature 012: sessions in Fluency First (`/__mode?session=ID&mode=fluency_first`): no cards are sent. */
 const fluencySessions = new Set();
+const uploadCounts = new Map();
 
 /** Test controls: `/__drop` cuts a session's network, `/__repeat` makes recordings "not understood", `/__vocab` enables scripted vocab ticks. */
 const controls = {
@@ -99,6 +100,7 @@ const controls = {
     vocabSessions.set(sessionId, { words, total, used: new Set() });
     return 'ok';
   },
+  '/__uploads': (params) => String(uploadCounts.get(params.get('session') ?? '') ?? 0),
 };
 
 const httpServer = createServer((req, res) => {
@@ -450,41 +452,112 @@ async function streamReply(
   finishReply(room, sessionId, text, corrections, video);
 }
 
+const UPLOAD_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const UPLOAD_PLACEHOLDER = '(The learner shared a photo.)';
+
+function roomFor(sessionId, socket) {
+  return ROOM_SESSIONS.has(sessionId) || vocabSessions.has(sessionId)
+    ? io.of('/conversation').to(`session:${sessionId}`)
+    : socket;
+}
+
+function uploadErrorCode(image, mime) {
+  const bytes = image ? (image.byteLength ?? image.length ?? 0) : 0;
+  if (bytes === 0) return { code: 'IMAGE_UNREADABLE', message: 'empty' };
+  if (!UPLOAD_MIMES.has(mime)) return { code: 'IMAGE_UNSUPPORTED', message: 'unsupported' };
+  return null;
+}
+
+/** Feature 007: an uploaded learner photo, validated for size/mime, then answered as a turn. */
+async function handleImageUpload(socket, { sessionId, image, mime, text, voice }) {
+  uploadCounts.set(sessionId, (uploadCounts.get(sessionId) ?? 0) + 1);
+  const problem = uploadErrorCode(image, mime);
+  if (problem) return socket.emit('error', { ...problem, sessionId });
+  if (IMAGE_TALK_SESSION.test(sessionId)) talkState.set(sessionId, { step: 1, asked: 0 });
+  const room = roomFor(sessionId, socket);
+  const content = text || UPLOAD_PLACEHOLDER;
+  const learner = message(sessionId, 'learner', content, {
+    images: [{ id: randomUUID(), kind: 'upload', kept: false }],
+  });
+  room.emit('turn:accepted', { message: learner });
+  const turn = { stopped: false };
+  running.set(socket.id, turn);
+  const video = scriptedImageTalk(sessionId, content, false);
+  await streamReply(
+    room,
+    sessionId,
+    video?.reply ?? MOCK_REPLY,
+    30,
+    () => turn.stopped,
+    voice === false ? null : { silentIndex: -1 },
+    null,
+    video,
+  );
+  running.delete(socket.id);
+}
+
+async function handleTextTurn(socket, { sessionId, text, voice, advanceStep }) {
+  const room = roomFor(sessionId, socket);
+  const learner = message(sessionId, 'learner', text);
+  room.emit('turn:accepted', { message: learner });
+  emitScriptedVocab(room, sessionId, text);
+  if (text.includes('trigger:blocked')) {
+    return room.emit('error', { code: 'LLM_BLOCKED', message: 'blocked', sessionId });
+  }
+  const turn = { stopped: false };
+  running.set(socket.id, turn);
+  const slow = text.toLowerCase().includes('long story');
+  const video = scriptedExtras(sessionId, text, advanceStep === true);
+  await streamReply(
+    room,
+    sessionId,
+    video?.reply ?? (slow ? MOCK_LONG_REPLY : MOCK_REPLY),
+    slow ? 250 : 30,
+    () => turn.stopped,
+    voice === false ? null : { silentIndex: text.includes('trigger:no-audio') ? 1 : -1 },
+    scriptedCorrections(sessionId, learner),
+    video,
+  );
+  running.delete(socket.id);
+}
+
+async function handleAudioTurn(socket, { sessionId, audio, voice }) {
+  if (!audio || audio.length === 0) {
+    return socket.emit('error', { code: 'AUDIO_INVALID', message: 'empty', sessionId });
+  }
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  if (askToRepeat(socket, sessionId, voice)) return;
+  misses.set(sessionId, 0);
+  socket.emit('turn:transcript', { text: MOCK_TRANSCRIPT });
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  socket.emit('turn:accepted', { message: message(sessionId, 'learner', MOCK_TRANSCRIPT) });
+  if (vocabSessions.has(sessionId)) {
+    emitScriptedVocab(
+      io.of('/conversation').to(`session:${sessionId}`),
+      sessionId,
+      MOCK_TRANSCRIPT,
+    );
+  }
+  const turn = { stopped: false };
+  running.set(socket.id, turn);
+  await streamReply(
+    socket,
+    sessionId,
+    MOCK_REPLY,
+    30,
+    () => turn.stopped,
+    voice === false ? null : { silentIndex: -1 },
+  );
+  running.delete(socket.id);
+}
+
 io.of('/conversation').on('connection', (socket) => {
   socket.on('session:join', ({ sessionId }, ack) => {
     if (isDown(sessionId)) return socket.conn.close();
     socket.join(`session:${sessionId}`);
     ack?.({ ok: true });
   });
-  socket.on('turn:text', async ({ sessionId, text, voice, advanceStep }) => {
-    // Only the sending socket (parallel tests share one session id) unless the session is a room.
-    const room =
-      ROOM_SESSIONS.has(sessionId) || vocabSessions.has(sessionId)
-        ? io.of('/conversation').to(`session:${sessionId}`)
-        : socket;
-    const learner = message(sessionId, 'learner', text);
-    room.emit('turn:accepted', { message: learner });
-    emitScriptedVocab(room, sessionId, text);
-    if (text.includes('trigger:blocked')) {
-      room.emit('error', { code: 'LLM_BLOCKED', message: 'blocked', sessionId });
-      return;
-    }
-    const turn = { stopped: false };
-    running.set(socket.id, turn);
-    const slow = text.toLowerCase().includes('long story');
-    const video = scriptedExtras(sessionId, text, advanceStep === true);
-    await streamReply(
-      room,
-      sessionId,
-      video?.reply ?? (slow ? MOCK_LONG_REPLY : MOCK_REPLY),
-      slow ? 250 : 30,
-      () => turn.stopped,
-      voice === false ? null : { silentIndex: text.includes('trigger:no-audio') ? 1 : -1 },
-      scriptedCorrections(sessionId, learner),
-      video,
-    );
-    running.delete(socket.id);
-  });
+  socket.on('turn:text', (payload) => handleTextTurn(socket, payload));
   // Feature 006: a watched video gets one open question, once per card (no learner message).
   socket.on('video:watched', async ({ sessionId, messageId, videoId, voice }) => {
     const key = `${messageId}:${videoId}`;
@@ -504,37 +577,8 @@ io.of('/conversation').on('connection', (socket) => {
     );
     running.delete(socket.id);
   });
-  // A recording: recognised after a short pause, then answered like a typed message.
-  socket.on('turn:audio', async ({ sessionId, audio, voice }) => {
-    if (!audio || audio.length === 0) {
-      return socket.emit('error', { code: 'AUDIO_INVALID', message: 'empty', sessionId });
-    }
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    if (askToRepeat(socket, sessionId, voice)) return;
-    misses.set(sessionId, 0);
-    socket.emit('turn:transcript', { text: MOCK_TRANSCRIPT });
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    socket.emit('turn:accepted', { message: message(sessionId, 'learner', MOCK_TRANSCRIPT) });
-    // A topic conversation ticks target words found in what was heard, like a typed message.
-    if (vocabSessions.has(sessionId)) {
-      emitScriptedVocab(
-        io.of('/conversation').to(`session:${sessionId}`),
-        sessionId,
-        MOCK_TRANSCRIPT,
-      );
-    }
-    const turn = { stopped: false };
-    running.set(socket.id, turn);
-    await streamReply(
-      socket,
-      sessionId,
-      MOCK_REPLY,
-      30,
-      () => turn.stopped,
-      voice === false ? null : { silentIndex: -1 },
-    );
-    running.delete(socket.id);
-  });
+  socket.on('turn:audio', (payload) => handleAudioTurn(socket, payload));
+  socket.on('image:upload', (payload) => handleImageUpload(socket, payload));
   socket.on('session:end', ({ sessionId }) => {
     const turn = running.get(socket.id);
     if (turn) turn.stopped = true;
@@ -547,6 +591,10 @@ io.of('/conversation').on('connection', (socket) => {
       turnCount: 1,
       ...(vocab ? { targetWords: { used: vocab.used.size, total: vocab.total } } : {}),
     });
+    // Feature 010 (FB-27): notify the learner shortly after session end that the report is ready.
+    setTimeout(() => {
+      room.emit('report:ready', { sessionId });
+    }, 250);
   });
   socket.on('turn:cancel', ({ sessionId }) => {
     const turn = running.get(socket.id);

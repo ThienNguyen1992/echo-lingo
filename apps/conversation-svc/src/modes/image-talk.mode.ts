@@ -39,6 +39,9 @@ const SIMPLE_LEVELS: readonly CefrLevel[] = ['A1', 'A2'];
  * an IELTS-style picture description, Describe → Guess → Opinion → Closing. The server decides the step
  * (research R8) and tells the model through this mode's instruction, so the indicator on the page and the
  * partner agree by construction. It opens with a photo the server chose (research R9).
+ *
+ * Strategy pattern (https://refactoring.guru/design-patterns/strategy): `ConversationModeStrategy` for
+ * guided picture talk alongside `FreeTalkMode` and `TopicTalkMode`.
  */
 @Injectable()
 export class ImageTalkMode extends ConversationModeStrategy {
@@ -51,16 +54,17 @@ export class ImageTalkMode extends ConversationModeStrategy {
     const { level, opener = 'picture' } = context;
     if (opener === 'none') {
       return (
-        'Start the conversation now. No picture could be found right now: say so in one short, calm ' +
-        'sentence, and invite the learner to ask for another picture or add a photo of their ' +
-        `own. Do not describe any picture. Keep it very short for a ${level} learner.`
+        'Start the conversation now. No picture could be found right now: say so kindly in one short, ' +
+        'calm sentence, and invite the learner to ask for another picture, try another theme, or add a ' +
+        'photo of their own. Never mention any photo service or technical error. Do not describe ' +
+        `any picture. Keep it very short for a ${level} learner.`
       );
     }
     if (opener === 'own') {
       return (
-        `Start the conversation now for a ${level} learner: greet them in one short sentence and invite ` +
-        'them to add a photo of their own (a trip, a dish, a pet, a chart) so you can talk about it together. ' +
-        'Do not describe any picture.'
+        `Start the conversation now for a ${level} learner: greet them warmly in one short sentence ` +
+        'and invite them to add a photo of their own (a trip, a dish, a pet, a chart) so you can talk ' +
+        'about it together, or ask you for a picture of another topic instead. Do not describe any picture.'
       );
     }
     return (
@@ -85,4 +89,4 @@ export class ImageTalkMode extends ConversationModeStrategy {
 
 const NO_PICTURE =
   'No picture is in front of the learner right now. Do not ask about a picture. Invite the learner to ' +
-  'ask for another picture or add a photo of their own.';
+  'ask for another picture, try another theme, or add a photo of their own.';

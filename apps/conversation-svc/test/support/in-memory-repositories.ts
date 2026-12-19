@@ -18,12 +18,19 @@ import type {
   MessageImageRecord,
   MessageRecord,
   MessageVideoRecord,
+  MistakeRecord,
   OutboxRecord,
   SessionRecord,
+  SessionReportRecord,
   TopicRecord,
-  MistakeRecord,
   WordUseRecord,
 } from '../../src/persistence/records';
+import {
+  InvalidSessionReport,
+  prepareSessionReport,
+  SessionReportRepository,
+} from '../../src/persistence/session-report.repository';
+import type { NewSessionReport } from '../../src/persistence/session-report.repository';
 import type {
   EndResult,
   NewOutboxEvent,
@@ -61,6 +68,7 @@ export class InMemoryStore {
   mistakes: MistakeRecord[] = [];
   videos: MessageVideoRecord[] = [];
   images: MessageImageRecord[] = [];
+  reports = new Map<string, SessionReportRecord>();
 
   messagesOf(sessionId: string): MessageRecord[] {
     return this.messages.filter((m) => m.sessionId === sessionId).sort((a, b) => a.seq - b.seq);
@@ -637,6 +645,79 @@ export class InMemoryMessageImageRepository extends MessageImageRepository {
   }
 }
 
+/** Same rules as PostgreSQL: one report per session, validated metrics, owner-scoped read. */
+export class InMemorySessionReportRepository extends SessionReportRepository {
+  private readonly now = tick();
+  private nextId = 1;
+
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  async upsert(item: NewSessionReport): Promise<SessionReportRecord> {
+    const clean = prepareSessionReport(item);
+    if (!this.store.sessions.has(clean.sessionId)) {
+      throw new InvalidSessionReport('session does not exist');
+    }
+    const existing = this.store.reports.get(clean.sessionId);
+    const record: SessionReportRecord = {
+      ...clean,
+      id: existing?.id ?? `00000000-0000-4000-9100-${String(this.nextId++).padStart(12, '0')}`,
+      createdAt: existing?.createdAt ?? this.now(),
+    };
+    this.store.reports.set(clean.sessionId, cloneReport(record));
+    return Promise.resolve(cloneReport(record));
+  }
+
+  async saveAndEnqueue(
+    item: NewSessionReport,
+    event: (report: SessionReportRecord) => NewOutboxEvent,
+  ): Promise<{ report: SessionReportRecord; saved: boolean }> {
+    const existing = this.store.reports.get(item.sessionId);
+    if (existing && (existing.status === 'ready' || existing.status === 'short')) {
+      return { report: cloneReport(existing), saved: false };
+    }
+    const report = await this.upsert(item);
+    const { eventId, type, envelope } = event(report);
+    this.store.outbox.push({ eventId, type, envelope, createdAt: this.now(), publishedAt: null });
+    return { report, saved: true };
+  }
+
+  createPending(sessionId: string): Promise<SessionReportRecord> {
+    const existing = this.store.reports.get(sessionId);
+    if (existing) return Promise.resolve(cloneReport(existing));
+    return this.upsert({
+      sessionId,
+      status: 'pending',
+      summary: '',
+      corrections: [],
+      vocabulary: [],
+      wordsPerMinute: null,
+      fillerCount: 0,
+      avgTurnWords: 0,
+      avgPronunciationScore: null,
+    });
+  }
+
+  findBySession(userId: string, sessionId: string): Promise<SessionReportRecord | null> {
+    if (this.store.sessions.get(sessionId)?.userId !== userId) return Promise.resolve(null);
+    return this.findBySessionId(sessionId);
+  }
+
+  findBySessionId(sessionId: string): Promise<SessionReportRecord | null> {
+    const found = this.store.reports.get(sessionId);
+    return Promise.resolve(found ? cloneReport(found) : null);
+  }
+}
+
+function cloneReport(record: SessionReportRecord): SessionReportRecord {
+  return {
+    ...record,
+    corrections: record.corrections.map((c) => ({ ...c })),
+    vocabulary: record.vocabulary.map((v) => ({ ...v })),
+  };
+}
+
 /** Overrides for `Test.createTestingModule(...).overrideProvider(...)`. */
 export function inMemoryRepositories(store = new InMemoryStore()) {
   return {
@@ -651,6 +732,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [MistakeRepository, new InMemoryMistakeRepository(store)],
       [MessageVideoRepository, new InMemoryMessageVideoRepository(store)],
       [MessageImageRepository, new InMemoryMessageImageRepository(store)],
+      [SessionReportRepository, new InMemorySessionReportRepository(store)],
     ] as const,
   };
 }

@@ -28,6 +28,12 @@ export const IMAGE_LIMITS = {
   UPLOAD_MAX_SIDE_PX: 1568,
 } as const;
 
+/**
+ * What the learner message holds when a photo comes with no caption (research R7). English, as the model
+ * reads it; the page shows "Ảnh của bạn" instead of this line.
+ */
+export const UPLOAD_PLACEHOLDER = '(The learner shared a photo.)';
+
 export const IMAGE_PROVIDERS = ['unsplash', 'pexels'] as const;
 export const ImageProvider = z.enum(IMAGE_PROVIDERS);
 export type ImageProvider = z.infer<typeof ImageProvider>;

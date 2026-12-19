@@ -99,6 +99,10 @@ export interface TurnContext {
   imageState?: ImageState;
   /** Feature 007: the stock photos shown in this reply, stored with the message. */
   images?: TurnImage[];
+  /** Feature 007: the photo the learner added, as received (an upload turn only); gone once it is re-encoded. */
+  upload?: Uint8Array;
+  /** Feature 007: the id the learner's re-encoded photo is kept under in memory, and on its card (FR-026). */
+  photoId?: string;
   /** Feature 007: the learner pressed "Sang bước tiếp" (an Image talk's text turn only). */
   advanceStep?: boolean;
   /** Feature 007: the step this reply is in, set for a mode that uses steps (LoadHistoryStep). */
@@ -135,7 +139,7 @@ export abstract class TurnStep {
 /** A context with nothing filled in yet. */
 export function newTurnContext(
   fields: Pick<TurnContext, 'session' | 'body' | 'signal' | 'emit'> &
-    Partial<Pick<TurnContext, 'audio' | 'voice' | 'timer'>>,
+    Partial<Pick<TurnContext, 'audio' | 'upload' | 'voice' | 'timer'>>,
 ): TurnContext {
   return {
     ...fields,

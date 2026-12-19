@@ -116,6 +116,7 @@ model Session {
   messages      Message[]
   wordUses      TargetWordUse[]
   mistakes      Mistake[]
+  report        SessionReport?
 
   @@index([userId, startedAt(sort: Desc)])
   @@map("sessions")
@@ -310,4 +311,29 @@ model MessageImage {
 
   @@unique([messageId, position])
   @@map("message_images")
+}
+
+/// Feature 010 (FB-01): readiness state of a session's post-conversation feedback report.
+enum SessionReportStatus {
+  pending
+  ready
+  short
+}
+
+/// Feature 010 (FB-01) session_reports — asynchronous post-session report generated once per ended session.
+model SessionReport {
+  id                    String              @id @default(uuid()) @db.Uuid
+  sessionId             String              @unique @map("session_id") @db.Uuid
+  status                SessionReportStatus
+  summary               String              @default("")
+  corrections           Json                @default("[]")
+  vocabulary            Json                @default("[]")
+  wordsPerMinute        Float?              @map("words_per_minute")
+  fillerCount           Int                 @default(0) @map("filler_count")
+  avgTurnWords          Float               @default(0) @map("avg_turn_words")
+  avgPronunciationScore Float?              @map("avg_pronunciation_score")
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  session               Session             @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("session_reports")
 }

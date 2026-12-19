@@ -8,7 +8,7 @@ import {
 } from '@echo-lingo/contracts';
 import type { ClientPayload, ServerEvent, ServerPayload } from '@echo-lingo/contracts';
 import { Logger } from '@nestjs/common';
-import type { OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets';
+import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets';
 import {
   ConnectedSocket,
   MessageBody,
@@ -21,6 +21,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 import { checkAudioTurn } from './audio-turn';
 import { ChatLimit } from './chat-limit';
+import { checkImageTurn } from './image-upload';
 import { authenticateSocket, tokenExpired } from './socket-auth';
 import type { HandshakeAuth, SocketIdentity } from './socket-auth';
 import { TurnRelay } from './turn-relay';
@@ -35,6 +36,7 @@ interface SocketData {
 }
 
 const roomOf = (sessionId: string) => `session:${sessionId}`;
+const userRoomOf = (userId: string) => `user:${userId}`;
 
 /**
  * Socket.IO namespace `/conversation` (SD-09, SD-10, contracts/conversation-api.md): the browser
@@ -42,7 +44,9 @@ const roomOf = (sessionId: string) => `session:${sessionId}`;
  * the events to every socket of the session. The handshake needs a valid access token.
  */
 @WebSocketGateway({ namespace: SOCKET_NAMESPACE })
-export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
+export class ConversationGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
+{
   private readonly logger = new Logger(ConversationGateway.name);
   private namespace?: Namespace;
 
@@ -56,6 +60,11 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
    * Checks the token before the connection completes: a refused handshake reaches the client as
    * `connect_error` with `data.code = UNAUTHENTICATED`, and no handler ever runs unauthenticated.
    */
+  handleConnection(socket: Socket): void {
+    const userId = this.activeUser(socket);
+    if (userId) void socket.join(userRoomOf(userId));
+  }
+
   afterInit(namespace: Namespace): void {
     this.namespace = namespace;
     namespace.use((socket, next) => {
@@ -186,6 +195,31 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
     await this.startTurn(socket, userId, sessionId, { kind: 'audio', audio, mime, voice });
   }
 
+  /**
+   * The learner adds a photo of their own (feature 007, research R7): the same per-learner limits, one reply at a
+   * time and Stop as for text. Size, type and caption are checked before anything leaves the gateway; the photo
+   * is only passed on, never stored here.
+   */
+  @SubscribeMessage(CLIENT_EVENTS.IMAGE_UPLOAD)
+  async imageUpload(
+    @ConnectedSocket() socket: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<void> {
+    const userId = this.activeUser(socket);
+    if (!userId) return;
+    const checked = checkImageTurn(body);
+    if (!checked.ok) {
+      return sendError(
+        (event, payload) => socket.emit(event, payload),
+        checked.code,
+        checked.message,
+        checked.sessionId,
+      );
+    }
+    const { sessionId, ...photo } = checked.turn;
+    await this.startTurn(socket, userId, sessionId, { kind: 'image', ...photo });
+  }
+
   /** The checks every turn shares, then the relay (not awaited: the socket keeps listening). */
   private async startTurn(
     socket: Socket,
@@ -260,6 +294,11 @@ export class ConversationGateway implements OnGatewayInit, OnGatewayDisconnect {
       turnCount,
       targetWords,
     });
+  }
+
+  /** Push (FB-12): tells every open tab of `userId` that its session report is ready. */
+  notifyReportReady(userId: string, sessionId: string): void {
+    this.namespace?.to(userRoomOf(userId)).emit(SERVER_EVENTS.REPORT_READY, { sessionId });
   }
 
   private emitToRoom<E extends ServerEvent>(

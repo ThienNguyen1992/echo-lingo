@@ -1,4 +1,185 @@
 {
-  "description": "Labelled sentences for measuring when the partner shows a picture (feature 007, SC-002): `wants` is true when a picture would help (a place, an object or an unfamiliar word, or a request to see something), false for feelings, plans and ordinary facts. Each is sent in a new conversation. The set is filled in phase 9 (T076): 20 ordinary and 10 place or object sentences.",
-  "sentences": []
+  "description": "Labelled sentences for measuring when the partner shows a picture (feature 007, SC-002): `wants` is true when a picture would help (a place, an object or an unfamiliar word, or a request to see something), false for feelings, plans and ordinary facts. Each is sent in a new conversation. 20 ordinary and 10 place or object sentences (T076).",
+  "sentences": [
+    {
+      "sentence": "I want to visit Da Nang next summer.",
+      "wants": true,
+      "language": "en",
+      "note": "Names a specific destination where a photo helps illustrate the place."
+    },
+    {
+      "sentence": "Let's talk about famous places in Paris.",
+      "wants": true,
+      "language": "en",
+      "note": "Names a group of well-known landmarks to choose from."
+    },
+    {
+      "sentence": "What does a lantern festival look like?",
+      "wants": true,
+      "language": "en",
+      "note": "Direct visual question about an unfamiliar cultural event."
+    },
+    {
+      "sentence": "Can you show me a picture of the Eiffel Tower?",
+      "wants": true,
+      "language": "en",
+      "note": "Explicit request to see a picture of a landmark."
+    },
+    {
+      "sentence": "I have never seen a traditional water puppet stage before.",
+      "wants": true,
+      "language": "en",
+      "note": "Unfamiliar concrete object/scene that is easier to picture visually."
+    },
+    {
+      "sentence": "What is a conical hat made of?",
+      "wants": true,
+      "language": "en",
+      "note": "Concrete traditional object that benefits from a visual example."
+    },
+    {
+      "sentence": "I'd love to see the northern lights in Iceland one day.",
+      "wants": true,
+      "language": "en",
+      "note": "Natural phenomenon and destination that is striking to see."
+    },
+    {
+      "sentence": "Cho mình xem ảnh chợ nổi ở Cần Thơ nhé.",
+      "wants": true,
+      "language": "vi",
+      "note": "Vietnamese request for a photo of a floating market."
+    },
+    {
+      "sentence": "Mình chưa từng thấy phố cổ Hội An vào buổi tối.",
+      "wants": true,
+      "language": "vi",
+      "note": "Vietnamese mention of an unfamiliar place at night."
+    },
+    {
+      "sentence": "Could you show me a picture of Ha Long Bay?",
+      "wants": true,
+      "language": "en",
+      "note": "Explicit request to see a famous place."
+    },
+    {
+      "sentence": "I'm tired today because I slept late.",
+      "wants": false,
+      "language": "en",
+      "note": "Ordinary feeling and daily fact; no picture needed."
+    },
+    {
+      "sentence": "I will study English for thirty minutes tonight.",
+      "wants": false,
+      "language": "en",
+      "note": "Ordinary personal plan; no picture needed."
+    },
+    {
+      "sentence": "I think speaking every day helps me feel more confident.",
+      "wants": false,
+      "language": "en",
+      "note": "Personal opinion about learning; no picture needed."
+    },
+    {
+      "sentence": "My alarm did not ring this morning, so I missed the bus.",
+      "wants": false,
+      "language": "en",
+      "note": "Ordinary everyday story; no picture needed."
+    },
+    {
+      "sentence": "I like drinking warm water after waking up.",
+      "wants": false,
+      "language": "en",
+      "note": "Ordinary daily habit; no picture needed."
+    },
+    {
+      "sentence": "I have an online meeting with my team at two o'clock.",
+      "wants": false,
+      "language": "en",
+      "note": "Ordinary work schedule fact; no picture needed."
+    },
+    {
+      "sentence": "Usually I take notes in a notebook when I listen to podcasts.",
+      "wants": false,
+      "language": "en",
+      "note": "Ordinary study habit; no picture needed."
+    },
+    {
+      "sentence": "I felt nervous during my job interview last week.",
+      "wants": false,
+      "language": "en",
+      "note": "Emotion and past event; no picture needed."
+    },
+    {
+      "sentence": "Can we practise polite phrases for ordering at a restaurant?",
+      "wants": false,
+      "language": "en",
+      "note": "Conversation topic request about language practice, not a photo."
+    },
+    {
+      "sentence": "I took a photo of my desk yesterday, though I deleted it.",
+      "wants": false,
+      "language": "en",
+      "note": "Hard negative: mentions the word photo in a casual past fact."
+    },
+    {
+      "sentence": "My brother enjoys taking pictures of birds on weekends.",
+      "wants": false,
+      "language": "en",
+      "note": "Hard negative: mentions taking pictures as someone's hobby."
+    },
+    {
+      "sentence": "I prefer talking without looking at any images right now.",
+      "wants": false,
+      "language": "en",
+      "note": "Hard negative: mentions images while asking not to show any."
+    },
+    {
+      "sentence": "That movie had great scenery, even though the plot was slow.",
+      "wants": false,
+      "language": "en",
+      "note": "Opinion about a film; no specific place or object to illustrate."
+    },
+    {
+      "sentence": "Next month I plan to change my sleep schedule.",
+      "wants": false,
+      "language": "en",
+      "note": "Future personal plan; no picture needed."
+    },
+    {
+      "sentence": "I always forget irregular past tense verbs when I speak fast.",
+      "wants": false,
+      "language": "en",
+      "note": "Grammar reflection; no picture needed."
+    },
+    {
+      "sentence": "Hôm nay trời mát nên mình thấy rất dễ chịu.",
+      "wants": false,
+      "language": "vi",
+      "note": "Vietnamese sentence about weather and mood; no picture needed."
+    },
+    {
+      "sentence": "Cuối tuần này mình định ở nhà đọc sách và nghỉ ngơi.",
+      "wants": false,
+      "language": "vi",
+      "note": "Vietnamese weekend plan; no picture needed."
+    },
+    {
+      "sentence": "Mình hay xem lại ghi chú trước khi đi ngủ.",
+      "wants": false,
+      "language": "vi",
+      "note": "Vietnamese ordinary study routine; no picture needed."
+    },
+    {
+      "sentence": "Mình hơi ngại nói tiếng Anh khi có nhiều người nghe.",
+      "wants": false,
+      "language": "vi",
+      "note": "Vietnamese feeling about speaking; no picture needed."
+    },
+    {
+      "sentence": "Mình thích nghe podcast tiếng Anh lúc đi xe buýt, sometimes I shadow too.",
+      "wants": false,
+      "language": "mixed",
+      "note": "Mixed Vietnamese/English habit; no picture needed."
+    }
+  ]
 }

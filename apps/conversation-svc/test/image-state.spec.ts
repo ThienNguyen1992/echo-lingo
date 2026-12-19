@@ -37,7 +37,7 @@ const rows = (entries: Record<string, MessageImageRecord[]>) => new Map(Object.e
 describe('buildImageState', () => {
   it('has nothing to say for a history without pictures', () => {
     const state = buildImageState([partner('p1'), learner('l1')], rows({}));
-    expect(state).toEqual({ shownRecently: false, current: [], lastSubject: null });
+    expect(state).toEqual({ shownRecently: false, current: [], lastSubject: null, upload: null });
   });
 
   it('counts a picture in either of the last two partner messages as shown recently', () => {
@@ -63,13 +63,32 @@ describe('buildImageState', () => {
     expect(state.lastSubject).toBe('eiffel');
   });
 
-  it('ignores a stopped partner message, and an uploaded photo', () => {
+  it('ignores a stopped partner message, and an upload mark under a partner message', () => {
     const upload = { ...row('p1', 0), kind: 'upload' as const };
     const state = buildImageState(
       [partner('p1'), partner('p2', 'stopped')],
       rows({ p1: [upload], p2: [row('p2', 0)] }),
     );
-    expect(state).toEqual({ shownRecently: false, current: [], lastSubject: null });
+    expect(state).toEqual({ shownRecently: false, current: [], lastSubject: null, upload: null });
+  });
+
+  it('makes the learner’s own photo the current picture while no stock picture came after it', () => {
+    const own = { ...row('l1', 0), kind: 'upload' as const, id: 'own-1' };
+    const messages = [partner('p1'), learner('l1'), partner('p2')];
+    const stockBefore = buildImageState(messages, rows({ p1: [row('p1', 0)], l1: [own] }));
+    expect(stockBefore.upload).toEqual({ id: 'own-1' });
+    expect(stockBefore.current.map((r) => r.id)).toEqual(['p1-0']); // what "another picture" means is kept
+    const stockAfter = buildImageState(
+      messages,
+      rows({ p1: [row('p1', 0)], l1: [own], p2: [row('p2', 0)] }),
+    );
+    expect(stockAfter.upload).toBeNull();
+  });
+
+  it('does not count a photo whose message was not complete', () => {
+    const own = { ...row('l1', 0), kind: 'upload' as const, id: 'own-1' };
+    const failed = { id: 'l1', author: 'learner' as const, state: 'failed' };
+    expect(buildImageState([failed], rows({ l1: [own] })).upload).toBeNull();
   });
 });
 

@@ -4,8 +4,9 @@ import { Injectable } from '@nestjs/common';
 
 import { ImageFinder } from '../../images/image-finder';
 import { NO_IMAGE_STATE } from '../../images/image-state';
+import type { ImageState } from '../../images/image-state';
 import { PictureLoader } from '../../images/picture-loader';
-import type { LoadedPictures } from '../../images/picture-loader';
+import type { LoadedPictures, PictureToLoad } from '../../images/picture-loader';
 import { LlmProvider } from '../../llm/llm-provider';
 import type { LlmRequest, LlmToolCall } from '../../llm/llm-provider';
 import { ConversationModeRegistry } from '../../modes/mode.registry';
@@ -64,13 +65,7 @@ export class GenerateReplyStep extends TurnStep {
     const { session } = context;
     const videoState = context.videoState ?? NO_VIDEO_STATE;
     const imageState = context.imageState ?? NO_IMAGE_STATE;
-    const looked = await this.pictures.load(
-      session.id,
-      imageState.current.flatMap((row) =>
-        row.url ? [{ id: row.id, url: row.url, subject: row.subject }] : [],
-      ),
-      context.signal,
-    );
+    const looked = await this.pictures.load(session.id, toLoad(imageState), context.signal);
     const systemInstruction = PromptBuilder.standard(
       this.bundle,
       session.cefrLevel,
@@ -80,7 +75,7 @@ export class GenerateReplyStep extends TurnStep {
         topic: session.topicSnapshot,
         unusedWords: context.unusedWords,
         imageStep: context.imageStep,
-        hasPicture: imageState.current.length > 0,
+        hasPicture: imageState.current.length > 0 || imageState.upload !== null,
       },
       videoState,
       { state: imageState, cannotSee: !looked.complete },
@@ -147,6 +142,7 @@ export class GenerateReplyStep extends TurnStep {
    * the photos were shown. Returns what the model gets to look at.
    */
   private async showImages(found: ShownPicture[], context: TurnContext): Promise<LoadedPictures> {
+    if (found.length === 0) return { pictures: [], complete: true };
     const shown: TurnImage[] = found.map(({ subject, photo }) => ({
       id: randomUUID(),
       subject,
@@ -170,7 +166,9 @@ export class GenerateReplyStep extends TurnStep {
         kept: true as const,
       })),
     });
-    for (const { photo } of shown) if (photo.reportUrl) void this.finder.report(photo.reportUrl);
+    for (const { photo } of shown) {
+      if (photo.reportUrl) void this.finder.report(photo.reportUrl).catch(() => undefined);
+    }
     return this.pictures.load(
       context.session.id,
       shown.map(({ id, photo, subject }) => ({ id, url: photo.url, subject })),
@@ -223,4 +221,15 @@ function secondRequest(
   if (shown) next.pictures = shown.pictures;
   if (!next.pictures?.length) delete next.pictures;
   return next;
+}
+
+/**
+ * The pictures the partner looks at: the learner's own photo when it is the newest, else the stock pictures
+ * of the newest reply that showed some (research R5). The own photo has no address; the memory has it or not.
+ */
+function toLoad(state: ImageState): PictureToLoad[] {
+  if (state.upload) return [{ id: state.upload.id, url: null, subject: null, own: true }];
+  return state.current.flatMap((row) =>
+    row.url ? [{ id: row.id, url: row.url, subject: row.subject }] : [],
+  );
 }

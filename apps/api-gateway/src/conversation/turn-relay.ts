@@ -19,6 +19,8 @@ import type { GatewayConfig } from '../config/env.schema';
 
 import { audioForm } from './audio-turn';
 import type { AudioTurn } from './audio-turn';
+import { imageForm } from './image-upload';
+import type { ImageTurn } from './image-upload';
 import { readTurnStream } from './sse-reader';
 
 /** Longest a reply may take end to end before the room is told it timed out. */
@@ -46,6 +48,8 @@ export type TurnInput =
   /** `advanceStep` (feature 007): the learner pressed "Sang bước tiếp" in an Image talk. */
   | { kind: 'text'; text: string; voice?: boolean; advanceStep?: boolean }
   | { kind: 'audio'; audio: AudioTurn['audio']; mime: string; voice?: boolean }
+  /** Feature 007: the learner added a photo of their own (at most 5 MB, checked by the gateway). */
+  | ({ kind: 'image' } & Omit<ImageTurn, 'sessionId'>)
   /** Feature 006: the learner watched a video; the partner asks its follow-up question. */
   | { kind: 'video-watched'; messageId: string; videoId: string; voice?: boolean };
 
@@ -214,6 +218,13 @@ export class TurnRelay {
           method: 'POST',
           headers,
           body: audioForm(input),
+          signal,
+        });
+      case 'image':
+        return fetch(this.url(`/sessions/${sessionId}/turns/image`), {
+          method: 'POST',
+          headers,
+          body: imageForm({ ...input, sessionId }),
           signal,
         });
       case 'video-watched': {

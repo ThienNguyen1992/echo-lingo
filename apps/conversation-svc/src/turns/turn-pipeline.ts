@@ -4,6 +4,8 @@ import type { TurnContext, TurnStep } from './turn-step';
 export const TURN_STEPS = Symbol('TURN_STEPS');
 /** DI token for the steps of a spoken turn (recognition first, then the same as a typed turn). */
 export const AUDIO_TURN_STEPS = Symbol('AUDIO_TURN_STEPS');
+/** DI token for the steps of a turn that carries a photo (feature 007): the photo is checked first. */
+export const IMAGE_TURN_STEPS = Symbol('IMAGE_TURN_STEPS');
 /** DI token for the steps of the follow-up after a watched video (feature 006): no learner message. */
 export const FOLLOW_UP_STEPS = Symbol('FOLLOW_UP_STEPS');
 

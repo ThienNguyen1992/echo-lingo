@@ -136,7 +136,8 @@ const OWN = talk('07', {
     },
   ],
 });
-const ALL = [STARTED, STEPS, ADVANCE, ANOTHER, CLOSING, RELOAD, OWN];
+const FIGURE_TALK = talk('08');
+const ALL = [STARTED, STEPS, ADVANCE, ANOTHER, CLOSING, RELOAD, OWN, FIGURE_TALK];
 
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -358,4 +359,32 @@ test('other conversations show no steps and no pinned photo', async ({ page, con
   await page.goto('/talk');
   await expect(page.getByRole('button', { name: 'Bắt đầu' })).toBeVisible();
   await expect(indicator(page)).toHaveCount(0);
+});
+
+// T081 (feature 007): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/image-talk --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: the Image talk theme chooser on Luyện nói', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1200 });
+  await signedInLearner(page, context);
+  await page.goto('/talk');
+  await expect(page.getByRole('heading', { name: 'Nói về bức ảnh' })).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/007-choose.png` });
+});
+
+figure('figure: Image talk with pinned photo and step indicator', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 1200 });
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${FIGURE_TALK.id}`);
+  await expect(
+    pinned(page).getByRole('img', { name: 'A fruit stall in a busy market' }),
+  ).toBeVisible();
+  await send(page, 'I can see a woman selling fresh tropical fruit at a busy stall.');
+  await expect(
+    lastPartner(page).getByText('Can you tell me more about the people there?'),
+  ).toBeVisible();
+  await ready(page);
+  await page.screenshot({ path: `${FIGURES}/007-image-talk.png` });
 });

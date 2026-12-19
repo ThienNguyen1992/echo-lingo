@@ -14,8 +14,10 @@ import type {
   MessageVideoRecord,
   MistakeRecord,
   SessionRecord,
+  SessionReportRecord,
   WordUseRecord,
 } from '../persistence/records';
+import type { SessionReportPayload } from '../reports/report-schema';
 
 /** A recording is kept 30 days (bucket lifecycle rule, data-model.md Message.audio_key). */
 export const RECORDING_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -148,5 +150,20 @@ export function toDetail(
     ),
     topic: session.topicSnapshot,
     usedWords: wordUses.map(({ word, messageId }) => ({ word, messageId })),
+  };
+}
+
+export function toSessionReport(report: SessionReportRecord): SessionReportPayload {
+  return {
+    sessionId: report.sessionId,
+    status: report.status,
+    summary: report.summary,
+    corrections: report.corrections,
+    vocabulary: report.vocabulary,
+    wordsPerMinute: report.wordsPerMinute,
+    fillerCount: report.fillerCount,
+    avgTurnWords: report.avgTurnWords,
+    avgPronunciationScore: report.avgPronunciationScore,
+    createdAt: report.createdAt.toISOString(),
   };
 }

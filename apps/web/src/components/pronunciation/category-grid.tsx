@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Headphones } from 'lucide-react';
 import Link from 'next/link';
 
+import { CustomSentencePractice } from '@/components/pronunciation/custom-sentence-practice';
 import { BUTTON } from '@/components/pronunciation/styles';
 import { fetchCategories, fetchPairs } from '@/lib/pronunciation/api';
 import type { PracticeCategory } from '@/lib/pronunciation/api';
@@ -74,7 +75,7 @@ function Card({
  * T066: the sound groups as cards (name, description, example sound, latest score). Each card is
  * one link, so Tab and Enter work. A failing score read only hides the scores.
  */
-export function CategoryGrid() {
+export function CategoryGrid({ initialSentence }: { initialSentence?: string | null }) {
   const categories = useQuery({
     queryKey: ['pronunciation', 'categories'],
     queryFn: fetchCategories,
@@ -93,6 +94,7 @@ export function CategoryGrid() {
         <h1 className="text-3xl font-bold tracking-tight">Phát âm</h1>
         <p className="text-muted-foreground">{CATEGORIES_INTRO}</p>
       </header>
+      {initialSentence && <CustomSentencePractice initialText={initialSentence} />}
       {categories.isError && (
         <p role="status" className="rounded-xl border bg-card p-4 text-sm">
           {LOAD_FAILED}

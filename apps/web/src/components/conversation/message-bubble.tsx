@@ -1,3 +1,4 @@
+import { UPLOAD_PLACEHOLDER } from '@echo-lingo/contracts';
 import type {
   Correction,
   ImageCard,
@@ -65,61 +66,61 @@ interface MessageBubbleProps {
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
+const BUBBLE_ALIGN: Record<MessageAuthor, { className: string; label: string }> = {
+  learner: { className: 'items-end', label: 'Bạn' },
+  partner: { className: 'items-start', label: PARTNER_NAME },
+};
+
 /** T039: one message. Plain text only — never rendered as HTML or Markdown. */
-export function MessageBubble({
-  author,
-  content,
-  createdAt,
-  live = false,
-  state = 'complete',
-  sentences,
-  speaking = null,
-  onListenAgain,
-  listenDisabled,
-  subtitles = true,
-  ownVoice,
-  corrections,
-  sessionId,
-  hiddenCount = 0,
-  videos,
-  images,
-  anotherPicture,
-  messageId,
-  onVideoWatched,
-}: MessageBubbleProps) {
+export function MessageBubble(props: MessageBubbleProps) {
+  const {
+    author,
+    content,
+    live = false,
+    state = 'complete',
+    subtitles = true,
+    hiddenCount = 0,
+  } = props;
   const learner = author === 'learner';
+  const align = BUBBLE_ALIGN[author];
   // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
   const [revealed, setRevealed] = useState(false);
   const hidden = !showsText(author, subtitles) && !revealed;
   return (
     <li
-      className={cn('flex flex-col gap-1', learner ? 'items-end' : 'items-start')}
-      aria-label={learner ? 'Bạn' : PARTNER_NAME}
+      className={cn('flex flex-col gap-1', align.className)}
+      aria-label={align.label}
       data-author={author}
     >
-      <BubbleBody
-        author={author}
-        content={content}
-        live={live}
-        hidden={hidden}
-        sentences={sentences}
-        speaking={speaking}
-        onShow={() => setRevealed(true)}
-      />
+      {!(learner && content === UPLOAD_PLACEHOLDER) && (
+        <BubbleBody
+          author={author}
+          content={content}
+          live={live}
+          hidden={hidden}
+          sentences={props.sentences}
+          speaking={props.speaking ?? null}
+          onShow={() => setRevealed(true)}
+        />
+      )}
       <BubbleMeta
         show={!learner && !live}
         state={state}
-        createdAt={createdAt}
-        onListenAgain={onListenAgain}
-        listenDisabled={listenDisabled}
-        ownVoice={ownVoice}
+        createdAt={props.createdAt}
+        onListenAgain={props.onListenAgain}
+        listenDisabled={props.listenDisabled}
+        ownVoice={props.ownVoice}
       />
-      <MessagePictures images={images} another={anotherPicture} />
-      <VideoCards cards={videos} messageId={messageId} onWatched={onVideoWatched} />
+      <MessagePictures images={props.images} another={props.anotherPicture} />
+      <VideoCards
+        cards={props.videos}
+        messageId={props.messageId}
+        onWatched={props.onVideoWatched}
+      />
       <LearnerCards
         learner={learner}
-        cards={corrections}
-        sessionId={sessionId}
+        cards={props.corrections}
+        sessionId={props.sessionId}
         hiddenCount={hiddenCount}
       />
     </li>

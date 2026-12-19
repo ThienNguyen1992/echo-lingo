@@ -17,6 +17,9 @@ const ERROR_TEXT: Record<string, string> = {
   UPSTREAM_UNAVAILABLE: 'Không kết nối được tới máy chủ. Thử lại sau nhé.',
   AUDIO_TOO_LARGE: 'Bản ghi quá lớn (tối đa 10 MB). Hãy nói ngắn hơn rồi thử lại.',
   AUDIO_INVALID: 'Không đọc được bản ghi này. Hãy thử nói lại, hoặc gõ tin nhắn.',
+  IMAGE_TOO_LARGE: 'Ảnh lớn hơn 5 MB. Hãy chọn ảnh nhỏ hơn.',
+  IMAGE_UNSUPPORTED: 'Chỉ nhận ảnh jpg, png hoặc webp. Hãy chọn một ảnh khác.',
+  IMAGE_UNREADABLE: 'Không đọc được ảnh này. Hãy chọn một ảnh khác.',
   STT_UNAVAILABLE: 'Chưa nhận dạng được giọng nói lúc này. Hãy thử lại, hoặc gõ tin nhắn.',
 };
 

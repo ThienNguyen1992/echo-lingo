@@ -1,4 +1,4 @@
-import { ERROR_CODES, Me, USER_ID_HEADER } from '@echo-lingo/contracts';
+import { ERROR_CODES, Me, PronunciationProgress, USER_ID_HEADER } from '@echo-lingo/contracts';
 import type { CefrLevel, CorrectionMode, SpeechRate, VoiceId } from '@echo-lingo/contracts';
 import { APP_CONFIG, ApiException, HTTP_CLIENT } from '@echo-lingo/nest-common';
 import type { HttpClient } from '@echo-lingo/nest-common';
@@ -70,6 +70,25 @@ export class LearnerProfileClient {
       saveRecordings,
       correctionMode,
     };
+  }
+
+  /**
+   * Feature 008 pronunciation average for today (`today.average`), read gracefully for feature 010
+   * reports: returns `null` when user-svc is unavailable or the learner has no scored attempts.
+   */
+  async pronunciationAverage(userId: string): Promise<number | null> {
+    try {
+      const response = await this.http.send({
+        method: 'GET',
+        url: new URL('/users/me/pronunciation-progress', this.config.USER_SVC_URL),
+        headers: { [USER_ID_HEADER]: userId },
+      });
+      if (!response.ok) return null;
+      const parsed = PronunciationProgress.safeParse(await response.json());
+      return parsed.success ? parsed.data.today.average : null;
+    } catch {
+      return null;
+    }
   }
 }
 

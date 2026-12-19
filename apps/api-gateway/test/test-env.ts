@@ -2,6 +2,7 @@ import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 
 import { ACCESS_TOKEN_AUDIENCE, ACCESS_TOKEN_ISSUER } from '@echo-lingo/contracts';
+import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { TestingModuleBuilder } from '@nestjs/testing';
 import { SignJWT } from 'jose';
 
@@ -16,6 +17,7 @@ export function gatewayTestEnv(overrides: Record<string, string> = {}): Record<s
   return {
     WEB_ORIGIN: 'http://localhost:3000',
     REDIS_URL: 'redis://127.0.0.1:9',
+    RABBITMQ_URL: 'amqp://127.0.0.1:9',
     USER_SVC_URL: 'http://127.0.0.1:9',
     CONVERSATION_SVC_URL: 'http://127.0.0.1:9',
     MEDIA_SVC_URL: 'http://127.0.0.1:9',
@@ -53,7 +55,11 @@ export async function bearer(sub?: string): Promise<string> {
   return `Bearer ${await signTestToken({ sub })}`;
 }
 
-/** Rate-limit counters in memory instead of Redis. */
+/** Rate-limit counters in memory instead of Redis, and no live broker unless overridden. */
 export function withMemoryRateLimit(builder: TestingModuleBuilder): TestingModuleBuilder {
-  return builder.overrideProvider(RATE_LIMIT_STORE).useValue(new MemoryRateLimitStore());
+  return builder
+    .overrideProvider(RATE_LIMIT_STORE)
+    .useValue(new MemoryRateLimitStore())
+    .overrideProvider(AmqpConnectionManager)
+    .useValue(new AmqpConnectionManager());
 }

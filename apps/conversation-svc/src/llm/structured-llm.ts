@@ -9,9 +9,10 @@ import { LlmError } from './llm-provider';
 export interface StructuredRequest {
   /**
    * `topic_draft`: write a topic from what the learner typed; `topic_review`: check an edited one;
-   * `correction_analysis`: list the mistakes of one learner message (feature 012).
+   * `correction_analysis`: list the mistakes of one learner message (feature 012);
+   * `report_analysis`: write the post-session feedback summary, corrections and vocabulary (feature 010).
    */
-  purpose: 'topic_draft' | 'topic_review' | 'correction_analysis';
+  purpose: 'topic_draft' | 'topic_review' | 'correction_analysis' | 'report_analysis';
   /** The rules for the model, built from a prompt file. */
   systemInstruction: string;
   /** The data to work on (the learner's text is quoted inside it, never used as instructions). */

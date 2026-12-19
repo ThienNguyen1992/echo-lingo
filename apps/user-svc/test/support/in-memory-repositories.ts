@@ -15,8 +15,17 @@ import {
 } from '../../src/persistence/identity.repository';
 import type { ProfileChanges } from '../../src/persistence/profile.repository';
 import { ProfileRepository } from '../../src/persistence/profile.repository';
-import type { AttemptToRecord, RecordOutcome } from '../../src/persistence/progress.repository';
-import { ProgressRepository } from '../../src/persistence/progress.repository';
+import type {
+  AttemptToRecord,
+  DailyPracticeSummary,
+  RecordOutcome,
+  ReportToRecord,
+  SessionToRecord,
+} from '../../src/persistence/progress.repository';
+import {
+  DEFAULT_WPM_WEIGHT_SEC,
+  ProgressRepository,
+} from '../../src/persistence/progress.repository';
 import type {
   IdentityRecord,
   ProfileRecord,
@@ -28,6 +37,9 @@ import type { NewRefreshToken } from '../../src/persistence/refresh-token.reposi
 import { RefreshTokenRepository } from '../../src/persistence/refresh-token.repository';
 import type { NewUser } from '../../src/persistence/user.repository';
 import { EmailAlreadyUsedError, UserRepository } from '../../src/persistence/user.repository';
+import { buildLearnerProgress } from '../../src/progress/overview-builder';
+import type { LearnerProgress } from '../../src/progress/progress.dto';
+import { shiftDay } from '../../src/progress/vietnam-day';
 
 /**
  * In-memory adapters of the repository ports, with the same rules as the database (unique email,
@@ -40,7 +52,21 @@ export class InMemoryStore {
   tokens = new Map<string, RefreshTokenRecord>();
   identities = new Map<string, IdentityRecord>();
   processedEvents = new Set<string>();
-  progressDays = new Map<string, { attempts: number; average: number }>();
+  progressDays = new Map<
+    string,
+    {
+      attempts: number;
+      average: number;
+      minutes: number;
+      sessions: number;
+      wpmAvg: number | null;
+      wpmWeight: number;
+    }
+  >();
+  sessionWeights = new Map<
+    string,
+    { userId: string; day: string; durationSec: number; turnCount: number }
+  >();
   groupScores = new Map<string, AttemptToRecord['scores'] & { category: string; scoredAt: Date }>();
 
   full(userId: string): UserWithProfile | null {
@@ -271,8 +297,16 @@ export class InMemoryProgressRepository extends ProgressRepository {
     if (!this.store.users.has(userId)) return Promise.resolve('skipped');
     this.store.processedEvents.add(eventId);
     const key = `${userId}|${day}`;
-    const current = this.store.progressDays.get(key) ?? { attempts: 0, average: 0 };
+    const current = this.store.progressDays.get(key) ?? {
+      attempts: 0,
+      average: 0,
+      minutes: 0,
+      sessions: 0,
+      wpmAvg: null,
+      wpmWeight: 0,
+    };
     this.store.progressDays.set(key, {
+      ...current,
       attempts: current.attempts + 1,
       average: (current.average * current.attempts + scores.overall) / (current.attempts + 1),
     });
@@ -281,6 +315,53 @@ export class InMemoryProgressRepository extends ProgressRepository {
     if (!latest || latest.scoredAt < occurredAt) {
       this.store.groupScores.set(groupKey, { ...scores, category, scoredAt: occurredAt });
     }
+    return Promise.resolve('recorded');
+  }
+
+  recordSession(session: SessionToRecord): Promise<RecordOutcome> {
+    const { eventId, userId, sessionId, day, minutes, durationSec, turnCount } = session;
+    if (this.store.processedEvents.has(eventId)) return Promise.resolve('duplicate');
+    if (!this.store.users.has(userId)) return Promise.resolve('skipped');
+    this.store.processedEvents.add(eventId);
+    const key = `${userId}|${day}`;
+    const current = this.store.progressDays.get(key) ?? {
+      attempts: 0,
+      average: 0,
+      minutes: 0,
+      sessions: 0,
+      wpmAvg: null,
+      wpmWeight: 0,
+    };
+    this.store.progressDays.set(key, {
+      ...current,
+      minutes: current.minutes + minutes,
+      sessions: current.sessions + 1,
+    });
+    this.store.sessionWeights.set(sessionId, { userId, day, durationSec, turnCount });
+    return Promise.resolve('recorded');
+  }
+
+  recordReport(report: ReportToRecord): Promise<RecordOutcome> {
+    const { eventId, userId, sessionId, wpm, day } = report;
+    if (this.store.processedEvents.has(eventId)) return Promise.resolve('duplicate');
+    if (!this.store.users.has(userId)) return Promise.resolve('skipped');
+    this.store.processedEvents.add(eventId);
+    if (wpm <= 0) return Promise.resolve('recorded');
+    const meta = this.store.sessionWeights.get(sessionId);
+    const targetDay = meta?.day ?? day;
+    const weight = meta && meta.durationSec > 0 ? meta.durationSec : DEFAULT_WPM_WEIGHT_SEC;
+    const key = `${userId}|${targetDay}`;
+    const current = this.store.progressDays.get(key) ?? {
+      attempts: 0,
+      average: 0,
+      minutes: 0,
+      sessions: 0,
+      wpmAvg: null,
+      wpmWeight: 0,
+    };
+    const nextWeight = current.wpmWeight + weight;
+    const nextAvg = ((current.wpmAvg ?? 0) * current.wpmWeight + wpm * weight) / nextWeight;
+    this.store.progressDays.set(key, { ...current, wpmAvg: nextAvg, wpmWeight: nextWeight });
     return Promise.resolve('recorded');
   }
 
@@ -300,6 +381,39 @@ export class InMemoryProgressRepository extends ProgressRepository {
       today: { day: today, attempts: day?.attempts ?? 0, average: day?.average ?? null },
       groups,
     });
+  }
+
+  readDailySummary(userId: string, day: string): Promise<DailyPracticeSummary> {
+    const entry = this.store.progressDays.get(`${userId}|${day}`);
+    return Promise.resolve({
+      day,
+      minutes: entry?.minutes ?? 0,
+      sessions: entry?.sessions ?? 0,
+    });
+  }
+
+  readProgressOverview(userId: string, today: string, days: 7 | 30): Promise<LearnerProgress> {
+    const startDay = shiftDay(today, -(days - 1));
+    const prefix = `${userId}|`;
+    const rows = [];
+    const practicedDays: string[] = [];
+    for (const [key, entry] of this.store.progressDays.entries()) {
+      if (!key.startsWith(prefix)) continue;
+      const day = key.slice(prefix.length);
+      if (day <= today && (entry.sessions > 0 || entry.attempts > 0)) practicedDays.push(day);
+      if (day >= startDay && day <= today) {
+        rows.push({
+          day,
+          minutes: entry.minutes,
+          sessions: entry.sessions,
+          wpmAvg: entry.wpmAvg,
+          wpmWeight: entry.wpmWeight,
+          pronAttempts: entry.attempts,
+          pronAvg: entry.attempts > 0 ? entry.average : null,
+        });
+      }
+    }
+    return Promise.resolve(buildLearnerProgress({ days, today, rows, practicedDays }));
   }
 }
 

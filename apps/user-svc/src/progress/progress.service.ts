@@ -4,20 +4,10 @@ import { Injectable } from '@nestjs/common';
 import { ProgressRepository } from '../persistence/progress.repository';
 import type { RecordOutcome } from '../persistence/progress.repository';
 
-/** Learners are in Vietnam: a "day" starts at midnight there (feature 008 data-model.md). */
-export const PROGRESS_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+import type { LearnerProgress } from './progress.dto';
+import { PROGRESS_TIME_ZONE, dayOf } from './vietnam-day';
 
-const dayFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: PROGRESS_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-/** `YYYY-MM-DD` of an instant in the learner's time zone. */
-export function dayOf(instant: Date): string {
-  return dayFormat.format(instant);
-}
+export { PROGRESS_TIME_ZONE, dayOf };
 
 /** What the pronunciation progress needs from the event stream and the HTTP read. */
 @Injectable()
@@ -39,7 +29,41 @@ export class ProgressService {
     });
   }
 
+  /** A finished session: adds minutes and increments daily count once per event id. */
+  recordSession(envelope: EventEnvelope<'session.ended'>): Promise<RecordOutcome> {
+    const occurredAt = new Date(envelope.occurredAt);
+    const { userId, sessionId, durationSec, turnCount } = envelope.payload;
+    return this.progress.recordSession({
+      eventId: envelope.eventId,
+      type: envelope.type,
+      userId,
+      sessionId,
+      day: dayOf(occurredAt),
+      minutes: Math.max(0, durationSec) / 60,
+      durationSec: Math.max(0, durationSec),
+      turnCount: Math.max(0, turnCount),
+    });
+  }
+
+  /** A ready session report: updates duration-weighted WPM once per event id. */
+  recordReport(envelope: EventEnvelope<'session.report_ready'>): Promise<RecordOutcome> {
+    const occurredAt = new Date(envelope.occurredAt);
+    const { userId, sessionId, wpm } = envelope.payload;
+    return this.progress.recordReport({
+      eventId: envelope.eventId,
+      type: envelope.type,
+      userId,
+      sessionId,
+      wpm,
+      day: dayOf(occurredAt),
+    });
+  }
+
   read(userId: string, now = new Date()): Promise<PronunciationProgress> {
     return this.progress.readProgress(userId, dayOf(now));
+  }
+
+  readOverview(userId: string, days: 7 | 30, now = new Date()): Promise<LearnerProgress> {
+    return this.progress.readProgressOverview(userId, dayOf(now), days);
   }
 }

@@ -22,6 +22,7 @@ import { FIRST_STEP } from '../images/image-step';
 import { chooseTheme } from '../images/image-themes';
 import { OpeningPictureFinder } from '../images/opening-picture';
 import type { OpeningPicture } from '../images/opening-picture';
+import { PictureMemory } from '../images/picture-memory';
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
@@ -32,14 +33,16 @@ import { MessageVideoRepository } from '../persistence/message-video.repository'
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';
 import type { MessageImageRecord, SessionRecord, TopicRecord } from '../persistence/records';
+import { SessionReportRepository } from '../persistence/session-report.repository';
 import { SessionRepository } from '../persistence/session.repository';
 import { PromptBuilder } from '../prompts/prompt-builder';
 import { PromptBundle } from '../prompts/prompt-bundle';
+import type { SessionReportPayload } from '../reports/report-schema';
 import { toSnapshot } from '../topics/topic-view';
 import { TopicsService } from '../topics/topics.service';
 import { WordUseRepository } from '../vocabulary/word-use.repository';
 
-import { toDetail, toSummary } from './session-view';
+import { toDetail, toSessionReport, toSummary } from './session-view';
 
 /** FR-001: time the partner has to write the opener before the session starts without one. */
 export const OPENER_BUDGET_MS = 15_000;
@@ -64,6 +67,8 @@ export class SessionsService {
     private readonly imageCards: MessageImageRepository,
     private readonly openings: OpeningPictureFinder,
     private readonly finder: ImageFinder,
+    private readonly pictures: PictureMemory,
+    private readonly reports: SessionReportRepository,
   ) {}
 
   /**
@@ -165,7 +170,7 @@ export class SessionsService {
         reportUrl: photo.reportUrl ?? null,
       },
     ]);
-    if (photo.reportUrl) void this.finder.report(photo.reportUrl);
+    if (photo.reportUrl) void this.finder.report(photo.reportUrl).catch(() => undefined);
     return new Map([[messageId, saved]]);
   }
 
@@ -214,8 +219,8 @@ export class SessionsService {
     // Feature 006: the video cards of each partner message come back with the session.
     const partnerIds = messages.filter((m) => m.author === 'partner').map((m) => m.id);
     const videos = await this.videoCards.cardsOfMessages(partnerIds);
-    // Feature 007: the pictures under each partner message come back with the session too.
-    const images = await this.imageCards.cardsOfMessages(partnerIds);
+    // Feature 007: the pictures under each partner message, and the mark of a learner's own photo, come back too.
+    const images = await this.imageCards.cardsOfMessages(messages.map((m) => m.id));
     return toDetail(session, messages, uses, cards, videos, images);
   }
 
@@ -242,11 +247,36 @@ export class SessionsService {
       return { eventId: envelope.eventId, type: envelope.type, envelope };
     });
     if (!result) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Conversation not found');
+    this.pictures.forgetSession(id); // a photo of the learner is kept for the conversation only (SD-15)
     if (result.ended) void this.relay.kick();
     const used = result.session.topicSnapshot
       ? ((await this.wordUses.countBySessions([result.session.id])).get(result.session.id) ?? 0)
       : 0;
     return toSummary(result.session, used);
+  }
+
+  /** Reads the post-session report (FB-10): 202 when pending, 200 when ready/short, 409 if still open. */
+  async report(
+    userId: string,
+    id: string,
+  ): Promise<
+    | { status: 202; body: { sessionId: string; status: 'pending' } }
+    | { status: 200; body: SessionReportPayload }
+  > {
+    const session = await this.requireOwned(userId, id);
+    if (session.status !== 'ended') {
+      throw new ApiException(409, 'SESSION_NOT_ENDED', 'Conversation has not ended yet');
+    }
+    const found = await this.reports.findBySession(userId, id);
+    if (!found || found.status === 'pending') {
+      // A conversation that ended before reports existed, or whose report failed for good (dead
+      // queue), never gets one: after the wait it is "not found", so the page stops asking.
+      if (reportWaitIsOver(session.endedAt)) {
+        throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'No report for this conversation');
+      }
+      return { status: 202, body: { sessionId: id, status: 'pending' } };
+    }
+    return { status: 200, body: toSessionReport(found) };
   }
 
   /** The learner's own session; a missing, foreign or malformed id is the same 404 (FR-024). */
@@ -280,4 +310,11 @@ function openerContext(
       : {}),
     ...(strategy.usesImageSteps ? { imageStep: FIRST_STEP } : {}),
   };
+}
+
+/** How long after the end a missing report still counts as "being made" (the worker takes seconds). */
+export const REPORT_WAIT_MS = 10 * 60_000;
+
+function reportWaitIsOver(endedAt: Date | null, now = Date.now()): boolean {
+  return endedAt !== null && now - endedAt.getTime() > REPORT_WAIT_MS;
 }

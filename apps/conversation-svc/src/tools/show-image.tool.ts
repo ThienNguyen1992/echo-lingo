@@ -1,6 +1,6 @@
 import { IMAGE_LIMITS } from '@echo-lingo/contracts';
 import type { ImageCandidate } from '@echo-lingo/contracts';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 import { ImageFinder } from '../images/image-finder';
 import type { ImageFindOutcome } from '../images/image-finder';
@@ -47,9 +47,13 @@ function noPictureStatus(
  * session has not seen (R4). The model is told the subject and the service's own words about each
  * photo as quoted data; the page gets the cards. The server holds the frequency rule (FR-003): the
  * model only says whether the learner asked.
+ *
+ * Strategy pattern (https://refactoring.guru/design-patterns/strategy): a `ConversationTool` picked by
+ * the turn step whenever the model calls `show_image`.
  */
 @Injectable()
 export class ShowImageTool extends ConversationTool {
+  private readonly logger = new Logger(ShowImageTool.name);
   readonly declaration: LlmToolDeclaration = {
     name: 'show_image',
     description:
@@ -72,7 +76,10 @@ export class ShowImageTool extends ConversationTool {
 
   async execute(args: Record<string, unknown>, context: ToolContext): Promise<ToolOutcome> {
     const subjects = parseSubjects(args['subjects']);
-    if (subjects.length === 0) return { result: { status: 'none' }, continueWithResult: true };
+    if (subjects.length === 0) {
+      this.logger.warn('show_image: shown=0 none=0');
+      return { result: { status: 'none' }, continueWithResult: true };
+    }
     // FR-003: a picture in either of the last two replies; the learner's own request lifts the rule.
     if (args['learner_asked'] !== 'yes' && context.images.shownRecently) {
       return { result: { status: 'too_soon' }, continueWithResult: true };
@@ -105,9 +112,11 @@ export class ShowImageTool extends ConversationTool {
         : [],
     );
     if (pictures.length === 0) {
+      this.logFailures(outcomes, 0);
       return { result: { status: noPictureStatus(outcomes) }, continueWithResult: true };
     }
     const missing = outcomes.filter((o) => o.status !== 'ok').map((o) => o.subject);
+    this.logFailures(outcomes, pictures.length);
     return {
       continueWithResult: true,
       pictures,
@@ -121,5 +130,17 @@ export class ShowImageTool extends ConversationTool {
         ...(missing.length > 0 ? { missing: missing.map((s) => quoteData(s, 80)) } : {}),
       },
     };
+  }
+
+  /** Logs only failure kinds and counts — never subjects, descriptions or user ids (FR-035). */
+  private logFailures(outcomes: SubjectOutcome[], shown: number): void {
+    const counts = new Map<string, number>();
+    for (const outcome of outcomes) {
+      if (outcome.status === 'ok') continue;
+      counts.set(outcome.status, (counts.get(outcome.status) ?? 0) + 1);
+    }
+    if (counts.size === 0) return;
+    const summary = [...counts.entries()].map(([kind, count]) => `${kind}=${count}`).join(' ');
+    this.logger.warn(`show_image: shown=${shown} ${summary}`);
   }
 }

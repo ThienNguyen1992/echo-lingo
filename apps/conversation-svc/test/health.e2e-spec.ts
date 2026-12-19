@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 
 import { ServiceHealth } from '@echo-lingo/contracts';
+import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -29,7 +30,10 @@ describe('conversation-svc', () => {
 
   it('GET /health lists every registered dependency and is down (503) when none answers', async () => {
     Object.assign(process.env, UNREACHABLE);
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AmqpConnectionManager)
+      .useValue(new AmqpConnectionManager())
+      .compile();
     const app: INestApplication = moduleRef.createNestApplication();
     await app.init();
     try {

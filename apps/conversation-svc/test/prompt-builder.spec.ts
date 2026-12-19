@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, level, new FreeTalkMode());
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 9 (image-talk.v1 added; the instructions of the other modes are unchanged)', () => {
-    expect(PROMPT_VERSION).toBe(9);
-    expect(bundle.versionFor('free')).toBe('free@9');
+  it('uses bundle version 12 (image-talk.v1 documents opening wording without a photo)', () => {
+    expect(PROMPT_VERSION).toBe(12);
+    expect(bundle.versionFor('free')).toBe('free@12');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {

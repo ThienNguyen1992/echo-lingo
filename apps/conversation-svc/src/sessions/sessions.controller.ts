@@ -16,9 +16,12 @@ import {
   Param,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 
 import { ZodBodyPipe } from '../common/zod-body.pipe';
+import type { SessionReportPayload } from '../reports/report-schema';
 
 import { SessionsService } from './sessions.service';
 
@@ -48,6 +51,19 @@ export class SessionsController {
   @Header('cache-control', 'no-store')
   get(@CurrentUserId() userId: string, @Param('id') id: string): Promise<SessionDetail> {
     return this.sessions.get(userId, id);
+  }
+
+  /** 202 while generating, 200 when ready/short, 404 unowned/missing, 409 session open (FB-10). */
+  @Get(':id/report')
+  @Header('cache-control', 'no-store')
+  async report(
+    @CurrentUserId() userId: string,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SessionReportPayload | { sessionId: string; status: 'pending' }> {
+    const answer = await this.sessions.report(userId, id);
+    res.status(answer.status);
+    return answer.body;
   }
 
   /** 200 SessionSummary; idempotent (a second call returns the same values). */

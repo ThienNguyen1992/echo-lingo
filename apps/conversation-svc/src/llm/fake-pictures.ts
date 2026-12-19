@@ -1,4 +1,6 @@
-import type { LlmPicture } from './llm-provider';
+import { UPLOAD_PLACEHOLDER } from '@echo-lingo/contracts';
+
+import type { LlmPicture, LlmRequest } from './llm-provider';
 
 /** The word a test sends to make the fake partner say what it sees (feature 007). */
 export const FAKE_LOOK = 'trigger:look';
@@ -33,4 +35,26 @@ export function lookAt(pictures: LlmPicture[] | undefined): string {
   const first = pictures?.[0];
   if (!first) return FAKE_NO_PICTURE;
   return `I can see ${seenIn(first)}. What else do you notice?`;
+}
+
+const OWN_PHOTO_GONE = 'cannot see that photo any more';
+
+/**
+ * The fake's answer to a photo the learner added (feature 007), outside an Image talk's steps: with no
+ * caption it names one thing it sees; when the photo left the memory it says so and asks. `null` when the
+ * request has nothing to do with an own photo.
+ */
+export function ownPhotoText(request: LlmRequest, last: string): string | null {
+  if (request.systemInstruction.includes(OWN_PHOTO_GONE)) {
+    return "I can't see your photo any more. Could you tell me about it again?";
+  }
+  const own = request.pictures?.some((p) => p.label.includes('own photo'));
+  if (
+    own &&
+    last === UPLOAD_PLACEHOLDER.toLowerCase() &&
+    !request.systemInstruction.includes('## Image talk')
+  ) {
+    return lookAt(request.pictures);
+  }
+  return null;
 }

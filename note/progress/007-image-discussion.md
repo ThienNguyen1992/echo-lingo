@@ -4,7 +4,7 @@
 > Mục tiêu: đối tác AI đưa ảnh thật (Unsplash, dự phòng Pexels) khi ảnh giúp hiểu hơn; có chế độ "Image talk" dẫn 3 bước Mô tả → Đoán → Ý kiến như phần tả tranh IELTS; người học tự tải ảnh của mình lên (jpg/png/webp ≤ 5 MB, không lưu trên máy chủ); đối tác thực sự nhìn ảnh để hỏi và sửa câu mô tả.
 > Phụ thuộc: 006 (tool, media-svc, cache), 003–005 (lượt hội thoại, socket, chế độ), 012 (chế độ sửa lỗi), 002 (cấp độ).
 > Xong khi: ảnh chỉ hiện khi có ích (≤ 1 trong 20 câu thường); "Ảnh khác" không lặp; Image talk đi đủ 3 bước, chỉ báo khớp; ảnh tải lên không để lại bản sao nào; Unsplash lỗi thì sang Pexels; cùng chủ đề trong 24 giờ không tìm lại; đo trên 10 ảnh: câu hỏi mở đầu nhắc ≥ 9/10 chi tiết nhìn thấy, không bịa.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–4 đã commit (39/87 task, còn T006 cần owner); chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–5 đã commit (51/87 task, còn T006 cần owner); chưa push.
 
 ## Quyết định đã chốt
 
@@ -25,7 +25,7 @@
 | 02 | Nền: 2 refactoring, media-svc tìm ảnh (Unsplash → Pexels, cache, hạn mức, tải byte), migration, `ImageFinder`, bộ nhớ tạm, ảnh trong `LlmProvider` | T008–T022 | `feature-07-image-discussion-phase-02-foundational` | `a4bb130` | 🟡 đã commit, chưa push |
 | 03 | US1: ảnh thật khi có ích (tool `show_image`, sự kiện `images`, thẻ ảnh, nhãn, ghi công, phóng to) | T023–T036 | `feature-07-image-discussion-phase-03-us1-pictures-when-helpful` | `d695b0f` | 🟡 đã commit, chưa push |
 | 04 | US3: "Ảnh khác" không lặp | T037–T040 | `feature-07-image-discussion-phase-04-us3-another-picture` | `aae5075` | 🟡 đã commit, chưa push |
-| 05 | US2: Image talk 3 bước, chủ đề, chỉ báo bước | T041–T052 | `feature-07-image-discussion-phase-05-us2-image-talk` | — | ⚪ chưa làm |
+| 05 | US2: Image talk 3 bước, chủ đề, chỉ báo bước | T041–T052 | `feature-07-image-discussion-phase-05-us2-image-talk` | `bf63c9b` | 🟡 đã commit, chưa push |
 | 06 | US4: tải ảnh của mình, kiểm tra, xoá EXIF, không lưu | T053–T062 | `feature-07-image-discussion-phase-06-us4-own-photo` | — | ⚪ chưa làm |
 | 07 | US5: không tìm được ảnh thì nói nhẹ nhàng, dự phòng Pexels | T063–T068 | `feature-07-image-discussion-phase-07-us5-failures` | — | ⚪ chưa làm |
 | 08 | US6: cùng chủ đề không tìm lại, giới hạn theo người học, chặn `/api/media/images` | T069–T074 | `feature-07-image-discussion-phase-08-us6-reuse` | — | ⚪ chưa làm |
@@ -136,6 +136,49 @@ Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T
 
 **Checkpoint:** mở một ảnh, bấm Ảnh khác hai lần, thấy hai ảnh mới và không lặp.
 
+## Phase 5 — US2: nói về bức ảnh theo ba bước 🟡 (T041–T052)
+
+**Đã làm:**
+- Chế độ **Image talk** (`mode = image`): thẻ trên "Luyện nói" với 8 chủ đề, **Bất ngờ** (chủ đề khác lần Image talk trước) và **Dùng ảnh của tôi**. Bấm một lựa chọn là mở cuộc trò chuyện; bạn AI mở đầu bằng một ảnh thật do server chọn và hỏi câu đầu tiên về điều có trong ảnh.
+- Server quyết định bước, mô hình không tự quyết: Mô tả → Đoán → Ý kiến → Kết thúc, mỗi bước hai câu hỏi, bước cuối giữ nguyên. Bước được lưu trên mỗi tin nhắn của đối tác nên tải lại vẫn đúng và chỉ báo luôn khớp với câu hỏi.
+- Câu hỏi theo trình độ: A1–A2 ngắn và cụ thể; B1 trở lên hỏi lý do, chi tiết, so sánh. Khi người học tả sai, đối tác nhắc lại câu đúng trong lời đáp; khi người học nói điều không có trong ảnh, đối tác chỉ nhẹ nhàng điều đang thấy.
+- Không tìm được ảnh, không tải được ảnh hoặc hết hạn mức: cuộc trò chuyện vẫn bắt đầu, lời mở đầu nói nhẹ nhàng là chưa có ảnh và gợi ý xin ảnh khác hoặc dùng ảnh của mình. Chủ đề lạ bị từ chối (400).
+- Web: ảnh đang nói được ghim lớn ở đầu, chỉ báo bốn bước (bước hiện tại được đánh dấu), nút **Ảnh khác** (ảnh mới, về bước 1, ảnh cũ vẫn còn trong cuộc trò chuyện) và **Sang bước tiếp** (chỉ báo nhảy ngay, không cần đợi câu hỏi viết xong; tắt ở bước kết thúc).
+- Chưa có: tải ảnh của chính bạn (phase 6; nút "Dùng ảnh của tôi" hiện mới chỉ mở cuộc trò chuyện mời bạn gửi ảnh), lời nói nhẹ nhàng riêng cho từng loại lỗi (phase 7).
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| 5.1 | Quy tắc bước (hai câu hỏi mỗi bước, nhảy bước, ảnh mới về bước 1, tin nhắn bị dừng không tính) (T041) | `cd apps/conversation-svc; npx jest image-step` | pass |
+| 5.2 | Chỉ dẫn của chế độ cho từng bước và từng trình độ, chỉ nói điều thấy được (T042) | `npx jest image-talk-mode` | pass |
+| 5.3 | Chủ đề: tám chủ đề có chủ đề con hợp lệ, Bất ngờ khác lần trước (T046) | `npx jest image-themes` | pass |
+| 5.4 | Cả cuộc trò chuyện trên mô hình giả: mở đầu có ảnh, chủ đề, own, không có ảnh, chủ đề lạ, bước 1→4, Sang bước tiếp, sửa lỗi, chỉ nhẹ điều không có trong ảnh, Ảnh khác về bước 1 (T043) | `npx jest image-talk-session` | 21 pass |
+| 5.5 | Gateway chuyển `advanceStep` (T044) | `cd apps/api-gateway; npx jest advance-step` | 3 pass |
+| 5.6 | Thư viện bước ở web (T052) | `cd apps/web; npm test` | 241 pass |
+| 5.7 | Trình duyệt: thẻ Image talk, ảnh ghim, chỉ báo theo 4 bước, Sang bước tiếp, Ảnh khác, tải lại (T045) | `npx playwright test image-talk --workers=2` | 9 pass |
+| 5.8 | Lưu theo chủ đề gần nhất trên PostgreSQL thật | `cd apps/conversation-svc; npm run test:int` (có `CONVERSATION_DB_TEST_URL`) | 57 pass, 3 bỏ qua |
+| 5.9 | Không có gì vỡ | `npm run typecheck; npx eslint .; npx prettier --check apps packages scripts docs .github compose.yml note/progress` | không lỗi; 31 cảnh báo (mức nền) |
+
+**Thử bằng tay (`npm run dev:local`, mô hình giả):** vào "Luyện nói", bấm chủ đề "Chợ và mua bán" → ảnh chợ ghim ở đầu, chỉ báo "Mô tả"; trả lời hai lần → "Đoán"; bấm **Sang bước tiếp** → chỉ báo nhảy ngay sang "Ý kiến"; bấm **Ảnh khác** → ảnh mới và chỉ báo về "Mô tả", ảnh cũ nằm dưới tin nhắn của nó; gõ `There are many boat and people sell fruit.` → đối tác nhắc lại "many boats" trong câu hỏi; gõ `I see a dog.` → đối tác nói nhẹ là không thấy con chó trong ảnh.
+
+**Chưa kiểm chứng:** Gemini thật chưa chạy (T006, owner): chưa biết nó có bám đúng chỉ dẫn từng bước, có nhìn đúng ảnh và có nhắc lại câu đúng không.
+
+**Checkpoint:** chọn một chủ đề, đi hết ba bước tới phần kết thúc, bấm Ảnh khác và về bước 1; tải lại vẫn đúng bước và đúng ảnh.
+
 ## Hướng dẫn test
 
 Điền sau mỗi phase. Kịch bản chạy tay đầy đủ nằm ở `specs/007-image-discussion/quickstart.md` (tám mục: ảnh khi có ích, ảnh khác, Image talk, ảnh của mình, không tìm được ảnh, tái dùng và hạn mức, khoá thật, test tự động).
+
+## Nhật ký chạy quickstart
+
+Chạy thủ công các mục 1–6 của `specs/007-image-discussion/quickstart.md` trên stack cục bộ (`user-svc`, `conversation-svc`, `media-svc`, `api-gateway` bản build `dist/`, PostgreSQL 5432, Redis/RabbitMQ/MinIO qua WSL; `LLM_PROVIDER=fake`, không đặt khoá ảnh thật): **20/20 bước kiểm tra đạt**, lưu ý hai script Phase 9 (`scripts/smoke-images.mjs` — T078 và `scripts/measure-images.mjs` — T077) chưa tạo ở giai đoạn này nên mục 4.5 và 6.1 được kiểm tra trực tiếp qua gateway + `GET http://localhost:4003/images/usage`.
+
+| Mục | Nội dung kiểm tra | Kết quả | Ghi chú / lỗi (nếu có) |
+|---|---|---|---|
+| 1 | Thẻ ảnh khi có ích (`Da Nang` → 1 ảnh Unsplash, câu thường → 0 ảnh, `Paris` → 3 ảnh, tải lại giữ nguyên 4 thẻ) | Đạt | Đầy đủ trường `provider`, `photographerUrl`, không lộ `reportUrl`. |
+| 2 | Ảnh khác (`Ảnh khác` 2 lần không lặp, lần thứ 5 hết ảnh và gợi ý chủ đề khác, `GET /images/usage` tăng `searches=1`) | Đạt | 3 ảnh khác nhau từ cùng 1 lượt tìm trên media-svc. |
+| 3 | Image talk (`markets` bước 1 có ảnh, recast `"many boats"`, nhảy bước `advanceStep` 2→3, `Ảnh khác` đưa về bước 1) | Đạt | Bước được lưu trên tin nhắn đối tác và khớp với `Sang bước tiếp`. |
+| 4 | Tải ảnh của mình (`small.jpg` → `kind: 'upload', kept: false`, từ chối 9 MB `IMAGE_TOO_LARGE` / PDF `IMAGE_UNSUPPORTED` / `text-renamed.jpg` `IMAGE_UNSUPPORTED`, `with-gps.jpg` hợp lệ, kết thúc phiên & tải lại còn `kept: false`) | Đạt (riêng `smoke-images.mjs` chưa có) | Đã chạy trực tiếp `with-gps.jpg` qua `image:upload`; `scripts/smoke-images.mjs` thuộc Phase 9 (T078). `upload-privacy.spec.ts` xanh. |
+| 5 | Khi không tìm được ảnh (`nothing-found`, tắt `media-svc` → đối tác nói nhẹ nhàng và lượt sau vẫn chạy, bật `FAKE_IMAGE_FAIL_FIRST=1` → tự chuyển sang `pexels`) | Đạt | Không phát sinh lỗi SSE hay gián đoạn cuộc trò chuyện. |
+| 6 | Tái dùng cache & chặn gateway (hai phiên cùng chủ đề → `searches += 1`, `cacheHits += 1`; `GET /api/media/images/search?q=paris` trả `404`; lượt tìm thật thứ 21 trả lời từ chối nhẹ nhàng trong khi người học khác vẫn tìm được ảnh) | Đạt (riêng `measure-images.mjs` chưa có) | `scripts/measure-images.mjs` thuộc Phase 9 (T077); đã xác minh trực tiếp qua `/images/usage` và 2 tài khoản người học khác nhau. |

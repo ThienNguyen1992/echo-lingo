@@ -23,7 +23,7 @@ async function setup() {
     userId: crypto.randomUUID(),
     mode: 'free',
     cefrLevel: 'B1',
-    promptVersion: 'free@9',
+    promptVersion: 'free@12',
   });
   const finder = new FakeImageFinder();
   const tool = new ShowImageTool(finder, images);
@@ -131,7 +131,12 @@ describe('show_image', () => {
 
   it('refuses with too_soon when a picture was shown lately and the learner did not ask', async () => {
     const { tool, context, finder } = await setup();
-    const lately: ImageState = { shownRecently: true, current: [], lastSubject: null };
+    const lately: ImageState = {
+      shownRecently: true,
+      current: [],
+      lastSubject: null,
+      upload: null,
+    };
     const refused = await tool.execute({ subjects: 'beach', learner_asked: 'no' }, context(lately));
     expect(refused.result).toEqual({ status: 'too_soon' });
     expect(finder.calls).toEqual([]);

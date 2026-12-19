@@ -21,6 +21,8 @@ export const gatewayEnvSchema = z.object({
   CHAT_RATE_LIMIT_PER_MINUTE: env.int({ min: 1, default: 30 }),
   /** Rate-limit counters. */
   REDIS_URL: env.url({ protocols: ['redis', 'rediss'] }),
+  /** Feature 010 (FB-12): receives `session.report_ready` to push `report:ready` to learners. */
+  RABBITMQ_URL: env.url({ protocols: ['amqp', 'amqps'] }),
   /** Feature 002: verifies the access tokens signed by user-svc (the private key stays there). */
   JWT_PUBLIC_KEY: env.ed25519Key({
     kind: 'public',

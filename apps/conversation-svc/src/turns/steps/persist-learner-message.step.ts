@@ -1,16 +1,20 @@
 import { Injectable } from '@nestjs/common';
 
+import { MessageImageRepository } from '../../persistence/message-image.repository';
 import { MessageRepository } from '../../persistence/message.repository';
 import { toMessage } from '../../sessions/session-view';
 import { TurnStep } from '../turn-step';
 import type { TurnContext } from '../turn-step';
 
-/** Stores the learner message (with speech length and words for a spoken turn), then opens the stream with `accepted` (shown in every tab). */
+/** Stores the learner message (with speech length and words for a spoken turn, or the mark of a photo), then opens the stream with `accepted` (shown in every tab). */
 @Injectable()
 export class PersistLearnerMessageStep extends TurnStep {
   readonly name = 'persist-learner-message';
 
-  constructor(private readonly messages: MessageRepository) {
+  constructor(
+    private readonly messages: MessageRepository,
+    private readonly imageCards: MessageImageRepository,
+  ) {
     super();
   }
 
@@ -24,7 +28,18 @@ export class PersistLearnerMessageStep extends TurnStep {
         ? { audioDurationMs: context.speechDurationMs, words: context.words ?? null }
         : {}),
     });
-    context.emit.accepted(toMessage(context.learnerMessage));
+    // Feature 007: a photo the learner added leaves only its mark here, never the bytes (SD-15).
+    const marks = context.photoId
+      ? await this.imageCards.saveAll([
+          {
+            kind: 'upload',
+            id: context.photoId,
+            messageId: context.learnerMessage.id,
+            position: 0,
+          },
+        ])
+      : [];
+    context.emit.accepted(toMessage(context.learnerMessage, new Date(), [], [], marks));
     await next();
   }
 }

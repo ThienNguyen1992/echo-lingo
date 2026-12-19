@@ -9,6 +9,8 @@ export const IMAGE_COPY = {
   stockPrefix: 'Ảnh thật',
   /** The source line of a photo the learner uploaded. */
   ownLabel: 'Ảnh của bạn',
+  /** What stands in the place of an own photo that is no longer in the page: it is not kept (SD-15). */
+  ownNotKept: 'Ảnh của bạn · không được lưu trên máy chủ',
   /** The button on a picture, read out with what the picture shows. */
   enlarge: 'Phóng to ảnh',
   /** The label of the enlarged picture. */

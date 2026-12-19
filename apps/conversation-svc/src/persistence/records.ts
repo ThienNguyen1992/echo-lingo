@@ -169,3 +169,39 @@ export interface MessageImageRecord {
   reportUrl: string | null;
   createdAt: Date;
 }
+
+/** Feature 010 (FB-01): readiness state of a post-session feedback report. */
+export type SessionReportStatus = 'pending' | 'ready' | 'short';
+
+/** Feature 010 (FB-04): one mistake summary entry in a post-session report. */
+export interface ReportCorrectionItem {
+  original: string;
+  corrected: string;
+  explanationVi: string;
+  type: MistakeKind;
+}
+
+/** Feature 010 (FB-04): one useful word or phrase extracted for the session report. */
+export interface ReportVocabularyItem {
+  phrase: string;
+  meaningVi: string;
+  example: string;
+}
+
+/**
+ * Feature 010 (FB-01) session_reports: asynchronous report produced once when a session ends.
+ */
+export interface SessionReportRecord {
+  id: string;
+  sessionId: string;
+  status: SessionReportStatus;
+  summary: string;
+  corrections: ReportCorrectionItem[];
+  vocabulary: ReportVocabularyItem[];
+  /** Null when the session has no spoken turns with duration (typing-only). */
+  wordsPerMinute: number | null;
+  fillerCount: number;
+  avgTurnWords: number;
+  avgPronunciationScore: number | null;
+  createdAt: Date;
+}
