@@ -666,6 +666,8 @@ export class InMemorySessionReportRepository extends SessionReportRepository {
     const existing = this.store.reports.get(clean.sessionId);
     const record: SessionReportRecord = {
       ...clean,
+      practice: clean.practice ?? null,
+      goalResults: clean.goalResults ?? null,
       retryCount: existing?.retryCount ?? 0,
       failureKind: null,
       id: existing?.id ?? `00000000-0000-4000-9100-${String(this.nextId++).padStart(12, '0')}`,
@@ -764,6 +766,8 @@ function cloneReport(record: SessionReportRecord): SessionReportRecord {
     vocabulary: record.vocabulary.map((v) => ({ ...v })),
     goodPhrases: record.goodPhrases.map((p) => ({ ...p })),
     reviewItems: record.reviewItems.map((r) => ({ ...r })),
+    practice: record.practice ? structuredClone(record.practice) : null,
+    goalResults: record.goalResults ? structuredClone(record.goalResults) : null,
   };
 }
 

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { DbNull } from '../src/generated/prisma/internal/prismaNamespace';
 import type { PrismaService } from '../src/persistence/prisma.service';
 import type {
   ReportCorrectionItem,
@@ -53,6 +54,8 @@ const ROW_DEFAULTS = {
   goodPhrases: [],
   reviewItems: [],
   practiceMinutes: 0,
+  practice: null,
+  goalResults: null,
   retryCount: 0,
   failureKind: null,
   wordsPerMinute: null,
@@ -61,8 +64,17 @@ const ROW_DEFAULTS = {
   avgPronunciationScore: null,
 };
 
+/** PostgreSQL stores `DbNull` as SQL NULL and gives `null` back: the fake does the same. */
+function nulled<T extends Record<string, unknown>>(data: T): T {
+  const out: Record<string, unknown> = { ...data };
+  for (const key of ['practice', 'goalResults']) {
+    if (key in out && (out[key] === DbNull || out[key] === undefined)) out[key] = null;
+  }
+  return out as T;
+}
+
 function newRow(create: Partial<FakeRow> & { sessionId: string; status: SessionReportStatus }) {
-  return { ...ROW_DEFAULTS, ...create, id: randomUUID(), createdAt: new Date() } as FakeRow;
+  return { ...ROW_DEFAULTS, ...nulled(create), id: randomUUID(), createdAt: new Date() } as FakeRow;
 }
 
 function createFakePrisma(sessions: Map<string, string>) {
@@ -78,7 +90,7 @@ function createFakePrisma(sessions: Map<string, string>) {
       update: Partial<FakeRow>;
     }) => {
       const existing = rows.get(where.sessionId);
-      const next: FakeRow = existing ? { ...existing, ...update } : newRow(create);
+      const next: FakeRow = existing ? { ...existing, ...nulled(update) } : newRow(create);
       rows.set(where.sessionId, next);
       return Promise.resolve({ ...next });
     },
@@ -97,6 +109,8 @@ function createFakePrisma(sessions: Map<string, string>) {
           goodPhrases: [],
           reviewItems: [],
           practiceMinutes: 0,
+          practice: null,
+          goalResults: null,
           retryCount: 0,
           failureKind: null,
           wordsPerMinute: null,

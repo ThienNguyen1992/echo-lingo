@@ -340,6 +340,10 @@ model SessionReport {
   avgPronunciationScore Float?              @map("avg_pronunciation_score")
   /// Feature 010 report v2: whole minutes of the session.
   practiceMinutes       Int                 @default(0) @map("practice_minutes")
+  /// Feature 010 practice: listening and speak-again exercises, null when not made (never learner answers).
+  practice              Json?
+  /// Feature 010 practice: one result per goal of a learner-made topic, null otherwise.
+  goalResults           Json?               @map("goal_results")
   /// Feature 010: presses of "Try again", 0 to 3 (checked in the migration).
   retryCount            Int                 @default(0) @map("retry_count") @db.SmallInt
   /// Feature 010: why the report is `unavailable` (timeout, unavailable, invalid_answer, blocked); never learner text.

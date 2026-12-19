@@ -168,6 +168,8 @@ export function toSessionReport(report: SessionReportRecord): SessionReportPaylo
     reviewTable: table,
     pointsToPractise: pointsToPractise(table),
     practiceMinutes: report.practiceMinutes,
+    practice: report.practice,
+    goalResults: report.goalResults,
     wordsPerMinute: report.wordsPerMinute,
     fillerCount: report.fillerCount,
     avgTurnWords: report.avgTurnWords,

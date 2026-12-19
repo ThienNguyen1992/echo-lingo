@@ -156,7 +156,7 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
     const dlqBefore = dlq.length;
     await flushOutboxAndRunWorker();
 
-    expect(calls).toBe(3);
+    expect(calls).toBe(4); // 2 failures, the analysis, then the practice call
     expect(dlq).toHaveLength(dlqBefore);
     const res = await request(v.t.app.getHttpServer())
       .get(`/sessions/${id}/report`)

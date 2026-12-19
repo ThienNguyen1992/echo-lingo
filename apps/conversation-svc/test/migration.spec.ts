@@ -50,6 +50,8 @@ const REPORT_RETRY_COLUMNS = [
   '"retry_count" SMALLINT NOT NULL DEFAULT 0',
   '"failure_kind" VARCHAR(24)',
 ];
+// Feature 010 practice: 0010_report_practice adds two nullable JSON columns.
+const REPORT_PRACTICE_COLUMNS = ['"practice" JSONB', '"goal_results" JSONB'];
 const WITH_UNAVAILABLE = `'pending', 'ready', 'short', 'unavailable'`;
 const WITHOUT_UNAVAILABLE = `'pending', 'ready', 'short'`;
 const isColumn = (line: string, columns: string[]) =>
@@ -72,7 +74,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init … 0009_report_unavailable)', () => {
+describe('prisma/migrations (0001_init … 0010_report_practice)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -90,7 +92,8 @@ describe('prisma/migrations (0001_init … 0009_report_unavailable)', () => {
             !isColumn(line, VIDEO_COLUMNS) &&
             !isColumn(line, IMAGE_COLUMNS) &&
             !isColumn(line, REPORT_V2_COLUMNS) &&
-            !isColumn(line, REPORT_RETRY_COLUMNS),
+            !isColumn(line, REPORT_RETRY_COLUMNS) &&
+            !isColumn(line, REPORT_PRACTICE_COLUMNS),
         )
         .join('\n'),
     ).filter(
@@ -261,7 +264,14 @@ describe('prisma/migrations (0001_init … 0009_report_unavailable)', () => {
       normalise(expected)
         .replace(WITH_UNAVAILABLE, WITHOUT_UNAVAILABLE)
         .split('\n')
-        .filter((line) => !isColumn(line, [...REPORT_V2_COLUMNS, ...REPORT_RETRY_COLUMNS]))
+        .filter(
+          (line) =>
+            !isColumn(line, [
+              ...REPORT_V2_COLUMNS,
+              ...REPORT_RETRY_COLUMNS,
+              ...REPORT_PRACTICE_COLUMNS,
+            ]),
+        )
         .join('\n'),
     ).filter((statement) => REPORT_STATEMENT.test(statement));
     expect([...statements(header ?? '')].sort()).toEqual([...withoutV2].sort());
@@ -301,6 +311,24 @@ describe('prisma/migrations (0001_init … 0009_report_unavailable)', () => {
     ]) {
       expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
     }
+  });
+
+  it('0010 adds the practice and goal result columns, plus its check rules', () => {
+    const [header, ...rest] = migration('0010_report_practice').split(
+      '-- Rules Prisma cannot express',
+    );
+    expect(statements(header ?? '').map((statement) => statement.replace(/\s+/g, ' '))).toEqual([
+      `ALTER TABLE "session_reports" ADD COLUMN ${REPORT_PRACTICE_COLUMNS.join(', ADD COLUMN ')};`,
+    ]);
+    for (const column of REPORT_PRACTICE_COLUMNS) {
+      expect(normalise(expected)).toContain(`${column},`);
+    }
+    const checks = rest.join('');
+    for (const name of ['session_reports_practice_check', 'session_reports_goal_results_check']) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
+    expect(checks).toContain('<= 5');
+    expect(checks).toContain('<= 4');
   });
 
   it('0009 adds the unavailable status and the retry columns, plus its check rules', () => {

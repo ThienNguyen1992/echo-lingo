@@ -1,7 +1,18 @@
-import { REPORT_LIMITS, REPORT_RETRY_LIMIT } from '@echo-lingo/contracts';
-import type { ReportFailureKind, ReviewItem } from '@echo-lingo/contracts';
+import {
+  PRACTICE_LIMITS,
+  REPORT_LIMITS,
+  REPORT_RETRY_LIMIT,
+  TOPIC_LIMITS,
+} from '@echo-lingo/contracts';
+import type {
+  GoalResult,
+  ReportFailureKind,
+  ReportPractice,
+  ReviewItem,
+} from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
+import { DbNull } from '../generated/prisma/internal/prismaNamespace';
 import type { InputJsonValue } from '../generated/prisma/internal/prismaNamespace';
 
 import { PrismaService } from './prisma.service';
@@ -17,8 +28,9 @@ import type { NewOutboxEvent } from './session.repository';
 /** Data written to create or update a session's report (the repository manages `id` and `createdAt`). */
 export type NewSessionReport = Omit<
   SessionReportRecord,
-  'id' | 'createdAt' | 'retryCount' | 'failureKind'
->;
+  'id' | 'createdAt' | 'retryCount' | 'failureKind' | 'practice' | 'goalResults'
+> &
+  Partial<Pick<SessionReportRecord, 'practice' | 'goalResults'>>;
 
 /** What pressing "Try again" did (research R7). */
 export type RetryOutcome =
@@ -35,6 +47,9 @@ export class InvalidSessionReport extends Error {
   }
 }
 
+/** A learner-made topic has 2 to 4 goals (data-model.md SessionReport.goal_results). */
+const MAX_GOAL_RESULTS = TOPIC_LIMITS.goals.max;
+
 const VALID_STATUSES: ReadonlySet<SessionReportStatus> = new Set(['pending', 'ready', 'short']);
 
 function checkOptionalNonNegative(value: number | null, label: string): void {
@@ -48,11 +63,23 @@ function checkReportV2(item: NewSessionReport): void {
   if (!Number.isInteger(item.practiceMinutes) || item.practiceMinutes < 0) {
     throw new InvalidSessionReport('practiceMinutes must be a non-negative integer');
   }
-  if (item.goodPhrases.length > REPORT_LIMITS.maxGoodPhrases) {
+  const tooMany = (count: number, max: number) => count > max;
+  if (tooMany(item.goodPhrases.length, REPORT_LIMITS.maxGoodPhrases)) {
     throw new InvalidSessionReport('too many good phrases');
   }
-  if (item.reviewItems.length > REPORT_LIMITS.maxReviewItems) {
+  if (tooMany(item.reviewItems.length, REPORT_LIMITS.maxReviewItems)) {
     throw new InvalidSessionReport('too many review items');
+  }
+  checkPractice(item);
+}
+
+/** The practice rules (data-model.md SessionReport.practice, goal_results). */
+function checkPractice(item: NewSessionReport): void {
+  if ((item.practice?.listening.length ?? 0) > PRACTICE_LIMITS.maxListening) {
+    throw new InvalidSessionReport('too many listening items');
+  }
+  if ((item.goalResults?.length ?? 0) > MAX_GOAL_RESULTS) {
+    throw new InvalidSessionReport('too many goal results');
   }
 }
 
@@ -80,6 +107,8 @@ export function prepareSessionReport(item: NewSessionReport): NewSessionReport {
     vocabulary: item.vocabulary.map((v) => ({ ...v })),
     goodPhrases: item.goodPhrases.map((p) => ({ ...p })),
     reviewItems: item.reviewItems.map((r) => ({ ...r })),
+    practice: item.practice ?? null,
+    goalResults: item.goalResults ?? null,
   };
 }
 
@@ -238,12 +267,19 @@ function toPrismaData(item: NewSessionReport) {
     goodPhrases: item.goodPhrases as unknown as InputJsonValue,
     reviewItems: item.reviewItems as unknown as InputJsonValue,
     practiceMinutes: item.practiceMinutes,
+    practice: jsonOrNull(item.practice),
+    goalResults: jsonOrNull(item.goalResults),
     failureKind: null,
     wordsPerMinute: item.wordsPerMinute,
     fillerCount: item.fillerCount,
     avgTurnWords: item.avgTurnWords,
     avgPronunciationScore: item.avgPronunciationScore,
   };
+}
+
+/** A nullable JSON column: `null` must be written as SQL NULL, not as the JSON value `null`. */
+function jsonOrNull(value: unknown): InputJsonValue | typeof DbNull {
+  return value === null || value === undefined ? DbNull : (value as InputJsonValue);
 }
 
 function toRecord(row: {
@@ -256,6 +292,8 @@ function toRecord(row: {
   goodPhrases: unknown;
   reviewItems: unknown;
   practiceMinutes: number;
+  practice: unknown;
+  goalResults: unknown;
   retryCount: number;
   failureKind: string | null;
   wordsPerMinute: number | null;
@@ -274,6 +312,8 @@ function toRecord(row: {
     goodPhrases: (Array.isArray(row.goodPhrases) ? row.goodPhrases : []) as ReportGoodPhraseItem[],
     reviewItems: (Array.isArray(row.reviewItems) ? row.reviewItems : []) as ReviewItem[],
     practiceMinutes: row.practiceMinutes,
+    practice: (row.practice ?? null) as ReportPractice | null,
+    goalResults: Array.isArray(row.goalResults) ? (row.goalResults as GoalResult[]) : null,
     retryCount: row.retryCount,
     failureKind: (row.failureKind as ReportFailureKind | null) ?? null,
     wordsPerMinute: row.wordsPerMinute,

@@ -53,6 +53,7 @@ export function sessionReportContract(setup: () => SessionReportTestHarness): vo
   storageCases(setup);
   reportV2Cases(setup);
   retryCases(setup);
+  practiceCases(setup);
   accessCases(setup);
 }
 
@@ -148,6 +149,68 @@ function reportV2Cases(setup: () => SessionReportTestHarness): void {
         InvalidSessionReport,
       );
     }
+  });
+}
+
+const PRACTICE = {
+  listening: [
+    {
+      messageId: '2b6f1f63-1e8a-4f5d-8c8e-6b0e4f1f2a77',
+      sentence: 'Where did you go yesterday?',
+      question: 'What does the partner ask about?',
+      options: ['Yesterday', 'Tomorrow', 'Next week'],
+      correctIndex: 0,
+      hintVi: 'Nghe từ chỉ thời gian.',
+    },
+  ],
+  speakAgain: null,
+};
+const GOAL_RESULTS = [{ goal: 'Ask for a refund', reached: false, hintVi: 'Hãy thử lại.' }];
+
+/** The two exercises and the goal results are saved as they are, and read back as null when absent (phase 4). */
+function practiceCases(setup: () => SessionReportTestHarness): void {
+  it('keeps the practice and goal results, and reads null when the report has none', async () => {
+    const { repository, session } = setup();
+    const { sessionId, userId } = await session();
+
+    await repository.upsert(readyReport(sessionId));
+    const plain = await repository.findBySession(userId, sessionId);
+    expect(plain?.practice).toBeNull();
+    expect(plain?.goalResults).toBeNull();
+
+    await repository.upsert({
+      ...readyReport(sessionId),
+      practice: PRACTICE,
+      goalResults: GOAL_RESULTS,
+    });
+    const full = await repository.findBySession(userId, sessionId);
+    expect(full?.practice).toEqual(PRACTICE);
+    expect(full?.goalResults).toEqual(GOAL_RESULTS);
+
+    // A report made again without them clears them (a "Try again" that no longer gets the exercises).
+    await repository.upsert(readyReport(sessionId));
+    const cleared = await repository.findBySession(userId, sessionId);
+    expect(cleared?.practice).toBeNull();
+    expect(cleared?.goalResults).toBeNull();
+  });
+
+  it('refuses more than 5 listening items or more than 4 goal results', async () => {
+    const { repository, session } = setup();
+    const { sessionId } = await session();
+    const item = PRACTICE.listening[0] as (typeof PRACTICE.listening)[number];
+    await expect(
+      repository.upsert({
+        ...readyReport(sessionId),
+        practice: { listening: Array.from({ length: 6 }, () => item), speakAgain: null },
+      }),
+    ).rejects.toThrow();
+    const goal = GOAL_RESULTS[0] as (typeof GOAL_RESULTS)[number];
+    await expect(
+      repository.upsert({
+        ...readyReport(sessionId),
+        goalResults: Array.from({ length: 5 }, () => goal),
+      }),
+    ).rejects.toThrow();
   });
 }
 

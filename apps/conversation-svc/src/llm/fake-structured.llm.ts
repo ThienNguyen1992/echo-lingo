@@ -77,6 +77,30 @@ export const FAKE_REPORT_ANALYSIS = {
 } as const;
 
 /**
+ * Fixed practice answer of the fake model: it points at the first three partner turns (`P1` to `P3`)
+ * and at the first learner turn (`L1`) for the first goal, which is how the program checks them.
+ * The target phrases are the ones of `FAKE_REPORT_ANALYSIS`.
+ */
+export const FAKE_REPORT_PRACTICE = {
+  listening: [1, 2, 3].map((n) => ({
+    ref: `P${n}`,
+    question: 'What is the partner talking about?',
+    options: ['The topic of the talk', 'The weather', 'A holiday plan'],
+    correctIndex: 0,
+    hintVi: 'Nghe kỹ ý chính của câu.',
+  })),
+  speakAgain: {
+    situation: 'You are at a market and want to buy food for a dinner with friends.',
+    hintVi: 'Hãy nói bạn muốn mua gì và đã làm gì hôm qua.',
+    targetPhrases: ['Yesterday I went to the supermarket.', 'fresh produce'],
+  },
+  goals: [
+    { index: 0, reached: true, evidenceRef: 'L1', hintVi: null },
+    { index: 1, reached: false, evidenceRef: null, hintVi: 'Hãy thử nói rõ hơn mục tiêu này.' },
+  ],
+} as const;
+
+/**
  * Adapter pattern (https://refactoring.guru/design-patterns/adapter): scripted structured model
  * for tests, CI and local runs without a key (`LLM_PROVIDER=fake`, Principle III/VI). Answers in
  * the shape TopicGenerator asks for: a draft (`topic_draft`) or an approval (`topic_review`), or a
@@ -97,6 +121,7 @@ export class FakeStructuredLlm extends StructuredLlm {
     await this.scriptedFailure(text, signal);
     if (request.purpose === 'correction_analysis') return fakeAnalysis(request.input);
     if (request.purpose === 'report_analysis') return reportAnswer(text);
+    if (request.purpose === 'report_practice') return practiceAnswer(text);
     return topicAnswer(request, text);
   }
 
@@ -127,6 +152,12 @@ function topicAnswer(request: StructuredRequest, text: string): unknown {
   if (request.purpose === 'topic_review') return { ok: true };
   const level = LEVEL_LINE.exec(request.input)?.[1] ?? 'B1';
   return { ok: true, draft: { ...structuredClone(FAKE_TOPIC_DRAFT), level } };
+}
+
+/** Deterministic practice answer for `report_practice`; a trigger in the data can break its shape. */
+function practiceAnswer(text: string): unknown {
+  if (text.includes(FAKE_STRUCTURED_TRIGGERS.INVALID_SHAPE)) return { listening: 'not-an-array' };
+  return structuredClone(FAKE_REPORT_PRACTICE);
 }
 
 /** Deterministic report answer for `report_analysis`, ignoring any injected prose in transcript data. */

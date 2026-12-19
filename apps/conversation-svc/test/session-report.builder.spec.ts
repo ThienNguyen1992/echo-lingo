@@ -1,7 +1,9 @@
 import type { LearnerProfileClient } from '../src/learners/learner-profile.client';
 import { FAKE_REPORT_ANALYSIS, FakeStructuredLlm } from '../src/llm/fake-structured.llm';
+import { LlmError } from '../src/llm/llm-provider';
 import type { MessageRecord, MistakeRecord } from '../src/persistence/records';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
+import { PracticeGenerator } from '../src/reports/practice-generator';
 import { SessionReportBuilder } from '../src/reports/session-report.builder';
 import { TranscriptAnalyzer } from '../src/reports/transcript-analyzer';
 
@@ -36,7 +38,8 @@ function makeBuilder(llm: FakeStructuredLlm, pronAvg: number | null = 86.5) {
   const learners = {
     pronunciationAverage: jest.fn().mockResolvedValue(pronAvg),
   } as unknown as LearnerProfileClient;
-  return { builder: new SessionReportBuilder(analyzer, learners), learners };
+  const practice = new PracticeGenerator(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 5000 });
+  return { builder: new SessionReportBuilder(analyzer, learners, practice), learners };
 }
 
 describe('SessionReportBuilder (FB-07, FB-11)', () => {
@@ -64,7 +67,7 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
     expect(report.vocabulary).toEqual([]);
   });
 
-  it('calls the LLM once for >= 3 learner turns and merges fluency, analysis, and pronunciation', async () => {
+  it('calls the LLM for the analysis and the practice for >= 3 learner turns and merges fluency, analysis, and pronunciation', async () => {
     const llm = new FakeStructuredLlm();
     const { builder } = makeBuilder(llm, null);
 
@@ -101,7 +104,7 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
       pronunciationScores: [80, 90],
     });
 
-    expect(llm.requests).toHaveLength(1);
+    expect(llm.requests.map((r) => r.purpose)).toEqual(['report_analysis', 'report_practice']);
     expect(report.status).toBe('ready');
     expect(report.summary).toBe(FAKE_REPORT_ANALYSIS.summary);
     expect(report.vocabulary).toEqual(FAKE_REPORT_ANALYSIS.vocabulary);
@@ -136,6 +139,69 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
       'phrase',
     ]);
     expect(report.reviewItems[0]).toMatchObject({ group: 'grammar' });
+  });
+
+  describe('practice (phase 4)', () => {
+    const partnerLines = ['Where did you go?', 'What did you buy there?', 'Was it crowded?'];
+    const talk = () => [
+      ...partnerLines.map((line, i) => ({
+        ...learnerMsg(`p${i + 1}`, i * 2 + 1, line),
+        author: 'partner' as const,
+      })),
+      learnerMsg('m1', 2, 'Yesterday I go to the supermarket.'),
+      learnerMsg('m2', 4, 'I bought fresh apples and bananas.'),
+      learnerMsg('m3', 6, 'It was very crowded there.'),
+    ];
+
+    it('stores the exercises made from the stored partner turns', async () => {
+      const { builder } = makeBuilder(new FakeStructuredLlm(), null);
+      const report = await builder.buildForSession({
+        sessionId: 'sess-1',
+        userId: 'user-1',
+        level: 'B1',
+        messages: talk(),
+      });
+      expect(report.status).toBe('ready');
+      expect(report.practice?.listening.map((item) => item.sentence)).toEqual(partnerLines);
+      expect(report.practice?.speakAgain?.targetPhrases).toHaveLength(2);
+      expect(report.goalResults).toBeNull(); // no learner-made topic
+    });
+
+    it('does not call the practice model for a short report', async () => {
+      const llm = new FakeStructuredLlm();
+      const { builder } = makeBuilder(llm, null);
+      const report = await builder.buildForSession({
+        sessionId: 'sess-1',
+        userId: 'user-1',
+        level: 'B1',
+        messages: [learnerMsg('m1', 1, 'Hello Sam!')],
+      });
+      expect(report.status).toBe('short');
+      expect(report.practice).toBeNull();
+      expect(report.goalResults).toBeNull();
+      expect(llm.requests).toHaveLength(0);
+    });
+
+    it('keeps the report ready, with no practice, when the practice call fails (FR-014)', async () => {
+      const llm = new FakeStructuredLlm();
+      const original = llm.generateObject.bind(llm);
+      jest.spyOn(llm, 'generateObject').mockImplementation((req, signal) => {
+        return req.purpose === 'report_practice'
+          ? Promise.reject(new LlmError('unavailable', 'down', { transient: true }))
+          : original(req, signal);
+      });
+      const { builder } = makeBuilder(llm, null);
+      const report = await builder.buildForSession({
+        sessionId: 'sess-1',
+        userId: 'user-1',
+        level: 'B1',
+        messages: talk(),
+      });
+      expect(report.status).toBe('ready');
+      expect(report.summary).toBe(FAKE_REPORT_ANALYSIS.summary);
+      expect(report.practice).toBeNull();
+      expect(report.goalResults).toBeNull();
+    });
   });
 
   it('has no good phrases, no review items from the model and 0 minutes for a short report', async () => {

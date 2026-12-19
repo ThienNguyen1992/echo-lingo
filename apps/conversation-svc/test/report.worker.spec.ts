@@ -10,6 +10,7 @@ import { LlmError } from '../src/llm/llm-provider';
 import { StructuredLlm } from '../src/llm/structured-llm';
 import type { StructuredRequest } from '../src/llm/structured-llm';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
+import { PracticeGenerator } from '../src/reports/practice-generator';
 import { REPORT_QUEUE, REPORT_RETRY_QUEUE, ReportWorker } from '../src/reports/report.worker';
 import { SessionReportBuilder } from '../src/reports/session-report.builder';
 import { TranscriptAnalyzer } from '../src/reports/transcript-analyzer';
@@ -69,7 +70,11 @@ function makeWorker(llm: StructuredLlm, store: InMemoryStore, maxRetries = 2) {
     pronunciationAverage: jest.fn().mockResolvedValue(88),
   } as unknown as LearnerProfileClient;
   const analyzer = new TranscriptAnalyzer(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 5000 });
-  const builder = new SessionReportBuilder(analyzer, learners);
+  const builder = new SessionReportBuilder(
+    analyzer,
+    learners,
+    new PracticeGenerator(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 5000 }),
+  );
   const reports = new InMemorySessionReportRepository(store);
   const worker = new ReportWorker(
     new InMemorySessionRepository(store),
@@ -130,7 +135,8 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
     // Redelivered event (same or different eventId for same session) does not rebuild or republish.
     await worker.onSessionEnded({ ...envelope, eventId: randomUUID() });
     await relay.kick();
-    expect(llm.requests).toHaveLength(1);
+    // One analysis (duplicates are skipped), then the practice call of the same report.
+    expect(llm.requests.map((r) => r.purpose)).toEqual(['report_analysis', 'report_practice']);
     expect(publisher.published).toHaveLength(1);
   });
 
@@ -155,7 +161,7 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
       }),
     );
 
-    expect(llm.calls).toBe(3);
+    expect(llm.calls).toBe(4); // 2 failures + the analysis, then the practice call
     expect((await reports.findBySessionId(sessionId))?.status).toBe('ready');
   });
 
@@ -245,7 +251,7 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
         retryCount: 1,
         failureKind: null,
       });
-      expect(llm.requests).toHaveLength(1);
+      expect(llm.requests.filter((r) => r.purpose === 'report_analysis')).toHaveLength(1);
       const readyEvents = publisher.published.filter(
         (e) => (e as { type?: string }).type === ROUTING_KEYS.SESSION_REPORT_READY,
       );

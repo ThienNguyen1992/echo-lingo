@@ -79,6 +79,62 @@ export const ReviewTable = z.object({
 });
 export type ReviewTable = z.infer<typeof ReviewTable>;
 
+/** Feature 010 (data-model.md ReportPractice, GoalResult): limits of the exercises and goal results. */
+export const PRACTICE_LIMITS = {
+  /** A listening exercise needs at least this many usable partner sentences, else the list is empty. */
+  minListening: 3,
+  maxListening: 5,
+  /** Only short partner turns are played, so a "sentence" stays a sentence. */
+  maxSentence: 300,
+  question: { min: 1, max: 140 },
+  option: { min: 1, max: 120 },
+  hintVi: { min: 1, max: 200 },
+  situation: { min: 1, max: 300 },
+  minTargets: 2,
+  maxTargets: 5,
+  evidence: { min: 1, max: 500 },
+} as const;
+
+/** One listening question: the sentence is the stored partner turn, copied by code (research R4). */
+export const ListeningItem = z.object({
+  messageId: Uuid,
+  sentence: bounded({ min: 1, max: PRACTICE_LIMITS.maxSentence }),
+  question: bounded(PRACTICE_LIMITS.question),
+  options: z.array(bounded(PRACTICE_LIMITS.option)).length(3),
+  correctIndex: z.int().min(0).max(2),
+  hintVi: bounded(PRACTICE_LIMITS.hintVi),
+});
+export type ListeningItem = z.infer<typeof ListeningItem>;
+
+/** A new situation that needs the words and structures the learner just corrected (research R5). */
+export const SpeakAgain = z.object({
+  situation: bounded(PRACTICE_LIMITS.situation),
+  hintVi: bounded(PRACTICE_LIMITS.hintVi),
+  targetPhrases: z
+    .array(bounded(REPORT_LIMITS.phrase))
+    .min(PRACTICE_LIMITS.minTargets)
+    .max(PRACTICE_LIMITS.maxTargets),
+  basedOn: z.enum(['corrections', 'vocabulary']),
+});
+export type SpeakAgain = z.infer<typeof SpeakAgain>;
+
+/** Both exercises; answers are never stored (clarification 1). */
+export const ReportPractice = z.object({
+  listening: z.array(ListeningItem).max(PRACTICE_LIMITS.maxListening),
+  speakAgain: SpeakAgain.nullable(),
+});
+export type ReportPractice = z.infer<typeof ReportPractice>;
+
+/** One goal of a learner-made topic: reached only with a learner sentence as evidence (research R6). */
+export const GoalResult = z.object({
+  goal: z.string().trim().min(1),
+  reached: z.boolean(),
+  evidence: bounded(PRACTICE_LIMITS.evidence).optional(),
+  evidenceMessageId: Uuid.optional(),
+  hintVi: bounded(PRACTICE_LIMITS.hintVi).optional(),
+});
+export type GoalResult = z.infer<typeof GoalResult>;
+
 /** `GET /sessions/:id/report` while the report is being made (202). */
 export const PendingSessionReport = z.object({
   sessionId: Uuid,
@@ -127,6 +183,10 @@ export const ReadySessionReport = z.object({
   reviewTable: ReviewTable,
   pointsToPractise: z.int().min(0),
   practiceMinutes: z.int().min(0),
+  /** `null` when the practice call was not made, failed, or the report is `short` (reports before phase 4 too). */
+  practice: ReportPractice.nullable().default(null),
+  /** `null` unless the topic is learner-made and has goals. */
+  goalResults: z.array(GoalResult).nullable().default(null),
   wordsPerMinute: z.number().min(0).nullable(),
   fillerCount: z.int().min(0),
   avgTurnWords: z.number().min(0),

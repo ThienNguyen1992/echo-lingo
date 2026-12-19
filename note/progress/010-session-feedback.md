@@ -3,7 +3,7 @@
 > Spec: `specs/010-session-feedback/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/11-session-feedback.md`
 > Mục tiêu: Kết thúc phiên → hệ thống tạo báo cáo (lỗi đã sửa, từ vựng mới, tốc độ nói, điểm phát âm) **bất đồng bộ qua event**; dashboard hiển thị tiến độ, streak.
 > Phụ thuộc: feature 004 (mốc thời gian từng từ), feature 008 (event điểm phát âm).
-> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–3 đã commit (chưa push); phase 4–6 chưa làm; phase 7 (converge) 3 lỗi của code đã có.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–4 đã commit (chưa push); phase 5–6 chưa làm; phase 7 (converge) 3 lỗi của code đã có.
 
 ## Các phase
 
@@ -14,11 +14,23 @@
 |---|---|---:|---|---|---|
 | 01 | Báo cáo, tiến độ, dashboard (nền) | T001–T027 | `feature-10-session-feedback-phase-01-report-progress-dashboard` | `904c9f0` | 🟡 đã commit, chưa push |
 | 02 | Báo cáo v2: contracts, bảng cần ôn, cụm từ hay, review items | T028–T039 | `feature-10-session-feedback-phase-02-report-v2-core` | `dc9859d` | 🟡 đã commit, chưa push |
-| 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | `feature-10-session-feedback-phase-03-unavailable-retry` | `PHASE3HASH` | 🟡 đã commit, chưa push |
-| 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | — | — | ⚪ chưa làm |
+| 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | `feature-10-session-feedback-phase-03-unavailable-retry` | `75bf0ce` | 🟡 đã commit, chưa push |
+| 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | `feature-10-session-feedback-phase-04-practice-exercises` | `PHASE4HASH` | 🟡 đã commit, chưa push |
 | 05 | Web cho các phần mới | T057–T065 | — | — | ⚪ chưa làm |
 | 06 | Kiểm chứng, tài liệu, việc của owner | T066–T073 | — | — | ⚪ chưa làm |
 | 07 | Converge: 3 chỗ code đã có chưa đúng spec | T074–T076 | — | — | ⚪ chưa làm |
+
+## Hướng dẫn test phase 4 (bài nghe, bài nói lại, mục tiêu)
+
+1. `npm run db:migrate:local` trong `apps/conversation-svc` (migration `0010_report_practice`), rồi `npm run build --workspace=@echo-lingo/contracts`.
+2. Kết thúc một phiên có ≥ 3 lượt và ≥ 3 câu của đối tác. `GET /api/sessions/:id/report` trả thêm `practice`:
+   - `listening`: 3–5 câu, **mỗi câu là một lượt của đối tác** trong phiên (câu được code chép lại từ tin nhắn đã lưu, mô hình chỉ chỉ vào lượt); mỗi câu có câu hỏi, 3 đáp án, `correctIndex`, gợi ý tiếng Việt. Ít hơn 3 câu dùng được thì danh sách rỗng.
+   - `speakAgain`: một tình huống mới + 2–5 cụm cần dùng, **chỉ lấy từ câu đã sửa hoặc từ mới của chính báo cáo**.
+3. Phiên theo chủ đề do người học tự tạo (`kind: own`): có `goalResults` — một mục cho mỗi mục tiêu, đúng thứ tự. Mục tiêu "đạt" luôn kèm câu của người học làm bằng chứng (code chép từ lượt đã lưu); bằng chứng bịa hoặc trỏ vào lượt của đối tác bị hạ thành "chưa đạt" kèm gợi ý. Chủ đề thư viện hoặc nói tự do: `goalResults = null`. Sửa hay xoá chủ đề sau đó không đổi kết quả (dùng ảnh chụp chủ đề lúc bắt đầu).
+4. Nếu bước tạo bài tập lỗi, báo cáo **vẫn `ready`**, `practice = null` (không bao giờ làm hỏng báo cáo). Báo cáo `short` không gọi mô hình này.
+5. Đáp án của người học không bao giờ được lưu (không có bảng nào cho việc đó).
+6. Mỗi báo cáo đầy đủ nay gọi mô hình hai lần (phân tích + bài tập). Web chưa hiển thị phần mới (phase 5).
+7. Chưa chạy: Gemini thật (prompt `report-practice.v1.md` mới chỉ chạy với mô hình giả), RabbitMQ thật.
 
 ## Hướng dẫn test phase 3 (không tạo được báo cáo + thử lại)
 

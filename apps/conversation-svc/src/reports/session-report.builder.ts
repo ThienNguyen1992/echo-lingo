@@ -1,4 +1,4 @@
-import type { CefrLevel } from '@echo-lingo/contracts';
+import type { CefrLevel, TopicSnapshot } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { LearnerProfileClient } from '../learners/learner-profile.client';
@@ -7,6 +7,8 @@ import type { NewSessionReport } from '../persistence/session-report.repository'
 
 import { calculateFluencyMetrics } from './fluency-metrics';
 import type { FluencyMetrics } from './fluency-metrics';
+import { PracticeGenerator } from './practice-generator';
+import type { PracticeResult } from './practice-generator';
 import type { ReportAnalysis } from './report-schema';
 import { buildReviewItems } from './review-items';
 import { TranscriptAnalyzer } from './transcript-analyzer';
@@ -30,6 +32,8 @@ export interface BuildReportInput {
   pronunciationScores?: readonly number[];
   /** Length of the session in seconds; it gives the practice minutes of the report. */
   durationSec?: number | null;
+  /** The topic as the session started it: its goals are judged only for a learner-made one. */
+  topic?: TopicSnapshot | null;
   signal?: AbortSignal;
 }
 
@@ -47,6 +51,7 @@ export class SessionReportDraftBuilder {
     goodPhrases: [],
   };
   private practiceMinutes = 0;
+  private practiceResult: PracticeResult = { practice: null, goalResults: null };
   private avgPronunciationScore: number | null = null;
 
   constructor(private readonly sessionId: string) {}
@@ -76,6 +81,11 @@ export class SessionReportDraftBuilder {
     return this;
   }
 
+  withPractice(result: PracticeResult): this {
+    this.practiceResult = result;
+    return this;
+  }
+
   build(): NewSessionReport {
     return {
       sessionId: this.sessionId,
@@ -86,6 +96,8 @@ export class SessionReportDraftBuilder {
       goodPhrases: this.analysis.goodPhrases,
       reviewItems: buildReviewItems(this.analysis),
       practiceMinutes: this.practiceMinutes,
+      practice: this.practiceResult.practice,
+      goalResults: this.practiceResult.goalResults,
       wordsPerMinute: this.fluency.wordsPerMinute,
       fillerCount: this.fluency.fillerCount,
       avgTurnWords: this.fluency.avgTurnWords,
@@ -104,6 +116,7 @@ export class SessionReportBuilder {
   constructor(
     private readonly analyzer: TranscriptAnalyzer,
     private readonly learners: LearnerProfileClient,
+    private readonly practice: PracticeGenerator,
   ) {}
 
   async buildForSession(input: BuildReportInput): Promise<NewSessionReport> {
@@ -136,7 +149,16 @@ export class SessionReportBuilder {
       savedMistakes: input.savedMistakes,
       signal: input.signal,
     });
-    return builder.withStatus('ready').withAnalysis(analysis).build();
+    // A failed practice call never fails the report: it just has no exercises (FR-014).
+    const practice = await this.practice.generate({
+      level: input.level,
+      messages: input.messages,
+      corrections: analysis.corrections,
+      vocabulary: analysis.vocabulary,
+      topic: input.topic ?? null,
+      signal: input.signal,
+    });
+    return builder.withStatus('ready').withAnalysis(analysis).withPractice(practice).build();
   }
 
   private async resolvePronunciation(input: BuildReportInput): Promise<number | null> {

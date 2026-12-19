@@ -164,6 +164,7 @@ export class ReportWorker {
       messages: turns,
       savedMistakes,
       durationSec: session.durationSec,
+      topic: session.topicSnapshot,
     });
     const result = await this.reports.saveAndEnqueue(draft, (report) => {
       const event = createEnvelope(

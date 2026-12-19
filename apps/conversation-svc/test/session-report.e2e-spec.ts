@@ -88,6 +88,22 @@ describe('GET /sessions/:id/report', () => {
     expect(Object.values(body.reviewTable).reduce((sum, n) => sum + n, 0)).toBe(mistakes.length);
     expect(body.reviewItems.some((item) => item.kind === 'word')).toBe(true);
     expect(body.practiceMinutes).toBeGreaterThanOrEqual(0);
+    // Practice (phase 4): every listening sentence is a partner turn of this session, copied from it.
+    const detail = await request(v.t.app.getHttpServer())
+      .get(`/sessions/${id}`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(200);
+    const partnerTurns = new Map<string, string>(
+      (detail.body.messages as Array<{ id: string; author: string; content: string }>)
+        .filter((m) => m.author === 'partner')
+        .map((m) => [m.id, m.content]),
+    );
+    expect(body.practice?.listening.length).toBeGreaterThanOrEqual(3);
+    for (const item of body.practice?.listening ?? []) {
+      expect(partnerTurns.get(item.messageId)).toBe(item.sentence);
+    }
+    expect(body.practice?.speakAgain?.targetPhrases.length).toBeGreaterThanOrEqual(2);
+    expect(body.goalResults).toBeNull(); // a free talk has no learner-made topic
     expect(
       v.t.events.published.some(
         (e: unknown) => (e as { type?: string }).type === ROUTING_KEYS.SESSION_REPORT_READY,

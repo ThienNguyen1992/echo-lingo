@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  GoalResult,
   GoodPhrase,
+  ListeningItem,
+  ReportPractice,
+  SpeakAgain,
   REPORT_LIMITS,
   REVIEW_GROUPS,
   ReadySessionReport,
@@ -109,5 +113,73 @@ describe('report contracts (feature 010)', () => {
     expect(
       ReportRetryAccepted.safeParse({ sessionId, status: 'pending', retriesLeft: 2 }).success,
     ).toBe(true);
+  });
+
+  describe('practice and goal results (feature 010 phase 4)', () => {
+    const item = {
+      messageId: '2b6f1f63-1e8a-4f5d-8c8e-6b0e4f1f2a77',
+      sentence: 'Where did you go yesterday?',
+      question: 'What does the partner ask about?',
+      options: ['Yesterday', 'Tomorrow', 'Next week'],
+      correctIndex: 0,
+      hintVi: 'Nghe từ chỉ thời gian.',
+    };
+    const speakAgain = {
+      situation: 'You are at a shop and want to return a shirt.',
+      hintVi: 'Hãy nói bạn muốn trả áo.',
+      targetPhrases: ['I went to the shop', 'pick up'],
+      basedOn: 'corrections',
+    };
+
+    it('reads a report without them as null (reports made before phase 4)', () => {
+      const parsed = ReadySessionReport.parse(report);
+      expect(parsed.practice).toBeNull();
+      expect(parsed.goalResults).toBeNull();
+    });
+
+    it('accepts a listening item with 3 options and an index from 0 to 2 only', () => {
+      expect(ListeningItem.safeParse(item).success).toBe(true);
+      expect(ListeningItem.safeParse({ ...item, options: ['a', 'b'] }).success).toBe(false);
+      expect(ListeningItem.safeParse({ ...item, options: ['a', 'b', 'c', 'd'] }).success).toBe(
+        false,
+      );
+      expect(ListeningItem.safeParse({ ...item, correctIndex: 3 }).success).toBe(false);
+      expect(ListeningItem.safeParse({ ...item, correctIndex: -1 }).success).toBe(false);
+    });
+
+    it('allows 2 to 5 target phrases in a speak-again exercise', () => {
+      expect(SpeakAgain.safeParse(speakAgain).success).toBe(true);
+      expect(SpeakAgain.safeParse({ ...speakAgain, targetPhrases: ['one'] }).success).toBe(false);
+      const six = Array.from({ length: 6 }, (_, i) => `phrase ${i}`);
+      expect(SpeakAgain.safeParse({ ...speakAgain, targetPhrases: six }).success).toBe(false);
+      expect(SpeakAgain.safeParse({ ...speakAgain, basedOn: 'other' }).success).toBe(false);
+    });
+
+    it('holds at most 5 listening items and a null speak-again', () => {
+      expect(ReportPractice.safeParse({ listening: [item], speakAgain: null }).success).toBe(true);
+      const six = Array.from({ length: 6 }, () => item);
+      expect(ReportPractice.safeParse({ listening: six, speakAgain: null }).success).toBe(false);
+    });
+
+    it('describes a goal result and rides in the report body', () => {
+      const reached = {
+        goal: 'Ask for a refund',
+        reached: true,
+        evidence: 'I would like a refund, please.',
+        evidenceMessageId: item.messageId,
+      };
+      expect(GoalResult.safeParse(reached).success).toBe(true);
+      expect(
+        GoalResult.safeParse({ goal: 'Ask for a refund', reached: false, hintVi: 'Thử lại.' })
+          .success,
+      ).toBe(true);
+      const body = ReadySessionReport.parse({
+        ...report,
+        practice: { listening: [item], speakAgain },
+        goalResults: [reached],
+      });
+      expect(body.practice?.listening).toHaveLength(1);
+      expect(body.goalResults?.[0]?.evidenceMessageId).toBe(item.messageId);
+    });
   });
 });

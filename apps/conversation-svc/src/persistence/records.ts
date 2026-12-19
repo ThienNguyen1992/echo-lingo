@@ -10,7 +10,9 @@ import type {
   MessageState,
   MistakeCategory,
   MistakeKind,
+  GoalResult,
   ReportFailureKind,
+  ReportPractice,
   ReviewItem,
   SessionStatus,
   SttWord,
@@ -214,6 +216,10 @@ export interface SessionReportRecord {
   reviewItems: ReviewItem[];
   /** Whole minutes of the session. */
   practiceMinutes: number;
+  /** Feature 010 practice: the two exercises, null when not made or the report is `short`. */
+  practice: ReportPractice | null;
+  /** Feature 010 practice: one result per goal of a learner-made topic, null otherwise. */
+  goalResults: GoalResult[] | null;
   /** Presses of "Try again" so far, 0 to 3 (data-model.md SessionReport.retry_count). */
   retryCount: number;
   /** Why the report is `unavailable`; null otherwise (data-model.md SessionReport.failure_kind). */
