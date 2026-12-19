@@ -47,9 +47,11 @@ describe('REPORT_COPY', () => {
       'unavailableTitle',
       'retryButton',
       'noReport',
+      'recentOnlyNotice',
     ]) {
       assert.ok(REPORT_COPY[key].length > 0, key);
     }
+    assert.ok(REPORT_COPY.recentOnlyNotice.includes('60'));
     assert.equal(REPORT_COPY.retryButton, 'Thử lại');
   });
 

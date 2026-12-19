@@ -28,14 +28,9 @@ export class FakeLearnerProfileClient {
   speechRate: SpeechRate = 'normal';
   saveRecordings = false;
   correctionMode: CorrectionMode = 'balanced';
-  pronunciationScore: number | null = null;
 
   level(): Promise<CefrLevel> {
     return Promise.resolve(this.currentLevel);
-  }
-
-  pronunciationAverage(): Promise<number | null> {
-    return Promise.resolve(this.pronunciationScore);
   }
 
   profile(): Promise<LearnerProfile> {

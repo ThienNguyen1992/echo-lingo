@@ -668,6 +668,7 @@ export class InMemorySessionReportRepository extends SessionReportRepository {
       ...clean,
       practice: clean.practice ?? null,
       goalResults: clean.goalResults ?? null,
+      analysedRecentOnly: Boolean(clean.analysedRecentOnly),
       retryCount: existing?.retryCount ?? 0,
       failureKind: null,
       id: existing?.id ?? `00000000-0000-4000-9100-${String(this.nextId++).padStart(12, '0')}`,

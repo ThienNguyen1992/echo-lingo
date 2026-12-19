@@ -33,10 +33,15 @@ export interface TranscriptAnalysisInput {
 
 const WORD_RE = /\p{L}+/u;
 
+export type TranscriptAnalysisResult = ReportAnalysis & {
+  analysedRecentOnly: boolean;
+};
+
 /**
  * Analyses a finished conversation in a single structured model call (`FB-05`, `FB-06`) while reusing
  * mistakes already saved during turns by feature 012 (`MistakeRepository`). Quotes transcript turns
- * inside `"""` so prompt-injection text stays inert data, and retries once on invalid JSON/schema output.
+ * inside `"""` so prompt-injection text stays inert data, bounds analysis to the latest
+ * `REPORT_LIMITS.analysisTurns` usable turns, and retries once on invalid JSON/schema output.
  */
 @Injectable()
 export class TranscriptAnalyzer {
@@ -49,15 +54,18 @@ export class TranscriptAnalyzer {
     private readonly config: Pick<ConversationConfig, 'TOPIC_GENERATION_TIMEOUT_MS'>,
   ) {}
 
-  async analyse(input: TranscriptAnalysisInput): Promise<ReportAnalysis> {
-    const turns = usableTurns(input.messages);
-    const saved = mapSavedMistakes(turns, input.savedMistakes ?? []);
+  async analyse(input: TranscriptAnalysisInput): Promise<TranscriptAnalysisResult> {
+    const allTurns = usableTurns(input.messages);
+    const analysedRecentOnly = allTurns.length > REPORT_LIMITS.analysisTurns;
+    const turns = analysedRecentOnly ? allTurns.slice(-REPORT_LIMITS.analysisTurns) : allTurns;
+    const saved = mapSavedMistakes(allTurns, input.savedMistakes ?? []);
     if (!turns.some((m) => m.author === 'learner' && WORD_RE.test(m.content))) {
       return {
         summary: 'Chưa có đủ câu tiếng Anh của bạn để phân tích chi tiết.',
         corrections: saved,
         vocabulary: [],
         goodPhrases: [],
+        analysedRecentOnly,
       };
     }
 
@@ -72,6 +80,7 @@ export class TranscriptAnalyzer {
       corrections: merged,
       vocabulary: parsed.vocabulary,
       goodPhrases,
+      analysedRecentOnly,
     };
   }
 
@@ -200,32 +209,43 @@ function keepRealPhrases(
   return [...kept.values()];
 }
 
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+
+/** True when `phrase` occurs in `text` on word boundaries, so "go" is not found inside "going". */
+function containsPhrase(text: string, phrase: string): boolean {
+  let from = text.indexOf(phrase);
+  while (from >= 0) {
+    const before = text[from - 1];
+    const after = text[from + phrase.length];
+    const isWord = (c: string | undefined) => c !== undefined && WORD_CHAR.test(c);
+    if (!isWord(before) && !isWord(after)) return true;
+    from = text.indexOf(phrase, from + 1);
+  }
+  return false;
+}
+
+/**
+ * Keeps only mistakes whose `original` really occurred in a learner turn (FR-006, SC-002) and
+ * deduplicates by normalised `original` so saved 012 mistakes win over model duplicates (FR-007).
+ */
 function mergeCorrections(
   turns: readonly Pick<MessageRecord, 'author' | 'content'>[],
   saved: readonly ReportCorrection[],
   extra: readonly ReportCorrection[],
 ): ReportCorrection[] {
-  const partnerLines = new Set(
-    turns.filter((t) => t.author === 'partner').map((t) => normaliseText(t.content)),
-  );
-  const learnerHaystack = normaliseText(
-    turns
-      .filter((t) => t.author === 'learner')
-      .map((t) => t.content)
-      .join(' '),
-  );
-  const seen = new Set(
-    saved.map((c) => `${normaliseText(c.original)}|${normaliseText(c.corrected)}`),
-  );
+  const learnerTurns = turns
+    .filter((t) => t.author === 'learner')
+    .map((t) => normaliseText(t.content))
+    .filter(Boolean);
+  const seen = new Set(saved.map((c) => normaliseText(c.original)));
   const merged = [...saved];
 
   for (const item of extra) {
     if (merged.length >= REPORT_LIMITS.maxCorrections) break;
     const origNorm = normaliseText(item.original);
-    if (!origNorm || (partnerLines.has(origNorm) && !learnerHaystack.includes(origNorm))) continue;
-    const key = `${origNorm}|${normaliseText(item.corrected)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    if (!origNorm || !learnerTurns.some((turn) => containsPhrase(turn, origNorm))) continue;
+    if (seen.has(origNorm)) continue;
+    seen.add(origNorm);
     merged.push(item);
   }
   return merged;

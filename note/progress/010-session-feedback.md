@@ -3,7 +3,7 @@
 > Spec: `specs/010-session-feedback/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/11-session-feedback.md`
 > Mục tiêu: Kết thúc phiên → hệ thống tạo báo cáo (lỗi đã sửa, từ vựng mới, tốc độ nói, điểm phát âm) **bất đồng bộ qua event**; dashboard hiển thị tiến độ, streak.
 > Phụ thuộc: feature 004 (mốc thời gian từng từ), feature 008 (event điểm phát âm).
-> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–6 đã commit (chưa push); còn T070–T073 của owner và phase 7 (converge) 3 lỗi của code đã có.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–7 đã commit (chưa push); còn T070–T073 của owner.
 
 ## Các phase
 
@@ -17,8 +17,28 @@
 | 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | `feature-10-session-feedback-phase-03-unavailable-retry` | `75bf0ce` | 🟡 đã commit, chưa push |
 | 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | `feature-10-session-feedback-phase-04-practice-exercises` | `47096e7` | 🟡 đã commit, chưa push |
 | 05 | Web cho các phần mới | T057–T065 | `feature-10-session-feedback-phase-05-web-new-parts` | `772f83f` | 🟡 đã commit, chưa push |
-| 06 | Kiểm chứng, tài liệu, việc của owner | T066–T069 | `feature-10-session-feedback-phase-06-verification-docs` | `PHASE6HASH` | 🟡 đã commit, chưa push |
-| 07 | Converge: 3 chỗ code đã có chưa đúng spec | T074–T076 | — | — | ⚪ chưa làm |
+| 06 | Kiểm chứng, tài liệu, việc của owner | T066–T069 | `feature-10-session-feedback-phase-06-verification-docs` | `dcff354` | 🟡 đã commit, chưa push |
+| 07 | Converge: 3 chỗ code đã có chưa đúng spec | T074–T076 | `feature-10-session-feedback-phase-07-convergence` | `PHASE7HASH` | 🟡 đã commit, chưa push |
+
+## Hướng dẫn test phase 7 (converge: 3 lỗi nền)
+
+1. **Migration & contracts (T076)**: chạy `npm run db:migrate:local --workspace=conversation-svc` (áp dụng migration `0011_report_analysed_recent_only`, thêm cột `analysed_recent_only boolean not null default false` vào `session_reports`), rồi `npm run build --workspace=@echo-lingo/contracts`.
+2. **Điểm phát âm của phiên (T074, FR-010)**: `SessionReportBuilder` không còn rơi về `LearnerProfileClient.pronunciationAverage` (điểm cả ngày ở `user-svc`); đã xoá hàm đó. Hiện `conversation-svc` chưa lưu điểm phát âm theo từng lượt của hội thoại (`Message` không có cột điểm, `ReportWorker` chưa truyền `pronunciationScores`), nên báo cáo trả `avgPronunciationScore = null` và web hiện "Chưa có". Khi truyền `pronunciationScores` hợp lệ (0..100), builder tính trung bình làm tròn 1 chữ số thập phân; biểu đồ phát âm của dashboard ở `user-svc` vẫn lấy dữ liệu riêng, không phụ thuộc báo cáo.
+3. **Lọc lỗi bịa và gộp lỗi trùng (T075, FR-006, FR-007, SC-002)**: `mergeCorrections` chỉ giữ lỗi từ mô hình mà `original` (đã chuẩn hoá, so khớp theo ranh giới từ: "go" không khớp "going") nằm trong ít nhất một lượt của người học (bỏ lỗi bịa hoặc chỉ do đối tác nói; vẫn giữ cụm trích từ câu dài). Hai lỗi trùng `original` (đã chuẩn hoá) gộp thành một, ưu tiên lỗi đã lưu từ feature 012.
+4. **Giới hạn 60 lượt cho hội thoại rất dài (T076)**: `TranscriptAnalyzer` chỉ gửi tối đa `REPORT_LIMITS.analysisTurns` (60) lượt dùng được gần nhất cho `report-analysis` và đặt `analysedRecentOnly = true` khi có lượt bị bỏ; trang báo cáo (`ReportSummary`) hiển thị dòng `"Buổi này khá dài nên báo cáo chỉ phân tích 60 lượt gần nhất."`. Báo cáo `short` (< 3 lượt người học) vẫn không gọi mô hình.
+5. **Kết quả các cổng chất lượng đã chạy**:
+   - `npm run build --workspace=@echo-lingo/contracts` & `npm run typecheck`: đạt tất cả workspace
+   - `npx eslint .`: 0 lỗi, 31 cảnh báo (giữ nguyên mốc)
+   - `npx prettier --check apps packages scripts docs .github compose.yml note/progress`: đạt
+   - `npx secretlint "note/**/*"`: đạt
+   - `@echo-lingo/contracts`: 11 file, 217/217 test đạt
+   - `conversation-svc` (unit/e2e): 106 suite, 1038/1038 test đạt (7 snapshot)
+   - `conversation-svc` (`test:int` với PostgreSQL cổng 5432, `0011_report_analysed_recent_only` đã áp): 6 suite / 69 test đạt; 1 suite / 3 test skip (`minio-recording.int-spec.ts` cần MinIO)
+   - `api-gateway`: 26 suite, 128/128 test đạt
+   - `user-svc`: 23 suite, 164/164 test đạt
+   - `web` unit test: 72 suite, 269/269 test đạt
+   - Playwright `e2e/report.spec.ts --workers=2`: 10/10 test thường đạt (6 figure skip)
+6. **Chưa chạy**: stack Docker (`scripts/smoke-report.mjs`, RabbitMQ UI `010-rabbitmq-report-queues.png`), Gemini thật, và các việc của owner `T070–T073`.
 
 ## Hướng dẫn test phase 6 (kiểm chứng và tài liệu)
 
@@ -85,12 +105,6 @@
 3. Cụm từ hay chỉ hiện nếu **AI đã nói** và người học chưa dùng; lỗi do mô hình tìm trùng lỗi 012 chỉ hiện một lần.
 4. Báo cáo cũ (trước v2) vẫn mở được: lỗi không có `category` đọc là `other`, các danh sách mới rỗng.
 5. Phần web chưa hiển thị các mục mới (làm ở phase 5); trang báo cáo cũ vẫn chạy bình thường.
-
-## Chỗ code đã có chưa đúng spec (phase 7)
-
-- **T074**: điểm phát âm trong báo cáo đang là điểm trung bình **cả ngày** của người học, không phải điểm của phiên này (FR-010).
-- **T075**: lỗi do mô hình tìm ra không bị loại nếu câu gốc không nằm trong lời người học (FR-006, SC-002); chưa gộp lỗi trùng câu gốc (FR-007).
-- **T076**: hội thoại rất dài chưa bị giới hạn khi gửi cho mô hình.
 
 ## Hướng dẫn test phase 1 (đã có code)
 

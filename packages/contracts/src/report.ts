@@ -16,6 +16,8 @@ export const REPORT_LIMITS = {
   maxVocabulary: 10,
   maxGoodPhrases: 6,
   maxReviewItems: 40,
+  /** Latest usable turns sent to `report-analysis` for very long conversations (edge case). */
+  analysisTurns: 60,
 } as const;
 
 const bounded = ({ min, max }: { min: number; max: number }) => z.string().trim().min(min).max(max);
@@ -191,6 +193,8 @@ export const ReadySessionReport = z.object({
   fillerCount: z.int().min(0),
   avgTurnWords: z.number().min(0),
   avgPronunciationScore: z.number().min(0).max(100).nullable(),
+  /** True when the session exceeded `REPORT_LIMITS.analysisTurns` and only the latest 60 usable turns were analysed. */
+  analysedRecentOnly: z.boolean().default(false),
   createdAt: z.iso.datetime(),
 });
 export type ReadySessionReport = z.infer<typeof ReadySessionReport>;

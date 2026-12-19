@@ -28,9 +28,15 @@ import type { NewOutboxEvent } from './session.repository';
 /** Data written to create or update a session's report (the repository manages `id` and `createdAt`). */
 export type NewSessionReport = Omit<
   SessionReportRecord,
-  'id' | 'createdAt' | 'retryCount' | 'failureKind' | 'practice' | 'goalResults'
+  | 'id'
+  | 'createdAt'
+  | 'retryCount'
+  | 'failureKind'
+  | 'practice'
+  | 'goalResults'
+  | 'analysedRecentOnly'
 > &
-  Partial<Pick<SessionReportRecord, 'practice' | 'goalResults'>>;
+  Partial<Pick<SessionReportRecord, 'practice' | 'goalResults' | 'analysedRecentOnly'>>;
 
 /** What pressing "Try again" did (research R7). */
 export type RetryOutcome =
@@ -109,6 +115,7 @@ export function prepareSessionReport(item: NewSessionReport): NewSessionReport {
     reviewItems: item.reviewItems.map((r) => ({ ...r })),
     practice: item.practice ?? null,
     goalResults: item.goalResults ?? null,
+    analysedRecentOnly: Boolean(item.analysedRecentOnly),
   };
 }
 
@@ -274,6 +281,7 @@ function toPrismaData(item: NewSessionReport) {
     fillerCount: item.fillerCount,
     avgTurnWords: item.avgTurnWords,
     avgPronunciationScore: item.avgPronunciationScore,
+    analysedRecentOnly: Boolean(item.analysedRecentOnly),
   };
 }
 
@@ -300,6 +308,7 @@ function toRecord(row: {
   fillerCount: number;
   avgTurnWords: number;
   avgPronunciationScore: number | null;
+  analysedRecentOnly: boolean;
   createdAt: Date;
 }): SessionReportRecord {
   return {
@@ -320,6 +329,7 @@ function toRecord(row: {
     fillerCount: row.fillerCount,
     avgTurnWords: row.avgTurnWords,
     avgPronunciationScore: row.avgPronunciationScore,
+    analysedRecentOnly: row.analysedRecentOnly,
     createdAt: row.createdAt,
   };
 }

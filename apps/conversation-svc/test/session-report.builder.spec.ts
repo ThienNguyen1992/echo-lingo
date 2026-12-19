@@ -1,4 +1,3 @@
-import type { LearnerProfileClient } from '../src/learners/learner-profile.client';
 import { FAKE_REPORT_ANALYSIS, FakeStructuredLlm } from '../src/llm/fake-structured.llm';
 import { LlmError } from '../src/llm/llm-provider';
 import type { MessageRecord, MistakeRecord } from '../src/persistence/records';
@@ -33,19 +32,16 @@ function learnerMsg(
   };
 }
 
-function makeBuilder(llm: FakeStructuredLlm, pronAvg: number | null = 86.5) {
+function makeBuilder(llm: FakeStructuredLlm) {
   const analyzer = new TranscriptAnalyzer(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 5000 });
-  const learners = {
-    pronunciationAverage: jest.fn().mockResolvedValue(pronAvg),
-  } as unknown as LearnerProfileClient;
   const practice = new PracticeGenerator(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 5000 });
-  return { builder: new SessionReportBuilder(analyzer, learners, practice), learners };
+  return { builder: new SessionReportBuilder(analyzer, practice) };
 }
 
 describe('SessionReportBuilder (FB-07, FB-11)', () => {
   it('returns status=short with zero LLM calls when the learner spoke fewer than 3 turns', async () => {
     const llm = new FakeStructuredLlm();
-    const { builder } = makeBuilder(llm, 78);
+    const { builder } = makeBuilder(llm);
 
     const report = await builder.buildForSession({
       sessionId: 'sess-1',
@@ -63,13 +59,13 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
     expect(report.wordsPerMinute).toBeNull();
     expect(report.fillerCount).toBe(1);
     expect(report.avgTurnWords).toBe(3.5);
-    expect(report.avgPronunciationScore).toBe(78);
+    expect(report.avgPronunciationScore).toBeNull();
     expect(report.vocabulary).toEqual([]);
   });
 
   it('calls the LLM for the analysis and the practice for >= 3 learner turns and merges fluency, analysis, and pronunciation', async () => {
     const llm = new FakeStructuredLlm();
-    const { builder } = makeBuilder(llm, null);
+    const { builder } = makeBuilder(llm);
 
     const saved: MistakeRecord[] = [
       {
@@ -116,7 +112,7 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
   });
 
   it('adds practice minutes, real good phrases and the review items (report v2)', async () => {
-    const { builder } = makeBuilder(new FakeStructuredLlm(), null);
+    const { builder } = makeBuilder(new FakeStructuredLlm());
     const report = await builder.buildForSession({
       sessionId: 'sess-1',
       userId: 'user-1',
@@ -154,7 +150,7 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
     ];
 
     it('stores the exercises made from the stored partner turns', async () => {
-      const { builder } = makeBuilder(new FakeStructuredLlm(), null);
+      const { builder } = makeBuilder(new FakeStructuredLlm());
       const report = await builder.buildForSession({
         sessionId: 'sess-1',
         userId: 'user-1',
@@ -169,7 +165,7 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
 
     it('does not call the practice model for a short report', async () => {
       const llm = new FakeStructuredLlm();
-      const { builder } = makeBuilder(llm, null);
+      const { builder } = makeBuilder(llm);
       const report = await builder.buildForSession({
         sessionId: 'sess-1',
         userId: 'user-1',
@@ -190,7 +186,7 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
           ? Promise.reject(new LlmError('unavailable', 'down', { transient: true }))
           : original(req, signal);
       });
-      const { builder } = makeBuilder(llm, null);
+      const { builder } = makeBuilder(llm);
       const report = await builder.buildForSession({
         sessionId: 'sess-1',
         userId: 'user-1',
@@ -216,5 +212,76 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
     expect(report.goodPhrases).toEqual([]);
     expect(report.reviewItems).toEqual([]);
     expect(report.practiceMinutes).toBe(0);
+  });
+
+  describe('session pronunciation score (T074, FR-010)', () => {
+    it('averages valid session pronunciation scores rounded to 1 decimal place', async () => {
+      const { builder } = makeBuilder(new FakeStructuredLlm());
+      const report = await builder.buildForSession({
+        sessionId: 'sess-1',
+        userId: 'user-1',
+        level: 'B1',
+        messages: [learnerMsg('m1', 1, 'Hello Sam!')],
+        pronunciationScores: [81, 84.33],
+      });
+      expect(report.avgPronunciationScore).toBe(82.7);
+    });
+
+    it('returns null when no session scores are passed instead of falling back to user-svc', async () => {
+      const { builder } = makeBuilder(new FakeStructuredLlm());
+      const report = await builder.buildForSession({
+        sessionId: 'sess-1',
+        userId: 'user-1',
+        level: 'B1',
+        messages: [learnerMsg('m1', 1, 'Hello Sam!')],
+      });
+      expect(report.avgPronunciationScore).toBeNull();
+    });
+
+    it('ignores non-finite or out-of-range pronunciation scores and returns null if none remain', async () => {
+      const { builder } = makeBuilder(new FakeStructuredLlm());
+      const mixed = await builder.buildForSession({
+        sessionId: 'sess-1',
+        userId: 'user-1',
+        level: 'B1',
+        messages: [learnerMsg('m1', 1, 'Hello Sam!')],
+        pronunciationScores: [Number.NaN, Number.POSITIVE_INFINITY, -1, 101, 70, 81],
+      });
+      expect(mixed.avgPronunciationScore).toBe(75.5);
+
+      const allInvalid = await builder.buildForSession({
+        sessionId: 'sess-1',
+        userId: 'user-1',
+        level: 'B1',
+        messages: [learnerMsg('m1', 1, 'Hello Sam!')],
+        pronunciationScores: [Number.NaN, -5, 105],
+      });
+      expect(allInvalid.avgPronunciationScore).toBeNull();
+    });
+  });
+
+  describe('analysedRecentOnly propagation (T076)', () => {
+    it('sets analysedRecentOnly=true when usable turns exceed 60 and false otherwise', async () => {
+      const { builder } = makeBuilder(new FakeStructuredLlm());
+      const longTalk = Array.from({ length: 62 }, (_, i) => ({
+        ...learnerMsg(`m-${i}`, i + 1, `Learner turn ${i + 1}.`),
+        author: (i % 2 === 0 ? 'partner' : 'learner') as 'partner' | 'learner',
+      }));
+      const longReport = await builder.buildForSession({
+        sessionId: 'sess-long',
+        userId: 'user-1',
+        level: 'B1',
+        messages: longTalk,
+      });
+      expect(longReport.analysedRecentOnly).toBe(true);
+
+      const normalReport = await builder.buildForSession({
+        sessionId: 'sess-normal',
+        userId: 'user-1',
+        level: 'B1',
+        messages: longTalk.slice(0, 60),
+      });
+      expect(normalReport.analysedRecentOnly).toBe(false);
+    });
   });
 });

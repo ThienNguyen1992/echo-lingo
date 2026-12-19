@@ -41,7 +41,6 @@ describe('GET /sessions/:id/report', () => {
   });
 
   it('returns 202 while pending, then 200 with the report once ReportWorker finishes', async () => {
-    v.t.learners.pronunciationScore = 82.5;
     const id = await v.session();
     await v.turn(id, 'Yesterday I go to the supermarket.');
     await v.turn(id, 'I bought fresh apples and bananas.');
@@ -77,7 +76,7 @@ describe('GET /sessions/:id/report', () => {
       sessionId: id,
       status: 'ready',
       avgTurnWords: 6,
-      avgPronunciationScore: 82.5,
+      avgPronunciationScore: null,
     });
     expect(ready.body.vocabulary.length).toBeGreaterThan(0);
     // Report v2: the body is the shared contract, and the table is counted from the review items.

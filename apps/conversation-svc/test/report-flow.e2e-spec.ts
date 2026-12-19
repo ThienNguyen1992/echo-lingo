@@ -74,7 +74,6 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
   }
 
   it('produces a full ready report: POST /end → 202 pending → outbox/worker → 200 ready + report_ready event', async () => {
-    v.t.learners.pronunciationScore = 86;
     const id = await v.session();
     await v.turn(id, 'Yesterday I go to the supermarket.');
     await v.turn(id, 'I bought apples and bread there.');
@@ -100,7 +99,7 @@ describe('End-to-end report pipeline via outbox and ReportWorker (FB-25)', () =>
     expect(ready.body).toMatchObject({
       sessionId: id,
       status: 'ready',
-      avgPronunciationScore: 86,
+      avgPronunciationScore: null,
     });
     expect(ready.body.corrections.length).toBeGreaterThan(0);
     expect(ready.body.vocabulary.length).toBeGreaterThan(0);

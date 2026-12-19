@@ -579,6 +579,7 @@ test('has no goals section and no exercises when the report has none (goalResult
   );
   await page.goto(`/history/${NO_GOALS_ID}`);
   await expect(page.getByTestId('report-review-table')).toBeVisible();
+  await expect(page.getByTestId('report-recent-only-notice')).toHaveCount(0);
   await expect(page.getByTestId('report-goals')).toHaveCount(0);
   await expect(page.getByTestId('listening-item')).toHaveCount(0);
   await expect(page.getByTestId('report-speak-again')).toHaveCount(0);
@@ -660,6 +661,24 @@ test('says the conversation has no report when it was made before reports existe
   );
   await page.goto(`/history/${OLD_ID}`);
   await expect(page.getByTestId('report-none')).toHaveText('Cuộc trò chuyện này không có báo cáo.');
+});
+
+test('shows a Vietnamese notice when a long conversation only analysed the latest 60 turns (T076)', async ({
+  page,
+  context,
+}) => {
+  await setupReportMocks(page, context);
+  await page.route(`**/api/sessions/${NO_GOALS_ID}/report`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: CORS,
+      json: { ...READY_REPORT, sessionId: NO_GOALS_ID, analysedRecentOnly: true },
+    }),
+  );
+  await page.goto(`/history/${NO_GOALS_ID}`);
+  await expect(page.getByTestId('report-recent-only-notice')).toHaveText(
+    'Buổi này khá dài nên báo cáo chỉ phân tích 60 lượt gần nhất.',
+  );
 });
 
 // T067 (feature 010): screenshots for the report, written only with CAPTURE_FIGURES=1:

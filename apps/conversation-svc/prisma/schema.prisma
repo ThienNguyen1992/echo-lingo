@@ -338,6 +338,8 @@ model SessionReport {
   fillerCount           Int                 @default(0) @map("filler_count")
   avgTurnWords          Float               @default(0) @map("avg_turn_words")
   avgPronunciationScore Float?              @map("avg_pronunciation_score")
+  /// Feature 010: true when the conversation exceeded 60 usable turns and only the latest 60 were analysed.
+  analysedRecentOnly    Boolean             @default(false) @map("analysed_recent_only")
   /// Feature 010 report v2: whole minutes of the session.
   practiceMinutes       Int                 @default(0) @map("practice_minutes")
   /// Feature 010 practice: listening and speak-again exercises, null when not made (never learner answers).

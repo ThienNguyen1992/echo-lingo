@@ -102,6 +102,17 @@ function storageCases(setup: () => SessionReportTestHarness): void {
     expect(loaded).toEqual(saved);
     expect(loaded?.wordsPerMinute).toBeNull();
     expect(loaded?.avgPronunciationScore).toBeNull();
+    expect(loaded?.analysedRecentOnly).toBe(false);
+  });
+
+  it('stores and reads back analysedRecentOnly=true for very long sessions (T076)', async () => {
+    const { repository, session } = setup();
+    const { sessionId, userId } = await session();
+
+    const saved = await repository.upsert(readyReport(sessionId, { analysedRecentOnly: true }));
+    expect(saved.analysedRecentOnly).toBe(true);
+    const loaded = await repository.findBySession(userId, sessionId);
+    expect(loaded?.analysedRecentOnly).toBe(true);
   });
 }
 

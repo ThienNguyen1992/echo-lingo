@@ -8,9 +8,9 @@ interface OverviewProps {
   turnCount: number | null;
 }
 
-/** The short notice and the written summary at the top of the report (FB-17). Plain text only. */
+/** The short notice, truncation notice, and written summary at the top of the report (FB-17). Plain text only. */
 export function ReportSummary({ report }: { report: ReadySessionReport }) {
-  if (report.status !== 'short' && !report.summary) return null;
+  if (report.status !== 'short' && !report.summary && !report.analysedRecentOnly) return null;
   return (
     <section aria-labelledby="report-summary-title" className="flex flex-col gap-2">
       <h2 id="report-summary-title" className="text-xl font-semibold">
@@ -19,6 +19,14 @@ export function ReportSummary({ report }: { report: ReadySessionReport }) {
       {report.status === 'short' && (
         <p className="rounded-lg border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
           {REPORT_COPY.shortNotice}
+        </p>
+      )}
+      {report.analysedRecentOnly && (
+        <p
+          data-testid="report-recent-only-notice"
+          className="rounded-lg border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
+        >
+          {REPORT_COPY.recentOnlyNotice}
         </p>
       )}
       {report.summary && <p className="text-sm leading-relaxed">{report.summary}</p>}

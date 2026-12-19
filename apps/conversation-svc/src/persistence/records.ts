@@ -229,5 +229,7 @@ export interface SessionReportRecord {
   fillerCount: number;
   avgTurnWords: number;
   avgPronunciationScore: number | null;
+  /** True when only the latest 60 usable turns were sent to `report-analysis`. */
+  analysedRecentOnly: boolean;
   createdAt: Date;
 }

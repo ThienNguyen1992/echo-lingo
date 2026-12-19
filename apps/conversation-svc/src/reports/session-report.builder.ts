@@ -1,7 +1,6 @@
 import type { CefrLevel, TopicSnapshot } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
-import { LearnerProfileClient } from '../learners/learner-profile.client';
 import type { MessageRecord, MistakeRecord, ReportCorrectionItem } from '../persistence/records';
 import type { NewSessionReport } from '../persistence/session-report.repository';
 
@@ -28,7 +27,7 @@ export interface BuildReportInput {
     'id' | 'author' | 'content' | 'state' | 'audioDurationMs' | 'words'
   >[];
   savedMistakes?: readonly MistakeRecord[];
-  /** Optional explicit pronunciation scores collected in the session; falls back to feature 008 progress. */
+  /** Optional per-turn pronunciation scores collected in the session; `null` when none exist (FR-010). */
   pronunciationScores?: readonly number[];
   /** Length of the session in seconds; it gives the practice minutes of the report. */
   durationSec?: number | null;
@@ -53,6 +52,7 @@ export class SessionReportDraftBuilder {
   private practiceMinutes = 0;
   private practiceResult: PracticeResult = { practice: null, goalResults: null };
   private avgPronunciationScore: number | null = null;
+  private analysedRecentOnly = false;
 
   constructor(private readonly sessionId: string) {}
 
@@ -86,6 +86,11 @@ export class SessionReportDraftBuilder {
     return this;
   }
 
+  withAnalysedRecentOnly(recentOnly: boolean): this {
+    this.analysedRecentOnly = recentOnly;
+    return this;
+  }
+
   build(): NewSessionReport {
     return {
       sessionId: this.sessionId,
@@ -102,6 +107,7 @@ export class SessionReportDraftBuilder {
       fillerCount: this.fluency.fillerCount,
       avgTurnWords: this.fluency.avgTurnWords,
       avgPronunciationScore: this.avgPronunciationScore,
+      analysedRecentOnly: this.analysedRecentOnly,
     };
   }
 }
@@ -115,7 +121,6 @@ export class SessionReportDraftBuilder {
 export class SessionReportBuilder {
   constructor(
     private readonly analyzer: TranscriptAnalyzer,
-    private readonly learners: LearnerProfileClient,
     private readonly practice: PracticeGenerator,
   ) {}
 
@@ -124,7 +129,7 @@ export class SessionReportBuilder {
       (m) => m.author === 'learner' && m.state !== 'failed' && m.content.trim().length > 0,
     );
     const fluency = calculateFluencyMetrics(learnerTurns);
-    const pronunciation = await this.resolvePronunciation(input);
+    const pronunciation = this.resolvePronunciation(input.pronunciationScores);
 
     const builder = new SessionReportDraftBuilder(input.sessionId)
       .withFluency(fluency)
@@ -158,18 +163,21 @@ export class SessionReportBuilder {
       topic: input.topic ?? null,
       signal: input.signal,
     });
-    return builder.withStatus('ready').withAnalysis(analysis).withPractice(practice).build();
+    return builder
+      .withStatus('ready')
+      .withAnalysis(analysis)
+      .withPractice(practice)
+      .withAnalysedRecentOnly(analysis.analysedRecentOnly)
+      .build();
   }
 
-  private async resolvePronunciation(input: BuildReportInput): Promise<number | null> {
-    const valid = (input.pronunciationScores ?? []).filter(
+  private resolvePronunciation(scores?: readonly number[]): number | null {
+    const valid = (scores ?? []).filter(
       (score) => Number.isFinite(score) && score >= 0 && score <= 100,
     );
-    if (valid.length > 0) {
-      const mean = valid.reduce((sum, score) => sum + score, 0) / valid.length;
-      return Math.round(mean * 10) / 10;
-    }
-    return this.learners.pronunciationAverage(input.userId);
+    if (valid.length === 0) return null;
+    const mean = valid.reduce((sum, score) => sum + score, 0) / valid.length;
+    return Math.round(mean * 10) / 10;
   }
 }
 

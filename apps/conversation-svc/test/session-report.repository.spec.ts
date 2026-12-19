@@ -62,6 +62,7 @@ const ROW_DEFAULTS = {
   fillerCount: 0,
   avgTurnWords: 0,
   avgPronunciationScore: null,
+  analysedRecentOnly: false,
 };
 
 /** PostgreSQL stores `DbNull` as SQL NULL and gives `null` back: the fake does the same. */
@@ -117,6 +118,7 @@ function createFakePrisma(sessions: Map<string, string>) {
           fillerCount: 0,
           avgTurnWords: 0,
           avgPronunciationScore: null,
+          analysedRecentOnly: false,
           createdAt: new Date(),
         });
       }

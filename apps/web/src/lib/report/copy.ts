@@ -10,6 +10,7 @@ export const REPORT_COPY = {
   viewReport: 'Xem báo cáo',
   dismissToast: 'Đóng',
   shortNotice: 'Buổi trò chuyện khá ngắn nên báo cáo chỉ tóm tắt các chỉ số cơ bản.',
+  recentOnlyNotice: 'Buổi này khá dài nên báo cáo chỉ phân tích 60 lượt gần nhất.',
   loadError: 'Chưa tải được báo cáo lúc này. Bạn thử lại sau nhé.',
 
   overviewHeading: 'Tổng quan',

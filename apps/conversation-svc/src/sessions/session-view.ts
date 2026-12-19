@@ -174,6 +174,7 @@ export function toSessionReport(report: SessionReportRecord): SessionReportPaylo
     fillerCount: report.fillerCount,
     avgTurnWords: report.avgTurnWords,
     avgPronunciationScore: report.avgPronunciationScore,
+    analysedRecentOnly: report.analysedRecentOnly,
     createdAt: report.createdAt.toISOString(),
   };
 }

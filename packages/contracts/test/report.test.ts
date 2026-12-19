@@ -48,6 +48,13 @@ describe('report contracts (feature 010)', () => {
     const parsed = ReadySessionReport.parse(report);
     expect(parsed.goodPhrases).toEqual([]);
     expect(parsed.reviewItems).toEqual([]);
+    expect(parsed.analysedRecentOnly).toBe(false);
+    expect(REPORT_LIMITS.analysisTurns).toBe(60);
+  });
+
+  it('keeps analysedRecentOnly=true when the conversation exceeded the analysis turn limit', () => {
+    const parsed = ReadySessionReport.parse({ ...report, analysedRecentOnly: true });
+    expect(parsed.analysedRecentOnly).toBe(true);
   });
 
   it('reads an old mistake without a category as "other"', () => {

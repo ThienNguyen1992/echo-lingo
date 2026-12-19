@@ -4,7 +4,6 @@ import { createEnvelope, EVENTS_DLX, EVENTS_EXCHANGE, ROUTING_KEYS } from '@echo
 import { Logger } from '@nestjs/common';
 
 import { OutboxRelay } from '../src/events/outbox-relay';
-import type { LearnerProfileClient } from '../src/learners/learner-profile.client';
 import { FakeStructuredLlm } from '../src/llm/fake-structured.llm';
 import { LlmError } from '../src/llm/llm-provider';
 import { StructuredLlm } from '../src/llm/structured-llm';
@@ -66,13 +65,9 @@ async function seedEndedSession(store: InMemoryStore, turnCount = 3) {
 function makeWorker(llm: StructuredLlm, store: InMemoryStore, maxRetries = 2) {
   const publisher = new RecordingOutboxPublisher();
   const relay = new OutboxRelay(new InMemoryOutboxRepository(store), publisher);
-  const learners = {
-    pronunciationAverage: jest.fn().mockResolvedValue(88),
-  } as unknown as LearnerProfileClient;
   const analyzer = new TranscriptAnalyzer(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 5000 });
   const builder = new SessionReportBuilder(
     analyzer,
-    learners,
     new PracticeGenerator(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 5000 }),
   );
   const reports = new InMemorySessionReportRepository(store);
@@ -126,7 +121,7 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
 
     const saved = await reports.findBySessionId(sessionId);
     expect(saved?.status).toBe('ready');
-    expect(saved?.avgPronunciationScore).toBe(88);
+    expect(saved?.avgPronunciationScore).toBeNull();
     expect(publisher.published).toHaveLength(1);
     expect((publisher.published[0] as { type: string }).type).toBe(
       ROUTING_KEYS.SESSION_REPORT_READY,
