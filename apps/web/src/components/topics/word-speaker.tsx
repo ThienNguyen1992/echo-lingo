@@ -11,7 +11,7 @@ import { fetchVoiceSample } from '@/lib/voice/voice-sample';
  * and speed (speech-svc through the gateway). When the sound cannot be made it says so; the word
  * stays readable.
  */
-export function WordSpeaker({ word }: { word: string }) {
+export function WordSpeaker({ word, label }: { word: string; label?: string }) {
   const { user } = useAuth();
   const [state, setState] = useState<'idle' | 'loading' | 'failed'>('idle');
   const current = useRef<{ audio: HTMLAudioElement; url: string } | null>(null);
@@ -43,8 +43,8 @@ export function WordSpeaker({ word }: { word: string }) {
       type="button"
       onClick={() => void play()}
       disabled={state === 'loading'}
-      aria-label={`Nghe từ ${word}`}
-      title={state === 'failed' ? 'Chưa nghe được lúc này' : `Nghe từ ${word}`}
+      aria-label={label ?? `Nghe từ ${word}`}
+      title={state === 'failed' ? 'Chưa nghe được lúc này' : (label ?? `Nghe từ ${word}`)}
       className="rounded-lg p-1 text-muted-foreground hover:bg-accent disabled:opacity-50"
     >
       <Volume2 className="size-4" aria-hidden />

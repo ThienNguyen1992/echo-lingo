@@ -3,7 +3,7 @@
 > Spec: `specs/010-session-feedback/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/11-session-feedback.md`
 > Mục tiêu: Kết thúc phiên → hệ thống tạo báo cáo (lỗi đã sửa, từ vựng mới, tốc độ nói, điểm phát âm) **bất đồng bộ qua event**; dashboard hiển thị tiến độ, streak.
 > Phụ thuộc: feature 004 (mốc thời gian từng từ), feature 008 (event điểm phát âm).
-> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–4 đã commit (chưa push); phase 5–6 chưa làm; phase 7 (converge) 3 lỗi của code đã có.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–5 đã commit (chưa push); phase 6 chưa làm; phase 7 (converge) 3 lỗi của code đã có.
 
 ## Các phase
 
@@ -15,10 +15,21 @@
 | 01 | Báo cáo, tiến độ, dashboard (nền) | T001–T027 | `feature-10-session-feedback-phase-01-report-progress-dashboard` | `904c9f0` | 🟡 đã commit, chưa push |
 | 02 | Báo cáo v2: contracts, bảng cần ôn, cụm từ hay, review items | T028–T039 | `feature-10-session-feedback-phase-02-report-v2-core` | `dc9859d` | 🟡 đã commit, chưa push |
 | 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | `feature-10-session-feedback-phase-03-unavailable-retry` | `75bf0ce` | 🟡 đã commit, chưa push |
-| 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | `feature-10-session-feedback-phase-04-practice-exercises` | `PHASE4HASH` | 🟡 đã commit, chưa push |
-| 05 | Web cho các phần mới | T057–T065 | — | — | ⚪ chưa làm |
+| 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | `feature-10-session-feedback-phase-04-practice-exercises` | `47096e7` | 🟡 đã commit, chưa push |
+| 05 | Web cho các phần mới | T057–T065 | `feature-10-session-feedback-phase-05-web-new-parts` | `PHASE5HASH` | 🟡 đã commit, chưa push |
 | 06 | Kiểm chứng, tài liệu, việc của owner | T066–T073 | — | — | ⚪ chưa làm |
 | 07 | Converge: 3 chỗ code đã có chưa đúng spec | T074–T076 | — | — | ⚪ chưa làm |
+
+## Hướng dẫn test phase 5 (web cho các phần mới)
+
+1. Không có migration mới. Chạy web (`npm run dev:local`), kết thúc một phiên ≥ 3 lượt rồi mở `/history/<id>`.
+2. Thứ tự trang: nhận xét chung → **bảng "Cần ôn lại"** (thời gian luyện, số từ mới, số điểm cần luyện, 4 nhóm Phát âm / Ngữ pháp / Từ vựng / Cách diễn đạt, mỗi nhóm kèm câu sai → câu đúng) → lỗi → từ vựng → **cụm từ hay** (nút "Nghe cụm") → chỉ số nói → **Luyện thêm** → mục tiêu → bản ghi hội thoại.
+3. **Bài nghe**: bấm "Nghe câu" để nghe, chọn đáp án; kết quả hiện ngay (đúng/sai + đáp án đúng) và chỉ lúc đó mới lộ câu gốc. Mỗi câu chỉ chọn một lần; "Làm lại bài nghe" xoá hết. Tải lại trang thì làm lại từ đầu (không lưu gì).
+4. **Nói lại**: tình huống + các cụm cần dùng. Mỗi cụm có nút "Nói lại" (chấm bằng đường chấm phát âm có sẵn, không lưu). Hoặc gõ câu trả lời rồi "Kiểm tra": chỉ báo cụm nào đã dùng, không gửi gì lên máy chủ.
+5. **Mục tiêu**: chỉ có khi báo cáo có `goalResults` (chủ đề tự tạo). "Đã đạt" kèm câu của chính bạn; "Chưa đạt" kèm gợi ý. Không có mục này với chủ đề thư viện / nói tự do.
+6. **Không tạo được báo cáo**: thẻ "Chưa tạo được báo cáo", dòng "Còn N lần thử lại" và nút "Thử lại". Bấm thì báo cáo quay về "Đang tạo…" rồi hiện ra. Hết 3 lần thì nút biến mất, chỉ còn dòng "Đã hết lượt thử lại".
+7. Cuộc trò chuyện cũ không có báo cáo (404) hiện dòng "Cuộc trò chuyện này không có báo cáo." thay vì để trống.
+8. Đã chạy: `npm test` web (269 test), `typecheck`, eslint (0 lỗi, 31 cảnh báo như cũ), prettier, và Playwright cho `report.spec.ts` (10 test, gồm 5 test mới) + `corrections-history.spec.ts`. Chưa chạy: Gemini thật, kiểm tra bằng tay trên trình duyệt với dữ liệu thật.
 
 ## Hướng dẫn test phase 4 (bài nghe, bài nói lại, mục tiêu)
 
@@ -40,7 +51,7 @@
 4. Bấm thử lại khi báo cáo đã xong → **409**; sau lần thứ 3 vẫn lỗi → **429**; người khác bấm → **404** và không mất lượt của chủ.
 5. Event mới `session.report_requested` (không dùng lại `session.ended` để user-svc không đếm phiên hai lần). Fixture hợp lệ/không hợp lệ chạy ở cả TypeScript và Python.
 6. Một báo cáo đang thử lại luôn trả 202 (không bị 404 vì "đã quá 10 phút từ lúc kết thúc"). Chỉ phiên chưa có dòng báo cáo nào (phiên cũ) mới hết hạn chờ thành 404.
-7. Phần web chưa có nút "Thử lại" (phase 5): hiện tại trang báo cáo sẽ báo lỗi tải nếu gặp `unavailable`.
+7. Nút "Thử lại" trên web đã có từ phase 5.
 8. Chưa chạy: RabbitMQ thật (chỉ test bằng bus trong bộ nhớ), smoke script, Gemini thật.
 
 ## Hướng dẫn test phase 2 (báo cáo v2)

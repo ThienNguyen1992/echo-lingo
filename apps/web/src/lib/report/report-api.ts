@@ -1,52 +1,41 @@
-import { MistakeKind } from '@echo-lingo/contracts';
-import { z } from 'zod';
+import { ReportRetryAccepted, SessionReportResponse } from '@echo-lingo/contracts';
+import type { ReportWord } from '@echo-lingo/contracts';
 
 import { apiAuthed } from '@/lib/api-client';
 
-export const ReportCorrection = z.object({
-  original: z.string(),
-  corrected: z.string(),
-  explanationVi: z.string(),
-  type: MistakeKind,
-});
-export type ReportCorrection = z.infer<typeof ReportCorrection>;
-
-export const ReportVocabulary = z.object({
-  phrase: z.string(),
-  meaningVi: z.string(),
-  example: z.string(),
-});
-export type ReportVocabulary = z.infer<typeof ReportVocabulary>;
-
-export const PendingSessionReport = z.object({
-  sessionId: z.string(),
-  status: z.literal('pending'),
-});
-export type PendingSessionReport = z.infer<typeof PendingSessionReport>;
-
-export const ReadySessionReport = z.object({
-  sessionId: z.string(),
-  status: z.enum(['ready', 'short']),
-  summary: z.string(),
-  corrections: z.array(ReportCorrection),
-  vocabulary: z.array(ReportVocabulary),
-  wordsPerMinute: z.number().min(0).nullable(),
-  fillerCount: z.number().int().min(0),
-  avgTurnWords: z.number().min(0),
-  avgPronunciationScore: z.number().min(0).max(100).nullable(),
-  createdAt: z.string(),
-});
-export type ReadySessionReport = z.infer<typeof ReadySessionReport>;
-
-export const SessionReportResponse = z.discriminatedUnion('status', [
-  PendingSessionReport,
+// Report v2 (feature 010): the shapes are the ones of the server, read from `@echo-lingo/contracts`.
+export {
   ReadySessionReport,
-]);
-export type SessionReportResponse = z.infer<typeof SessionReportResponse>;
+  ReportRetryAccepted,
+  SessionReportResponse,
+} from '@echo-lingo/contracts';
+export type {
+  GoalResult,
+  GoodPhrase,
+  ListeningItem,
+  PendingSessionReport,
+  ReportCorrection,
+  ReportPractice,
+  ReviewItem,
+  ReviewTable,
+  SpeakAgain,
+  UnavailableSessionReport,
+} from '@echo-lingo/contracts';
+export type ReportVocabulary = ReportWord;
 
 export const sessionReportKey = (sessionId: string) => ['session-report', sessionId] as const;
 
-/** Reads `/api/sessions/:id/report` (202 `{ status: 'pending' }` or 200 full report). */
+/**
+ * Reads `/api/sessions/:id/report`: 202 `{ status: 'pending' }`, 200 `{ status: 'unavailable',
+ * retriesLeft }`, or 200 with the full report (`ready` or `short`).
+ */
 export function getSessionReport(sessionId: string): Promise<SessionReportResponse> {
   return apiAuthed(`/api/sessions/${sessionId}/report`, SessionReportResponse);
+}
+
+/** "Try again" (FR-031): 202 when the report is being made again; 409 or 429 when it cannot be. */
+export function retrySessionReport(sessionId: string): Promise<ReportRetryAccepted> {
+  return apiAuthed(`/api/sessions/${sessionId}/report/retry`, ReportRetryAccepted, {
+    method: 'POST',
+  });
 }

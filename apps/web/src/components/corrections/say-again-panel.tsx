@@ -19,7 +19,13 @@ import { cn } from '@/lib/utils';
  * score and the coloured words of Pronunciation Practice, or "a different sentence" with no score
  * and a chance to try again. Closing it leaves the card and the saved mistake as they were.
  */
-export function SayAgain({ card }: { card: Correction }) {
+export function SayAgain({
+  card,
+  prompt = 'Hãy nói câu đúng:',
+}: {
+  card: Pick<Correction, 'corrected'>;
+  prompt?: string;
+}) {
   const [open, setOpen] = useState(false);
   const attempt = useSayAgain(card.corrected);
   if (attempt.recorder.supported !== true) return null;
@@ -35,17 +41,19 @@ export function SayAgain({ card }: { card: Correction }) {
       </button>
     );
   }
-  return <Panel card={card} attempt={attempt} onClose={() => setOpen(false)} />;
+  return <Panel card={card} prompt={prompt} attempt={attempt} onClose={() => setOpen(false)} />;
 }
 
 type Attempt = ReturnType<typeof useSayAgain>;
 
 function Panel({
   card,
+  prompt,
   attempt,
   onClose,
 }: {
-  card: Correction;
+  card: Pick<Correction, 'corrected'>;
+  prompt: string;
   attempt: Attempt;
   onClose: () => void;
 }) {
@@ -56,7 +64,7 @@ function Panel({
       className="mt-3 flex flex-col gap-3 rounded-lg border bg-background p-3"
     >
       <p className="text-sm">
-        Hãy nói câu đúng:{' '}
+        {prompt}{' '}
         <span lang="en" className="font-semibold">
           {card.corrected}
         </span>

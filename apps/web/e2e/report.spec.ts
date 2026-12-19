@@ -165,6 +165,76 @@ const READY_REPORT = {
       example: 'My Khe beach has a breathtaking view at sunrise.',
     },
   ],
+  goodPhrases: [{ phrase: 'sounds like a plan', meaningVi: 'nghe hợp lý đấy' }],
+  reviewItems: [
+    {
+      itemKey: '0123456789abcdef',
+      kind: 'mistake' as const,
+      group: 'grammar' as const,
+      prompt: 'I <b>go</b> to Da Nang yesterday.',
+      answer: 'I went to Da Nang yesterday.',
+    },
+    {
+      itemKey: '1123456789abcdef',
+      kind: 'mistake' as const,
+      group: 'expression' as const,
+      prompt: 'We made a big party on the beach.',
+      answer: 'We threw a big party on the beach.',
+    },
+    {
+      itemKey: '2123456789abcdef',
+      kind: 'mistake' as const,
+      group: 'pronunciation' as const,
+      prompt: 'sink about the trip',
+      answer: 'think about the trip',
+    },
+  ],
+  reviewTable: { pronunciation: 1, grammar: 1, vocabulary: 0, expression: 1 },
+  pointsToPractise: 3,
+  practiceMinutes: 6,
+  practice: {
+    listening: [
+      {
+        messageId: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0001',
+        sentence: 'Where did you go yesterday?',
+        question: 'What does the partner ask about?',
+        options: ['Yesterday', 'Tomorrow', 'Next week'],
+        correctIndex: 0,
+        hintVi: 'Nghe từ chỉ thời gian.',
+      },
+      {
+        messageId: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0003',
+        sentence: 'What did you eat there?',
+        question: 'What is the partner asking?',
+        options: ['What you ate', 'Where you slept', 'Who you met'],
+        correctIndex: 0,
+        hintVi: 'Nghe động từ.',
+      },
+      {
+        messageId: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0005',
+        sentence: 'Was the beach crowded?',
+        question: 'What is the partner asking about?',
+        options: ['The weather', 'The beach', 'The food'],
+        correctIndex: 1,
+        hintVi: 'Nghe danh từ cuối.',
+      },
+    ],
+    speakAgain: {
+      situation: 'You are at a market and want to buy food for friends.',
+      hintVi: 'Hãy nói bạn muốn mua gì.',
+      targetPhrases: ['I went to Da Nang yesterday.', 'breathtaking view'],
+      basedOn: 'corrections' as const,
+    },
+  },
+  goalResults: [
+    {
+      goal: 'Ask for a refund',
+      reached: true,
+      evidence: 'I would like a refund, please.',
+      evidenceMessageId: '5a2d7c0e-1b3f-4e6a-8d9c-2f4b6a8c0002',
+    },
+    { goal: 'Say what is wrong', reached: false, hintVi: 'Hãy nói rõ vấn đề lần sau.' },
+  ],
   wordsPerMinute: 112.4,
   fillerCount: 3,
   avgTurnWords: 11.5,
@@ -419,4 +489,175 @@ test('FB-27: ending a conversation triggers mock report:ready toast and opens pe
   );
   await page.getByRole('button', { name: 'Nghe từ breathtaking view' }).click();
   await expect.poll(() => ttsCalls.length).toBe(1);
+});
+
+const NO_GOALS_ID = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b9101';
+const UNAVAILABLE_ID = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b9102';
+const LAST_TRY_ID = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b9103';
+const OLD_ID = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b9104';
+
+test('shows the table, good phrases, listening, speak-again and goals of report v2 (US1, US3 to US5)', async ({
+  page,
+  context,
+}) => {
+  const { ttsCalls } = await setupReportMocks(page, context);
+  await page.goto(`/history/${SESSION_ID}`);
+
+  // The "to review" table: first on the page, counts of the four groups, points = their sum.
+  await expect(page.getByTestId('report-stats')).toContainText('6 phút');
+  await expect(page.getByTestId('report-stats')).toContainText('3');
+  const table = page.getByTestId('report-review-table');
+  await expect(table).toBeVisible();
+  await expect(page.getByTestId('review-count-pronunciation')).toHaveText('1');
+  await expect(page.getByTestId('review-count-grammar')).toHaveText('1');
+  await expect(page.getByTestId('review-count-vocabulary')).toHaveText('0');
+  await expect(page.getByTestId('review-count-expression')).toHaveText('1');
+  await expect(table).toContainText('We threw a big party on the beach.');
+  await expect(table.locator('b')).toHaveCount(0); // learner text stays plain text
+
+  // Good phrases with a listen button that uses the learner's voice.
+  await expect(page.getByTestId('report-good-phrases')).toContainText('sounds like a plan');
+  await page.getByRole('button', { name: 'Nghe cụm sounds like a plan' }).click();
+  await expect.poll(() => ttsCalls.length).toBe(1);
+  expect(ttsCalls[0]?.text).toBe('sounds like a plan');
+
+  // Listening: a wrong answer then a right one are checked at once, and the sentence shows after.
+  const items = page.getByTestId('listening-item');
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).not.toContainText('Where did you go yesterday?');
+  await items.nth(0).getByRole('button', { name: 'Tomorrow' }).click();
+  await expect(items.nth(0).getByTestId('listening-answer')).toContainText(
+    'Chưa đúng. Đáp án đúng: Yesterday',
+  );
+  await expect(items.nth(0).getByTestId('listening-answer')).toContainText(
+    'Where did you go yesterday?',
+  );
+  await items.nth(1).getByRole('button', { name: 'What you ate' }).click();
+  await expect(items.nth(1).getByTestId('listening-answer')).toContainText('Chính xác!');
+  await expect(page.getByTestId('listening-score')).toHaveText('Kết quả: 1/3');
+  // An answer is final until "Làm lại bài nghe".
+  await expect(items.nth(0).getByRole('button', { name: 'Yesterday' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Làm lại bài nghe' }).click();
+  await expect(page.getByTestId('listening-answer')).toHaveCount(0);
+
+  // Speak again: typing an answer only checks the target phrases; nothing is sent.
+  const apiWrites: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/api/')) {
+      apiWrites.push(request.url());
+    }
+  });
+  const speak = page.getByTestId('report-speak-again');
+  await expect(speak).toContainText('You are at a market');
+  await speak.getByTestId('speak-again-input').fill('I went to Da Nang yesterday and loved it.');
+  await speak.getByRole('button', { name: 'Kiểm tra' }).click();
+  const results = speak.getByTestId('speak-again-result').locator('li');
+  await expect(results.nth(0)).toHaveAttribute('data-used', 'true');
+  await expect(results.nth(1)).toHaveAttribute('data-used', 'false');
+  expect(apiWrites).toEqual([]);
+
+  // Goals: reached with the learner's own sentence, not reached with a hint.
+  const goals = page.getByTestId('report-goal');
+  await expect(goals).toHaveCount(2);
+  await expect(goals.nth(0)).toContainText('Đã đạt');
+  await expect(goals.nth(0)).toContainText('I would like a refund, please.');
+  await expect(goals.nth(1)).toContainText('Chưa đạt');
+  await expect(goals.nth(1)).toContainText('Hãy nói rõ vấn đề lần sau.');
+});
+
+test('has no goals section and no exercises when the report has none (goalResults and practice null)', async ({
+  page,
+  context,
+}) => {
+  await setupReportMocks(page, context);
+  await page.route(`**/api/sessions/${NO_GOALS_ID}/report`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: CORS,
+      json: { ...READY_REPORT, sessionId: NO_GOALS_ID, practice: null, goalResults: null },
+    }),
+  );
+  await page.goto(`/history/${NO_GOALS_ID}`);
+  await expect(page.getByTestId('report-review-table')).toBeVisible();
+  await expect(page.getByTestId('report-goals')).toHaveCount(0);
+  await expect(page.getByTestId('listening-item')).toHaveCount(0);
+  await expect(page.getByTestId('report-speak-again')).toHaveCount(0);
+  await expect(page.getByText('Luyện thêm')).toHaveCount(0);
+});
+
+test('shows "unavailable", presses "Thử lại", and gets the report once it is made (FR-018, FR-031)', async ({
+  page,
+  context,
+}) => {
+  await setupReportMocks(page, context);
+  let stage: 'unavailable' | 'pending' | 'ready' = 'unavailable';
+  let reads = 0;
+  let retries = 0;
+  await page.route(`**/api/sessions/${UNAVAILABLE_ID}/report/retry`, (route) => {
+    retries += 1;
+    stage = 'pending';
+    return route.fulfill({
+      status: 202,
+      headers: CORS,
+      json: { sessionId: UNAVAILABLE_ID, status: 'pending', retriesLeft: 2 },
+    });
+  });
+  await page.route(`**/api/sessions/${UNAVAILABLE_ID}/report`, (route) => {
+    if (stage === 'pending') {
+      reads += 1;
+      if (reads >= 2) stage = 'ready';
+    }
+    if (stage === 'ready') {
+      return route.fulfill({
+        status: 200,
+        headers: CORS,
+        json: { ...READY_REPORT, sessionId: UNAVAILABLE_ID },
+      });
+    }
+    return route.fulfill({
+      status: stage === 'pending' ? 202 : 200,
+      headers: CORS,
+      json:
+        stage === 'pending'
+          ? { sessionId: UNAVAILABLE_ID, status: 'pending' }
+          : { sessionId: UNAVAILABLE_ID, status: 'unavailable', retriesLeft: 3 },
+    });
+  });
+
+  await page.goto(`/history/${UNAVAILABLE_ID}`);
+  await expect(page.getByTestId('report-unavailable')).toContainText('Chưa tạo được báo cáo');
+  await expect(page.getByTestId('retries-left')).toHaveText('Còn 3 lần thử lại.');
+  await page.getByTestId('report-retry').click();
+  await expect(page.getByTestId('report-review-table')).toBeVisible({ timeout: 10_000 });
+  expect(retries).toBe(1);
+});
+
+test('hides "Thử lại" when no tries are left', async ({ page, context }) => {
+  await setupReportMocks(page, context);
+  await page.route(`**/api/sessions/${LAST_TRY_ID}/report`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: CORS,
+      json: { sessionId: LAST_TRY_ID, status: 'unavailable', retriesLeft: 0 },
+    }),
+  );
+  await page.goto(`/history/${LAST_TRY_ID}`);
+  await expect(page.getByTestId('retries-left')).toHaveText('Đã hết lượt thử lại cho báo cáo này.');
+  await expect(page.getByTestId('report-retry')).toHaveCount(0);
+});
+
+test('says the conversation has no report when it was made before reports existed', async ({
+  page,
+  context,
+}) => {
+  await setupReportMocks(page, context);
+  await page.route(`**/api/sessions/${OLD_ID}/report`, (route) =>
+    route.fulfill({
+      status: 404,
+      headers: CORS,
+      json: { code: 'NOT_FOUND', message: 'No report for this conversation' },
+    }),
+  );
+  await page.goto(`/history/${OLD_ID}`);
+  await expect(page.getByTestId('report-none')).toHaveText('Cuộc trò chuyện này không có báo cáo.');
 });
