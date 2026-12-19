@@ -3,7 +3,7 @@
 > Spec: `specs/010-session-feedback/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/11-session-feedback.md`
 > Mục tiêu: Kết thúc phiên → hệ thống tạo báo cáo (lỗi đã sửa, từ vựng mới, tốc độ nói, điểm phát âm) **bất đồng bộ qua event**; dashboard hiển thị tiến độ, streak.
 > Phụ thuộc: feature 004 (mốc thời gian từng từ), feature 008 (event điểm phát âm).
-> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–5 đã commit (chưa push); phase 6 chưa làm; phase 7 (converge) 3 lỗi của code đã có.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–6 đã commit (chưa push); còn T070–T073 của owner và phase 7 (converge) 3 lỗi của code đã có.
 
 ## Các phase
 
@@ -16,9 +16,33 @@
 | 02 | Báo cáo v2: contracts, bảng cần ôn, cụm từ hay, review items | T028–T039 | `feature-10-session-feedback-phase-02-report-v2-core` | `dc9859d` | 🟡 đã commit, chưa push |
 | 03 | Trạng thái `unavailable`, nút thử lại, event `session.report_requested` | T040–T048 | `feature-10-session-feedback-phase-03-unavailable-retry` | `75bf0ce` | 🟡 đã commit, chưa push |
 | 04 | Lệnh gọi mô hình thứ hai: bài nghe, nói lại, đánh giá mục tiêu | T049–T056 | `feature-10-session-feedback-phase-04-practice-exercises` | `47096e7` | 🟡 đã commit, chưa push |
-| 05 | Web cho các phần mới | T057–T065 | `feature-10-session-feedback-phase-05-web-new-parts` | `PHASE5HASH` | 🟡 đã commit, chưa push |
-| 06 | Kiểm chứng, tài liệu, việc của owner | T066–T073 | — | — | ⚪ chưa làm |
+| 05 | Web cho các phần mới | T057–T065 | `feature-10-session-feedback-phase-05-web-new-parts` | `772f83f` | 🟡 đã commit, chưa push |
+| 06 | Kiểm chứng, tài liệu, việc của owner | T066–T069 | `feature-10-session-feedback-phase-06-verification-docs` | `PHASE6HASH` | 🟡 đã commit, chưa push |
 | 07 | Converge: 3 chỗ code đã có chưa đúng spec | T074–T076 | — | — | ⚪ chưa làm |
+
+## Hướng dẫn test phase 6 (kiểm chứng và tài liệu)
+
+1. **Smoke test (`scripts/smoke-report.mjs`, T066)** — kiểm tra cú pháp bằng `node --check scripts/smoke-report.mjs` (đạt). Khi có stack Docker (`npm run infra:up` + các service chạy với `LLM_PROVIDER=fake`), chạy `node scripts/smoke-report.mjs` để kiểm tra: `reviewTable` 4 nhóm, `pointsToPractise` bằng tổng 4 nhóm, `practiceMinutes`, `goodPhrases`, `reviewItems` có `itemKey` 16 ký tự hex, `practice` (`listening` ≤ 5 câu / 3 lựa chọn / `correctIndex` 0..2, `speakAgain` 2–5 cụm), `goalResults === null` ở chế độ tự do, `POST /api/sessions/:id/report/retry` (409 `REPORT_NOT_RETRYABLE` của chủ, 404 người khác, 401 chưa đăng nhập), `GET /api/sessions/:id/report` của người khác trả 404, và in thời gian `session end -> report:ready` (ms) cho SC-001.
+2. **Ảnh báo cáo (`docs/report/figures/010-*.png`, T067)** — dùng gateway giả, chạy từ `apps/web` với `CAPTURE_FIGURES=1`:
+   - `npx playwright test e2e/report.spec.ts e2e/dashboard.spec.ts -g "figure" --workers=1` → 8/8 ảnh đạt (`010-report-review-table.png`, `010-report-good-phrases.png`, `010-report-listening.png`, `010-report-speak-again.png`, `010-report-goals.png`, `010-report-unavailable.png`, `010-dashboard.png`, `010-dashboard-empty.png`).
+   - Lưu ý: ở lần chạy toàn bộ bằng `--workers=2`, `e2e/images.spec.ts:234` có 1 lần timeout (30.2 s) nhưng chạy lại `npx playwright test e2e/images.spec.ts --workers=1` đạt 9/9 (845 ms).
+3. **ADR 0017 và patterns (T068)**: xem `docs/adr/0017-two-call-report-and-review-items.md` và dòng `Builder` (`SessionReportDraftBuilder` + `SessionReportBuilder`) trong `docs/patterns.md`.
+4. **Kết quả các cổng chất lượng đã chạy (T069)**:
+   - `node --check scripts/smoke-report.mjs`: đạt
+   - `npm run build --workspace=@echo-lingo/contracts` & `npm run typecheck`: đạt tất cả workspace
+   - `npx eslint .`: 0 lỗi, 31 cảnh báo (giữ nguyên mốc phase 5)
+   - `npx prettier --check apps packages scripts docs .github compose.yml note/progress`: đạt
+   - `npx secretlint "note/**/*"`: đạt (0 cảnh báo)
+   - `@echo-lingo/contracts`: 11 file, 216/216 test đạt
+   - `conversation-svc` (unit/e2e giả lập): 106 suite, 1026/1026 test đạt (7 snapshot)
+   - `conversation-svc` (`test:int` với PostgreSQL cục bộ 5432, `db:migrate:local` 10 migration): 6 suite / 68 test đạt; 1 suite / 3 test skip (`minio-recording.int-spec.ts` cần MinIO)
+   - `api-gateway`: 26 suite, 128/128 test đạt
+   - `user-svc`: 23 suite, 164/164 test đạt
+   - `web` unit test: 72 suite, 269/269 test đạt
+   - Playwright (`CAPTURE_FIGURES` tắt): toàn bộ `--workers=2` đạt 175, skip 40 (figure), 1 timeout ở `e2e/images.spec.ts:234`; chạy riêng `e2e/report.spec.ts e2e/dashboard.spec.ts --workers=2` đạt 11/11 (8 figure skip); chạy `e2e/images.spec.ts --workers=1` đạt 9/9 (2 figure skip).
+5. **Chưa chạy / cần owner**:
+   - Stack Docker chưa bật (Docker Desktop tắt): `scripts/smoke-report.mjs` **chưa chạy trên stack thật**; ảnh RabbitMQ management UI (`docs/report/figures/010-rabbitmq-report-queues.png`) **chưa chụp, cần stack** (không tạo ảnh giả).
+   - Gemini thật, đo thực tế T070–T072 và merge T073 của owner.
 
 ## Hướng dẫn test phase 5 (web cho các phần mới)
 

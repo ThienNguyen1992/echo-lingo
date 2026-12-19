@@ -249,7 +249,7 @@ test.afterEach(async ({ page }) => {
 async function setupReportMocks(
   page: Page,
   context: BrowserContext,
-  options: { pendingCount?: number } = {},
+  options: { pendingCount?: number; report?: typeof READY_REPORT } = {},
 ) {
   let reportCalls = 0;
   const ttsCalls: Array<{ text?: string; voice?: string; speed?: string }> = [];
@@ -279,7 +279,7 @@ async function setupReportMocks(
       const body =
         pathname === `/api/sessions/${END_TO_REPORT_ID}/report`
           ? { ...READY_REPORT, sessionId: END_TO_REPORT_ID }
-          : READY_REPORT;
+          : (options.report ?? READY_REPORT);
       return fulfillReport(route, reportCalls <= pendingCount, body);
     }
     if (pathname === '/api/speech/tts' && req.method() === 'POST') {
@@ -660,4 +660,108 @@ test('says the conversation has no report when it was made before reports existe
   );
   await page.goto(`/history/${OLD_ID}`);
   await expect(page.getByTestId('report-none')).toHaveText('Cuộc trò chuyện này không có báo cáo.');
+});
+
+// T067 (feature 010): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/report.spec.ts --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+// The report shown in the figures: the test fixture without its markup probes (`**plain**`, `<b>`).
+const FIGURE_REPORT = {
+  ...READY_REPORT,
+  summary: 'Bạn giao tiếp tự nhiên và giữ nhịp nói ổn định.',
+  corrections: READY_REPORT.corrections.map((item) => ({
+    ...item,
+    original: item.original.replace(/<\/?b>/g, ''),
+  })),
+  reviewItems: READY_REPORT.reviewItems.map((item) => ({
+    ...item,
+    prompt: item.prompt.replace(/<\/?b>/g, ''),
+  })),
+};
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+const FIGURE_VIEWPORT = { width: 1280, height: 900 };
+
+figure('figure: report summary and review table', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupReportMocks(page, context, { report: FIGURE_REPORT });
+  await page.goto(`/history/${SESSION_ID}`);
+  await expect(page.getByTestId('report-review-table')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/010-report-review-table.png` });
+});
+
+figure('figure: report vocabulary and good phrases', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupReportMocks(page, context, { report: FIGURE_REPORT });
+  await page.goto(`/history/${SESSION_ID}`);
+  await expect(page.getByTestId('report-good-phrases')).toBeVisible();
+  await page.locator('#report-vocabulary-title').evaluate((el) => {
+    const top = el.getBoundingClientRect().top + window.scrollY - 88;
+    window.scrollTo({ top: Math.max(0, top) });
+  });
+  await page.screenshot({ path: `${FIGURES}/010-report-good-phrases.png` });
+});
+
+figure(
+  'figure: report listening exercise after wrong and right answers',
+  async ({ page, context }) => {
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await setupReportMocks(page, context, { report: FIGURE_REPORT });
+    await page.goto(`/history/${SESSION_ID}`);
+    const items = page.getByTestId('listening-item');
+    await expect(items).toHaveCount(3);
+    await items.nth(0).getByRole('button', { name: 'Tomorrow' }).click();
+    await items.nth(1).getByRole('button', { name: 'What you ate' }).click();
+    await expect(page.getByTestId('listening-score')).toHaveText('Kết quả: 1/3');
+    const section = page.locator('section[aria-labelledby="report-listening-title"]');
+    await section.evaluate((el) => {
+      const top = el.getBoundingClientRect().top + window.scrollY - 88;
+      window.scrollTo({ top: Math.max(0, top) });
+    });
+    await section.screenshot({ path: `${FIGURES}/010-report-listening.png` });
+  },
+);
+
+figure('figure: report speak-again exercise after checking answer', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupReportMocks(page, context, { report: FIGURE_REPORT });
+  await page.goto(`/history/${SESSION_ID}`);
+  const speak = page.getByTestId('report-speak-again');
+  await speak.getByTestId('speak-again-input').fill('I went to Da Nang yesterday and loved it.');
+  await speak.getByRole('button', { name: 'Kiểm tra' }).click();
+  await expect(speak.getByTestId('speak-again-result')).toBeVisible();
+  await speak.screenshot({ path: `${FIGURES}/010-report-speak-again.png` });
+});
+
+figure('figure: report goal evaluation results', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupReportMocks(page, context, { report: FIGURE_REPORT });
+  await page.goto(`/history/${SESSION_ID}`);
+  await expect(page.getByTestId('report-goal')).toHaveCount(2);
+  await page
+    .locator('section[aria-labelledby="report-goals-title"]')
+    .screenshot({ path: `${FIGURES}/010-report-goals.png` });
+});
+
+figure('figure: unavailable report card with retry button', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupReportMocks(page, context, { report: FIGURE_REPORT });
+  await page.route(`**/api/sessions/${UNAVAILABLE_ID}/mistakes`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: CORS,
+      json: { sessionId: UNAVAILABLE_ID, mistakes: [] },
+    }),
+  );
+  await page.route(`**/api/sessions/${UNAVAILABLE_ID}/report`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: CORS,
+      json: { sessionId: UNAVAILABLE_ID, status: 'unavailable', retriesLeft: 3 },
+    }),
+  );
+  await page.goto(`/history/${UNAVAILABLE_ID}`);
+  await expect(page.getByTestId('report-unavailable')).toBeVisible();
+  await expect(page.getByTestId('report-retry')).toBeVisible();
+  await expect(page.getByText('Buổi này chưa có lỗi nào được ghi lại.')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/010-report-unavailable.png` });
 });

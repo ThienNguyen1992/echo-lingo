@@ -158,3 +158,26 @@ test('shows streak, minutes, pronunciation avg, 7/30-day SVG chart toggle, and r
     `/history/${SESSION_ID}`,
   );
 });
+
+// T067 (feature 010): dashboard screenshots, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/dashboard.spec.ts --workers=1 -g "figure"   (from apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+const FIGURE_VIEWPORT = { width: 1280, height: 900 };
+
+figure('figure: populated progress dashboard', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupDashboard(page, context, true);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('dashboard-summary')).toContainText('4 ngày');
+  await expect(page.getByTestId('recent-sessions-list')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/010-dashboard.png`, fullPage: true });
+});
+
+figure('figure: empty dashboard state', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupDashboard(page, context, false);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('dashboard-empty')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/010-dashboard-empty.png` });
+});
