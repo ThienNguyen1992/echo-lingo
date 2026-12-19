@@ -18,6 +18,7 @@ import { useReplyVoice } from './use-reply-voice';
 import { API_URL, apiAuthed } from '@/lib/api-client';
 import { authStore, refreshSession } from '@/lib/auth-store';
 import { STEP_COPY } from '@/lib/images/steps';
+import { notifyReportReady } from '@/lib/report/report-notifications';
 import type { AudioQueuePlayer } from '@/lib/voice/audio-queue-player';
 import { interruptReply, sendAfterInterrupt } from '@/lib/voice/interrupt';
 
@@ -366,6 +367,9 @@ function bindServerEvents(
       turnCount: p.turnCount,
       targetWords: p.targetWords ?? null,
     });
+  });
+  client.on(SERVER_EVENTS.REPORT_READY, (p: ServerPayload<typeof SERVER_EVENTS.REPORT_READY>) => {
+    notifyReportReady(p.sessionId);
   });
   client.on(SERVER_EVENTS.ERROR, (p: ServerPayload<typeof SERVER_EVENTS.ERROR>) => {
     if (p.code === 'UNAUTHENTICATED') return onUnauthenticated();

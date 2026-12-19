@@ -13,6 +13,10 @@ import { MessageRepository, PrismaMessageRepository } from './message.repository
 import { MistakeRepository, PrismaMistakeRepository } from './mistake.repository';
 import { OutboxRepository, PrismaOutboxRepository } from './outbox.repository';
 import { PrismaService } from './prisma.service';
+import {
+  PrismaSessionReportRepository,
+  SessionReportRepository,
+} from './session-report.repository';
 import { PrismaSessionRepository, SessionRepository } from './session.repository';
 
 /** Binds each repository port to its Prisma adapter; feature modules inject the abstract class. */
@@ -33,6 +37,8 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     { provide: MessageVideoRepository, useClass: PrismaMessageVideoRepository },
     // Feature 007.
     { provide: MessageImageRepository, useClass: PrismaMessageImageRepository },
+    // Feature 010.
+    { provide: SessionReportRepository, useClass: PrismaSessionReportRepository },
   ],
   exports: [
     SessionRepository,
@@ -44,6 +50,7 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     MistakeRepository,
     MessageVideoRepository,
     MessageImageRepository,
+    SessionReportRepository,
   ],
 })
 export class PersistenceModule {}

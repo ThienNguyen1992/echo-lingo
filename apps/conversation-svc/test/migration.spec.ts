@@ -37,6 +37,8 @@ const VIDEO_STATEMENT = /"message_videos"/;
 // T018 (feature 007): 0006_images adds one column to Session, one to Message and the message_images table.
 const IMAGE_COLUMNS = ['"image_theme" VARCHAR(24)', '"image_step" SMALLINT'];
 const IMAGE_STATEMENT = /"message_images"/;
+// FB-01 (feature 010): 0007_session_reports adds SessionReportStatus enum and session_reports table.
+const REPORT_STATEMENT = /"session_reports"|"SessionReportStatus"/;
 const isColumn = (line: string, columns: string[]) =>
   columns.some((column) => line.trim() === `${column},`);
 
@@ -81,7 +83,8 @@ describe('prisma/migrations (0001_init … 0006_images)', () => {
         !TOPIC_STATEMENT.test(statement) &&
         !MISTAKE_STATEMENT.test(statement) &&
         !VIDEO_STATEMENT.test(statement) &&
-        !IMAGE_STATEMENT.test(statement),
+        !IMAGE_STATEMENT.test(statement) &&
+        !REPORT_STATEMENT.test(statement),
     );
     expect(statements(migration('0001_init'))).toEqual(withoutLater);
   });
@@ -232,6 +235,31 @@ describe('prisma/migrations (0001_init … 0006_images)', () => {
     );
     expect(migration('0006_images')).toContain(
       'CREATE UNIQUE INDEX "message_images_message_id_position_key"',
+    );
+  });
+
+  it('0007 adds exactly the session_reports statements of the schema, plus its check rules', () => {
+    const [header, ...rest] = migration('0007_session_reports').split(
+      '-- Rules Prisma cannot express',
+    );
+    const schemaStatements = statements(expected).filter((statement) =>
+      REPORT_STATEMENT.test(statement),
+    );
+    expect([...statements(header ?? '')].sort()).toEqual([...schemaStatements].sort());
+    const checks = rest.join('');
+    for (const name of [
+      'session_reports_words_per_minute_check',
+      'session_reports_filler_count_check',
+      'session_reports_avg_turn_words_check',
+      'session_reports_avg_pronunciation_score_check',
+    ]) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
+    expect(migration('0007_session_reports')).toContain(
+      '"session_reports_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "sessions"("id") ON DELETE CASCADE',
+    );
+    expect(migration('0007_session_reports')).toContain(
+      'CREATE UNIQUE INDEX "session_reports_session_id_key"',
     );
   });
 

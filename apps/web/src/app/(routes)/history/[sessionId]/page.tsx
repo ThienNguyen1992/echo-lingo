@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 
 import { SessionMistakesPage } from '@/components/corrections/session-mistakes-page';
+import { REPORT_COPY } from '@/lib/report/copy';
 
-export const metadata: Metadata = { title: 'Lỗi trong buổi này' };
+export const metadata: Metadata = { title: REPORT_COPY.pageTitle };
 
 export default async function SessionMistakesRoute({
   params,

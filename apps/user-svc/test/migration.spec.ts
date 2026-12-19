@@ -19,7 +19,8 @@ const statements = (sql: string) =>
         .split('\n')
         .filter((line) => !line.startsWith('--'))
         .join('\n')
-        .trim(),
+        .trim()
+        .replace(/;$/, ''),
     )
     .filter(Boolean)
     .sort();
@@ -45,19 +46,52 @@ describe('prisma/migrations', () => {
       ],
       { cwd: root, encoding: 'utf8', env: { ...process.env, PRISMA_HIDE_UPDATE_MESSAGE: '1' } },
     );
-    // 0003 adds a column to a table 0001 created, so the diff from empty has it inside CREATE TABLE.
+    // 0003, 0004 and the ALTER TABLE part of 0005 add columns to earlier tables, so the diff from
+    // empty puts them inside CREATE TABLE. Keep 0005's new table/index/FK in the comparison.
+    const laterColumns = [
+      '"correction_mode"',
+      '"minutes"',
+      '"sessions"',
+      '"wpm_avg"',
+      '"wpm_weight"',
+    ];
     const withoutLater = expected
       .split('\n')
-      .filter((line) => !line.trim().startsWith('"correction_mode"'))
+      .filter((line) => !laterColumns.some((col) => line.trim().startsWith(col)))
       .join('\n');
+    const stripAlterDaily = (sql: string) =>
+      sql.replace(/ALTER TABLE "progress_daily"[\s\S]*?;\s*\n?/g, '');
     const committed = migrationFolders()
-      .filter((folder) => folder !== '0003_correction_mode')
-      .map((folder) => read(`prisma/migrations/${folder}/migration.sql`))
+      .filter((folder) => !['0003_correction_mode', '0004_session_progress'].includes(folder))
+      .map((folder) => {
+        const sql = read(`prisma/migrations/${folder}/migration.sql`);
+        return folder === '0005_session_wpm' ? stripAlterDaily(sql) : sql;
+      })
       .join('\n');
     expect(statements(committed)).toEqual(
       statements(withoutLater).filter((statement) => !statement.includes('"CorrectionMode"')),
     );
   }, 60_000);
+
+  // FB-15 (feature 010): speaking speed weighted average and session duration cache table.
+  it('0005_session_wpm adds wpm_avg, wpm_weight and session_progress_weights', () => {
+    const sql = read('prisma/migrations/0005_session_wpm/migration.sql');
+    expect(sql).toContain('ADD COLUMN     "wpm_avg" DOUBLE PRECISION');
+    expect(sql).toContain('ADD COLUMN     "wpm_weight" INTEGER NOT NULL DEFAULT 0');
+    expect(sql).toContain('CREATE TABLE "session_progress_weights"');
+  });
+
+  // FB-13 (feature 010): session minutes and count start at zero for every existing row.
+  it('0004_session_progress adds minutes and sessions to progress_daily', () => {
+    const sql = read('prisma/migrations/0004_session_progress/migration.sql')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--') && line.trim() !== '')
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(sql).toBe(
+      'ALTER TABLE "progress_daily" ADD COLUMN "minutes" DOUBLE PRECISION NOT NULL DEFAULT 0, ADD COLUMN "sessions" INTEGER NOT NULL DEFAULT 0;',
+    );
+  });
 
   // T005 (feature 012): the mode is a new enum and one profile column, Balanced for every old row.
   it('0003_correction_mode adds the enum and the profile column', () => {

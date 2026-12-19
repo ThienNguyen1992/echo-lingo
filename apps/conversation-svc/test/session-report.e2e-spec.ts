@@ -1,0 +1,102 @@
+import { randomUUID } from 'node:crypto';
+
+import { createEnvelope, ROUTING_KEYS, USER_ID_HEADER } from '@echo-lingo/contracts';
+import request from 'supertest';
+
+import { ReportWorker } from '../src/reports/report.worker';
+import { REPORT_WAIT_MS } from '../src/sessions/sessions.service';
+
+import { VideoTurns } from './support/video-turns';
+
+// FB-10 (feature 010): GET /sessions/:id/report answers 409 while open, 202 while pending, 200 when
+// finished (ready or short), and 404 when the session belongs to another learner or does not exist,
+// or when no report came within REPORT_WAIT_MS of the end (an older conversation, a dead-lettered one).
+describe('GET /sessions/:id/report', () => {
+  const v = new VideoTurns();
+  beforeAll(() => v.start());
+  afterAll(() => v.stop());
+
+  it('returns 409 while the session is open and 404 for another learner or unknown id', async () => {
+    const id = await v.session();
+    await request(v.t.app.getHttpServer())
+      .get(`/sessions/${id}/report`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(409);
+
+    await request(v.t.app.getHttpServer())
+      .get(`/sessions/${id}/report`)
+      .set(USER_ID_HEADER, randomUUID())
+      .expect(404);
+
+    await request(v.t.app.getHttpServer())
+      .get('/sessions/not-a-uuid/report')
+      .set(USER_ID_HEADER, v.userId)
+      .expect(404);
+  });
+
+  it('returns 202 while pending, then 200 with the report once ReportWorker finishes', async () => {
+    v.t.learners.pronunciationScore = 82.5;
+    const id = await v.session();
+    await v.turn(id, 'Yesterday I go to the supermarket.');
+    await v.turn(id, 'I bought fresh apples and bananas.');
+    await v.turn(id, 'We cooked a delicious dinner together.');
+
+    await request(v.t.app.getHttpServer())
+      .post(`/sessions/${id}/end`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(200);
+
+    const pending = await request(v.t.app.getHttpServer())
+      .get(`/sessions/${id}/report`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(202);
+    expect(pending.body).toEqual({ sessionId: id, status: 'pending' });
+
+    const worker = v.t.app.get(ReportWorker);
+    await worker.onSessionEnded(
+      createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
+        userId: v.userId,
+        sessionId: id,
+        mode: 'free',
+        durationSec: 40,
+        turnCount: 3,
+      }),
+    );
+
+    const ready = await request(v.t.app.getHttpServer())
+      .get(`/sessions/${id}/report`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(200);
+    expect(ready.body).toMatchObject({
+      sessionId: id,
+      status: 'ready',
+      avgTurnWords: 6,
+      avgPronunciationScore: 82.5,
+    });
+    expect(ready.body.vocabulary.length).toBeGreaterThan(0);
+    expect(
+      v.t.events.published.some(
+        (e: unknown) => (e as { type?: string }).type === ROUTING_KEYS.SESSION_REPORT_READY,
+      ),
+    ).toBe(true);
+  });
+
+  it('returns 404 once a conversation has waited too long for a report that never came', async () => {
+    const id = await v.session();
+    await v.turn(id, 'I like the sea.');
+    await request(v.t.app.getHttpServer())
+      .post(`/sessions/${id}/end`)
+      .set(USER_ID_HEADER, v.userId)
+      .expect(200);
+    const later = Date.now() + REPORT_WAIT_MS + 1000;
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+    try {
+      await request(v.t.app.getHttpServer())
+        .get(`/sessions/${id}/report`)
+        .set(USER_ID_HEADER, v.userId)
+        .expect(404);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});

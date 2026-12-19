@@ -46,7 +46,33 @@ export const FAKE_TOPIC_DRAFT = {
   ],
 } as const;
 
-const LEVEL_LINE = /^Level: (A1|A2|B1|B2|C1)$/m;
+export const LEVEL_LINE = /^Level: (A1|A2|B1|B2|C1|C2)$/m;
+
+/** Fixed post-session feedback report returned by the fake model for deterministic tests (FB-06). */
+export const FAKE_REPORT_ANALYSIS = {
+  summary:
+    'Bạn giữ nhịp hội thoại tốt và diễn đạt rõ ý chính. Lần tới hãy chú ý chia thì quá khứ ổn định hơn.',
+  corrections: [
+    {
+      original: 'Yesterday I go to the supermarket.',
+      corrected: 'Yesterday I went to the supermarket.',
+      explanationVi: 'Dùng quá khứ đơn (went) cho sự việc đã xảy ra hôm qua.',
+      type: 'grammar' as const,
+    },
+  ],
+  vocabulary: [
+    {
+      phrase: 'fresh produce',
+      meaningVi: 'nông sản tươi sống',
+      example: 'I usually buy fresh produce at the morning market.',
+    },
+    {
+      phrase: 'pick up',
+      meaningVi: 'mua ghé / lấy nhanh',
+      example: 'Could you pick up some milk on your way home?',
+    },
+  ],
+} as const;
 
 /**
  * Adapter pattern (https://refactoring.guru/design-patterns/adapter): scripted structured model
@@ -67,9 +93,9 @@ export class FakeStructuredLlm extends StructuredLlm {
     this.requests.push(request);
     const text = request.input.toLowerCase();
     await this.scriptedFailure(text, signal);
-    return request.purpose === 'correction_analysis'
-      ? fakeAnalysis(request.input)
-      : topicAnswer(request, text);
+    if (request.purpose === 'correction_analysis') return fakeAnalysis(request.input);
+    if (request.purpose === 'report_analysis') return reportAnswer(text);
+    return topicAnswer(request, text);
   }
 
   /** The failures and the delay a trigger asks for (any purpose). */
@@ -99,4 +125,12 @@ function topicAnswer(request: StructuredRequest, text: string): unknown {
   if (request.purpose === 'topic_review') return { ok: true };
   const level = LEVEL_LINE.exec(request.input)?.[1] ?? 'B1';
   return { ok: true, draft: { ...structuredClone(FAKE_TOPIC_DRAFT), level } };
+}
+
+/** Deterministic report answer for `report_analysis`, ignoring any injected prose in transcript data. */
+function reportAnswer(text: string): unknown {
+  if (text.includes(FAKE_STRUCTURED_TRIGGERS.INVALID_SHAPE)) {
+    return { summary: '', corrections: 'not-an-array' };
+  }
+  return structuredClone(FAKE_REPORT_ANALYSIS);
 }

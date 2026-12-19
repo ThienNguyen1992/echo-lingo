@@ -1,0 +1,185 @@
+import { Injectable } from '@nestjs/common';
+
+import type { InputJsonValue } from '../generated/prisma/internal/prismaNamespace';
+
+import { PrismaService } from './prisma.service';
+import type {
+  ReportCorrectionItem,
+  ReportVocabularyItem,
+  SessionReportRecord,
+  SessionReportStatus,
+} from './records';
+import type { NewOutboxEvent } from './session.repository';
+
+/** Data written to create or update a session's report (the repository manages `id` and `createdAt`). */
+export type NewSessionReport = Omit<SessionReportRecord, 'id' | 'createdAt'>;
+
+/** Thrown when a report payload breaks a domain invariant (negative metrics or bad status/score). */
+export class InvalidSessionReport extends Error {
+  constructor(reason: string) {
+    super(`session report rejected: ${reason}`);
+    this.name = 'InvalidSessionReport';
+  }
+}
+
+const VALID_STATUSES: ReadonlySet<SessionReportStatus> = new Set(['pending', 'ready', 'short']);
+
+function checkOptionalNonNegative(value: number | null, label: string): void {
+  if (value !== null && (!Number.isFinite(value) || value < 0)) {
+    throw new InvalidSessionReport(`${label} must be non-negative or null`);
+  }
+}
+
+/** Application-side validation shared by both the Prisma and in-memory adapters. */
+export function prepareSessionReport(item: NewSessionReport): NewSessionReport {
+  if (!VALID_STATUSES.has(item.status)) {
+    throw new InvalidSessionReport('invalid status');
+  }
+  checkOptionalNonNegative(item.wordsPerMinute, 'wordsPerMinute');
+  if (!Number.isInteger(item.fillerCount) || item.fillerCount < 0) {
+    throw new InvalidSessionReport('fillerCount must be a non-negative integer');
+  }
+  if (!Number.isFinite(item.avgTurnWords) || item.avgTurnWords < 0) {
+    throw new InvalidSessionReport('avgTurnWords must be non-negative');
+  }
+  checkOptionalNonNegative(item.avgPronunciationScore, 'avgPronunciationScore');
+  if (item.avgPronunciationScore !== null && item.avgPronunciationScore > 100) {
+    throw new InvalidSessionReport('avgPronunciationScore must be at most 100');
+  }
+  return {
+    ...item,
+    summary: item.summary.trim(),
+    corrections: item.corrections.map((c) => ({ ...c })),
+    vocabulary: item.vocabulary.map((v) => ({ ...v })),
+  };
+}
+
+/**
+ * Repository pattern (https://refactoring.guru/design-patterns/repository) for feature 010
+ * `session_reports`. Learner-facing reads filter by `userId` through `session` so no learner can
+ * read another learner's report.
+ */
+export abstract class SessionReportRepository {
+  /** Inserts or updates the unique report for `item.sessionId`. Throws `InvalidSessionReport`. */
+  abstract upsert(item: NewSessionReport): Promise<SessionReportRecord>;
+  /**
+   * Atomically stores a finished report and writes `session.report_ready` to `outbox_events` if no
+   * completed (`ready` or `short`) report already exists for `item.sessionId`.
+   */
+  abstract saveAndEnqueue(
+    item: NewSessionReport,
+    event: (report: SessionReportRecord) => NewOutboxEvent,
+  ): Promise<{ report: SessionReportRecord; saved: boolean }>;
+  /** Inserts a `pending` row if no report exists yet for `sessionId`; otherwise returns the existing one. */
+  abstract createPending(sessionId: string): Promise<SessionReportRecord>;
+  /** Reads a report only when the session belongs to `userId`; returns `null` otherwise. */
+  abstract findBySession(userId: string, sessionId: string): Promise<SessionReportRecord | null>;
+  /** Reads a report by `sessionId` for internal workers (idempotency checks). */
+  abstract findBySessionId(sessionId: string): Promise<SessionReportRecord | null>;
+}
+
+/** Adapter pattern: SessionReportRepository backed by PostgreSQL via Prisma. */
+@Injectable()
+export class PrismaSessionReportRepository extends SessionReportRepository {
+  constructor(private readonly prisma: PrismaService) {
+    super();
+  }
+
+  async upsert(item: NewSessionReport): Promise<SessionReportRecord> {
+    const clean = prepareSessionReport(item);
+    const data = toPrismaData(clean);
+    const row = await this.prisma.sessionReport.upsert({
+      where: { sessionId: clean.sessionId },
+      create: { sessionId: clean.sessionId, ...data },
+      update: data,
+    });
+    return toRecord(row);
+  }
+
+  async saveAndEnqueue(
+    item: NewSessionReport,
+    event: (report: SessionReportRecord) => NewOutboxEvent,
+  ): Promise<{ report: SessionReportRecord; saved: boolean }> {
+    const clean = prepareSessionReport(item);
+    const data = toPrismaData(clean);
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.sessionReport.findUnique({ where: { sessionId: clean.sessionId } });
+      if (existing && (existing.status === 'ready' || existing.status === 'short')) {
+        return { report: toRecord(existing), saved: false };
+      }
+      const row = await tx.sessionReport.upsert({
+        where: { sessionId: clean.sessionId },
+        create: { sessionId: clean.sessionId, ...data },
+        update: data,
+      });
+      const report = toRecord(row);
+      const { eventId, type, envelope } = event(report);
+      await tx.outboxEvent.create({
+        data: { eventId, type, envelope: envelope as InputJsonValue },
+      });
+      return { report, saved: true };
+    });
+  }
+
+  async createPending(sessionId: string): Promise<SessionReportRecord> {
+    await this.prisma.sessionReport.createMany({
+      data: [{ sessionId, status: 'pending' }],
+      skipDuplicates: true,
+    });
+    const row = await this.prisma.sessionReport.findUniqueOrThrow({ where: { sessionId } });
+    return toRecord(row);
+  }
+
+  async findBySession(userId: string, sessionId: string): Promise<SessionReportRecord | null> {
+    const row = await this.prisma.sessionReport.findFirst({
+      where: { sessionId, session: { userId } },
+    });
+    return row ? toRecord(row) : null;
+  }
+
+  async findBySessionId(sessionId: string): Promise<SessionReportRecord | null> {
+    const row = await this.prisma.sessionReport.findUnique({ where: { sessionId } });
+    return row ? toRecord(row) : null;
+  }
+}
+
+function toPrismaData(item: NewSessionReport) {
+  return {
+    status: item.status,
+    summary: item.summary,
+    corrections: item.corrections as unknown as InputJsonValue,
+    vocabulary: item.vocabulary as unknown as InputJsonValue,
+    wordsPerMinute: item.wordsPerMinute,
+    fillerCount: item.fillerCount,
+    avgTurnWords: item.avgTurnWords,
+    avgPronunciationScore: item.avgPronunciationScore,
+  };
+}
+
+function toRecord(row: {
+  id: string;
+  sessionId: string;
+  status: SessionReportStatus;
+  summary: string;
+  corrections: unknown;
+  vocabulary: unknown;
+  wordsPerMinute: number | null;
+  fillerCount: number;
+  avgTurnWords: number;
+  avgPronunciationScore: number | null;
+  createdAt: Date;
+}): SessionReportRecord {
+  return {
+    id: row.id,
+    sessionId: row.sessionId,
+    status: row.status,
+    summary: row.summary,
+    corrections: (Array.isArray(row.corrections) ? row.corrections : []) as ReportCorrectionItem[],
+    vocabulary: (Array.isArray(row.vocabulary) ? row.vocabulary : []) as ReportVocabularyItem[],
+    wordsPerMinute: row.wordsPerMinute,
+    fillerCount: row.fillerCount,
+    avgTurnWords: row.avgTurnWords,
+    avgPronunciationScore: row.avgPronunciationScore,
+    createdAt: row.createdAt,
+  };
+}

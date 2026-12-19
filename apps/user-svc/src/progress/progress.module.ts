@@ -7,8 +7,10 @@ import type { UserConfig } from '../config/env.schema';
 import { ProgressController } from './progress.controller';
 import { ProgressService } from './progress.service';
 import { PronunciationProgressConsumer } from './pronunciation-progress.consumer';
+import { ReportProgressConsumer } from './report-progress.consumer';
+import { SessionProgressConsumer } from './session-progress.consumer';
 
-/** Pronunciation progress: consumes `pronunciation.assessed` and serves the learner's own numbers. */
+/** Pronunciation and session practice progress: consumers and the learner's own numbers. */
 @Module({
   imports: [
     MessagingModule.forRootAsync({
@@ -17,6 +19,11 @@ import { PronunciationProgressConsumer } from './pronunciation-progress.consumer
     }),
   ],
   controllers: [ProgressController],
-  providers: [ProgressService, PronunciationProgressConsumer],
+  providers: [
+    ProgressService,
+    PronunciationProgressConsumer,
+    SessionProgressConsumer,
+    ReportProgressConsumer,
+  ],
 })
 export class ProgressModule {}

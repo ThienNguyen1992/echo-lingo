@@ -591,6 +591,10 @@ io.of('/conversation').on('connection', (socket) => {
       turnCount: 1,
       ...(vocab ? { targetWords: { used: vocab.used.size, total: vocab.total } } : {}),
     });
+    // Feature 010 (FB-27): notify the learner shortly after session end that the report is ready.
+    setTimeout(() => {
+      room.emit('report:ready', { sessionId });
+    }, 250);
   });
   socket.on('turn:cancel', ({ sessionId }) => {
     const turn = running.get(socket.id);

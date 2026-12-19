@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "progress_daily" ADD COLUMN     "minutes" DOUBLE PRECISION NOT NULL DEFAULT 0,
+ADD COLUMN     "sessions" INTEGER NOT NULL DEFAULT 0;

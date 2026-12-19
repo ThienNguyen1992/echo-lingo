@@ -135,6 +135,7 @@ services:
       SPEECH_SVC_URL: http://speech-svc:8001
       PRONUNCIATION_SVC_URL: http://pronunciation-svc:8002
       REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-echo}:${RABBITMQ_PASSWORD}@rabbitmq:5672
       # Feature 002: verifies access tokens signed by user-svc.
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
     healthcheck:
@@ -148,6 +149,7 @@ services:
       <<: *healthcheck-timing
     depends_on:
       redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   # One-shot: applies user-svc's Prisma migrations to user_db, then exits. Uses the `build` stage
   # of the user-svc image (it has the Prisma CLI; the runtime stage only has production deps).

@@ -1,0 +1,148 @@
+import type { CefrLevel } from '@echo-lingo/contracts';
+import { Injectable } from '@nestjs/common';
+
+import { LearnerProfileClient } from '../learners/learner-profile.client';
+import type { MessageRecord, MistakeRecord, ReportCorrectionItem } from '../persistence/records';
+import type { NewSessionReport } from '../persistence/session-report.repository';
+
+import { calculateFluencyMetrics } from './fluency-metrics';
+import type { FluencyMetrics } from './fluency-metrics';
+import type { ReportAnalysis } from './report-schema';
+import { TranscriptAnalyzer } from './transcript-analyzer';
+
+/** Minimum non-failed learner turns required for full LLM transcript feedback (`FB-11`). */
+export const MIN_FULL_REPORT_TURNS = 3;
+
+const SHORT_SUMMARY_VI =
+  'Phiên trò chuyện còn ngắn (dưới 3 lượt của bạn). Hãy nói thêm vào lần sau để nhận phân tích chi tiết hơn.';
+
+export interface BuildReportInput {
+  sessionId: string;
+  userId: string;
+  level: CefrLevel;
+  messages: readonly Pick<
+    MessageRecord,
+    'id' | 'author' | 'content' | 'state' | 'audioDurationMs' | 'words'
+  >[];
+  savedMistakes?: readonly MistakeRecord[];
+  /** Optional explicit pronunciation scores collected in the session; falls back to feature 008 progress. */
+  pronunciationScores?: readonly number[];
+  signal?: AbortSignal;
+}
+
+/**
+ * Builder pattern (https://refactoring.guru/design-patterns/builder): assembles the parts of a
+ * `NewSessionReport` step by step without mixing database concerns into calculation logic.
+ */
+export class SessionReportDraftBuilder {
+  private fluency: FluencyMetrics = { wordsPerMinute: null, fillerCount: 0, avgTurnWords: 0 };
+  private status: NewSessionReport['status'] = 'ready';
+  private analysis: ReportAnalysis = { summary: '', corrections: [], vocabulary: [] };
+  private avgPronunciationScore: number | null = null;
+
+  constructor(private readonly sessionId: string) {}
+
+  withFluency(metrics: FluencyMetrics): this {
+    this.fluency = metrics;
+    return this;
+  }
+
+  withStatus(status: NewSessionReport['status']): this {
+    this.status = status;
+    return this;
+  }
+
+  withAnalysis(analysis: ReportAnalysis): this {
+    this.analysis = analysis;
+    return this;
+  }
+
+  withPronunciationScore(score: number | null): this {
+    this.avgPronunciationScore = score;
+    return this;
+  }
+
+  build(): NewSessionReport {
+    return {
+      sessionId: this.sessionId,
+      status: this.status,
+      summary: this.analysis.summary,
+      corrections: this.analysis.corrections,
+      vocabulary: this.analysis.vocabulary,
+      wordsPerMinute: this.fluency.wordsPerMinute,
+      fillerCount: this.fluency.fillerCount,
+      avgTurnWords: this.fluency.avgTurnWords,
+      avgPronunciationScore: this.avgPronunciationScore,
+    };
+  }
+}
+
+/**
+ * Director / Builder service (`FB-07`, `FB-11`): combines code fluency metrics (P2), feature 008
+ * pronunciation scores, and LLM transcript analysis (P4). Sessions with fewer than 3 learner turns
+ * return a concise `short` report without calling the LLM.
+ */
+@Injectable()
+export class SessionReportBuilder {
+  constructor(
+    private readonly analyzer: TranscriptAnalyzer,
+    private readonly learners: LearnerProfileClient,
+  ) {}
+
+  async buildForSession(input: BuildReportInput): Promise<NewSessionReport> {
+    const learnerTurns = input.messages.filter(
+      (m) => m.author === 'learner' && m.state !== 'failed' && m.content.trim().length > 0,
+    );
+    const fluency = calculateFluencyMetrics(learnerTurns);
+    const pronunciation = await this.resolvePronunciation(input);
+
+    const builder = new SessionReportDraftBuilder(input.sessionId)
+      .withFluency(fluency)
+      .withPronunciationScore(pronunciation);
+
+    if (learnerTurns.length < MIN_FULL_REPORT_TURNS) {
+      return builder
+        .withStatus('short')
+        .withAnalysis({
+          summary: SHORT_SUMMARY_VI,
+          corrections: savedCorrectionsOf(learnerTurns, input.savedMistakes ?? []),
+          vocabulary: [],
+        })
+        .build();
+    }
+
+    const analysis = await this.analyzer.analyse({
+      level: input.level,
+      messages: input.messages,
+      savedMistakes: input.savedMistakes,
+      signal: input.signal,
+    });
+    return builder.withStatus('ready').withAnalysis(analysis).build();
+  }
+
+  private async resolvePronunciation(input: BuildReportInput): Promise<number | null> {
+    const valid = (input.pronunciationScores ?? []).filter(
+      (score) => Number.isFinite(score) && score >= 0 && score <= 100,
+    );
+    if (valid.length > 0) {
+      const mean = valid.reduce((sum, score) => sum + score, 0) / valid.length;
+      return Math.round(mean * 10) / 10;
+    }
+    return this.learners.pronunciationAverage(input.userId);
+  }
+}
+
+function savedCorrectionsOf(
+  learnerTurns: readonly Pick<MessageRecord, 'id' | 'content'>[],
+  mistakes: readonly MistakeRecord[],
+): ReportCorrectionItem[] {
+  const byMessage = new Map(learnerTurns.map((t) => [t.id, t.content]));
+  return mistakes
+    .filter((m) => m.dismissedAt === null)
+    .map((m) => ({
+      original: byMessage.get(m.messageId) ?? m.wrong,
+      corrected: m.corrected,
+      explanationVi: m.explanationVi,
+      type: m.kind,
+    }));
+}
