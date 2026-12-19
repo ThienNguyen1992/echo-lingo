@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { ProgressChart } from '@/components/dashboard/progress-chart';
 import { RecentSessions } from '@/components/dashboard/recent-sessions';
+import { DueCard } from '@/components/review/due-card';
 import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth/auth-provider';
 import { DASHBOARD_COPY } from '@/lib/progress/copy';
@@ -60,6 +61,8 @@ export function DashboardView() {
           {name ? `Chào ${name}, ` : ''}hôm nay bạn muốn luyện gì?
         </p>
       </header>
+
+      <DueCard />
 
       <ProgressSection days={days} onDaysChange={setDays} progress={progress} />
 

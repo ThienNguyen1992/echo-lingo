@@ -9,7 +9,7 @@
     "start": "node scripts/start.mjs",
     "typecheck": "next typegen && tsc --noEmit -p tsconfig.json",
     "test:e2e": "playwright test",
-    "test": "node --test scripts/*.test.mjs src/lib/*.test.mjs src/lib/corrections/*.test.mjs src/lib/conversation/*.test.mjs src/lib/topics/*.test.mjs src/lib/voice/*.test.mjs src/lib/pronunciation/*.test.mjs src/lib/videos/*.test.mjs src/lib/images/*.test.mjs src/lib/progress/*.test.mjs src/lib/report/*.test.mjs"
+    "test": "node --test scripts/*.test.mjs src/lib/*.test.mjs src/lib/corrections/*.test.mjs src/lib/conversation/*.test.mjs src/lib/topics/*.test.mjs src/lib/voice/*.test.mjs src/lib/pronunciation/*.test.mjs src/lib/videos/*.test.mjs src/lib/images/*.test.mjs src/lib/progress/*.test.mjs src/lib/report/*.test.mjs src/lib/review/*.test.mjs"
   },
   "dependencies": {
     "@echo-lingo/contracts": "^0.1.0",

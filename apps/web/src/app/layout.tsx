@@ -28,9 +28,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="vi" suppressHydrationWarning className={beVietnam.variable}>
       <body className="flex min-h-screen flex-col">
         <AuthProvider>
-          <AppShell>
-            <QueryProvider>{children}</QueryProvider>
-          </AppShell>
+          <QueryProvider>
+            <AppShell>{children}</AppShell>
+          </QueryProvider>
         </AuthProvider>
       </body>
     </html>

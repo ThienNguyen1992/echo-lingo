@@ -10,6 +10,7 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
   { href: '/talk', label: 'Luyện nói' },
   { href: '/topics', label: 'Chủ đề' },
   { href: '/pronunciation', label: 'Phát âm' },
+  { href: '/review', label: 'Ôn tập' },
   { href: '/history', label: 'Lịch sử' },
   { href: '/settings', label: 'Cài đặt' },
   { href: '/status', label: 'Trạng thái hệ thống' },

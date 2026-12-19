@@ -1,7 +1,55 @@
+import Link from 'next/link';
+
 import { REPORT_COPY, REVIEW_GROUP_LABELS } from '@/lib/report/copy';
 import type { ReadySessionReport, ReviewItem } from '@/lib/report/report-api';
+import { REVIEW_COPY } from '@/lib/review/copy';
 
 const GROUPS = ['pronunciation', 'grammar', 'vocabulary', 'expression'] as const;
+
+function TableOrEmpty({
+  report,
+  mistakes,
+}: {
+  report: ReadySessionReport;
+  mistakes: ReviewItem[];
+}) {
+  if (report.pointsToPractise === 0) {
+    return (
+      <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+        {REPORT_COPY.tableEmpty}
+      </p>
+    );
+  }
+  return (
+    <div className="overflow-x-auto rounded-xl border bg-card">
+      <table data-testid="report-review-table" className="w-full text-sm">
+        <thead className="text-left text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="px-3 py-2">
+              {REPORT_COPY.tableGroupHeader}
+            </th>
+            <th scope="col" className="px-3 py-2">
+              {REPORT_COPY.tableCountHeader}
+            </th>
+            <th scope="col" className="px-3 py-2">
+              {REPORT_COPY.tableItemsHeader}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {GROUPS.map((group) => (
+            <GroupRow
+              key={group}
+              group={group}
+              count={report.reviewTable[group]}
+              items={mistakes.filter((item) => item.group === group)}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** What the teacher's "Daily Session Report" shows first: time, new words, points to practise and the table (FR-003). */
 export function ReportReviewTable({ report }: { report: ReadySessionReport }) {
@@ -27,39 +75,18 @@ export function ReportReviewTable({ report }: { report: ReadySessionReport }) {
           </div>
         ))}
       </dl>
-      {report.pointsToPractise === 0 ? (
-        <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
-          {REPORT_COPY.tableEmpty}
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
-          <table data-testid="report-review-table" className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-3 py-2">
-                  {REPORT_COPY.tableGroupHeader}
-                </th>
-                <th scope="col" className="px-3 py-2">
-                  {REPORT_COPY.tableCountHeader}
-                </th>
-                <th scope="col" className="px-3 py-2">
-                  {REPORT_COPY.tableItemsHeader}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {GROUPS.map((group) => (
-                <GroupRow
-                  key={group}
-                  group={group}
-                  count={report.reviewTable[group]}
-                  items={mistakes.filter((item) => item.group === group)}
-                />
-              ))}
-            </tbody>
-          </table>
+      <TableOrEmpty report={report} mistakes={mistakes} />
+      {report.reviewItems.length > 0 ? (
+        <div className="flex justify-end">
+          <Link
+            href="/review"
+            data-testid="report-review-link"
+            className="text-sm font-medium text-primary underline underline-offset-4 hover:opacity-80"
+          >
+            {REVIEW_COPY.reportLinkText}
+          </Link>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

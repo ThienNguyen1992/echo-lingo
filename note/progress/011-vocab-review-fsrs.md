@@ -3,16 +3,40 @@
 > Spec: `specs/011-vocab-review-fsrs/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/14-stretch.md`
 > Mục tiêu: ôn từ vựng và mẫu câu bằng flashcard theo thuật toán FSRS.
 > Thuộc nhóm _Won't (lần này)_ trong MoSCoW, bổ sung sau khi hoàn thành Must + Should.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (27 task, 4 phase) · implement: phase 1–2 đã commit.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (27 task, 4 phase) · implement: phase 1–3 đã commit.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng chung và event gửi mục ôn tập | T001–T004 | `feature-11-vocab-review-fsrs-phase-01-contracts-event` | `72f4da1` | 🟡 đã commit, chưa push |
-| 02 | user-svc: thẻ ôn, FSRS, REST, gateway | T005–T013 | `feature-11-vocab-review-fsrs-phase-02-user-svc-cards` | `PHASE2HASH` | 🟡 đã commit, chưa push |
-| 03 | Web: trang ôn tập và các lối vào | T014–T021 | — | — | ⚪ chưa làm |
+| 02 | user-svc: thẻ ôn, FSRS, REST, gateway | T005–T013 | `feature-11-vocab-review-fsrs-phase-02-user-svc-cards` | `57cfbfd` | 🟡 đã commit, chưa push |
+| 03 | Web: trang ôn tập và các lối vào | T014–T021 | `feature-11-vocab-review-fsrs-phase-03-web-review` | `PHASE3HASH` | 🟡 đã commit, chưa push |
 | 04 | Kiểm chứng, tài liệu, việc của owner | T022–T027 | — | — | ⚪ chưa làm |
+
+## Hướng dẫn test phase 3
+
+1. **Mở `/review` & các trạng thái màn hình (T016, T020)**:
+   - Từ **Trang chủ** (`/dashboard`), thẻ **"Thẻ cần ôn hôm nay"** (`DueCard`) hiển thị số thẻ cần ôn + thẻ mới hôm nay và nút **"Bắt đầu ôn"** (khi lỗi không đọc được summary từ API, thẻ tự ẩn êm để không làm hỏng trang chủ). Menu trái (`SidebarNav` và `MobileDrawer`) có mục **"Ôn tập"** kèm badge tổng số thẻ cần ôn/mới hôm nay. Bảng cần ôn ở báo cáo phiên (`/history/:id`) có link **"Đi ôn tập"** khi báo cáo có `reviewItems`.
+   - Tại `/review`, màn hình tổng quan hiện 6 chỉ số (`Cần ôn ngay`, `Thẻ mới hôm nay`, `Tổng số thẻ`, `Đã ôn hôm nay`, `Tỉ lệ nhớ 30 ngày`, `Thẻ tiếp theo`), nút **"Bắt đầu ôn"** khi có thẻ, trạng thái **"Hôm nay không còn thẻ đến hạn"** kèm thời điểm `Thẻ tiếp theo`, hoặc trạng thái rỗng khi chưa có thẻ.
+2. **Vòng ôn, gõ lại, nghe, thẻ phát âm, xoá thẻ (T014–T015, T017–T019)**:
+   - Thẻ lỗi (`mistake`, nhóm khác `pronunciation`): hiện câu sai ở mặt trước, người học gõ câu đúng rồi nhấn **Enter** / **"Kiểm tra"**. Thẻ từ/cụm (`word`/`phrase`): hiện nghĩa tiếng Việt, gõ tiếng Anh tương ứng. So khớp chuẩn hoá hoa/thường, khoảng trắng thừa, nháy cong và dấu câu ở hai đầu; không gửi câu gõ lên máy chủ.
+   - Sau kiểm tra hiện đáp án đúng, ví dụ (nếu có), nút nghe `WordSpeaker` (dùng đúng `preferredVoice` và `speechRate` của hồ sơ), và gợi ý nút **Tốt (3)** hoặc **Lại (1)**; người học nhấn phím **1–4** hoặc bấm chọn mức bất kỳ. Thẻ chấm **Lại (1)** được hỏi lại từ `/api/review/queue` khi hết lượt trong vòng nếu đến hạn. Lỗi mạng khi chấm giữ nguyên thẻ để thử lại; lỗi `409 CARD_CHANGED` hiện trạng thái mới nhất của thẻ và nút bỏ qua thẻ cũ.
+   - Thẻ nhóm `pronunciation`: không có ô gõ, hiện câu cần nói, nút nghe và link **"Luyện phát âm câu này"** tới `/pronunciation?text=…` rồi chấm 4 mức.
+   - Bấm **"Bỏ thẻ này"** → **"Xác nhận bỏ"** gọi `DELETE /api/review/cards/:id` và loại thẻ khỏi vòng ôn.
+3. **Kết quả các cổng chất lượng đã chạy**:
+   - `npm run build --workspace=@echo-lingo/contracts` & `npm run typecheck`: đạt tất cả workspace.
+   - `npx eslint .`: 0 lỗi, 31 cảnh báo (giữ đúng mốc).
+   - `npx prettier --check apps packages scripts docs .github compose.yml note/progress`: đạt.
+   - `npx secretlint "note/**/*"`: đạt.
+   - `@echo-lingo/contracts`: 12 file, 226/226 test đạt.
+   - `conversation-svc`: 106 suite, 1044/1044 test đạt (7 snapshot).
+   - `api-gateway`: 27 suite, 130/130 test đạt.
+   - `user-svc`: 28 suite, 179/179 test đạt.
+   - `web` unit test (`node --test`): 75 suite, 277/277 test đạt (`recall.test.mjs` và `copy.test.mjs` nạp độc lập không bundler).
+   - `packages/py-common`: 68 đạt, 1 bỏ qua (`test_audio.py` do thiếu `ffmpeg`).
+   - Playwright `e2e/review.spec.ts e2e/report.spec.ts e2e/dashboard.spec.ts --workers=2`: **15 đạt**, 8 bỏ qua (các test `figure:` khi chưa đặt `CAPTURE_FIGURES=1`).
+4. **Chưa chạy / chưa kiểm chứng**: chưa chạy trên dữ liệu thật / toàn bộ stack Docker + PostgreSQL + RabbitMQ + `speech-svc` chạy sống (hiện kiểm thử trình duyệt dùng gateway giả trong Playwright).
 
 ## Hướng dẫn test phase 2
 
