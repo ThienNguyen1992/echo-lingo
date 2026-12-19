@@ -40,6 +40,10 @@ import { EmailAlreadyUsedError, UserRepository } from '../../src/persistence/use
 import { buildLearnerProgress } from '../../src/progress/overview-builder';
 import type { LearnerProgress } from '../../src/progress/progress.dto';
 import { shiftDay } from '../../src/progress/vietnam-day';
+import type { ReviewCardRecord, ReviewLogRecord } from '../../src/review/review-card.repository';
+import { ReviewCardRepository } from '../../src/review/review-card.repository';
+
+import { InMemoryReviewCardRepository } from './in-memory-review-card.repository';
 
 /**
  * In-memory adapters of the repository ports, with the same rules as the database (unique email,
@@ -68,6 +72,8 @@ export class InMemoryStore {
     { userId: string; day: string; durationSec: number; turnCount: number }
   >();
   groupScores = new Map<string, AttemptToRecord['scores'] & { category: string; scoredAt: Date }>();
+  reviewCards: ReviewCardRecord[] = [];
+  reviewLogs: ReviewLogRecord[] = [];
 
   full(userId: string): UserWithProfile | null {
     const user = this.users.get(userId);
@@ -427,6 +433,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [RefreshTokenRepository, new InMemoryRefreshTokenRepository(store)],
       [IdentityRepository, new InMemoryIdentityRepository(store)],
       [ProgressRepository, new InMemoryProgressRepository(store)],
+      [ReviewCardRepository, new InMemoryReviewCardRepository(store)],
     ] as const,
   };
 }

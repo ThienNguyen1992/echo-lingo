@@ -62,6 +62,7 @@ model User {
   progressDays   ProgressDaily[]
   groupScores    PronunciationGroupScore[]
   sessionWeights SessionProgressWeight[]
+  reviewCards    ReviewCard[]
 
   @@map("users")
 }
@@ -181,4 +182,56 @@ model PronunciationGroupScore {
 
   @@id([userId, category])
   @@map("pronunciation_group_scores")
+}
+
+/// feature 011 data-model.md: spaced-review flashcard owned by user-svc (FSRS state + soft delete).
+/// Note: ts-fsrs@6.0.1 Card includes `learning_steps` and omits `elapsed_days`.
+model ReviewCard {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  itemKey         String    @map("item_key") @db.VarChar(16)
+  kind            String
+  itemGroup       String    @map("item_group")
+  prompt          String    @db.VarChar(1000)
+  answer          String    @db.VarChar(1000)
+  example         String?   @db.VarChar(300)
+  sourceSessionId String    @map("source_session_id") @db.Uuid
+  state           Int       @default(0) @db.SmallInt
+  due             DateTime  @default(now()) @db.Timestamptz(3)
+  stability       Float     @default(0)
+  difficulty      Float     @default(0)
+  scheduledDays   Int       @default(0) @map("scheduled_days")
+  learningSteps   Int       @default(0) @map("learning_steps")
+  reps            Int       @default(0)
+  lapses          Int       @default(0)
+  lastReview      DateTime? @map("last_review") @db.Timestamptz(3)
+  removedAt       DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs ReviewLog[]
+
+  @@unique([userId, itemKey])
+  @@index([userId, due])
+  @@map("review_cards")
+}
+
+/// feature 011 data-model.md: rating event log for retention & daily-new queries; never holds typed text.
+model ReviewLog {
+  id                 String   @id @default(uuid()) @db.Uuid
+  cardId             String   @map("card_id") @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  rating             Int      @db.SmallInt
+  stateBefore        Int      @map("state_before") @db.SmallInt
+  dueBefore          DateTime @map("due_before") @db.Timestamptz(3)
+  matched            Boolean?
+  stabilityAfter     Float    @map("stability_after")
+  difficultyAfter    Float    @map("difficulty_after")
+  scheduledDaysAfter Int      @map("scheduled_days_after")
+  reviewedAt         DateTime @default(now()) @map("reviewed_at") @db.Timestamptz(3)
+
+  card ReviewCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, reviewedAt])
+  @@map("review_logs")
 }

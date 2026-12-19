@@ -13,6 +13,11 @@ export function dayOf(instant: Date): string {
   return dayFormat.format(instant);
 }
 
+/** Midnight (`00:00:00.000+07:00`) at the start of `instant`'s Vietnam calendar day. */
+export function startOfVietnamDay(instant: Date): Date {
+  return new Date(`${dayOf(instant)}T00:00:00.000+07:00`);
+}
+
 /** Shifts a `YYYY-MM-DD` calendar date by `deltaDays` (handles month, year and leap boundaries). */
 export function shiftDay(day: string, deltaDays: number): string {
   const [year = 1970, month = 1, date = 1] = day.split('-').map(Number);

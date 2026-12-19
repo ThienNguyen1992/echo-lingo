@@ -61,17 +61,48 @@ describe('prisma/migrations', () => {
       .join('\n');
     const stripAlterDaily = (sql: string) =>
       sql.replace(/ALTER TABLE "progress_daily"[\s\S]*?;\s*\n?/g, '');
+    const stripPartialAndChecks = (sql: string) =>
+      sql
+        .replace(/ WHERE "removed_at" IS NULL/g, '')
+        .replace(
+          /ALTER TABLE "review_(?:cards|logs)" ADD CONSTRAINT "review_[^"]+_check"[^;]*;\s*\n?/g,
+          '',
+        );
     const committed = migrationFolders()
       .filter((folder) => !['0003_correction_mode', '0004_session_progress'].includes(folder))
       .map((folder) => {
         const sql = read(`prisma/migrations/${folder}/migration.sql`);
-        return folder === '0005_session_wpm' ? stripAlterDaily(sql) : sql;
+        if (folder === '0005_session_wpm') return stripAlterDaily(sql);
+        if (folder === '0006_review_cards') return stripPartialAndChecks(sql);
+        return sql;
       })
       .join('\n');
     expect(statements(committed)).toEqual(
       statements(withoutLater).filter((statement) => !statement.includes('"CorrectionMode"')),
     );
   }, 60_000);
+
+  // T005 (feature 011): spaced-review flashcards and rating logs.
+  it('0006_review_cards adds review_cards, review_logs, partial due index and check constraints', () => {
+    const sql = read('prisma/migrations/0006_review_cards/migration.sql');
+    expect(sql).toContain('CREATE TABLE "review_cards"');
+    expect(sql).toContain('CREATE TABLE "review_logs"');
+    expect(sql).toContain('CREATE UNIQUE INDEX "review_cards_user_id_item_key_key"');
+    expect(sql).toContain(
+      'CREATE INDEX "review_cards_user_id_due_idx" ON "review_cards"("user_id", "due") WHERE "removed_at" IS NULL',
+    );
+    expect(sql).toContain('CREATE INDEX "review_logs_user_id_reviewed_at_idx"');
+    expect(sql).toContain(
+      '"review_cards_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE',
+    );
+    expect(sql).toContain(
+      '"review_logs_card_id_fkey" FOREIGN KEY ("card_id") REFERENCES "review_cards"("id") ON DELETE CASCADE',
+    );
+    expect(sql).toContain('"review_cards_kind_check"');
+    expect(sql).toContain('"review_cards_item_group_check"');
+    expect(sql).toContain('"review_cards_state_check"');
+    expect(sql).toContain('"review_logs_rating_check"');
+  });
 
   // FB-15 (feature 010): speaking speed weighted average and session duration cache table.
   it('0005_session_wpm adds wpm_avg, wpm_weight and session_progress_weights', () => {

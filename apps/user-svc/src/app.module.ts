@@ -10,6 +10,7 @@ import { healthIndicators } from './health/health.config';
 import { PersistenceModule } from './persistence/persistence.module';
 import { ProfileModule } from './profile/profile.module';
 import { ProgressModule } from './progress/progress.module';
+import { ReviewModule } from './review/review.module';
 import { DemoLearnerSeeder } from './seed/demo-learner.seeder';
 
 export const SERVICE_NAME = 'user-svc';
@@ -28,6 +29,7 @@ export const DEFAULT_PORT = 4001;
     GoogleAuthModule,
     ProfileModule,
     ProgressModule,
+    ReviewModule,
   ],
   providers: [DemoLearnerSeeder],
 })
