@@ -1,26 +1,36 @@
 'use client';
 
 import { TOPIC_CATEGORIES, TOPIC_LEVELS, TOPIC_LIMITS, topicLevelOf } from '@echo-lingo/contracts';
-import type { CreateTopicRequest, Topic, TopicDraft, TopicLevel } from '@echo-lingo/contracts';
+import type {
+  CreateTopicRequest,
+  DocumentNote,
+  Topic,
+  TopicDraft,
+  TopicLevel,
+} from '@echo-lingo/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 
+import { TopicDocumentPicker } from '@/components/topics/topic-document-picker';
 import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth/auth-provider';
 import { PARTNER_NAME } from '@/lib/conversation/messages';
+import { documentErrorText } from '@/lib/topics/document';
 import { validateDraft } from '@/lib/topics/draft-validation';
 import type { DraftErrors } from '@/lib/topics/draft-validation';
 import { limitReachedText, refusalText } from '@/lib/topics/refusal-text';
 import {
   createTopic,
   createTopicDraft,
+  createTopicDraftFromDocument,
   fetchTopic,
   startTopic,
   updateTopic,
+  withoutDocumentNote,
 } from '@/lib/topics/topic-api';
-import { CATEGORY_LABEL, topicErrorText } from '@/lib/topics/topic-copy';
+import { CATEGORY_LABEL, documentNoteLabel, topicErrorText } from '@/lib/topics/topic-copy';
 
 interface DraftFailure {
   message: string;
@@ -39,21 +49,26 @@ const START_FAILED_TEXT =
 
 const RETRYABLE_CODES = new Set(['LLM_UNAVAILABLE', 'LLM_RATE_LIMITED']);
 
+function mapCodeToMessage(code: string, details: Record<string, unknown>): string {
+  if (code === 'TOPIC_REJECTED') {
+    return refusalText(typeof details.reason === 'string' ? details.reason : '');
+  }
+  if (code === 'TOPIC_LIMIT_REACHED') {
+    return limitReachedText(typeof details.retryAfterSec === 'number' ? details.retryAfterSec : 60);
+  }
+  return documentErrorText(code) ?? topicErrorText(code);
+}
+
 function mapDraftError(failure: unknown): DraftFailure {
   if (!(failure instanceof ApiError)) {
     return { message: topicErrorText('UPSTREAM_UNAVAILABLE'), retryable: true };
   }
   const code = failure.body?.code ?? 'UPSTREAM_UNAVAILABLE';
   const details = (failure.body?.details ?? {}) as Record<string, unknown>;
-  if (code === 'TOPIC_REJECTED') {
-    const reason = typeof details.reason === 'string' ? details.reason : '';
-    return { message: refusalText(reason), retryable: false };
-  }
-  if (code === 'TOPIC_LIMIT_REACHED') {
-    const sec = typeof details.retryAfterSec === 'number' ? details.retryAfterSec : 60;
-    return { message: limitReachedText(sec), retryable: false };
-  }
-  return { message: topicErrorText(code), retryable: RETRYABLE_CODES.has(code) };
+  return {
+    message: mapCodeToMessage(code, details),
+    retryable: RETRYABLE_CODES.has(code),
+  };
 }
 
 type EditorMode = 'create' | 'edit' | 'copy';
@@ -95,13 +110,39 @@ function topicToDraft(topic: Topic): TopicDraft {
 }
 
 function normalizeDraft(draft: TopicDraft): TopicDraft {
+  const clean = withoutDocumentNote(draft);
   return {
-    ...draft,
-    targetWords: draft.targetWords.map((w) => ({
+    ...clean,
+    targetWords: clean.targetWords.map((w) => ({
       text: w.text.trim().toLowerCase(),
       forms: w.forms.map((f) => f.trim().toLowerCase()).filter(Boolean),
     })),
   };
+}
+
+async function requestDraft({
+  request,
+  level,
+  file,
+}: {
+  request: string;
+  level: TopicLevel;
+  file: File | null;
+}): Promise<{ draft: TopicDraft; note: DocumentNote | null }> {
+  if (!file) {
+    return { draft: await createTopicDraft({ request, level }), note: null };
+  }
+  const created = await createTopicDraftFromDocument({ request, level, file });
+  return { draft: withoutDocumentNote(created), note: created.document };
+}
+
+function DocumentNoteBanner({ note }: { note: DocumentNote | null }) {
+  if (!note) return null;
+  return (
+    <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+      {documentNoteLabel(note)}
+    </p>
+  );
 }
 
 async function persistTopic({
@@ -153,30 +194,37 @@ export function TopicEditor({ editId, fromId }: { editId?: string; fromId?: stri
   );
 }
 
-function CreateEditor() {
-  const { user } = useAuth();
+function validateRequestText(trimmed: string): DraftFailure | null {
+  if (trimmed.length >= TOPIC_LIMITS.request.min && trimmed.length <= TOPIC_LIMITS.request.max) {
+    return null;
+  }
+  return {
+    message: `Mô tả chủ đề cần từ ${TOPIC_LIMITS.request.min} đến ${TOPIC_LIMITS.request.max} ký tự.`,
+    retryable: false,
+  };
+}
+
+function useTopicDraftCreator(defaultLevel: TopicLevel) {
   const [request, setRequest] = useState('');
-  const [level, setLevel] = useState<TopicLevel>(() =>
-    topicLevelOf(user?.profile.cefrLevel ?? 'B1'),
-  );
+  const [level, setLevel] = useState<TopicLevel>(defaultLevel);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [draft, setDraft] = useState<TopicDraft | null>(null);
+  const [documentNote, setDocumentNote] = useState<DocumentNote | null>(null);
   const [generating, setGenerating] = useState(false);
   const [failure, setFailure] = useState<DraftFailure | null>(null);
 
   const generate = async () => {
     const trimmed = request.trim();
-    if (trimmed.length < TOPIC_LIMITS.request.min || trimmed.length > TOPIC_LIMITS.request.max) {
-      setFailure({
-        message: `Mô tả chủ đề cần từ ${TOPIC_LIMITS.request.min} đến ${TOPIC_LIMITS.request.max} ký tự.`,
-        retryable: false,
-      });
-      return;
-    }
+    const invalid = validateRequestText(trimmed);
+    if (invalid) return setFailure(invalid);
     setGenerating(true);
     setFailure(null);
+    setFileError(null);
     try {
-      const next = await createTopicDraft({ request: trimmed, level });
-      setDraft(next);
+      const result = await requestDraft({ request: trimmed, level, file });
+      setDocumentNote(result.note);
+      setDraft(result.draft);
     } catch (err) {
       setFailure(mapDraftError(err));
     } finally {
@@ -184,18 +232,59 @@ function CreateEditor() {
     }
   };
 
-  if (draft) {
-    return <DraftForm draft={draft} onChange={setDraft} onBack={() => setDraft(null)} />;
+  return {
+    request,
+    setRequest,
+    level,
+    setLevel,
+    file,
+    fileError,
+    draft,
+    setDraft,
+    documentNote,
+    generating,
+    failure,
+    generate,
+    pickFile: (picked: File | null) => {
+      setFile(picked);
+      setFileError(null);
+      setFailure(null);
+    },
+    rejectFile: (msg: string) => {
+      setFile(null);
+      setFileError(msg);
+      setFailure(null);
+    },
+  };
+}
+
+function CreateEditor() {
+  const { user } = useAuth();
+  const s = useTopicDraftCreator(topicLevelOf(user?.profile.cefrLevel ?? 'B1'));
+
+  if (s.draft) {
+    return (
+      <DraftForm
+        draft={s.draft}
+        documentNote={s.documentNote}
+        onChange={s.setDraft}
+        onBack={() => s.setDraft(null)}
+      />
+    );
   }
   return (
     <RequestForm
-      request={request}
-      level={level}
-      generating={generating}
-      failure={failure}
-      onRequest={setRequest}
-      onLevel={setLevel}
-      onSubmit={() => void generate()}
+      request={s.request}
+      level={s.level}
+      file={s.file}
+      fileError={s.fileError}
+      generating={s.generating}
+      failure={s.failure}
+      onRequest={s.setRequest}
+      onLevel={s.setLevel}
+      onPickFile={s.pickFile}
+      onFileReject={s.rejectFile}
+      onSubmit={() => void s.generate()}
     />
   );
 }
@@ -256,18 +345,26 @@ function LoadedDraftForm({
 function RequestForm({
   request,
   level,
+  file,
+  fileError,
   generating,
   failure,
   onRequest,
   onLevel,
+  onPickFile,
+  onFileReject,
   onSubmit,
 }: {
   request: string;
   level: TopicLevel;
+  file: File | null;
+  fileError: string | null;
   generating: boolean;
   failure: DraftFailure | null;
   onRequest: (v: string) => void;
   onLevel: (v: TopicLevel) => void;
+  onPickFile: (file: File | null) => void;
+  onFileReject: (msg: string) => void;
   onSubmit: () => void;
 }) {
   return (
@@ -291,6 +388,13 @@ function RequestForm({
           className="rounded-lg border bg-card px-3 py-2 text-sm"
         />
       </div>
+      <TopicDocumentPicker
+        file={file}
+        disabled={generating}
+        error={fileError}
+        onPick={onPickFile}
+        onReject={onFileReject}
+      />
       <div className="flex flex-col gap-1.5 sm:w-44">
         <label htmlFor="topic-level" className="text-sm font-medium">
           Trình độ
@@ -331,6 +435,7 @@ function RequestForm({
 
 function DraftForm({
   draft,
+  documentNote = null,
   onChange,
   onBack,
   editId,
@@ -338,6 +443,7 @@ function DraftForm({
   submitLabel = 'Bắt đầu',
 }: {
   draft: TopicDraft;
+  documentNote?: DocumentNote | null;
   onChange: (next: TopicDraft) => void;
   onBack?: () => void;
   editId?: string;
@@ -386,6 +492,7 @@ function DraftForm({
         void start();
       }}
     >
+      <DocumentNoteBanner note={documentNote} />
       <BasicFields draft={draft} errors={errors} onChange={onChange} />
       <ScenarioFields draft={draft} errors={errors} onChange={onChange} />
       <GoalsField draft={draft} errors={errors} onChange={onChange} />

@@ -20,7 +20,7 @@
 | [010 session-feedback](010-session-feedback.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 7 / 7 | 72 / 76 | 🟡 phase 1–7 (`904c9f0`, `dc9859d`, `75bf0ce`, `47096e7`, `772f83f`, `dcff354`, `7fd213c`) đã push 2026-12-19; còn T070–T073 cần owner và model thật; nhánh gộp cũ `feature-10-session-feedback` đã push |
 | [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 4 / 4 | 25 / 27 | 🟡 phase 1–4 (`72f4da1`, `57cfbfd`, `2888971`, `44d7620`) đã push 2026-12-20; còn T026–T027 cần owner |
 | [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 9 / 9 | 61 / 65 | 🟡 phase 1–9 đã push (chưa có PR); còn 4 việc cần owner và khoá Gemini: T054, T058, T059, T065 |
-| [013 custom-topic-documents](013-custom-topic-documents.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 2 / 3 | 10 / 19 | 🟡 phase 1–2 (`50c84aa`, `PHASE2HASH`) đã commit, chưa push |
+| [013 custom-topic-documents](013-custom-topic-documents.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 3 / 3 | 17 / 19 | 🟡 phase 1–3 (`50c84aa`, `4cc2dfc`, `PHASE3HASH`) đã commit, chưa push; còn T018–T019 cần owner |
 | 014 weakness-practice | ❌ | — | — | ⚪ (nâng cao, nếu còn thời gian) |
 | 015 account-deletion | ❌ | — | — | ⚪ (mới: xóa tài khoản và dữ liệu) |
 

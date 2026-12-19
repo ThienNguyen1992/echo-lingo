@@ -1,4 +1,10 @@
-import { SessionDetail, Topic, TopicDraft, TopicPage } from '@echo-lingo/contracts';
+import {
+  DocumentTopicDraft,
+  SessionDetail,
+  Topic,
+  TopicDraft,
+  TopicPage,
+} from '@echo-lingo/contracts';
 import type {
   CreateTopicDraftRequest,
   CreateTopicRequest,
@@ -40,6 +46,34 @@ export function createTopicDraft(body: CreateTopicDraftRequest): Promise<TopicDr
     body: JSON.stringify(body),
     headers: { 'content-type': 'application/json' },
   });
+}
+
+/** `POST /api/topics/drafts/from-document`: multipart upload read in memory only. */
+export function createTopicDraftFromDocument({
+  request,
+  level,
+  file,
+}: {
+  request: string;
+  level: TopicLevel;
+  file: File;
+}): Promise<DocumentTopicDraft> {
+  const form = new FormData();
+  form.append('request', request);
+  form.append('level', level);
+  form.append('document', file, file.name);
+  return apiAuthed('/api/topics/drafts/from-document', DocumentTopicDraft, {
+    method: 'POST',
+    body: form,
+  });
+}
+
+/** Removes display-only `document` metadata before saving via strict `CreateTopicRequest`. */
+export function withoutDocumentNote(draft: TopicDraft | DocumentTopicDraft): TopicDraft {
+  if (!('document' in draft)) return draft;
+  const { document: dropped, ...saveable } = draft;
+  void dropped;
+  return saveable;
 }
 
 /** `POST /api/topics`: saves an own topic (reviewed if edited). */

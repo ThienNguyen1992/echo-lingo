@@ -34,3 +34,15 @@ export function defaultTopicLevel(cefrLevel: string | null | undefined): string 
 export function wordCountLabel(count: number): string {
   return `${count} từ vựng`;
 }
+
+/** Note shown alongside a draft generated from an attached document (never saved). */
+export function documentNoteLabel(note: {
+  fileName: string;
+  characters: number;
+  truncated: boolean;
+}): string {
+  if (note.truncated) {
+    return `Tệp "${note.fileName}": đã dùng 6000/${note.characters} ký tự đầu (phần còn lại đã cắt bớt).`;
+  }
+  return `Tệp "${note.fileName}": đã dùng ${note.characters} ký tự.`;
+}

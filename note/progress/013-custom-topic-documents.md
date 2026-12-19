@@ -2,15 +2,42 @@
 
 > Spec: `specs/013-custom-topic-documents/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Nguồn: `note/FEATURES.md` mục 18, `note/PLAN.md` dòng 39 và 013.
 > Mục tiêu: cho phép người học đính kèm một tài liệu (PDF, DOCX hoặc TXT, tối đa 2 MB) cùng mô tả khi tạo chủ đề tuỳ chỉnh; nội dung chỉ đọc trong bộ nhớ và không lưu hay ghi log.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1–2 đã commit.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1–3 đã commit (chưa push); còn T018–T019 của owner.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng chung và đọc nội dung tài liệu | T001–T005 | `feature-13-custom-topic-documents-phase-01-contracts-reading` | `50c84aa` | 🟡 đã commit, chưa push |
-| 02 | Prompt, bộ sinh bản nháp và endpoint | T006–T010 | `feature-13-custom-topic-documents-phase-02-draft-endpoint` | `PHASE2HASH` | 🟡 đã commit, chưa push |
-| 03 | Web, smoke, ADR, ảnh, cổng chất lượng, việc của owner | T011–T019 | — | — | ⚪ chưa làm |
+| 02 | Prompt, bộ sinh bản nháp và endpoint | T006–T010 | `feature-13-custom-topic-documents-phase-02-draft-endpoint` | `4cc2dfc` | 🟡 đã commit, chưa push |
+| 03 | Web, smoke, ADR, ảnh, cổng chất lượng, việc của owner | T011–T017 | `feature-13-custom-topic-documents-phase-03-web-verification` | `PHASE3HASH` | 🟡 đã commit, chưa push (T018–T019 của owner) |
+
+## Hướng dẫn test phase 3
+
+1. **Đính kèm tệp trên `/topics/new` (T011–T012)**:
+   - Tại form **"Tạo chủ đề của riêng bạn"**, nút **"Đính kèm tài liệu"** chấp nhận `.pdf,.docx,.txt`, hiển thị tên tệp + dung lượng và nút **"Bỏ tệp"**.
+   - Nếu chọn tệp sai định dạng hoặc vượt 2 MB, trình duyệt báo lỗi tiếng Việt ngay (giữ nguyên mô tả đã gõ) và không gửi lên máy chủ. Khi gửi tệp hợp lệ, form gọi multipart `POST /api/topics/drafts/from-document` (không tự đặt `Content-Type`), hiển thị ghi chú tên tệp, số ký tự đã dùng và `"đã cắt bớt"` khi vượt 6000 ký tự. Khi bấm **"Bắt đầu"**, `withoutDocumentNote` loại trường `document` trước khi `POST /api/topics`.
+   - Khi không đính kèm tệp hoặc bấm **"Bỏ tệp"**, form gọi lại `POST /api/topics/drafts` như cũ (`FR-014`). Mọi mã lỗi `DOCUMENT_*` trả về câu tiếng Việt hướng dẫn cách khắc phục và luôn giữ mô tả đã gõ.
+2. **Smoke, ADR & ảnh chụp màn hình (T013–T016)**:
+   - `scripts/smoke-topic-document.mjs` đã gắn vào `.github/workflows/ci.yml` ngay sau `smoke-review.mjs` (đã kiểm `node --check`, ESLint và Prettier).
+   - `docs/adr/0019-topic-from-document.md` và `docs/patterns.md` (2 hàng `Strategy` và `Adapter` cho feature 013) ghi rõ quyết định, giới hạn, phiên bản thư viện và trích đúng `FR`/`SC` theo `spec.md`.
+   - Chạy `$env:CAPTURE_FIGURES="1"; npx playwright test e2e/topic-document.spec.ts --workers=1` từ `apps/web` tạo 4 ảnh: `013-document-attached.png`, `013-document-draft-note.png`, `013-document-oversize.png`, `013-document-unreadable.png`.
+3. **Kết quả các cổng chất lượng đã chạy (T017)**:
+   - `npm run build --workspace=@echo-lingo/contracts` & `npm run typecheck`: đạt tất cả workspace.
+   - `npx eslint .`: 0 lỗi, 31 cảnh báo (giữ đúng mốc).
+   - `npx prettier --check apps packages scripts docs .github compose.yml note/progress`: đạt.
+   - `npx secretlint "note/**/*"`: đạt.
+   - `@echo-lingo/contracts`: 13 file, 234/234 test đạt.
+   - `conversation-svc`: 111 suite, 1086/1086 test đạt (7 snapshot).
+   - `api-gateway`: 28 suite, 132/132 test đạt.
+   - `user-svc`: 28 suite, 179/179 test đạt.
+   - `web` unit test (`node --test`): 77 suite, 282/282 test đạt (gồm `document.test.mjs`).
+   - `packages/py-common`: 68 đạt, 1 bỏ qua (`tests\test_audio.py:52` do thiếu `ffmpeg`).
+   - Playwright `e2e/topic-document.spec.ts e2e/topics-create.spec.ts e2e/topics.spec.ts e2e/topics-mine.spec.ts --workers=2`: 22 đạt, 8 bỏ qua (các test `figure:` khi chưa đặt `CAPTURE_FIGURES=1`).
+4. **Chưa chạy / việc của owner**:
+   - `scripts/smoke-topic-document.mjs` chưa chạy trên stack Docker thật (không bật Docker Desktop).
+   - Chưa chạy với model Gemini thật hay PostgreSQL thật (`test:int`) ở Phase 3.
+   - Còn `T018` (chạy model thật trên 5 tài liệu mẫu `SC-001`/`SC-002`, đo `SC-004` trên stack local, tìm tay DB/log cho `SC-005`) và `T019` (test 5 người học cho `SC-007` rồi merge) của owner.
 
 ## Hướng dẫn test phase 2
 
