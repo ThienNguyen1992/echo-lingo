@@ -119,6 +119,7 @@ export class ReportWorker {
       level: session.cefrLevel,
       messages: turns,
       savedMistakes,
+      durationSec: session.durationSec,
     });
     const result = await this.reports.saveAndEnqueue(draft, (report) => {
       const event = createEnvelope(

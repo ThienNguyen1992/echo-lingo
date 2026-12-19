@@ -7,6 +7,7 @@ export * from './events/index.js';
 export * from './health.js';
 export * from './image.js';
 export * from './pronunciation.js';
+export * from './report.js';
 export * from './socket.js';
 export * from './speech.js';
 export * from './topics.js';

@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import { createEnvelope, ROUTING_KEYS, USER_ID_HEADER } from '@echo-lingo/contracts';
+import {
+  createEnvelope,
+  ReadySessionReport,
+  ROUTING_KEYS,
+  USER_ID_HEADER,
+} from '@echo-lingo/contracts';
 import request from 'supertest';
 
 import { ReportWorker } from '../src/reports/report.worker';
@@ -74,6 +79,14 @@ describe('GET /sessions/:id/report', () => {
       avgPronunciationScore: 82.5,
     });
     expect(ready.body.vocabulary.length).toBeGreaterThan(0);
+    // Report v2: the body is the shared contract, and the table is counted from the review items.
+    const body = ReadySessionReport.parse(ready.body);
+    const mistakes = body.reviewItems.filter((item) => item.kind === 'mistake');
+    expect(mistakes.length).toBeGreaterThan(0);
+    expect(body.pointsToPractise).toBe(mistakes.length);
+    expect(Object.values(body.reviewTable).reduce((sum, n) => sum + n, 0)).toBe(mistakes.length);
+    expect(body.reviewItems.some((item) => item.kind === 'word')).toBe(true);
+    expect(body.practiceMinutes).toBeGreaterThanOrEqual(0);
     expect(
       v.t.events.published.some(
         (e: unknown) => (e as { type?: string }).type === ROUTING_KEYS.SESSION_REPORT_READY,

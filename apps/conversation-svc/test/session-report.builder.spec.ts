@@ -111,4 +111,44 @@ describe('SessionReportBuilder (FB-07, FB-11)', () => {
     expect(report.avgTurnWords).toBe(6);
     expect(report.avgPronunciationScore).toBe(85);
   });
+
+  it('adds practice minutes, real good phrases and the review items (report v2)', async () => {
+    const { builder } = makeBuilder(new FakeStructuredLlm(), null);
+    const report = await builder.buildForSession({
+      sessionId: 'sess-1',
+      userId: 'user-1',
+      level: 'B1',
+      durationSec: 150,
+      messages: [
+        { ...learnerMsg('p1', 1, 'That sounds like a plan!'), author: 'partner' },
+        learnerMsg('m1', 2, 'Yesterday I go to the supermarket.'),
+        learnerMsg('m2', 3, 'I bought fresh apples and bananas.'),
+        learnerMsg('m3', 4, 'It was very crowded there.'),
+      ],
+    });
+
+    expect(report.practiceMinutes).toBe(3);
+    expect(report.goodPhrases).toEqual(FAKE_REPORT_ANALYSIS.goodPhrases);
+    expect(report.reviewItems.map((item) => item.kind)).toEqual([
+      'mistake',
+      'word',
+      'word',
+      'phrase',
+    ]);
+    expect(report.reviewItems[0]).toMatchObject({ group: 'grammar' });
+  });
+
+  it('has no good phrases, no review items from the model and 0 minutes for a short report', async () => {
+    const { builder } = makeBuilder(new FakeStructuredLlm());
+    const report = await builder.buildForSession({
+      sessionId: 'sess-1',
+      userId: 'user-1',
+      level: 'B1',
+      durationSec: null,
+      messages: [learnerMsg('m1', 1, 'Hello Sam!')],
+    });
+    expect(report.goodPhrases).toEqual([]);
+    expect(report.reviewItems).toEqual([]);
+    expect(report.practiceMinutes).toBe(0);
+  });
 });

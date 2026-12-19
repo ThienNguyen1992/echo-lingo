@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
 import type { PrismaService } from '../src/persistence/prisma.service';
-import type { SessionReportRecord, SessionReportStatus } from '../src/persistence/records';
+import type {
+  ReportCorrectionItem,
+  SessionReportRecord,
+  SessionReportStatus,
+} from '../src/persistence/records';
 import { PrismaSessionReportRepository } from '../src/persistence/session-report.repository';
 
 import {
@@ -9,7 +13,7 @@ import {
   InMemorySessionRepository,
   InMemoryStore,
 } from './support/in-memory-repositories';
-import { sessionReportContract } from './support/session-report-contract';
+import { readyReport, sessionReportContract } from './support/session-report-contract';
 
 describe('SessionReportRepository (in memory)', () => {
   sessionReportContract(() => {
@@ -31,9 +35,32 @@ describe('SessionReportRepository (in memory)', () => {
   });
 });
 
-interface FakeRow extends Omit<SessionReportRecord, 'corrections' | 'vocabulary'> {
+interface FakeRow extends Omit<
+  SessionReportRecord,
+  'corrections' | 'vocabulary' | 'goodPhrases' | 'reviewItems'
+> {
   corrections: unknown;
   vocabulary: unknown;
+  goodPhrases: unknown;
+  reviewItems: unknown;
+}
+
+/** What PostgreSQL fills in for the columns a create leaves out (their defaults). */
+const ROW_DEFAULTS = {
+  summary: '',
+  corrections: [],
+  vocabulary: [],
+  goodPhrases: [],
+  reviewItems: [],
+  practiceMinutes: 0,
+  wordsPerMinute: null,
+  fillerCount: 0,
+  avgTurnWords: 0,
+  avgPronunciationScore: null,
+};
+
+function newRow(create: Partial<FakeRow> & { sessionId: string; status: SessionReportStatus }) {
+  return { ...ROW_DEFAULTS, ...create, id: randomUUID(), createdAt: new Date() } as FakeRow;
 }
 
 function createFakePrisma(sessions: Map<string, string>) {
@@ -49,21 +76,7 @@ function createFakePrisma(sessions: Map<string, string>) {
       update: Partial<FakeRow>;
     }) => {
       const existing = rows.get(where.sessionId);
-      const next: FakeRow = existing
-        ? { ...existing, ...update }
-        : {
-            id: randomUUID(),
-            sessionId: create.sessionId,
-            status: create.status,
-            summary: create.summary ?? '',
-            corrections: create.corrections ?? [],
-            vocabulary: create.vocabulary ?? [],
-            wordsPerMinute: create.wordsPerMinute ?? null,
-            fillerCount: create.fillerCount ?? 0,
-            avgTurnWords: create.avgTurnWords ?? 0,
-            avgPronunciationScore: create.avgPronunciationScore ?? null,
-            createdAt: new Date(),
-          };
+      const next: FakeRow = existing ? { ...existing, ...update } : newRow(create);
       rows.set(where.sessionId, next);
       return Promise.resolve({ ...next });
     },
@@ -79,6 +92,9 @@ function createFakePrisma(sessions: Map<string, string>) {
           summary: '',
           corrections: [],
           vocabulary: [],
+          goodPhrases: [],
+          reviewItems: [],
+          practiceMinutes: 0,
           wordsPerMinute: null,
           fillerCount: 0,
           avgTurnWords: 0,
@@ -119,5 +135,17 @@ describe('PrismaSessionReportRepository (adapter contract)', () => {
         return Promise.resolve({ userId, sessionId });
       },
     };
+  });
+
+  it('reads a mistake stored before report v2 (no category) as "other"', async () => {
+    const owners = new Map<string, string>();
+    const repository = new PrismaSessionReportRepository(createFakePrisma(owners));
+    const sessionId = randomUUID();
+    owners.set(sessionId, randomUUID());
+    const old = { original: 'a', corrected: 'b', explanationVi: 'c', type: 'grammar' };
+    await repository.upsert(
+      readyReport(sessionId, { corrections: [old as unknown as ReportCorrectionItem] }),
+    );
+    expect((await repository.findBySessionId(sessionId))?.corrections[0]?.category).toBe('other');
   });
 });

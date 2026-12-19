@@ -10,6 +10,7 @@ import type {
   MessageState,
   MistakeCategory,
   MistakeKind,
+  ReviewItem,
   SessionStatus,
   SttWord,
   TargetWord,
@@ -179,6 +180,8 @@ export interface ReportCorrectionItem {
   corrected: string;
   explanationVi: string;
   type: MistakeKind;
+  /** Feature 010 report v2: reports stored before it have none and read as `other`. */
+  category: MistakeCategory;
 }
 
 /** Feature 010 (FB-04): one useful word or phrase extracted for the session report. */
@@ -186,6 +189,12 @@ export interface ReportVocabularyItem {
   phrase: string;
   meaningVi: string;
   example: string;
+}
+
+/** Feature 010 report v2: a natural phrase the partner used. */
+export interface ReportGoodPhraseItem {
+  phrase: string;
+  meaningVi: string;
 }
 
 /**
@@ -198,6 +207,12 @@ export interface SessionReportRecord {
   summary: string;
   corrections: ReportCorrectionItem[];
   vocabulary: ReportVocabularyItem[];
+  /** Feature 010 report v2: natural phrases the partner used. */
+  goodPhrases: ReportGoodPhraseItem[];
+  /** Feature 010 report v2: what is worth reviewing, in the stable form of feature 011. */
+  reviewItems: ReviewItem[];
+  /** Whole minutes of the session. */
+  practiceMinutes: number;
   /** Null when the session has no spoken turns with duration (typing-only). */
   wordsPerMinute: number | null;
   fillerCount: number;

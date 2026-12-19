@@ -4,7 +4,7 @@
 > Mục tiêu: đối tác AI đưa ảnh thật (Unsplash, dự phòng Pexels) khi ảnh giúp hiểu hơn; có chế độ "Image talk" dẫn 3 bước Mô tả → Đoán → Ý kiến như phần tả tranh IELTS; người học tự tải ảnh của mình lên (jpg/png/webp ≤ 5 MB, không lưu trên máy chủ); đối tác thực sự nhìn ảnh để hỏi và sửa câu mô tả.
 > Phụ thuộc: 006 (tool, media-svc, cache), 003–005 (lượt hội thoại, socket, chế độ), 012 (chế độ sửa lỗi), 002 (cấp độ).
 > Xong khi: ảnh chỉ hiện khi có ích (≤ 1 trong 20 câu thường); "Ảnh khác" không lặp; Image talk đi đủ 3 bước, chỉ báo khớp; ảnh tải lên không để lại bản sao nào; Unsplash lỗi thì sang Pexels; cùng chủ đề trong 24 giờ không tìm lại; đo trên 10 ảnh: câu hỏi mở đầu nhắc ≥ 9/10 chi tiết nhìn thấy, không bịa.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–5 đã commit (51/87 task, còn T006 cần owner); chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–9 đã commit (81/87 task; còn T006, T084–T087 cần owner và T082 chưa xác minh lại); chưa push.
 
 ## Quyết định đã chốt
 
@@ -26,10 +26,10 @@
 | 03 | US1: ảnh thật khi có ích (tool `show_image`, sự kiện `images`, thẻ ảnh, nhãn, ghi công, phóng to) | T023–T036 | `feature-07-image-discussion-phase-03-us1-pictures-when-helpful` | `d695b0f` | 🟡 đã commit, chưa push |
 | 04 | US3: "Ảnh khác" không lặp | T037–T040 | `feature-07-image-discussion-phase-04-us3-another-picture` | `aae5075` | 🟡 đã commit, chưa push |
 | 05 | US2: Image talk 3 bước, chủ đề, chỉ báo bước | T041–T052 | `feature-07-image-discussion-phase-05-us2-image-talk` | `bf63c9b` | 🟡 đã commit, chưa push |
-| 06 | US4: tải ảnh của mình, kiểm tra, xoá EXIF, không lưu | T053–T062 | `feature-07-image-discussion-phase-06-us4-own-photo` | — | ⚪ chưa làm |
-| 07 | US5: không tìm được ảnh thì nói nhẹ nhàng, dự phòng Pexels | T063–T068 | `feature-07-image-discussion-phase-07-us5-failures` | — | ⚪ chưa làm |
-| 08 | US6: cùng chủ đề không tìm lại, giới hạn theo người học, chặn `/api/media/images` | T069–T074 | `feature-07-image-discussion-phase-08-us6-reuse` | — | ⚪ chưa làm |
-| 09 | Hoàn thiện: bộ 10 ảnh và 30 câu, script đo, ADR, smoke, coverage, ảnh báo cáo, converge | T075–T087 | `feature-07-image-discussion-phase-09-polish` | — | ⚪ chưa làm |
+| 06 | US4: tải ảnh của mình, kiểm tra, xoá EXIF, không lưu | T053–T062 | `feature-07-image-discussion-phase-06-us4-own-photo` | `493e7ce` | 🟡 đã commit, chưa push |
+| 07 | US5: không tìm được ảnh thì nói nhẹ nhàng, dự phòng Pexels | T063–T068 | `feature-07-image-discussion-phase-07-us5-failures` | `737a659` | 🟡 đã commit, chưa push |
+| 08 | US6: cùng chủ đề không tìm lại, giới hạn theo người học, chặn `/api/media/images` | T069–T074 | `feature-07-image-discussion-phase-08-us6-reuse-private` | `dff6ea0` | 🟡 đã commit, chưa push |
+| 09 | Hoàn thiện: bộ 10 ảnh và 30 câu, script đo, ADR, smoke, coverage, ảnh báo cáo, converge | T075–T087 | `feature-07-image-discussion-phase-09-polish` | `ce84ad5` | 🟡 đã commit, chưa push |
 
 Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T087.
 
@@ -166,11 +166,57 @@ Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T
 
 **Checkpoint:** chọn một chủ đề, đi hết ba bước tới phần kết thúc, bấm Ảnh khác và về bước 1; tải lại vẫn đúng bước và đúng ảnh.
 
+## Phase 6 — US4: ảnh của chính bạn 🟡 (T053–T062)
+
+**Đã làm:** nút "Thêm ảnh của bạn" cạnh ô nhập, xem trước ảnh kèm lời nhắn không bắt buộc và lời nhắc một lần ("ảnh không được lưu trên máy chủ"). Máy chủ đọc định dạng từ byte, từ chối trên 5 MB, mã hoá lại bằng `sharp` (xoay, tối đa 1568 px, không giữ EXIF/GPS); byte chỉ nằm trong bộ nhớ tạm của `conversation-svc` và bị xoá khi kết thúc cuộc trò chuyện. PostgreSQL chỉ giữ dấu `{kind: 'upload'}`. Tải lại trang chỉ còn dòng "Ảnh của bạn · không được lưu trên máy chủ". Dùng được ở mọi chế độ.
+
+| # | Kiểm tra | Lệnh | Mong đợi |
+|---|---|---|---|
+| 6.1 | Kiểm tra và mã hoá ảnh, không lộ EXIF, không lưu byte (T053–T055) | `cd apps/conversation-svc; npx jest image-upload upload-privacy` | pass |
+| 6.2 | Gateway chuyển ảnh, từ chối ảnh lớn/sai loại, giới hạn lượt (T056) | `cd apps/api-gateway; npx jest image-upload` | pass |
+| 6.3 | Trình duyệt: xem trước, lời nhắc một lần, từ chối cục bộ không gửi gì, tải lại (T057) | `cd apps/web; npx playwright test upload` | pass |
+
+**Chưa kiểm chứng:** Gemini thật chưa nhìn ảnh người học (T006, owner).
+
+## Phase 7 — US5: không có ảnh thì nói nhẹ nhàng 🟡 (T063–T068)
+
+**Đã làm:** các kết quả `missing`, `none`, `unavailable`, `limit` của `show_image` đều kết thúc bằng lời của đối tác, không nêu tên dịch vụ; Image talk mở đầu không có ảnh gợi ý ảnh khác, chủ đề khác hoặc ảnh của bạn; ảnh không tải được vẫn giữ khung, nhãn và nguồn, kèm "Ảnh này không còn hiển thị được".
+
+| # | Kiểm tra | Lệnh | Mong đợi |
+|---|---|---|---|
+| 7.1 | Dự phòng giữa hai dịch vụ ảnh (T063) | `cd apps/media-svc; npx jest image-fallback` | 7 pass |
+| 7.2 | Các trạng thái lỗi từ đầu đến cuối (T064) | `cd apps/conversation-svc; npx jest image-failures` | pass |
+| 7.3 | Ảnh 404 giữ khung và hội thoại tiếp tục (T065) | `cd apps/web; npx playwright test images` | pass |
+
+## Phase 8 — US6: dùng lại kết quả, tìm riêng tư 🟡 (T069–T074)
+
+**Đã làm:** cùng chủ đề (đã chuẩn hoá) chỉ tìm một lần; người học bị giới hạn 20 lần tìm thật mỗi giờ (trúng cache không tính); `/api/media/images/*` trả 404 cho trình duyệt; báo cáo dùng ảnh Unsplash gửi một lần mỗi ảnh, không chặn câu trả lời.
+
+| # | Kiểm tra | Lệnh | Mong đợi |
+|---|---|---|---|
+| 8.1 | Cache, hạn mức, số liệu usage (T069, T074) | `cd apps/media-svc; npx jest images.service` | 4 pass |
+| 8.2 | Gateway chặn đường tìm ảnh (T070) | `cd apps/api-gateway; npx jest media-images-routes` | pass |
+| 8.3 | Báo cáo dùng ảnh (T071, T072) | `cd apps/conversation-svc; npx jest image-report` | pass |
+
+## Phase 9 — Hoàn thiện 🟡 (T075–T081, T083)
+
+**Đã làm:** bộ 10 ảnh và 30 câu đánh giá, script `eval-image-*`, `measure-images`, `smoke-images` (có bước CI), ngưỡng coverage 70 % cho `src/images`, ADR 0016, ảnh báo cáo `007-*.png`. Mới chạy trên mô hình giả.
+
+| # | Kiểm tra | Lệnh | Mong đợi |
+|---|---|---|---|
+| 9.1 | Script đo và đánh giá | `npm run test:scripts` | 78 pass |
+| 9.2 | Coverage | `cd apps/media-svc; npm run test:coverage` (và `apps/conversation-svc`) | trên 70 % |
+| 9.3 | Cổng cuối | `npm run typecheck; npx eslint .; npx prettier --check apps packages scripts docs .github compose.yml note/progress` | 0 lỗi, 31 cảnh báo (mức nền) |
+
+**Chưa làm / chưa kiểm chứng:** T082 (chạy quickstart) chưa tick vì nhật ký bên dưới do công cụ khác ghi và chưa được chạy lại; `smoke-images.mjs` chưa chạy (cần stack Docker); số liệu với Gemini, Unsplash, Pexels thật và bài thử hành lang (T084–T087) thuộc owner.
+
 ## Hướng dẫn test
 
 Điền sau mỗi phase. Kịch bản chạy tay đầy đủ nằm ở `specs/007-image-discussion/quickstart.md` (tám mục: ảnh khi có ích, ảnh khác, Image talk, ảnh của mình, không tìm được ảnh, tái dùng và hạn mức, khoá thật, test tự động).
 
 ## Nhật ký chạy quickstart
+
+> Chưa được chạy lại và xác minh (T082): ghi bởi công cụ đã làm phần việc, cần owner hoặc một lượt chạy kiểm tra lại.
 
 Chạy thủ công các mục 1–6 của `specs/007-image-discussion/quickstart.md` trên stack cục bộ (`user-svc`, `conversation-svc`, `media-svc`, `api-gateway` bản build `dist/`, PostgreSQL 5432, Redis/RabbitMQ/MinIO qua WSL; `LLM_PROVIDER=fake`, không đặt khoá ảnh thật): **20/20 bước kiểm tra đạt**, lưu ý hai script Phase 9 (`scripts/smoke-images.mjs` — T078 và `scripts/measure-images.mjs` — T077) chưa tạo ở giai đoạn này nên mục 4.5 và 6.1 được kiểm tra trực tiếp qua gateway + `GET http://localhost:4003/images/usage`.
 

@@ -1,47 +1,28 @@
-import { MISTAKE_LIMITS, MistakeKind, Uuid } from '@echo-lingo/contracts';
+import { GoodPhrase, REPORT_LIMITS, ReportCorrection, ReportWord } from '@echo-lingo/contracts';
+import type { ReadySessionReport } from '@echo-lingo/contracts';
 import { z } from 'zod';
 
 /**
- * Internal Zod proposal for feature 010 (FB-04) session reports, matching the style of
- * `packages/contracts/src/corrections.ts`. Kept inside `conversation-svc` until `packages/contracts`
- * is updated for web & gateway.
+ * The report shapes live in `packages/contracts` (shared with the gateway and the web app). This file
+ * keeps the names conversation-svc already uses and adds the shape of the model's answer.
  */
-export const REPORT_LIMITS = {
-  summary: { min: 1, max: 600 },
-  original: MISTAKE_LIMITS.said,
-  corrected: MISTAKE_LIMITS.corrected,
-  explanationVi: MISTAKE_LIMITS.explanationVi,
-  phrase: { min: 1, max: 120 },
-  meaningVi: { min: 1, max: 200 },
-  example: { min: 1, max: 300 },
-  maxCorrections: 15,
-  maxVocabulary: 10,
-} as const;
+export { REPORT_LIMITS };
 
-const bounded = ({ min, max }: { min: number; max: number }) => z.string().trim().min(min).max(max);
-
-/** One mistake summary entry returned by report analysis or reused from feature 012 `mistakes`. */
-export const ReportCorrectionSchema = z.object({
-  original: bounded(REPORT_LIMITS.original),
-  corrected: bounded(REPORT_LIMITS.corrected),
-  explanationVi: bounded(REPORT_LIMITS.explanationVi),
-  type: MistakeKind,
-});
-export type ReportCorrection = z.infer<typeof ReportCorrectionSchema>;
+/** One mistake of the report, reused from feature 012 `mistakes` or found by the analysis. */
+export const ReportCorrectionSchema = ReportCorrection;
+export type { ReportCorrection };
 
 /** One useful word or phrase learned/encountered in the conversation. */
-export const ReportVocabularySchema = z.object({
-  phrase: bounded(REPORT_LIMITS.phrase),
-  meaningVi: bounded(REPORT_LIMITS.meaningVi),
-  example: bounded(REPORT_LIMITS.example),
-});
-export type ReportVocabulary = z.infer<typeof ReportVocabularySchema>;
+export const ReportVocabularySchema = ReportWord;
+export type ReportVocabulary = ReportWord;
 
-/** Structured JSON output requested from the LLM during post-session transcript analysis (FB-04). */
+/** Structured JSON output requested from the LLM during post-session transcript analysis (FB-04, report v2). */
 export const ReportAnalysisSchema = z.object({
-  summary: bounded(REPORT_LIMITS.summary),
+  summary: z.string().trim().min(REPORT_LIMITS.summary.min).max(REPORT_LIMITS.summary.max),
   corrections: z.array(ReportCorrectionSchema).max(REPORT_LIMITS.maxCorrections),
   vocabulary: z.array(ReportVocabularySchema).max(REPORT_LIMITS.maxVocabulary),
+  /** Natural phrases of the partner; a model that leaves them out still gives a usable report. */
+  goodPhrases: z.array(GoodPhrase).max(REPORT_LIMITS.maxGoodPhrases).default([]),
 });
 export type ReportAnalysis = z.infer<typeof ReportAnalysisSchema>;
 
@@ -51,25 +32,9 @@ export const REPORT_ANALYSIS_JSON_SCHEMA = z.toJSONSchema(ReportAnalysisSchema) 
   unknown
 >;
 
-/** Readiness states of an asynchronous session report (candidate for `packages/contracts`). */
+/** Readiness states of an asynchronous session report. */
 export const SESSION_REPORT_STATUSES = ['pending', 'ready', 'short'] as const;
 export const SessionReportStatusSchema = z.enum(SESSION_REPORT_STATUSES);
 
-/**
- * Full REST/socket report payload candidate for `packages/contracts`:
- * - `GET /api/sessions/:id/report` (202 `{ status: 'pending' }`, 200 full report)
- * - WebSocket `report:ready` (`{ sessionId }`)
- */
-export const SessionReportSchema = z.object({
-  sessionId: Uuid,
-  status: SessionReportStatusSchema,
-  summary: z.string().max(REPORT_LIMITS.summary.max),
-  corrections: z.array(ReportCorrectionSchema),
-  vocabulary: z.array(ReportVocabularySchema),
-  wordsPerMinute: z.number().min(0).nullable(),
-  fillerCount: z.number().int().min(0),
-  avgTurnWords: z.number().min(0),
-  avgPronunciationScore: z.number().min(0).max(100).nullable(),
-  createdAt: z.iso.datetime(),
-});
-export type SessionReportPayload = z.infer<typeof SessionReportSchema>;
+/** `GET /api/sessions/:id/report` answers 200 with this once the report is `ready` or `short`. */
+export type SessionReportPayload = ReadySessionReport;

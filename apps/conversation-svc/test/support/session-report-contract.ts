@@ -25,6 +25,7 @@ export function readyReport(
         corrected: 'Yesterday I went to the market.',
         explanationVi: 'Dùng quá khứ đơn "went" cho sự việc xảy ra hôm qua.',
         type: 'grammar',
+        category: 'tense',
       },
     ],
     vocabulary: [
@@ -34,6 +35,9 @@ export function readyReport(
         example: 'They sell fresh produce every morning.',
       },
     ],
+    goodPhrases: [{ phrase: 'no worries', meaningVi: 'đừng lo' }],
+    reviewItems: [],
+    practiceMinutes: 6,
     wordsPerMinute: 112.5,
     fillerCount: 2,
     avgTurnWords: 14.2,
@@ -47,6 +51,7 @@ export function readyReport(
  */
 export function sessionReportContract(setup: () => SessionReportTestHarness): void {
   storageCases(setup);
+  reportV2Cases(setup);
   accessCases(setup);
 }
 
@@ -95,6 +100,53 @@ function storageCases(setup: () => SessionReportTestHarness): void {
     expect(loaded).toEqual(saved);
     expect(loaded?.wordsPerMinute).toBeNull();
     expect(loaded?.avgPronunciationScore).toBeNull();
+  });
+}
+
+/** The report v2 fields are stored and read back as written, and their limits hold. */
+function reportV2Cases(setup: () => SessionReportTestHarness): void {
+  it('stores good phrases, review items and practice minutes (report v2)', async () => {
+    const { repository, session } = setup();
+    const { sessionId, userId } = await session();
+    const reviewItems = [
+      {
+        itemKey: '0123456789abcdef',
+        kind: 'mistake' as const,
+        group: 'grammar' as const,
+        prompt: 'Yesterday I go to the market.',
+        answer: 'Yesterday I went to the market.',
+      },
+    ];
+    await repository.upsert(readyReport(sessionId, { reviewItems }));
+
+    const loaded = await repository.findBySession(userId, sessionId);
+    expect(loaded?.goodPhrases).toEqual([{ phrase: 'no worries', meaningVi: 'đừng lo' }]);
+    expect(loaded?.reviewItems).toEqual(reviewItems);
+    expect(loaded?.practiceMinutes).toBe(6);
+    expect(loaded?.corrections[0]?.category).toBe('tense');
+  });
+
+  it('refuses negative minutes and too many phrases or review items', async () => {
+    const { repository, session } = setup();
+    const { sessionId } = await session();
+    const phrase = { phrase: 'no worries', meaningVi: 'đừng lo' };
+    const item = {
+      itemKey: '0123456789abcdef',
+      kind: 'word' as const,
+      group: 'vocabulary' as const,
+      prompt: 'p',
+      answer: 'a',
+    };
+    for (const patch of [
+      { practiceMinutes: -1 },
+      { practiceMinutes: 1.5 },
+      { goodPhrases: Array.from({ length: 7 }, () => phrase) },
+      { reviewItems: Array.from({ length: 41 }, () => item) },
+    ]) {
+      await expect(repository.upsert(readyReport(sessionId, patch))).rejects.toBeInstanceOf(
+        InvalidSessionReport,
+      );
+    }
   });
 }
 

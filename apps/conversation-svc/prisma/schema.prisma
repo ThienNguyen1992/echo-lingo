@@ -328,10 +328,16 @@ model SessionReport {
   summary               String              @default("")
   corrections           Json                @default("[]")
   vocabulary            Json                @default("[]")
+  /// Feature 010 report v2: natural phrases the partner used (at most 6, checked in the migration).
+  goodPhrases           Json                @default("[]") @map("good_phrases")
+  /// Feature 010 report v2: the items for the "to review" table and feature 011 (at most 40).
+  reviewItems           Json                @default("[]") @map("review_items")
   wordsPerMinute        Float?              @map("words_per_minute")
   fillerCount           Int                 @default(0) @map("filler_count")
   avgTurnWords          Float               @default(0) @map("avg_turn_words")
   avgPronunciationScore Float?              @map("avg_pronunciation_score")
+  /// Feature 010 report v2: whole minutes of the session.
+  practiceMinutes       Int                 @default(0) @map("practice_minutes")
   createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   session               Session             @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 

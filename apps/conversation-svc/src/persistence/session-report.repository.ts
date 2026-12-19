@@ -1,3 +1,5 @@
+import { REPORT_LIMITS } from '@echo-lingo/contracts';
+import type { ReviewItem } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import type { InputJsonValue } from '../generated/prisma/internal/prismaNamespace';
@@ -5,6 +7,7 @@ import type { InputJsonValue } from '../generated/prisma/internal/prismaNamespac
 import { PrismaService } from './prisma.service';
 import type {
   ReportCorrectionItem,
+  ReportGoodPhraseItem,
   ReportVocabularyItem,
   SessionReportRecord,
   SessionReportStatus,
@@ -30,6 +33,19 @@ function checkOptionalNonNegative(value: number | null, label: string): void {
   }
 }
 
+/** The report v2 rules (data-model.md SessionReport.practice_minutes, good_phrases, review_items). */
+function checkReportV2(item: NewSessionReport): void {
+  if (!Number.isInteger(item.practiceMinutes) || item.practiceMinutes < 0) {
+    throw new InvalidSessionReport('practiceMinutes must be a non-negative integer');
+  }
+  if (item.goodPhrases.length > REPORT_LIMITS.maxGoodPhrases) {
+    throw new InvalidSessionReport('too many good phrases');
+  }
+  if (item.reviewItems.length > REPORT_LIMITS.maxReviewItems) {
+    throw new InvalidSessionReport('too many review items');
+  }
+}
+
 /** Application-side validation shared by both the Prisma and in-memory adapters. */
 export function prepareSessionReport(item: NewSessionReport): NewSessionReport {
   if (!VALID_STATUSES.has(item.status)) {
@@ -39,6 +55,7 @@ export function prepareSessionReport(item: NewSessionReport): NewSessionReport {
   if (!Number.isInteger(item.fillerCount) || item.fillerCount < 0) {
     throw new InvalidSessionReport('fillerCount must be a non-negative integer');
   }
+  checkReportV2(item);
   if (!Number.isFinite(item.avgTurnWords) || item.avgTurnWords < 0) {
     throw new InvalidSessionReport('avgTurnWords must be non-negative');
   }
@@ -51,6 +68,8 @@ export function prepareSessionReport(item: NewSessionReport): NewSessionReport {
     summary: item.summary.trim(),
     corrections: item.corrections.map((c) => ({ ...c })),
     vocabulary: item.vocabulary.map((v) => ({ ...v })),
+    goodPhrases: item.goodPhrases.map((p) => ({ ...p })),
+    reviewItems: item.reviewItems.map((r) => ({ ...r })),
   };
 }
 
@@ -149,6 +168,9 @@ function toPrismaData(item: NewSessionReport) {
     summary: item.summary,
     corrections: item.corrections as unknown as InputJsonValue,
     vocabulary: item.vocabulary as unknown as InputJsonValue,
+    goodPhrases: item.goodPhrases as unknown as InputJsonValue,
+    reviewItems: item.reviewItems as unknown as InputJsonValue,
+    practiceMinutes: item.practiceMinutes,
     wordsPerMinute: item.wordsPerMinute,
     fillerCount: item.fillerCount,
     avgTurnWords: item.avgTurnWords,
@@ -163,6 +185,9 @@ function toRecord(row: {
   summary: string;
   corrections: unknown;
   vocabulary: unknown;
+  goodPhrases: unknown;
+  reviewItems: unknown;
+  practiceMinutes: number;
   wordsPerMinute: number | null;
   fillerCount: number;
   avgTurnWords: number;
@@ -174,12 +199,24 @@ function toRecord(row: {
     sessionId: row.sessionId,
     status: row.status,
     summary: row.summary,
-    corrections: (Array.isArray(row.corrections) ? row.corrections : []) as ReportCorrectionItem[],
+    corrections: readCorrections(row.corrections),
     vocabulary: (Array.isArray(row.vocabulary) ? row.vocabulary : []) as ReportVocabularyItem[],
+    goodPhrases: (Array.isArray(row.goodPhrases) ? row.goodPhrases : []) as ReportGoodPhraseItem[],
+    reviewItems: (Array.isArray(row.reviewItems) ? row.reviewItems : []) as ReviewItem[],
+    practiceMinutes: row.practiceMinutes,
     wordsPerMinute: row.wordsPerMinute,
     fillerCount: row.fillerCount,
     avgTurnWords: row.avgTurnWords,
     avgPronunciationScore: row.avgPronunciationScore,
     createdAt: row.createdAt,
   };
+}
+
+/** A mistake stored before report v2 has no category: it reads as `other` (data-model.md ReportCorrection.category). */
+function readCorrections(value: unknown): ReportCorrectionItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((c: Partial<ReportCorrectionItem>) => ({
+    ...(c as ReportCorrectionItem),
+    category: c.category ?? 'other',
+  }));
 }

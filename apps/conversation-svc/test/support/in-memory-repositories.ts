@@ -692,6 +692,9 @@ export class InMemorySessionReportRepository extends SessionReportRepository {
       summary: '',
       corrections: [],
       vocabulary: [],
+      goodPhrases: [],
+      reviewItems: [],
+      practiceMinutes: 0,
       wordsPerMinute: null,
       fillerCount: 0,
       avgTurnWords: 0,
@@ -715,6 +718,8 @@ function cloneReport(record: SessionReportRecord): SessionReportRecord {
     ...record,
     corrections: record.corrections.map((c) => ({ ...c })),
     vocabulary: record.vocabulary.map((v) => ({ ...v })),
+    goodPhrases: record.goodPhrases.map((p) => ({ ...p })),
+    reviewItems: record.reviewItems.map((r) => ({ ...r })),
   };
 }
 

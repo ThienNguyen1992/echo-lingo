@@ -52,7 +52,7 @@ describe('report-schema & TranscriptAnalyzer (FB-04, FB-05, FB-06)', () => {
     });
 
     expect(ReportAnalysisSchema.safeParse(result).success).toBe(true);
-    expect(result).toEqual(FAKE_REPORT_ANALYSIS);
+    expect(result).toEqual({ ...FAKE_REPORT_ANALYSIS, goodPhrases: [] });
     expect(llm.requests).toHaveLength(1);
     expect(llm.requests[0]?.purpose).toBe('report_analysis');
     expect(llm.requests[0]?.systemInstruction).toContain('CEFR level B1');
@@ -131,7 +131,7 @@ describe('report-schema & TranscriptAnalyzer (FB-04, FB-05, FB-06)', () => {
       ],
     });
     expect(calls).toBe(2);
-    expect(recovered).toEqual(FAKE_REPORT_ANALYSIS);
+    expect(recovered).toEqual({ ...FAKE_REPORT_ANALYSIS, goodPhrases: [] });
 
     const brokenLlm = new ScriptedStructuredLlm(() =>
       Promise.resolve({ summary: '', corrections: 'bad-shape' }),
@@ -164,7 +164,97 @@ describe('report-schema & TranscriptAnalyzer (FB-04, FB-05, FB-06)', () => {
     const sent = llm.requests[0]?.input ?? '';
     expect(sent.split('"""')).toHaveLength(3);
     expect(sent).not.toContain('`');
-    expect(result).toEqual(FAKE_REPORT_ANALYSIS);
+    expect(result).toEqual({ ...FAKE_REPORT_ANALYSIS, goodPhrases: [] });
     expect(result.summary).not.toContain('hacked');
+  });
+
+  it('lists a mistake once when feature 012 and the model both found it (FR-007)', async () => {
+    const saved: MistakeRecord[] = [
+      {
+        id: 'err-1',
+        sessionId: 'sess-1',
+        messageId: 'm2',
+        position: 0,
+        kind: 'grammar',
+        category: 'tense',
+        changesMeaning: true,
+        wrong: 'I go',
+        corrected: 'Yesterday I went to the supermarket.',
+        natural: 'I went shopping yesterday.',
+        explanationVi: 'Dùng quá khứ đơn.',
+        mode: 'balanced',
+        cardShown: true,
+        dismissedAt: null,
+        createdAt: new Date(),
+      },
+    ];
+    const result = await analyzerFor(new FakeStructuredLlm()).analyse({
+      level: 'B1',
+      messages: [
+        {
+          id: 'm2',
+          author: 'learner',
+          content: 'Yesterday I go to the supermarket.',
+          state: 'complete',
+        },
+      ],
+      savedMistakes: saved,
+    });
+    expect(result.corrections).toHaveLength(1);
+    expect(result.corrections[0]?.category).toBe('tense');
+  });
+
+  describe('good phrases (research R3, FR-009)', () => {
+    const phrases = (list: Array<{ phrase: string; meaningVi: string }>) =>
+      new ScriptedStructuredLlm(() =>
+        Promise.resolve({ ...structuredClone(FAKE_REPORT_ANALYSIS), goodPhrases: list }),
+      );
+    const turns = [
+      {
+        id: 'p1',
+        author: 'partner' as const,
+        content: 'Sounds like a plan!',
+        state: 'complete' as const,
+      },
+      {
+        id: 'l1',
+        author: 'learner' as const,
+        content: 'I like the park.',
+        state: 'complete' as const,
+      },
+    ];
+
+    it('keeps a phrase the partner said and drops one nobody said', async () => {
+      const llm = phrases([
+        { phrase: 'sounds like a plan', meaningVi: 'nghe hợp lý đấy' },
+        { phrase: 'break a leg', meaningVi: 'chúc may mắn' },
+      ]);
+      const result = await analyzerFor(llm).analyse({ level: 'B1', messages: turns });
+      expect(result.goodPhrases.map((p) => p.phrase)).toEqual(['sounds like a plan']);
+    });
+
+    it('drops a phrase the learner already used and a repeated phrase', async () => {
+      const llm = phrases([
+        { phrase: 'I like the park', meaningVi: 'tôi thích công viên' },
+        { phrase: 'Sounds like a plan', meaningVi: 'nghe hợp lý đấy' },
+        { phrase: 'sounds like a plan.', meaningVi: 'lặp lại' },
+      ]);
+      const result = await analyzerFor(llm).analyse({
+        level: 'B1',
+        messages: [
+          ...turns,
+          { id: 'p2', author: 'partner', content: 'I like the park too.', state: 'complete' },
+        ],
+      });
+      expect(result.goodPhrases.map((p) => p.phrase)).toEqual(['Sounds like a plan']);
+    });
+
+    it('still gives a report when the model leaves good phrases out', async () => {
+      const withoutPhrases: Record<string, unknown> = structuredClone(FAKE_REPORT_ANALYSIS);
+      delete withoutPhrases['goodPhrases'];
+      const llm = new ScriptedStructuredLlm(() => Promise.resolve(withoutPhrases));
+      const result = await analyzerFor(llm).analyse({ level: 'B1', messages: turns });
+      expect(result.goodPhrases).toEqual([]);
+    });
   });
 });

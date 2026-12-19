@@ -8,6 +8,7 @@ import type { NewSessionReport } from '../persistence/session-report.repository'
 import { calculateFluencyMetrics } from './fluency-metrics';
 import type { FluencyMetrics } from './fluency-metrics';
 import type { ReportAnalysis } from './report-schema';
+import { buildReviewItems } from './review-items';
 import { TranscriptAnalyzer } from './transcript-analyzer';
 
 /** Minimum non-failed learner turns required for full LLM transcript feedback (`FB-11`). */
@@ -27,6 +28,8 @@ export interface BuildReportInput {
   savedMistakes?: readonly MistakeRecord[];
   /** Optional explicit pronunciation scores collected in the session; falls back to feature 008 progress. */
   pronunciationScores?: readonly number[];
+  /** Length of the session in seconds; it gives the practice minutes of the report. */
+  durationSec?: number | null;
   signal?: AbortSignal;
 }
 
@@ -37,7 +40,13 @@ export interface BuildReportInput {
 export class SessionReportDraftBuilder {
   private fluency: FluencyMetrics = { wordsPerMinute: null, fillerCount: 0, avgTurnWords: 0 };
   private status: NewSessionReport['status'] = 'ready';
-  private analysis: ReportAnalysis = { summary: '', corrections: [], vocabulary: [] };
+  private analysis: ReportAnalysis = {
+    summary: '',
+    corrections: [],
+    vocabulary: [],
+    goodPhrases: [],
+  };
+  private practiceMinutes = 0;
   private avgPronunciationScore: number | null = null;
 
   constructor(private readonly sessionId: string) {}
@@ -62,6 +71,11 @@ export class SessionReportDraftBuilder {
     return this;
   }
 
+  withDuration(durationSec: number | null | undefined): this {
+    this.practiceMinutes = durationSec && durationSec > 0 ? Math.round(durationSec / 60) : 0;
+    return this;
+  }
+
   build(): NewSessionReport {
     return {
       sessionId: this.sessionId,
@@ -69,6 +83,9 @@ export class SessionReportDraftBuilder {
       summary: this.analysis.summary,
       corrections: this.analysis.corrections,
       vocabulary: this.analysis.vocabulary,
+      goodPhrases: this.analysis.goodPhrases,
+      reviewItems: buildReviewItems(this.analysis),
+      practiceMinutes: this.practiceMinutes,
       wordsPerMinute: this.fluency.wordsPerMinute,
       fillerCount: this.fluency.fillerCount,
       avgTurnWords: this.fluency.avgTurnWords,
@@ -98,7 +115,8 @@ export class SessionReportBuilder {
 
     const builder = new SessionReportDraftBuilder(input.sessionId)
       .withFluency(fluency)
-      .withPronunciationScore(pronunciation);
+      .withPronunciationScore(pronunciation)
+      .withDuration(input.durationSec);
 
     if (learnerTurns.length < MIN_FULL_REPORT_TURNS) {
       return builder
@@ -107,6 +125,7 @@ export class SessionReportBuilder {
           summary: SHORT_SUMMARY_VI,
           corrections: savedCorrectionsOf(learnerTurns, input.savedMistakes ?? []),
           vocabulary: [],
+          goodPhrases: [],
         })
         .build();
     }
@@ -144,5 +163,6 @@ function savedCorrectionsOf(
       corrected: m.corrected,
       explanationVi: m.explanationVi,
       type: m.kind,
+      category: m.category,
     }));
 }

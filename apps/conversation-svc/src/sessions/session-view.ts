@@ -18,6 +18,7 @@ import type {
   WordUseRecord,
 } from '../persistence/records';
 import type { SessionReportPayload } from '../reports/report-schema';
+import { pointsToPractise, reviewTable } from '../reports/review-table';
 
 /** A recording is kept 30 days (bucket lifecycle rule, data-model.md Message.audio_key). */
 export const RECORDING_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -153,13 +154,20 @@ export function toDetail(
   };
 }
 
+/** The finished report as the page gets it; the table and the points are counted from the review items. */
 export function toSessionReport(report: SessionReportRecord): SessionReportPayload {
+  const table = reviewTable(report.reviewItems);
   return {
     sessionId: report.sessionId,
-    status: report.status,
+    status: report.status === 'short' ? 'short' : 'ready',
     summary: report.summary,
     corrections: report.corrections,
     vocabulary: report.vocabulary,
+    goodPhrases: report.goodPhrases,
+    reviewItems: report.reviewItems,
+    reviewTable: table,
+    pointsToPractise: pointsToPractise(table),
+    practiceMinutes: report.practiceMinutes,
     wordsPerMinute: report.wordsPerMinute,
     fillerCount: report.fillerCount,
     avgTurnWords: report.avgTurnWords,

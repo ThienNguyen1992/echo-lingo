@@ -39,6 +39,12 @@ const IMAGE_COLUMNS = ['"image_theme" VARCHAR(24)', '"image_step" SMALLINT'];
 const IMAGE_STATEMENT = /"message_images"/;
 // FB-01 (feature 010): 0007_session_reports adds SessionReportStatus enum and session_reports table.
 const REPORT_STATEMENT = /"session_reports"|"SessionReportStatus"/;
+// Feature 010 report v2: 0008_report_v2 adds three columns to session_reports.
+const REPORT_V2_COLUMNS = [
+  '"good_phrases" JSONB NOT NULL DEFAULT \'[]\'',
+  '"review_items" JSONB NOT NULL DEFAULT \'[]\'',
+  '"practice_minutes" INTEGER NOT NULL DEFAULT 0',
+];
 const isColumn = (line: string, columns: string[]) =>
   columns.some((column) => line.trim() === `${column},`);
 
@@ -59,7 +65,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init … 0006_images)', () => {
+describe('prisma/migrations (0001_init … 0008_report_v2)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -75,7 +81,8 @@ describe('prisma/migrations (0001_init … 0006_images)', () => {
             !isColumn(line, VOICE_COLUMNS) &&
             !isColumn(line, TOPIC_COLUMNS) &&
             !isColumn(line, VIDEO_COLUMNS) &&
-            !isColumn(line, IMAGE_COLUMNS),
+            !isColumn(line, IMAGE_COLUMNS) &&
+            !isColumn(line, REPORT_V2_COLUMNS),
         )
         .join('\n'),
     ).filter(
@@ -242,10 +249,13 @@ describe('prisma/migrations (0001_init … 0006_images)', () => {
     const [header, ...rest] = migration('0007_session_reports').split(
       '-- Rules Prisma cannot express',
     );
-    const schemaStatements = statements(expected).filter((statement) =>
-      REPORT_STATEMENT.test(statement),
-    );
-    expect([...statements(header ?? '')].sort()).toEqual([...schemaStatements].sort());
+    const withoutV2 = statements(
+      normalise(expected)
+        .split('\n')
+        .filter((line) => !isColumn(line, REPORT_V2_COLUMNS))
+        .join('\n'),
+    ).filter((statement) => REPORT_STATEMENT.test(statement));
+    expect([...statements(header ?? '')].sort()).toEqual([...withoutV2].sort());
     const checks = rest.join('');
     for (const name of [
       'session_reports_words_per_minute_check',
@@ -261,6 +271,27 @@ describe('prisma/migrations (0001_init … 0006_images)', () => {
     expect(migration('0007_session_reports')).toContain(
       'CREATE UNIQUE INDEX "session_reports_session_id_key"',
     );
+  });
+
+  it('0008 adds exactly the report v2 columns, plus its check rules', () => {
+    const [header, ...rest] = migration('0008_report_v2').split('-- Rules Prisma cannot express');
+    const script = (header ?? '')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--') && line.trim() !== '')
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(script).toBe(
+      `ALTER TABLE "session_reports" ADD COLUMN ${REPORT_V2_COLUMNS.join(', ADD COLUMN ')};`,
+    );
+    for (const column of REPORT_V2_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
+    const checks = rest.join('');
+    for (const name of [
+      'session_reports_good_phrases_check',
+      'session_reports_review_items_check',
+      'session_reports_practice_minutes_check',
+    ]) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
   });
 
   it('creates the tables of data-model.md with their indexes', () => {

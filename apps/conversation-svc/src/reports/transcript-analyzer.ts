@@ -1,4 +1,4 @@
-import type { CefrLevel } from '@echo-lingo/contracts';
+import type { CefrLevel, GoodPhrase } from '@echo-lingo/contracts';
 import { APP_CONFIG } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
@@ -57,18 +57,21 @@ export class TranscriptAnalyzer {
         summary: 'Chưa có đủ câu tiếng Anh của bạn để phân tích chi tiết.',
         corrections: saved,
         vocabulary: [],
+        goodPhrases: [],
       };
     }
 
     const parsed = await this.callWithOneInvalidRetry(input, turns, saved);
     const merged = mergeCorrections(turns, saved, parsed.corrections);
+    const goodPhrases = keepRealPhrases(turns, parsed.goodPhrases);
     this.logger.log(
-      `analysed transcript: ${merged.length} corrections (${saved.length} reused), ${parsed.vocabulary.length} vocab`,
+      `analysed transcript: ${merged.length} corrections (${saved.length} reused), ${parsed.vocabulary.length} vocab, ${goodPhrases.length} good phrases`,
     );
     return {
       summary: parsed.summary,
       corrections: merged,
       vocabulary: parsed.vocabulary,
+      goodPhrases,
     };
   }
 
@@ -145,6 +148,7 @@ function mapSavedMistakes(
       corrected: m.corrected.slice(0, REPORT_LIMITS.corrected.max),
       explanationVi: m.explanationVi.slice(0, REPORT_LIMITS.explanationVi.max),
       type: m.kind,
+      category: m.category,
     }));
 }
 
@@ -167,6 +171,33 @@ function formatPromptInput(
   }
   lines.push('"""');
   return lines.join('\n');
+}
+
+/**
+ * A good phrase is shown only if the partner really said it (research R3, FR-009) and the learner did
+ * not already use it; each phrase once, at most the report limit.
+ */
+function keepRealPhrases(
+  turns: readonly Pick<MessageRecord, 'author' | 'content'>[],
+  phrases: readonly GoodPhrase[],
+): GoodPhrase[] {
+  const haystack = (author: MessageRecord['author']) =>
+    normaliseText(
+      turns
+        .filter((t) => t.author === author)
+        .map((t) => t.content)
+        .join(' '),
+    );
+  const partner = haystack('partner');
+  const learner = haystack('learner');
+  const kept = new Map<string, GoodPhrase>();
+  for (const item of phrases) {
+    const key = normaliseText(item.phrase);
+    if (!key || kept.has(key) || !partner.includes(key) || learner.includes(key)) continue;
+    if (kept.size >= REPORT_LIMITS.maxGoodPhrases) break;
+    kept.set(key, item);
+  }
+  return [...kept.values()];
 }
 
 function mergeCorrections(

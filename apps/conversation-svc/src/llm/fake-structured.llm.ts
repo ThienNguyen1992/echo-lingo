@@ -58,6 +58,7 @@ export const FAKE_REPORT_ANALYSIS = {
       corrected: 'Yesterday I went to the supermarket.',
       explanationVi: 'Dùng quá khứ đơn (went) cho sự việc đã xảy ra hôm qua.',
       type: 'grammar' as const,
+      category: 'tense' as const,
     },
   ],
   vocabulary: [
@@ -72,6 +73,7 @@ export const FAKE_REPORT_ANALYSIS = {
       example: 'Could you pick up some milk on your way home?',
     },
   ],
+  goodPhrases: [{ phrase: 'sounds like a plan', meaningVi: 'nghe hợp lý đấy' }],
 } as const;
 
 /**
