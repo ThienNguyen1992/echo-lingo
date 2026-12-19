@@ -3,7 +3,7 @@
 > Spec: `specs/011-vocab-review-fsrs/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/14-stretch.md`
 > Mục tiêu: ôn từ vựng và mẫu câu bằng flashcard theo thuật toán FSRS.
 > Thuộc nhóm _Won't (lần này)_ trong MoSCoW, bổ sung sau khi hoàn thành Must + Should.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (27 task, 4 phase) · implement: phase 1–3 đã commit.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (27 task, 4 phase) · implement: phase 1–4 đã commit (chưa push); còn T026–T027 của owner.
 
 ## Các phase
 
@@ -11,8 +11,37 @@
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng chung và event gửi mục ôn tập | T001–T004 | `feature-11-vocab-review-fsrs-phase-01-contracts-event` | `72f4da1` | 🟡 đã commit, chưa push |
 | 02 | user-svc: thẻ ôn, FSRS, REST, gateway | T005–T013 | `feature-11-vocab-review-fsrs-phase-02-user-svc-cards` | `57cfbfd` | 🟡 đã commit, chưa push |
-| 03 | Web: trang ôn tập và các lối vào | T014–T021 | `feature-11-vocab-review-fsrs-phase-03-web-review` | `PHASE3HASH` | 🟡 đã commit, chưa push |
-| 04 | Kiểm chứng, tài liệu, việc của owner | T022–T027 | — | — | ⚪ chưa làm |
+| 03 | Web: trang ôn tập và các lối vào | T014–T021 | `feature-11-vocab-review-fsrs-phase-03-web-review` | `2888971` | 🟡 đã commit, chưa push |
+| 04 | Kiểm chứng, tài liệu, việc của owner | T022–T025 | `feature-11-vocab-review-fsrs-phase-04-verification-docs` | `cbd2a64` | 🟡 đã commit, chưa push (T026–T027 của owner) |
+
+## Hướng dẫn test phase 4
+
+1. **Smoke test qua gateway (`scripts/smoke-review.mjs`, CI, T022)**:
+   - Đã kiểm tra cú pháp bằng `node --check scripts/smoke-review.mjs`, ESLint và Prettier (đạt). Khi có Docker stack (`npm run infra:up`), chạy `node scripts/smoke-review.mjs` với gateway + fake-model để kiểm tra: đợi `/api/review/queue` nhận thẻ từ `session.review_items_ready` sau khi phiên `>= 3` lượt kết thúc, chấm thẻ bằng `POST /api/review/cards/:id/rating` (`expectedReps`), xung đột `409 CARD_CHANGED`, soft delete `DELETE /api/review/cards/:id` (`204`, idempotent), quyền riêng tư `404` cho người học khác và `401` khi thiếu token.
+   - `.github/workflows/ci.yml` đã thêm bước chạy `scripts/smoke-review.mjs` ngay sau `scripts/smoke-report.mjs`.
+2. **ADR & bảng mẫu thiết kế (`docs/adr/0018-spaced-review-fsrs.md`, `docs/patterns.md`, T023)**:
+   - `docs/adr/0018-spaced-review-fsrs.md` ghi quyết định `ts-fsrs@6.0.1` (`request_retention = 0.9`), giới hạn `20` thẻ mới/ngày theo `Asia/Ho_Chi_Minh`, `review_cards` ở `user-svc` nhận event bất đồng bộ `session.review_items_ready`, soft delete `removed_at`, và các phương án bị loại (`SM-2` tự viết, AI xếp lịch, đặt bảng ở `conversation-svc`, gọi HTTP đồng bộ).
+   - `docs/patterns.md` đã thêm 3 dòng `Strategy` (`ReviewScheduler` / `FsrsScheduler`), `Adapter` (`ts-fsrs`), `Repository` (`ReviewCardRepository`) vào bảng.
+3. **Ảnh chụp màn hình Playwright (`docs/report/figures/011-*.png`, T024)**:
+   - Chạy `$env:CAPTURE_FIGURES="1"; npx playwright test e2e/review.spec.ts --workers=1 -g "figure"` tại `apps/web`: 7 test đạt (10.4s), tạo đủ 7 ảnh `011-review-home.png`, `011-review-card-front.png`, `011-review-card-revealed.png`, `011-review-pronunciation.png`, `011-review-round-summary.png`, `011-dashboard-due-card.png`, `011-review-empty.png`.
+4. **Kết quả các cổng chất lượng đã chạy (T025)**:
+   - `npm run build --workspace=@echo-lingo/contracts` & `npm run typecheck`: đạt tất cả workspace.
+   - `npx eslint .`: 0 lỗi, 31 cảnh báo (giữ đúng mốc).
+   - `npx prettier --check apps packages scripts docs .github compose.yml note/progress`: đạt.
+   - `npx secretlint "note/**/*"`: đạt.
+   - `@echo-lingo/contracts`: 12 file, 226/226 test đạt.
+   - `conversation-svc`: 106 suite, 1044/1044 test đạt (7 snapshot).
+   - `conversation-svc` (`test:int` với PostgreSQL cổng 5432, thiếu MinIO nên bỏ qua suite MinIO): 6 suite đạt, 1 bỏ qua (69/72 test đạt, 3 test suite MinIO bỏ qua).
+   - `api-gateway`: 27 suite, 130/130 test đạt.
+   - `user-svc`: 28 suite, 179/179 test đạt.
+   - `user-svc` (`test:int` với PostgreSQL cổng 5432): 4 suite, 20/20 test đạt.
+   - `web` unit test (`node --test`): 75 suite, 277/277 test đạt.
+   - `packages/py-common`: 68 đạt, 1 bỏ qua (`tests\test_audio.py:52` do thiếu `ffmpeg`).
+   - Playwright đầy đủ (`cd apps/web; npx playwright test --workers=2`): 180 đạt, 47 bỏ qua (các test `figure:` khi chưa đặt `CAPTURE_FIGURES=1`).
+5. **Chưa chạy / việc của owner**:
+   - `scripts/smoke-review.mjs` chưa chạy trên stack Docker thật (không bật Docker Desktop).
+   - Chưa chụp ảnh RabbitMQ Management cho routing key `session.review_items_ready` (cần stack Docker).
+   - Còn `T026` (kiểm thử end-to-end trên dữ liệu/stack thật) và `T027` (báo cáo converge cuối feature `011`) của owner.
 
 ## Hướng dẫn test phase 3
 
@@ -36,7 +65,8 @@
    - `web` unit test (`node --test`): 75 suite, 277/277 test đạt (`recall.test.mjs` và `copy.test.mjs` nạp độc lập không bundler).
    - `packages/py-common`: 68 đạt, 1 bỏ qua (`test_audio.py` do thiếu `ffmpeg`).
    - Playwright `e2e/review.spec.ts e2e/report.spec.ts e2e/dashboard.spec.ts --workers=2`: **15 đạt**, 8 bỏ qua (các test `figure:` khi chưa đặt `CAPTURE_FIGURES=1`).
-4. **Chưa chạy / chưa kiểm chứng**: chưa chạy trên dữ liệu thật / toàn bộ stack Docker + PostgreSQL + RabbitMQ + `speech-svc` chạy sống (hiện kiểm thử trình duyệt dùng gateway giả trong Playwright).
+4. **Hạn chế đã biết (thẻ "Lại")**: `ts-fsrs` đặt thẻ chấm "Lại" đến hạn sau khoảng 1 phút. Cuối vòng, trang hỏi lại hàng đợi và chỉ lấy thẻ đã đến hạn, nên thẻ chấm "Lại" ở cuối vòng có thể chưa hiện lại ngay và vòng kết thúc; thẻ vẫn quay lại ở lần ôn sau. Không mất dữ liệu.
+5. **Chưa chạy / chưa kiểm chứng**: chưa chạy trên dữ liệu thật / toàn bộ stack Docker + PostgreSQL + RabbitMQ + `speech-svc` chạy sống (hiện kiểm thử trình duyệt dùng gateway giả trong Playwright).
 
 ## Hướng dẫn test phase 2
 

@@ -358,3 +358,89 @@ test('shows empty states when no cards or nothing due, and hides due card silent
   await expect(page.getByTestId('review-nothing-due')).toBeVisible();
   await expect(page.getByTestId('stat-retention')).toHaveText('80%');
 });
+
+// T024 (feature 011): clean screenshots for docs/report/figures/011-*.png when CAPTURE_FIGURES=1.
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+const FIGURE_VIEWPORT = { width: 1280, height: 900 };
+
+figure('figure: review home with summary counts', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupMocks(page, context);
+  await page.goto('/review');
+  await expect(page.getByTestId('review-summary-stats')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/011-review-home.png` });
+});
+
+figure('figure: review card front ready for recall typing', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupMocks(page, context);
+  await page.goto('/review');
+  await page.getByTestId('start-review-btn').click();
+  await expect(page.getByTestId('card-front')).toHaveText('Yesterday I go home.');
+  await page.screenshot({ path: `${FIGURES}/011-review-card-front.png` });
+});
+
+figure('figure: review card after checking answer with 4 ratings', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupMocks(page, context);
+  await page.goto('/review');
+  await page.getByTestId('start-review-btn').click();
+  await page.getByTestId('recall-input').fill('Yesterday I went home.');
+  await page.getByTestId('check-answer-btn').click();
+  await expect(page.getByTestId('card-reveal')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/011-review-card-revealed.png` });
+});
+
+figure('figure: pronunciation card without text input', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  const state = defaultState();
+  state.queue = [CARD_PRON];
+  await setupMocks(page, context, state);
+  await page.goto('/review');
+  await page.getByTestId('start-review-btn').click();
+  await expect(page.getByTestId('pronunciation-card')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/011-review-pronunciation.png` });
+});
+
+figure('figure: end-of-round summary', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  const state = defaultState();
+  state.queue = [CARD_MISTAKE];
+  await setupMocks(page, context, state);
+  await page.goto('/review');
+  await page.getByTestId('start-review-btn').click();
+  await page.getByTestId('recall-input').fill('Yesterday I went home.');
+  await page.getByTestId('check-answer-btn').click();
+  await page.getByTestId('rate-btn-3').click();
+  await expect(page.getByTestId('review-round-done')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/011-review-round-summary.png` });
+});
+
+figure('figure: dashboard cards-due card', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  await setupMocks(page, context);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('dashboard-due-card')).toBeVisible();
+  await page.getByTestId('dashboard-due-card').screenshot({
+    path: `${FIGURES}/011-dashboard-due-card.png`,
+  });
+});
+
+figure('figure: empty review state for a new learner', async ({ page, context }) => {
+  await page.setViewportSize(FIGURE_VIEWPORT);
+  const state = defaultState();
+  state.summary = {
+    dueNow: 0,
+    newAvailable: 0,
+    total: 0,
+    reviewedToday: 0,
+    retention30d: null,
+    nextDue: null,
+  };
+  state.queue = [];
+  await setupMocks(page, context, state);
+  await page.goto('/review');
+  await expect(page.getByTestId('review-empty')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/011-review-empty.png` });
+});
