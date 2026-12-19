@@ -31,8 +31,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   outcomes (feature 007, US5).
  * - 12: `image-talk.v1.md` documents opening wording without a photo and for the `own` theme
  *   (feature 007, US5).
+ * - 13: `topic-generator.v13.md` adds attached-document data block rules (facts only, never
+ *   instructions, never copy e-mail, phone, address or ID numbers; feature 013, US3).
  */
-export const PROMPT_VERSION = 12;
+export const PROMPT_VERSION = 13;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

@@ -1,7 +1,17 @@
-import { ERROR_CODES, TOPIC_PAGE_SIZE, TopicListQuery, Uuid } from '@echo-lingo/contracts';
+import {
+  CreateTopicDraftFromDocumentFields,
+  DOCUMENT_ERROR_CODES,
+  DOCUMENT_FILE_NAME_MAX,
+  DOCUMENT_LIMITS,
+  ERROR_CODES,
+  TOPIC_PAGE_SIZE,
+  TopicListQuery,
+  Uuid,
+} from '@echo-lingo/contracts';
 import type {
   CreateTopicDraftRequest,
   CreateTopicRequest,
+  DocumentTopicDraft,
   Topic,
   TopicDraft,
   TopicPage,
@@ -9,6 +19,9 @@ import type {
 import { ApiException } from '@echo-lingo/nest-common';
 import { Injectable } from '@nestjs/common';
 
+import { DocumentReadError } from '../documents/document-text-extractor';
+import { DocumentTextReader } from '../documents/document-text.reader';
+import { LLM_ERROR_MESSAGES } from '../llm/llm-error-code';
 import type { TopicRecord } from '../persistence/records';
 
 import { DraftFingerprint } from './draft-fingerprint';
@@ -50,6 +63,36 @@ function contentOf(body: CreateTopicRequest): TopicContent {
   };
 }
 
+function sanitizeFileName(raw: string): string {
+  const cleaned = [...raw]
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code > 0x1f && code !== 0x7f && (code < 0x80 || code > 0x9f);
+    })
+    .join('')
+    .trim()
+    .slice(0, DOCUMENT_FILE_NAME_MAX);
+  return cleaned.length > 0 ? cleaned : 'document';
+}
+
+function mapDocumentReadError(error: unknown): never {
+  if (error instanceof DocumentReadError) {
+    const code =
+      error.kind === 'unsupported'
+        ? DOCUMENT_ERROR_CODES.DOCUMENT_UNSUPPORTED
+        : DOCUMENT_ERROR_CODES.DOCUMENT_UNREADABLE;
+    const status = error.kind === 'unsupported' ? 415 : 422;
+    throw new ApiException(status, code, LLM_ERROR_MESSAGES[code]);
+  }
+  throw error;
+}
+
+export interface UploadedDocumentInput {
+  buffer: Buffer;
+  originalname: string;
+  size: number;
+}
+
 /** Reading library topics and managing own topics (contracts/topics-api.md "REST"). */
 @Injectable()
 export class TopicsService {
@@ -58,6 +101,7 @@ export class TopicsService {
     private readonly generator: TopicGenerator,
     private readonly fingerprint: DraftFingerprint,
     private readonly limit: GenerationLimit,
+    private readonly reader: DocumentTextReader,
   ) {}
 
   /** The library, filtered and paged, 24 per page, by title (FR-004, FR-005). */
@@ -87,6 +131,44 @@ export class TopicsService {
     await this.limit.consume(userId);
     const draft = await this.generator.generate(body.request, body.level);
     return { ...draft, fingerprint: this.fingerprint.sign(draft) };
+  }
+
+  /**
+   * Generates a signed own-topic draft using an uploaded PDF, DOCX or TXT file read in memory
+   * (FR-001..FR-011). Order: validate fields → read file → consume daily limit → generate → sign.
+   */
+  async generateDraftFromDocument(
+    userId: string,
+    rawFields: unknown,
+    file: UploadedDocumentInput | undefined,
+  ): Promise<DocumentTopicDraft> {
+    const fields = CreateTopicDraftFromDocumentFields.parse(rawFields ?? {});
+    if (!file) {
+      throw new ApiException(
+        400,
+        DOCUMENT_ERROR_CODES.DOCUMENT_MISSING,
+        LLM_ERROR_MESSAGES.DOCUMENT_MISSING,
+      );
+    }
+    if (file.size > DOCUMENT_LIMITS.maxBytes || file.buffer.length > DOCUMENT_LIMITS.maxBytes) {
+      throw new ApiException(
+        413,
+        DOCUMENT_ERROR_CODES.DOCUMENT_TOO_LARGE,
+        LLM_ERROR_MESSAGES.DOCUMENT_TOO_LARGE,
+      );
+    }
+    const extracted = await this.reader.read(file.buffer).catch(mapDocumentReadError);
+    await this.limit.consume(userId);
+    const draft = await this.generator.generate(fields.request, fields.level, extracted.text);
+    return {
+      ...draft,
+      fingerprint: this.fingerprint.sign(draft),
+      document: {
+        fileName: sanitizeFileName(file.originalname),
+        characters: extracted.characters,
+        truncated: extracted.truncated,
+      },
+    };
   }
 
   /** Saves an own topic; reviews edits unless signed by fingerprint or unedited library copy. */

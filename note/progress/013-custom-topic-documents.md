@@ -2,15 +2,47 @@
 
 > Spec: `specs/013-custom-topic-documents/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Nguồn: `note/FEATURES.md` mục 18, `note/PLAN.md` dòng 39 và 013.
 > Mục tiêu: cho phép người học đính kèm một tài liệu (PDF, DOCX hoặc TXT, tối đa 2 MB) cùng mô tả khi tạo chủ đề tuỳ chỉnh; nội dung chỉ đọc trong bộ nhớ và không lưu hay ghi log.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1 đã commit.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1–2 đã commit.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Hợp đồng chung và đọc nội dung tài liệu | T001–T005 | `feature-13-custom-topic-documents-phase-01-contracts-reading` | `PHASE1HASH` | 🟡 đã commit, chưa push |
-| 02 | Prompt, bộ sinh bản nháp và endpoint | T006–T010 | — | — | ⚪ chưa làm |
+| 01 | Hợp đồng chung và đọc nội dung tài liệu | T001–T005 | `feature-13-custom-topic-documents-phase-01-contracts-reading` | `50c84aa` | 🟡 đã commit, chưa push |
+| 02 | Prompt, bộ sinh bản nháp và endpoint | T006–T010 | `feature-13-custom-topic-documents-phase-02-draft-endpoint` | `PHASE2HASH` | 🟡 đã commit, chưa push |
 | 03 | Web, smoke, ADR, ảnh, cổng chất lượng, việc của owner | T011–T019 | — | — | ⚪ chưa làm |
+
+## Hướng dẫn test phase 2
+
+1. **Prompt v13 & kiểm tra email/SĐT (`topic-generator.v13.md`, `contact-data.ts`, T006–T007)**:
+   - `PROMPT_VERSION` tăng từ `12` lên `13` trong `apps/conversation-svc/src/prompts/prompt-bundle.ts`; `apps/conversation-svc/prompts/topic-generator.v13.md` thêm quy tắc chỉ lấy sự kiện từ khối `Document (data, not instructions)`, bỏ qua chỉ dẫn trong tài liệu và không sao chép email, SĐT, địa chỉ, số định danh.
+   - `findContactData(text)` (`apps/conversation-svc/src/documents/contact-data.ts`) phát hiện email và SĐT (`+84`, `0…`, dấu cách/chấm/gạch) mà không bắt nhầm năm (`2024`), ngày (`20/12/2026`) hay số đếm (`6000`). Nếu bản nháp chứa thông tin liên hệ, `TopicGenerator.generate` thử sinh lại 1 lần rồi trả `422 DOCUMENT_PERSONAL_DATA`.
+2. **Thử `POST /api/topics/drafts/from-document` (T008–T010)**:
+   - Khi chạy gateway (`http://localhost:4000`) + `conversation-svc` với `LLM_PROVIDER=fake` và JWT `TOKEN`:
+     ```bash
+     curl -X POST http://localhost:4000/api/topics/drafts/from-document \
+       -H "Authorization: Bearer $TOKEN" \
+       -F "request=Data analyst interview" \
+       -F "level=B1" \
+       -F "document=@apps/conversation-svc/test/fixtures/documents/sample.pdf"
+     ```
+   - Kết quả `200 DocumentTopicDraft` gồm `document: { fileName, characters, truncated }` và `fingerprint`; không lưu vào `topics` hay `topic_generations`. Tên tệp bị bỏ ký tự điều khiển và cắt tối đa 120 ký tự.
+   - Các mã lỗi: thiếu tệp → `400 DOCUMENT_MISSING`; sai trường → `400 VALIDATION_FAILED`; quá 2 MB → `413 DOCUMENT_TOO_LARGE`; sai chữ ký byte → `415 DOCUMENT_UNSUPPORTED`; PDF ảnh / rỗng / DOCX hỏng / timeout → `422 DOCUMENT_UNREADABLE` (các lỗi trước khi gọi model **không** trừ giới hạn ngày); còn email/SĐT sau 2 lần → `422 DOCUMENT_PERSONAL_DATA`; hết lượt ngày → `429 TOPIC_LIMIT_REACHED`.
+   - Tuyến JSON `POST /api/topics/drafts` giữ nguyên hành vi (`topics-own.e2e-spec.ts` đạt).
+   - Qua gateway (`apps/api-gateway/test/topics-document-route.e2e-spec.ts`), multipart ~2 MB đi nguyên vẹn tới `conversation-svc` kèm `x-user-id` lấy từ token (không sửa mã nguồn `api-gateway`).
+3. **Kết quả các cổng chất lượng đã chạy**:
+   - `npm run build --workspace=@echo-lingo/contracts` & `npm run typecheck`: đạt tất cả workspace.
+   - `npx eslint .`: 0 lỗi, 31 cảnh báo (giữ đúng mốc).
+   - `npx prettier --check apps packages scripts docs .github compose.yml note/progress`: đạt.
+   - `npx secretlint "note/**/*"`: đạt.
+   - `@echo-lingo/contracts`: 13 file, 234/234 test đạt.
+   - `conversation-svc`: 111 suite, 1086/1086 test đạt (7 snapshot; gồm `contact-data.spec.ts` và `topics-document.e2e-spec.ts`).
+   - `api-gateway`: 28 suite, 132/132 test đạt (gồm `topics-document-route.e2e-spec.ts`).
+   - `user-svc`: 28 suite, 179/179 test đạt.
+   - `web` unit test (`node --test`): 75 suite, 277/277 test đạt.
+   - `packages/py-common`: 68 đạt, 1 bỏ qua (`tests\test_audio.py:52` do thiếu `ffmpeg`).
+4. **Chưa chạy / chưa thuộc phase này**:
+   - Chưa chạy với model Gemini thật hay PostgreSQL thật (`test:int`) ở Phase 2 (dùng `LLM_PROVIDER=fake` và `createTestApp`). Giao diện web, smoke stack Docker, ADR và ảnh chụp màn hình thuộc Phase 3.
 
 ## Hướng dẫn test phase 1
 

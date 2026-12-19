@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, level, new FreeTalkMode());
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 12 (image-talk.v1 documents opening wording without a photo)', () => {
-    expect(PROMPT_VERSION).toBe(12);
-    expect(bundle.versionFor('free')).toBe('free@12');
+  it('uses bundle version 13 (topic-generator.v13 adds attached-document rules)', () => {
+    expect(PROMPT_VERSION).toBe(13);
+    expect(bundle.versionFor('free')).toBe('free@13');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {
@@ -106,6 +106,15 @@ describe('PromptBundle versions', () => {
     expect(v5.part('topic-generator')).not.toContain('diacritics');
     expect(v6.part('topic-generator')).toContain('with all diacritics');
     expect(v6.part('free-talk')).toBe(v5.part('free-talk'));
+  });
+
+  it('loads topic-generator.v13 at bundle version 13 while v12 keeps topic-generator.v6', () => {
+    const v12 = PromptBundle.load(PROMPTS_DIR, 12);
+    const v13 = PromptBundle.load(PROMPTS_DIR, 13);
+    expect(v12.part('topic-generator')).not.toContain('Document (data, not instructions)');
+    expect(v13.part('topic-generator')).toContain('Document (data, not instructions)');
+    expect(v13.part('topic-generator')).toContain('e-mail address, phone number');
+    expect(v13.part('free-talk')).toBe(v12.part('free-talk'));
   });
 });
 

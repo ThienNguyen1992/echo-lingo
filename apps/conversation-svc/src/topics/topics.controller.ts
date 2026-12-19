@@ -1,5 +1,5 @@
 import { CreateTopicDraftRequest, CreateTopicRequest, TopicListQuery } from '@echo-lingo/contracts';
-import type { Topic, TopicDraft, TopicPage } from '@echo-lingo/contracts';
+import type { DocumentTopicDraft, Topic, TopicDraft, TopicPage } from '@echo-lingo/contracts';
 import { CurrentUserId } from '@echo-lingo/nest-common';
 import {
   Body,
@@ -12,10 +12,14 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 
 import { ZodBodyPipe } from '../common/zod-body.pipe';
+import { DocumentUploadInterceptor } from '../documents/document-upload.interceptor';
 
+import type { UploadedDocumentInput } from './topics.service';
 import { TopicsService } from './topics.service';
 
 const PageQuery = TopicListQuery.pick({ page: true });
@@ -51,6 +55,22 @@ export class TopicsController {
     @Body(new ZodBodyPipe(CreateTopicDraftRequest)) body: CreateTopicDraftRequest,
   ): Promise<TopicDraft> {
     return this.topics.generateDraft(userId, body);
+  }
+
+  /**
+   * 200 signed DocumentTopicDraft from an attached PDF/DOCX/TXT (declared before `:id`).
+   * Errors: 400 validation/missing, 413 too large, 415 unsupported, 422 unreadable/personal/refused, 429 limit.
+   */
+  @Post('drafts/from-document')
+  @HttpCode(200)
+  @Header('cache-control', 'no-store')
+  @UseInterceptors(DocumentUploadInterceptor)
+  generateDraftFromDocument(
+    @CurrentUserId() userId: string,
+    @Body() body: Record<string, unknown>,
+    @UploadedFile() file: UploadedDocumentInput | undefined,
+  ): Promise<DocumentTopicDraft> {
+    return this.topics.generateDraftFromDocument(userId, body, file);
   }
 
   /** 201 saved own Topic; 422 if edited text is refused. */
