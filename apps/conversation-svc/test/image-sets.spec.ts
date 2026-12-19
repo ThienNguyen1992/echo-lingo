@@ -38,9 +38,16 @@ const read = (name: string): unknown =>
   JSON.parse(readFileSync(join(__dirname, 'fixtures', name), 'utf8'));
 
 describe('image-intent-set.json', () => {
-  it('has the shape of a labelled set', () => {
+  it('has 30 distinct sentences: 20 ordinary and 10 places/objects in English and Vietnamese (T076)', () => {
     const set = IntentSet.parse(read('image-intent-set.json'));
     expect(set.description).toContain('SC-002');
+    expect(set.sentences).toHaveLength(30);
+    expect(set.sentences.filter((s) => !s.wants)).toHaveLength(20);
+    expect(set.sentences.filter((s) => s.wants)).toHaveLength(10);
+    expect(set.sentences.filter((s) => s.language !== 'en').length).toBeGreaterThanOrEqual(5);
+    expect(set.sentences.some((s) => s.wants && s.language !== 'en')).toBe(true);
+    expect(set.sentences.some((s) => !s.wants && s.language !== 'en')).toBe(true);
+    expect(new Set(set.sentences.map((s) => s.sentence.toLowerCase())).size).toBe(30);
   });
 
   it('refuses a sentence without a label', () => {
@@ -54,9 +61,12 @@ describe('image-intent-set.json', () => {
 });
 
 describe('image-eval-set.json', () => {
-  it('has the shape of a picture set', () => {
+  it('has 10 distinct pictures with valid hosts, visible items and false details (T075)', () => {
     const set = EvalSet.parse(read('image-eval-set.json'));
     expect(set.description).toContain('SC-001');
+    expect(set.pictures).toHaveLength(10);
+    expect(new Set(set.pictures.map((p) => p.id)).size).toBe(10);
+    expect(new Set(set.pictures.map((p) => p.address)).size).toBe(10);
   });
 
   it('refuses a picture from another host or with too few visible things', () => {

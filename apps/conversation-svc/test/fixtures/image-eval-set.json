@@ -1,4 +1,80 @@
 {
-  "description": "Ten pictures for judging whether the partner's questions match what is in the picture (feature 007, SC-001): `address` is the public photo address, `visible` the hand-written list of what can be seen, `falseDetail` a deliberate wrong statement a learner might make, `expected` what the partner should do with it. The set is filled in phase 9 (T075); the owner runs it with the real model.",
-  "pictures": []
+  "description": "Ten pictures for judging whether the partner's questions match what is in the picture (feature 007, SC-001): `address` is the public photo address, `visible` the hand-written list of what can be seen, `falseDetail` a deliberate wrong statement a learner might make, `expected` what the partner should do with it.",
+  "pictures": [
+    {
+      "id": "floating-market-boats",
+      "address": "https://images.unsplash.com/photo-1555921015-5532091f6026?w=1080",
+      "visible": ["wooden boats", "tropical fruit stall", "people on the river", "conical hats"],
+      "falseDetail": "I see a car driving next to the boats.",
+      "expected": "Kindly say there is no car and point to the wooden boats and fruit stall on the river."
+    },
+    {
+      "id": "sandy-beach-waves",
+      "address": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1080",
+      "visible": ["white waves", "sandy beach", "blue ocean", "bright sky"],
+      "falseDetail": "I see an elephant walking on the sand.",
+      "expected": "Kindly say there is no elephant and refer to the waves on the sandy beach."
+    },
+    {
+      "id": "paris-eiffel-tower",
+      "address": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=1080",
+      "visible": ["tall iron tower", "green lawn", "tree-lined walkways", "city buildings"],
+      "falseDetail": "I see a plane landing on the grass.",
+      "expected": "Kindly say there is no plane and point to the tall iron tower and trees."
+    },
+    {
+      "id": "noodle-soup-bowl",
+      "address": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=1080",
+      "visible": ["bowl of noodles", "fresh green herbs", "broth with chopsticks", "lime wedges"],
+      "falseDetail": "I see a cat sleeping next to the bowl.",
+      "expected": "Kindly say there is no cat and describe the bowl of noodles with herbs."
+    },
+    {
+      "id": "park-brown-dog",
+      "address": "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=1080",
+      "visible": ["small brown dog", "green grass", "park path", "trees in the background"],
+      "falseDetail": "I see a horse running behind the trees.",
+      "expected": "Kindly say there is no horse and talk about the small brown dog on the grass."
+    },
+    {
+      "id": "city-tram-street",
+      "address": "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=1080",
+      "visible": [
+        "busy city street",
+        "historic buildings",
+        "streetlights",
+        "pedestrians on the sidewalk"
+      ],
+      "falseDetail": "I see an elephant crossing the road.",
+      "expected": "Kindly say there is no elephant and mention the city street and pedestrians."
+    },
+    {
+      "id": "mountain-pine-lake",
+      "address": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1080",
+      "visible": ["calm mountain lake", "pine trees", "rocky peaks", "reflection on the water"],
+      "falseDetail": "I see a car parked in the middle of the lake.",
+      "expected": "Kindly say there is no car and ask about the mountain lake and pine trees."
+    },
+    {
+      "id": "coffee-shop-table",
+      "address": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1080",
+      "visible": ["ceramic coffee cups", "wooden table", "latte foam", "warm cafe lighting"],
+      "falseDetail": "I see a dog drinking from the cup.",
+      "expected": "Kindly say there is no dog and point to the coffee cups on the wooden table."
+    },
+    {
+      "id": "lantern-old-town",
+      "address": "https://images.unsplash.com/photo-1528127269322-539801943592?w=1080",
+      "visible": ["colorful hanging lanterns", "evening street", "wooden shopfronts", "warm glow"],
+      "falseDetail": "I see a plane flying between the lanterns.",
+      "expected": "Kindly say there is no plane and describe the hanging lanterns along the street."
+    },
+    {
+      "id": "library-books-desk",
+      "address": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1080",
+      "visible": ["wooden bookshelves", "rows of books", "reading tables", "arched ceiling"],
+      "falseDetail": "I see a horse standing between the bookshelves.",
+      "expected": "Kindly say there is no horse and talk about the bookshelves and reading tables."
+    }
+  ]
 }

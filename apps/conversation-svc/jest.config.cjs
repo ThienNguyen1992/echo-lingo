@@ -16,7 +16,7 @@ module.exports = {
   // layers. Persistence adapters are covered by `test:int` on PostgreSQL instead; Nest modules
   // are wiring only.
   collectCoverageFrom: [
-    'src/{sessions,turns,modes,prompts,llm,speech,recordings,topics,vocabulary,corrections,tools,videos}/**/*.ts',
+    'src/{sessions,turns,modes,prompts,llm,speech,recordings,topics,vocabulary,corrections,tools,videos,images}/**/*.ts',
     '!src/**/*.module.ts',
     // The MinIO adapter runs against a real server in test:int (minio-recording.int-spec.ts).
     '!src/recordings/minio-recording.storage.ts',
@@ -30,5 +30,7 @@ module.exports = {
     // T056 (feature 006): the video tools and the video finder are held to 70 % on their own too.
     './src/tools/': { statements: 70, branches: 70, functions: 70, lines: 70 },
     './src/videos/': { statements: 70, branches: 70, functions: 70, lines: 70 },
+    // T079 (feature 007): the image services, steps and validators are held to 70 % on their own too.
+    './src/images/': { statements: 70, branches: 70, functions: 70, lines: 70 },
   },
 };

@@ -26,6 +26,9 @@ const SWEEP_EVERY_MS = 60_000;
  * "the oldest leaves first" is the first key. Expired pictures are dropped when asked for and by
  * a sweep every minute (a timer that does not keep the process alive, stopped on shutdown).
  * Not read by any other service and never logged.
+ *
+ * Proxy / Repository-like in-process store (https://refactoring.guru/design-patterns/proxy): holds
+ * short-lived picture bytes in RAM behind `PictureMemory` so tests stay isolated and nothing touches disk.
  */
 export class InMemoryPictureMemory extends PictureMemory implements OnModuleInit, OnModuleDestroy {
   private readonly entries = new Map<string, Entry>();
