@@ -235,3 +235,16 @@ model ReviewLog {
   @@index([userId, reviewedAt])
   @@map("review_logs")
 }
+
+/// feature 015 data-model.md: events written in the same transaction as the change they describe
+/// (account deletion) and published by the relay; same shape as conversation-svc's outbox_events.
+model OutboxEvent {
+  eventId     String    @id @map("event_id") @db.Uuid
+  type        String
+  envelope    Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}

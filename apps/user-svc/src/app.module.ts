@@ -3,9 +3,11 @@ import { join } from 'node:path';
 import { CommonModule, readPackageVersion } from '@echo-lingo/nest-common';
 import { Module } from '@nestjs/common';
 
+import { AccountModule } from './account/account.module';
 import { AuthModule } from './auth/auth.module';
 import { GoogleAuthModule } from './auth/google/google-auth.module';
 import { userEnvSchema } from './config/env.schema';
+import { EventsModule } from './events/events.module';
 import { healthIndicators } from './health/health.config';
 import { PersistenceModule } from './persistence/persistence.module';
 import { ProfileModule } from './profile/profile.module';
@@ -25,7 +27,9 @@ export const DEFAULT_PORT = 4001;
       healthIndicators,
     }),
     PersistenceModule,
+    EventsModule,
     AuthModule,
+    AccountModule,
     GoogleAuthModule,
     ProfileModule,
     ProgressModule,

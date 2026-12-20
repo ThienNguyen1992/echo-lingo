@@ -162,4 +162,14 @@ describe('prisma/migrations', () => {
     expect(sql).toContain('"pronunciation_group_scores_user_id_fkey"');
     expect(sql).not.toContain('"processed_events_user_id_fkey"');
   });
+
+  // T002 (feature 015): the outbox that carries `user.deleted` out of the deleting transaction.
+  it('0007_outbox_events adds outbox_events with its pending index and no link to users', () => {
+    const sql = read('prisma/migrations/0007_outbox_events/migration.sql');
+    expect(sql).toContain('CREATE TABLE "outbox_events"');
+    expect(sql).toContain('CONSTRAINT "outbox_events_pkey" PRIMARY KEY ("event_id")');
+    expect(sql).toContain('CREATE INDEX "outbox_events_published_at_created_at_idx"');
+    // The event must outlive the deleted learner, so there is no foreign key to `users`.
+    expect(sql).not.toContain('FOREIGN KEY');
+  });
 });

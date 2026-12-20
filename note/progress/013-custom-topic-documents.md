@@ -2,15 +2,15 @@
 
 > Spec: `specs/013-custom-topic-documents/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Nguồn: `note/FEATURES.md` mục 18, `note/PLAN.md` dòng 39 và 013.
 > Mục tiêu: cho phép người học đính kèm một tài liệu (PDF, DOCX hoặc TXT, tối đa 2 MB) cùng mô tả khi tạo chủ đề tuỳ chỉnh; nội dung chỉ đọc trong bộ nhớ và không lưu hay ghi log.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1–3 đã commit (chưa push); còn T018–T019 của owner.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1–3 đã push 2026-12-20; còn T018–T019 của owner.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Hợp đồng chung và đọc nội dung tài liệu | T001–T005 | `feature-13-custom-topic-documents-phase-01-contracts-reading` | `50c84aa` | 🟡 đã commit, chưa push |
-| 02 | Prompt, bộ sinh bản nháp và endpoint | T006–T010 | `feature-13-custom-topic-documents-phase-02-draft-endpoint` | `4cc2dfc` | 🟡 đã commit, chưa push |
-| 03 | Web, smoke, ADR, ảnh, cổng chất lượng, việc của owner | T011–T017 | `feature-13-custom-topic-documents-phase-03-web-verification` | `PHASE3HASH` | 🟡 đã commit, chưa push (T018–T019 của owner) |
+| 01 | Hợp đồng chung và đọc nội dung tài liệu | T001–T005 | `feature-13-custom-topic-documents-phase-01-contracts-reading` | `50c84aa` | 🟡 đã push 2026-12-20 |
+| 02 | Prompt, bộ sinh bản nháp và endpoint | T006–T010 | `feature-13-custom-topic-documents-phase-02-draft-endpoint` | `4cc2dfc` | 🟡 đã push 2026-12-20 |
+| 03 | Web, smoke, ADR, ảnh, cổng chất lượng, việc của owner | T011–T017 | `feature-13-custom-topic-documents-phase-03-web-verification` | `90da993` | 🟡 đã push 2026-12-20 (T018–T019 của owner) |
 
 ## Hướng dẫn test phase 3
 

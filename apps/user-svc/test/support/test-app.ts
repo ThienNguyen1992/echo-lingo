@@ -3,13 +3,31 @@ import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pino from 'pino';
 
+import { OutboxPublisher } from '../../src/events/outbox-publisher';
+import { OutboxRelay } from '../../src/events/outbox-relay';
+
 import type { InMemoryStore } from './in-memory-repositories';
 import { inMemoryRepositories } from './in-memory-repositories';
 import { TEST_ENV } from './test-env';
 
+/** OutboxPublisher without RabbitMQ: records what the relay sent; set `failing` to refuse. */
+export class RecordingOutboxPublisher extends OutboxPublisher {
+  published: unknown[] = [];
+  failing = false;
+
+  publish(envelope: unknown): Promise<void> {
+    if (this.failing) return Promise.reject(new Error('broker down'));
+    this.published.push(envelope);
+    return Promise.resolve();
+  }
+}
+
 export interface TestApp {
   app: INestApplication;
   store: InMemoryStore;
+  /** What the outbox relay published (feature 015); set `failing` to simulate a broker outage. */
+  events: RecordingOutboxPublisher;
+  relay: OutboxRelay;
   /** Every JSON log line written by the app. */
   logLines: string[];
   close(): Promise<void>;
@@ -32,7 +50,10 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const { AppModule } = jest.requireActual<{ AppModule: Type<unknown> }>('../../src/app.module');
 
   const fakes = inMemoryRepositories();
+  const events = new RecordingOutboxPublisher();
   let builder = Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(OutboxPublisher)
+    .useValue(events)
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
     .overrideProvider(AmqpConnectionManager)
     .useValue(new AmqpConnectionManager());
@@ -45,6 +66,8 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   return {
     app,
     store: fakes.store,
+    events,
+    relay: app.get(OutboxRelay),
     logLines,
     async close() {
       await app.close();

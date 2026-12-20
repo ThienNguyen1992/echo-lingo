@@ -36,6 +36,19 @@ export abstract class UserRepository {
   /** `null` disables password sign-in (safe-merge link, research R5). */
   abstract setPasswordHash(id: string, passwordHash: string | null, at: Date): Promise<UserRecord>;
   abstract markEmailVerified(id: string): Promise<UserRecord>;
+  /**
+   * Deletes the user with everything that cascades from it (feature 015) and stores `event` in the
+   * outbox in the same transaction: both happen or neither does. Throws when the user does not
+   * exist or when the event cannot be stored (the deletion is then rolled back).
+   */
+  abstract deleteWithEvent(id: string, event: OutboxEventToStore): Promise<void>;
+}
+
+/** What `deleteWithEvent` writes to the outbox (feature 015 data-model.md `outbox_events`). */
+export interface OutboxEventToStore {
+  eventId: string;
+  type: string;
+  envelope: unknown;
 }
 
 const withProfile = { profile: true, identities: true } as const;
@@ -94,6 +107,15 @@ export class PrismaUserRepository extends UserRepository {
 
   markEmailVerified(id: string): Promise<UserRecord> {
     return this.prisma.user.update({ where: { id }, data: { emailVerified: true } });
+  }
+
+  async deleteWithEvent(id: string, event: OutboxEventToStore): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.outboxEvent.create({
+        data: { eventId: event.eventId, type: event.type, envelope: event.envelope as object },
+      }),
+      this.prisma.user.delete({ where: { id } }),
+    ]);
   }
 }
 

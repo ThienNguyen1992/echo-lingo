@@ -85,6 +85,12 @@ class PronunciationAssessed(_Strict):
     prosody: Score
 
 
+class UserDeleted(_Strict):
+    """Feature 015: the learner id and nothing else (python services keep no learner data)."""
+
+    userId: uuid.UUID  # noqa: N815
+
+
 # Payload model and current version of each event type (packages/contracts EVENT_PAYLOADS).
 EVENT_PAYLOADS: dict[str, tuple[type[_Strict], int]] = {
     "session.ended": (SessionEnded, 1),
@@ -92,6 +98,7 @@ EVENT_PAYLOADS: dict[str, tuple[type[_Strict], int]] = {
     "session.report_requested": (SessionReportRequested, 1),
     "session.review_items_ready": (SessionReviewItemsReady, 1),
     "pronunciation.assessed": (PronunciationAssessed, 1),
+    "user.deleted": (UserDeleted, 1),
 }
 EVENT_TYPES = tuple(EVENT_PAYLOADS)
 

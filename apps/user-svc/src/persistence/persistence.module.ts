@@ -3,6 +3,7 @@ import { Global, Module } from '@nestjs/common';
 import { PrismaReviewCardRepository, ReviewCardRepository } from '../review/review-card.repository';
 
 import { IdentityRepository, PrismaIdentityRepository } from './identity.repository';
+import { PrismaOutboxRepository, OutboxRepository } from './outbox.repository';
 import { PrismaService } from './prisma.service';
 import { PrismaProfileRepository, ProfileRepository } from './profile.repository';
 import { PrismaProgressRepository, ProgressRepository } from './progress.repository';
@@ -20,6 +21,7 @@ import { PrismaUserRepository, UserRepository } from './user.repository';
     { provide: IdentityRepository, useClass: PrismaIdentityRepository },
     { provide: ProgressRepository, useClass: PrismaProgressRepository },
     { provide: ReviewCardRepository, useClass: PrismaReviewCardRepository },
+    { provide: OutboxRepository, useClass: PrismaOutboxRepository },
   ],
   exports: [
     UserRepository,
@@ -28,6 +30,7 @@ import { PrismaUserRepository, UserRepository } from './user.repository';
     IdentityRepository,
     ProgressRepository,
     ReviewCardRepository,
+    OutboxRepository,
   ],
 })
 export class PersistenceModule {}

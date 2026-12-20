@@ -13,6 +13,7 @@ import {
   IdentityAlreadyLinkedError,
   IdentityRepository,
 } from '../../src/persistence/identity.repository';
+import { OutboxRepository } from '../../src/persistence/outbox.repository';
 import type { ProfileChanges } from '../../src/persistence/profile.repository';
 import { ProfileRepository } from '../../src/persistence/profile.repository';
 import type {
@@ -28,6 +29,7 @@ import {
 } from '../../src/persistence/progress.repository';
 import type {
   IdentityRecord,
+  OutboxRecord,
   ProfileRecord,
   RefreshTokenRecord,
   UserRecord,
@@ -35,7 +37,7 @@ import type {
 } from '../../src/persistence/records';
 import type { NewRefreshToken } from '../../src/persistence/refresh-token.repository';
 import { RefreshTokenRepository } from '../../src/persistence/refresh-token.repository';
-import type { NewUser } from '../../src/persistence/user.repository';
+import type { NewUser, OutboxEventToStore } from '../../src/persistence/user.repository';
 import { EmailAlreadyUsedError, UserRepository } from '../../src/persistence/user.repository';
 import { buildLearnerProgress } from '../../src/progress/overview-builder';
 import type { LearnerProgress } from '../../src/progress/progress.dto';
@@ -50,6 +52,10 @@ import { InMemoryReviewCardRepository } from './in-memory-review-card.repository
  * unique token hash). Lets the HTTP tests run without PostgreSQL; the Prisma adapters are tested
  * against a real database in persistence.int-spec.ts.
  */
+function dropWhere<V>(map: Map<string, V>, matches: (value: V, key: string) => boolean): void {
+  for (const [key, value] of [...map]) if (matches(value, key)) map.delete(key);
+}
+
 export class InMemoryStore {
   users = new Map<string, UserRecord>();
   profiles = new Map<string, ProfileRecord>();
@@ -74,6 +80,23 @@ export class InMemoryStore {
   groupScores = new Map<string, AttemptToRecord['scores'] & { category: string; scoredAt: Date }>();
   reviewCards: ReviewCardRecord[] = [];
   reviewLogs: ReviewLogRecord[] = [];
+  /** Feature 015: events stored by `deleteWithEvent`, as the outbox table would. */
+  outbox: OutboxRecord[] = [];
+  /** Set to make the next `deleteWithEvent` fail before anything changes (atomicity tests). */
+  failOutboxWrite = false;
+
+  /** The same cascade as `ON DELETE CASCADE` from `users` in user_db (feature 015). */
+  cascadeDelete(id: string): void {
+    this.users.delete(id);
+    this.profiles.delete(id);
+    dropWhere(this.tokens, (token) => token.userId === id);
+    dropWhere(this.identities, (identity) => identity.userId === id);
+    dropWhere(this.sessionWeights, (weight) => weight.userId === id);
+    dropWhere(this.progressDays, (_row, key) => key.startsWith(`${id}|`));
+    dropWhere(this.groupScores, (_row, key) => key.startsWith(`${id}|`));
+    this.reviewCards = this.reviewCards.filter((card) => card.userId !== id);
+    this.reviewLogs = this.reviewLogs.filter((log) => log.userId !== id);
+  }
 
   full(userId: string): UserWithProfile | null {
     const user = this.users.get(userId);
@@ -137,12 +160,39 @@ export class InMemoryUserRepository extends UserRepository {
     return Promise.resolve(this.patch(id, { emailVerified: true }));
   }
 
+  deleteWithEvent(id: string, event: OutboxEventToStore) {
+    const { store } = this;
+    if (!store.users.has(id)) return Promise.reject(new Error(`no user ${id}`));
+    if (store.failOutboxWrite) return Promise.reject(new Error('outbox write failed'));
+    store.outbox.push({ ...event, createdAt: new Date(), publishedAt: null });
+    store.cascadeDelete(id);
+    return Promise.resolve();
+  }
+
   private patch(id: string, changes: Partial<UserRecord>): UserRecord {
     const user = this.store.users.get(id);
     if (!user) throw new Error(`no user ${id}`);
     const next = { ...user, ...changes };
     this.store.users.set(id, next);
     return next;
+  }
+}
+
+export class InMemoryOutboxRepository extends OutboxRepository {
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  pending(limit: number) {
+    return Promise.resolve(
+      this.store.outbox.filter((row) => row.publishedAt === null).slice(0, limit),
+    );
+  }
+
+  markPublished(eventId: string, at: Date) {
+    const row = this.store.outbox.find((r) => r.eventId === eventId);
+    if (row && row.publishedAt === null) row.publishedAt = at;
+    return Promise.resolve();
   }
 }
 
@@ -434,6 +484,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [IdentityRepository, new InMemoryIdentityRepository(store)],
       [ProgressRepository, new InMemoryProgressRepository(store)],
       [ReviewCardRepository, new InMemoryReviewCardRepository(store)],
+      [OutboxRepository, new InMemoryOutboxRepository(store)],
     ] as const,
   };
 }

@@ -14,6 +14,7 @@ export const ROUTING_KEYS = {
   SESSION_REPORT_REQUESTED: 'session.report_requested',
   SESSION_REVIEW_ITEMS_READY: 'session.review_items_ready',
   PRONUNCIATION_ASSESSED: 'pronunciation.assessed',
+  USER_DELETED: 'user.deleted',
 } as const;
 export type EventType = (typeof ROUTING_KEYS)[keyof typeof ROUTING_KEYS];
 export const EVENT_TYPES = Object.values(ROUTING_KEYS) as EventType[];
@@ -76,6 +77,13 @@ export const PronunciationAssessed = z.strictObject({
 });
 export type PronunciationAssessed = z.infer<typeof PronunciationAssessed>;
 
+/**
+ * user-svc → conversation-svc (erase the learner's data), api-gateway (refuse old tokens at once):
+ * the account was deleted (feature 015). Carries the learner id and nothing else (FR-011).
+ */
+export const UserDeleted = z.strictObject({ userId: Uuid });
+export type UserDeleted = z.infer<typeof UserDeleted>;
+
 /** Payload schema and current version of each event type. */
 export const EVENT_PAYLOADS = {
   [ROUTING_KEYS.SESSION_ENDED]: { schema: SessionEnded, version: 1 },
@@ -83,6 +91,7 @@ export const EVENT_PAYLOADS = {
   [ROUTING_KEYS.SESSION_REPORT_REQUESTED]: { schema: SessionReportRequested, version: 1 },
   [ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY]: { schema: SessionReviewItemsReady, version: 1 },
   [ROUTING_KEYS.PRONUNCIATION_ASSESSED]: { schema: PronunciationAssessed, version: 1 },
+  [ROUTING_KEYS.USER_DELETED]: { schema: UserDeleted, version: 1 },
 } as const;
 
 export type EventPayload<T extends EventType> = z.infer<(typeof EVENT_PAYLOADS)[T]['schema']>;
