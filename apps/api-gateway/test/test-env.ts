@@ -6,6 +6,7 @@ import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { TestingModuleBuilder } from '@nestjs/testing';
 import { SignJWT } from 'jose';
 
+import { DeletedUserStore, MemoryDeletedUserStore } from '../src/auth/deleted-user.store';
 import { RATE_LIMIT_STORE } from '../src/rate-limit/rate-limit.module';
 import { MemoryRateLimitStore } from '../src/rate-limit/rate-limit.store';
 
@@ -60,6 +61,8 @@ export function withMemoryRateLimit(builder: TestingModuleBuilder): TestingModul
   return builder
     .overrideProvider(RATE_LIMIT_STORE)
     .useValue(new MemoryRateLimitStore())
+    .overrideProvider(DeletedUserStore)
+    .useValue(new MemoryDeletedUserStore())
     .overrideProvider(AmqpConnectionManager)
     .useValue(new AmqpConnectionManager());
 }

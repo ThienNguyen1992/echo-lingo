@@ -10,11 +10,13 @@ import {
 } from '@echo-lingo/contracts';
 import { APP_CONFIG, sendErrorResponse } from '@echo-lingo/nest-common';
 import type { NestMiddleware } from '@nestjs/common';
-import { Inject, Injectable, Module } from '@nestjs/common';
+import { Inject, Injectable, Logger, Module } from '@nestjs/common';
 import { jwtVerify } from 'jose';
 
 import type { GatewayConfig } from '../config/env.schema';
 
+import { DeletedUserConsumer } from './deleted-user.consumer';
+import { DeletedUserStore, RedisDeletedUserStore } from './deleted-user.store';
 import { requiresAuth } from './public-routes';
 import { setVerifiedUserId } from './user-id.interceptor';
 
@@ -30,9 +32,13 @@ type GatewayRequest = IncomingMessage & { originalUrl?: string };
  */
 @Injectable()
 export class JwtAuthGuard implements NestMiddleware {
+  private readonly logger = new Logger(JwtAuthGuard.name);
   private readonly publicKey: KeyObject;
 
-  constructor(@Inject(APP_CONFIG) config: Pick<GatewayConfig, 'JWT_PUBLIC_KEY'>) {
+  constructor(
+    @Inject(APP_CONFIG) config: Pick<GatewayConfig, 'JWT_PUBLIC_KEY'>,
+    private readonly deleted: DeletedUserStore,
+  ) {
     this.publicKey = config.JWT_PUBLIC_KEY;
   }
 
@@ -63,12 +69,40 @@ export class JwtAuthGuard implements NestMiddleware {
         requiredClaims: ['sub', 'exp', 'iat'],
       });
       const claims = AccessTokenClaims.safeParse(payload);
-      return claims.success ? claims.data : undefined;
+      if (!claims.success || (await this.isDeletedLearner(claims.data.sub))) return undefined;
+      return claims.data;
     } catch {
       return undefined;
     }
   }
+
+  /**
+   * True when the account was deleted (feature 015 FR-009). If the marker store is down the token
+   * is accepted, as the rate limiter does (availability over strictness): it expires in at most
+   * 15 minutes, a known limit written in ADR 0020.
+   */
+  private async isDeletedLearner(userId: string): Promise<boolean> {
+    try {
+      return await this.deleted.isDeleted(userId);
+    } catch (error) {
+      this.logger.warn(`deleted-learner marker unavailable, token accepted: ${String(error)}`);
+      return false;
+    }
+  }
 }
 
-@Module({ providers: [JwtAuthGuard], exports: [JwtAuthGuard] })
+@Module({
+  providers: [
+    JwtAuthGuard,
+    DeletedUserConsumer,
+    {
+      // Tests replace it with MemoryDeletedUserStore (no Redis needed).
+      provide: DeletedUserStore,
+      inject: [APP_CONFIG],
+      useFactory: (config: Pick<GatewayConfig, 'REDIS_URL'>): DeletedUserStore =>
+        new RedisDeletedUserStore(config.REDIS_URL),
+    },
+  ],
+  exports: [JwtAuthGuard, DeletedUserStore],
+})
 export class AuthModule {}

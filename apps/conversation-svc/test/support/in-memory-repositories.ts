@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { REPORT_RETRY_LIMIT } from '@echo-lingo/contracts';
 import type { ImageStoredTheme, ReportFailureKind } from '@echo-lingo/contracts';
 
+import { LearnerDataRepository } from '../../src/persistence/learner-data.repository';
+import type { ErasedRows } from '../../src/persistence/learner-data.repository';
 import {
   MessageImageRepository,
   prepareImages,
@@ -789,6 +791,48 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [MessageVideoRepository, new InMemoryMessageVideoRepository(store)],
       [MessageImageRepository, new InMemoryMessageImageRepository(store)],
       [SessionReportRepository, new InMemorySessionReportRepository(store)],
+      [LearnerDataRepository, new InMemoryLearnerDataRepository(store)],
     ] as const,
   };
+}
+
+/** Feature 015: the in-memory twin of `PrismaLearnerDataRepository`, with the same cascade. */
+export class InMemoryLearnerDataRepository extends LearnerDataRepository {
+  /** Set to make the next call fail, to test retries. */
+  failing = false;
+
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  deleteAllOf(userId: string): Promise<ErasedRows> {
+    if (this.failing) return Promise.reject(new Error('database down'));
+    const { store } = this;
+    const sessionIds = new Set(
+      [...store.sessions.values()].filter((s) => s.userId === userId).map((s) => s.id),
+    );
+    for (const id of sessionIds) {
+      store.sessions.delete(id);
+      store.reports.delete(id);
+    }
+    const messageIds = new Set(
+      store.messages.filter((m) => sessionIds.has(m.sessionId)).map((m) => m.id),
+    );
+    store.messages = store.messages.filter((m) => !sessionIds.has(m.sessionId));
+    store.videos = store.videos.filter((v) => !messageIds.has(v.messageId));
+    store.images = store.images.filter((i) => !messageIds.has(i.messageId));
+    store.wordUses = store.wordUses.filter((w) => !sessionIds.has(w.sessionId));
+    store.mistakes = store.mistakes.filter((m) => !sessionIds.has(m.sessionId));
+    const topicIds = [...store.topics.values()]
+      .filter((t) => t.ownerId === userId)
+      .map((t) => t.id);
+    for (const id of topicIds) store.topics.delete(id);
+    const generations = store.topicGenerations.filter((g) => g.userId === userId).length;
+    store.topicGenerations = store.topicGenerations.filter((g) => g.userId !== userId);
+    return Promise.resolve({
+      sessions: sessionIds.size,
+      topics: topicIds.length,
+      topicGenerations: generations,
+    });
+  }
 }

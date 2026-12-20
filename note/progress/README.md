@@ -22,7 +22,7 @@
 | [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 9 / 9 | 61 / 65 | 🟡 phase 1–9 đã push (chưa có PR); còn 4 việc cần owner và khoá Gemini: T054, T058, T059, T065 |
 | [013 custom-topic-documents](013-custom-topic-documents.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 3 / 3 | 17 / 19 | 🟡 phase 1–3 (`50c84aa`, `4cc2dfc`, `90da993`) đã push 2026-12-20; còn T018–T019 cần owner |
 | 014 weakness-practice | ❌ | — | — | ⚪ (nâng cao, nếu còn thời gian) |
-| [015 account-deletion](015-account-deletion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 1 / 3 | 6 / 19 | 🟡 phase 1 (`PHASE1HASH`) đã commit, chưa push; còn phase 2–3 và T018–T019 của owner |
+| [015 account-deletion](015-account-deletion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 2 / 3 | 10 / 19 | 🟡 phase 1–2 (`ea2b14d`, `PHASE2HASH`) đã commit, chưa push; còn phase 3 và T018–T019 của owner |
 
 Ký hiệu: ✅ xong và đã push · 🟡 đang làm · ⚪ chưa làm.
 

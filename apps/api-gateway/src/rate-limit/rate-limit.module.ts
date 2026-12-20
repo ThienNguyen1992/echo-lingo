@@ -48,7 +48,17 @@ export const ASSESS_LIMIT = {
   ],
 } as const;
 
-const NAMED_LIMITS = [AUTH_LIMIT, ASSESS_LIMIT] as const;
+/**
+ * Feature 015: deleting the account checks a password and cannot be undone, so wrong guesses are
+ * slowed down: 5 per minute per client IP, counted apart from the other limits.
+ */
+export const ACCOUNT_DELETE_LIMIT = {
+  name: 'account-delete',
+  perMinute: 5,
+  routes: [{ method: 'DELETE', path: '/api/users/me' }],
+} as const;
+
+const NAMED_LIMITS = [AUTH_LIMIT, ASSESS_LIMIT, ACCOUNT_DELETE_LIMIT] as const;
 
 function namedLimitsFor(method: string | undefined, url: string) {
   const path = pathOf(url);
