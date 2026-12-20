@@ -9,6 +9,9 @@ export const IMAGE_TURN_STEPS = Symbol('IMAGE_TURN_STEPS');
 /** DI token for the steps of the follow-up after a watched video (feature 006): no learner message. */
 export const FOLLOW_UP_STEPS = Symbol('FOLLOW_UP_STEPS');
 
+/** DI token for the steps of a host turn (feature 009): the host speaks, no learner message. */
+export const HOST_TURN_STEPS = Symbol('HOST_TURN_STEPS');
+
 /**
  * Chain of Responsibility (https://refactoring.guru/design-patterns/chain-of-responsibility):
  * runs a turn through its steps in order — validate → load history → store the learner message

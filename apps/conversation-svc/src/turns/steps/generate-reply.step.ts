@@ -7,6 +7,7 @@ import { NO_IMAGE_STATE } from '../../images/image-state';
 import type { ImageState } from '../../images/image-state';
 import { PictureLoader } from '../../images/picture-loader';
 import type { LoadedPictures, PictureToLoad } from '../../images/picture-loader';
+import { HOST_TURN_MARK } from '../../llm/fake-tools';
 import { LlmProvider } from '../../llm/llm-provider';
 import type { LlmRequest, LlmToolCall } from '../../llm/llm-provider';
 import { ConversationModeRegistry } from '../../modes/mode.registry';
@@ -79,11 +80,12 @@ export class GenerateReplyStep extends TurnStep {
       },
       videoState,
       { state: imageState, cannotSee: !looked.complete },
+      context.stage,
     );
     return {
       purpose: 'reply',
       systemInstruction,
-      history: [...context.history, { role: 'learner', text: context.input }],
+      history: [...context.history, { role: 'learner', text: learnerLine(context) }],
       tools: this.tools.declarations(),
       ...(looked.pictures.length > 0 ? { pictures: looked.pictures } : {}),
     };
@@ -195,6 +197,16 @@ export class GenerateReplyStep extends TurnStep {
       })),
     });
   }
+}
+
+/**
+ * The last line of the history. A host turn has no learner message (the learner stayed silent), so a
+ * bracketed note stands in for it, like the follow-up after a video does.
+ */
+function learnerLine(context: TurnContext): string {
+  return context.hostTurn
+    ? `[The learner ${HOST_TURN_MARK}. Speak now, as the stage instructions say.]`
+    : context.input;
 }
 
 /** What the model is told about the new photos: when it could not get them, it must not describe them. */

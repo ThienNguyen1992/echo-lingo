@@ -68,7 +68,8 @@ describe('spoken replies', () => {
       expect(audios.map((a) => a.index)).toEqual(sentences.map((_, i) => i));
       expect(audios.every((a) => a.audioBase64 !== null && a.mime === 'audio/ogg')).toBe(true);
       expect(kinds.at(-1)).toBe('done');
-      expect(kinds.lastIndexOf('audio')).toBe(kinds.length - 2);
+      expect(kinds.lastIndexOf('audio')).toBe(kinds.length - 3);
+      expect(kinds.at(-2)).toBe('mc');
       // a sentence is announced before its own audio
       sentences.forEach((_, i) => {
         const at = events.findIndex((e) => e.event === 'sentence' && e.data.index === i);

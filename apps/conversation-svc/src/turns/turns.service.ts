@@ -14,6 +14,7 @@ import { StageTimer } from './timing';
 import {
   AUDIO_TURN_STEPS,
   FOLLOW_UP_STEPS,
+  HOST_TURN_STEPS,
   IMAGE_TURN_STEPS,
   TURN_STEPS,
   TurnPipeline,
@@ -38,6 +39,7 @@ export class TurnsService {
     @Inject(AUDIO_TURN_STEPS) private readonly audioPipeline: TurnPipeline,
     @Inject(IMAGE_TURN_STEPS) private readonly imagePipeline: TurnPipeline,
     @Inject(FOLLOW_UP_STEPS) private readonly followUpPipeline: TurnPipeline,
+    @Inject(HOST_TURN_STEPS) private readonly hostPipeline: TurnPipeline,
   ) {}
 
   /** A typed turn: `POST /sessions/:id/turns`. */
@@ -93,6 +95,16 @@ export class TurnsService {
     await this.stream(session, this.followUpPipeline, res, { body });
   }
 
+  /**
+   * Feature 009: the host speaks when the learner stayed silent: `POST /sessions/:id/turns/host`. Same
+   * stream as a turn without `accepted`; it takes the session's one reply slot, and the service's own
+   * clock decides whether it is due (409 MC_NOT_DUE).
+   */
+  async runHost(userId: string, sessionId: string, body: unknown, res: Response): Promise<void> {
+    const session = await this.openSession(userId, sessionId);
+    await this.stream(session, this.hostPipeline, res, { body, hostTurn: true });
+  }
+
   private async openSession(userId: string, sessionId: string): Promise<SessionRecord> {
     const session = await this.sessions.requireOwned(userId, sessionId);
     if (session.status === 'ended') {
@@ -109,7 +121,8 @@ export class TurnsService {
     session: SessionRecord,
     pipeline: TurnPipeline,
     res: Response,
-    request: Pick<TurnContext, 'body'> & Partial<Pick<TurnContext, 'audio' | 'upload' | 'voice'>>,
+    request: Pick<TurnContext, 'body'> &
+      Partial<Pick<TurnContext, 'audio' | 'upload' | 'voice' | 'hostTurn'>>,
   ): Promise<void> {
     const controller = this.active.start(session.id);
     // The gateway closing the call (Stop, socket gone) stops the reply (FR-007).
@@ -138,7 +151,9 @@ export class TurnsService {
         corrections: (event) => sse.send(TURN_STREAM_EVENTS.CORRECTIONS, event),
         videos: (event) => sse.send(TURN_STREAM_EVENTS.VIDEOS, event),
         images: (event) => sse.send(TURN_STREAM_EVENTS.IMAGES, event),
+        mc: (event) => sse.send(TURN_STREAM_EVENTS.MC, event),
         done: (message, turnCount) => sse.send(TURN_STREAM_EVENTS.DONE, { message, turnCount }),
+        ended: (event) => sse.send(TURN_STREAM_EVENTS.ENDED, event),
       },
     });
     try {

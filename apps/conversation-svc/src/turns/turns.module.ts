@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { CorrectionsModule } from '../corrections/corrections.module';
 import { ImageUploadValidator } from '../images/image-upload.validator';
 import { ImagesModule } from '../images/images.module';
+import { McModule } from '../mc/mc.module';
 import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
 import { ToolsModule } from '../tools/tools.module';
@@ -14,11 +15,16 @@ import { FollowUpController } from './follow-up/follow-up.controller';
 import { GenerateFollowUpStep } from './follow-up/generate-follow-up.step';
 import { MarkFollowedUpStep } from './follow-up/mark-followed-up.step';
 import { ValidateFollowUpStep } from './follow-up/validate-follow-up.step';
+import { HostTurnsController } from './host/host-turns.controller';
+import { ValidateHostTurnStep } from './host/validate-host-turn.step';
 import { ImageTurnsController } from './image-turns.controller';
 import { AcceptUploadStep } from './steps/accept-upload.step';
+import { AutoEndStep } from './steps/auto-end.step';
 import { DeliverCorrectionsStep } from './steps/deliver-corrections.step';
 import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
+import { McProgressStep } from './steps/mc-progress.step';
+import { McStageStep } from './steps/mc-stage.step';
 import { PersistLearnerMessageStep } from './steps/persist-learner-message.step';
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
 import { ResolveCorrectionModeStep } from './steps/resolve-correction-mode.step';
@@ -31,6 +37,7 @@ import { ValidateInputStep } from './steps/validate-input.step';
 import {
   AUDIO_TURN_STEPS,
   FOLLOW_UP_STEPS,
+  HOST_TURN_STEPS,
   IMAGE_TURN_STEPS,
   TURN_STEPS,
   TurnPipeline,
@@ -47,10 +54,13 @@ const STEPS = [
   ResolveCorrectionModeStep,
   StartAnalysisStep,
   TrackTargetWordsStep,
+  McStageStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
   DeliverCorrectionsStep,
+  McProgressStep,
   PersistPartnerMessageStep,
+  AutoEndStep,
 ];
 /** A spoken turn: recognition, the same chain, and the learner's recording kept after it is stored. */
 const AUDIO_STEPS = [
@@ -62,10 +72,13 @@ const AUDIO_STEPS = [
   StartAnalysisStep,
   TrackTargetWordsStep,
   StoreRecordingStep,
+  McStageStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
   DeliverCorrectionsStep,
+  McProgressStep,
   PersistPartnerMessageStep,
+  AutoEndStep,
 ];
 
 /** A turn with a photo (feature 007): the same chain, with the photo checked and kept in memory first. */
@@ -84,11 +97,32 @@ const FOLLOW_UP = [
   PersistPartnerMessageStep,
 ];
 
+/**
+ * The host's own turn (feature 009, research R3): the learner stayed silent and the page asked for it;
+ * the service's clock decides whether it is due. No learner message, no correction.
+ */
+const HOST_TURN = [
+  ValidateHostTurnStep,
+  LoadHistoryStep,
+  McStageStep,
+  SynthesizeSpeechStep,
+  GenerateReplyStep,
+  McProgressStep,
+  PersistPartnerMessageStep,
+  AutoEndStep,
+];
+
 @Module({
-  imports: [SessionsModule, CorrectionsModule, ToolsModule, ImagesModule],
-  controllers: [TurnsController, AudioTurnsController, ImageTurnsController, FollowUpController],
+  imports: [SessionsModule, CorrectionsModule, ToolsModule, ImagesModule, McModule],
+  controllers: [
+    TurnsController,
+    AudioTurnsController,
+    ImageTurnsController,
+    FollowUpController,
+    HostTurnsController,
+  ],
   providers: [
-    ...new Set([...STEPS, ...AUDIO_STEPS, ...IMAGE_STEPS, ...FOLLOW_UP]),
+    ...new Set([...STEPS, ...AUDIO_STEPS, ...IMAGE_STEPS, ...FOLLOW_UP, ...HOST_TURN]),
     ImageUploadValidator,
     TargetWordMatcher,
     {
@@ -109,6 +143,11 @@ const FOLLOW_UP = [
     {
       provide: FOLLOW_UP_STEPS,
       inject: FOLLOW_UP,
+      useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
+    },
+    {
+      provide: HOST_TURN_STEPS,
+      inject: HOST_TURN,
       useFactory: (...steps: TurnStep[]) => new TurnPipeline(steps),
     },
     ActiveTurns,

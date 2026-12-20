@@ -85,6 +85,10 @@ export const McEndedEvent = z.object({
 });
 export type McEndedEvent = z.infer<typeof McEndedEvent>;
 
+/** Internal `POST /sessions/:id/turns/host` body: speak the reply aloud (default true). */
+export const HostTurnRequest = z.object({ voice: z.boolean().optional() });
+export type HostTurnRequest = z.infer<typeof HostTurnRequest>;
+
 /** `POST /sessions/:id/mc/skip-warmup` answer. */
 export const SkipWarmupResult = z.object({ plan: SessionPlan });
 export type SkipWarmupResult = z.infer<typeof SkipWarmupResult>;

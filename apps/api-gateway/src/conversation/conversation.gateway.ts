@@ -126,6 +126,9 @@ export class ConversationGateway
     const refused = await this.relay.refuseJoin(userId, payload.data.sessionId);
     if (refused) return { ok: false, code: refused };
     await socket.join(roomOf(payload.data.sessionId));
+    // Feature 009: a page that joins (or reconnects) learns the stage and the time left at once.
+    const plan = await this.relay.planOf(userId, payload.data.sessionId);
+    if (plan) socket.emit(SERVER_EVENTS.MC_STATE, plan);
     return { ok: true };
   }
 
@@ -171,6 +174,33 @@ export class ConversationGateway
       videoId,
       voice,
     });
+  }
+
+  /**
+   * The learner moves the guided session along (feature 009): "Bỏ qua khởi động", or the host speaks
+   * because the learner stayed silent. Only a button changes a stage here, never a text; for a host turn
+   * the service decides with its own clock whether it is due and refuses it (`MC_NOT_DUE`) if not.
+   */
+  @SubscribeMessage(CLIENT_EVENTS.MC_ADVANCE)
+  async mcAdvance(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const userId = this.activeUser(socket);
+    const payload = ClientPayloads[CLIENT_EVENTS.MC_ADVANCE].safeParse(body);
+    if (!userId) return;
+    const toSender: Emit = (event, data) => socket.emit(event, data);
+    if (!payload.success) {
+      return sendError(toSender, ERROR_CODES.VALIDATION_FAILED, 'Bad request');
+    }
+    const { sessionId, action } = payload.data;
+    if (!socket.rooms.has(roomOf(sessionId))) {
+      return sendError(toSender, ERROR_CODES.NOT_FOUND, 'Join the conversation first', sessionId);
+    }
+    if (action === 'host_turn') {
+      return this.startTurn(socket, userId, sessionId, { kind: 'host' });
+    }
+    const refused = await this.relay.skipWarmup(userId, sessionId);
+    if (refused) return sendError(toSender, refused, 'The warm-up could not be skipped', sessionId);
+    const plan = await this.relay.planOf(userId, sessionId);
+    if (plan) this.emitToRoom(sessionId, SERVER_EVENTS.MC_STATE, plan);
   }
 
   /**

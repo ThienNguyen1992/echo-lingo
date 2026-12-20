@@ -3,6 +3,8 @@ import type {
   CorrectionsEvent,
   ImageCandidate,
   ImagesEvent,
+  McEndedEvent,
+  McStreamEvent,
   Message,
   RepeatNotice,
   SentenceAudio,
@@ -17,6 +19,7 @@ import type { ImageStepState } from '../images/image-step';
 import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
 import type { MessageRecord, MessageVideoRecord, SessionRecord } from '../persistence/records';
+import type { StagePromptInput } from '../prompts/prompt-builder';
 import type { VideoState } from '../videos/video-state';
 
 import { StageTimer } from './timing';
@@ -41,7 +44,11 @@ export interface TurnEmitter {
   videos(event: VideosEvent): void;
   /** Feature 007: the picture cards of this turn, once, before the model's line about them. */
   images(event: ImagesEvent): void;
+  /** Feature 009: the session plan after this turn, once, just before `done`. */
+  mc(event: McStreamEvent): void;
   done(message: Message, turnCount: number): void;
+  /** Feature 009: the closing reply ended the session, once, right after `done`. */
+  ended(event: McEndedEvent): void;
 }
 
 /** A recording that came with the turn (feature 004). */
@@ -69,6 +76,7 @@ export interface TurnImage {
 
 /** Everything one turn needs and produces, handed from step to step. */
 export interface TurnContext {
+  /** Replaced (not changed) when a step moves the plan, so later steps see the new stage. */
   session: SessionRecord;
   /** The request body as received; ValidateInputStep turns it into `input`. */
   body: unknown;
@@ -107,6 +115,10 @@ export interface TurnContext {
   advanceStep?: boolean;
   /** Feature 007: the step this reply is in, set for a mode that uses steps (LoadHistoryStep). */
   imageStep?: ImageStepState;
+  /** Feature 009: the role and stage this reply is written in (McStageStep); unset for a session without a plan. */
+  stage?: StagePromptInput;
+  /** Feature 009: the host speaks without a learner message (the learner stayed silent); no turn is counted. */
+  hostTurn?: boolean;
   /** Feature 006: the card whose video was just watched; set in a follow-up turn, which has no learner message. */
   followUp?: MessageVideoRecord;
   /** Stage timings of this turn (never audio or text). */
@@ -139,7 +151,7 @@ export abstract class TurnStep {
 /** A context with nothing filled in yet. */
 export function newTurnContext(
   fields: Pick<TurnContext, 'session' | 'body' | 'signal' | 'emit'> &
-    Partial<Pick<TurnContext, 'audio' | 'upload' | 'voice' | 'timer'>>,
+    Partial<Pick<TurnContext, 'audio' | 'upload' | 'voice' | 'timer' | 'hostTurn'>>,
 ): TurnContext {
   return {
     ...fields,

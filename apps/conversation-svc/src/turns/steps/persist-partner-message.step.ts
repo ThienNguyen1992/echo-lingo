@@ -45,8 +45,7 @@ export class PersistPartnerMessageStep extends TurnStep {
     context.partnerMessage = await this.store(context, content, stopped);
     const cards = stopped ? [] : await this.saveVideos(context);
     const pictures = stopped ? [] : await this.saveImages(context);
-    // A follow-up after a video answers no learner message, so it adds no turn.
-    if (!stopped && !context.followUp)
+    if (!stopped && answersLearner(context))
       context.turnCount = await this.sessions.incrementTurnCount(context.session.id);
     context.emit.done(
       toMessage(context.partnerMessage, new Date(), [], cards, pictures),
@@ -124,4 +123,9 @@ export class PersistPartnerMessageStep extends TurnStep {
 function stepOf(context: TurnContext): ImageStep | null {
   if (!context.imageStep) return null;
   return context.images?.length ? 1 : context.imageStep.step;
+}
+
+/** A follow-up after a video, or a host turn, answers no learner message, so it adds no turn. */
+function answersLearner(context: TurnContext): boolean {
+  return !context.followUp && !context.hostTurn;
 }

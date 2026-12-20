@@ -4,6 +4,8 @@ import type {
   RepeatNotice,
   SentenceAudio,
   ImagesEvent,
+  McEndedEvent,
+  McStreamEvent,
   VideosEvent,
 } from '@echo-lingo/contracts';
 
@@ -39,6 +41,8 @@ export class SpeakingEmitter implements TurnEmitter {
   private firstAudioSent = false;
   private held: { message: Message; turnCount: number } | null = null;
   private heldCorrections: CorrectionsEvent | null = null;
+  private heldMc: McStreamEvent | null = null;
+  private heldEnded: McEndedEvent | null = null;
 
   constructor(
     private readonly inner: TurnEmitter,
@@ -94,8 +98,18 @@ export class SpeakingEmitter implements TurnEmitter {
     this.heldCorrections = event;
   }
 
+  /** Held with `done`: the plan goes out after the corrections and right before it. */
+  mc(event: McStreamEvent): void {
+    this.heldMc = event;
+  }
+
   done(message: Message, turnCount: number): void {
     this.held = { message, turnCount };
+  }
+
+  /** Held with `done`: the end of the session goes out right after it. */
+  ended(event: McEndedEvent): void {
+    this.heldEnded = event;
   }
 
   /**
@@ -111,8 +125,14 @@ export class SpeakingEmitter implements TurnEmitter {
     this.held = null;
     const cards = this.heldCorrections;
     this.heldCorrections = null;
+    const plan = this.heldMc;
+    this.heldMc = null;
+    const ended = this.heldEnded;
+    this.heldEnded = null;
     if (cards) this.inner.corrections(cards);
+    if (plan) this.inner.mc(plan);
     if (held) this.inner.done(held.message, held.turnCount);
+    if (ended) this.inner.ended(ended);
   }
 
   private speak(text: string): void {

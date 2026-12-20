@@ -4,6 +4,7 @@ import {
   CONVERSATION_ERROR_CODES,
   CreateSessionRequest,
   DEFAULT_SESSION_LENGTH_MIN,
+  HostTurnRequest,
   MC_STAGES,
   McAdvanceRequest,
   McStateEvent,
@@ -116,5 +117,11 @@ describe('plan events', () => {
       TurnStreamEvent.safeParse({ event: 'ended', data: { durationSec: -1, turnCount: 1 } })
         .success,
     ).toBe(false);
+  });
+
+  it('accepts a host turn request with or without the voice flag,', () => {
+    expect(HostTurnRequest.safeParse({}).success).toBe(true);
+    expect(HostTurnRequest.safeParse({ voice: false }).success).toBe(true);
+    expect(HostTurnRequest.safeParse({ voice: 'yes' }).success).toBe(false);
   });
 });

@@ -53,6 +53,8 @@ function context(voice = true): {
       corrections: jest.fn(),
       videos: jest.fn(),
       images: jest.fn(),
+      mc: jest.fn(),
+      ended: jest.fn(),
       done: () => events.push('done'),
     },
   });

@@ -34,6 +34,7 @@ import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
 import { Clock } from '../mc/clock';
+import { McPlanService } from '../mc/mc-plan.service';
 import { toSessionPlan } from '../mc/mc-planner';
 import { roleFor } from '../mc/role-rule';
 import type { ConversationModeStrategy, ModeContext } from '../modes/conversation-mode.strategy';
@@ -86,6 +87,7 @@ export class SessionsService {
     private readonly pictures: PictureMemory,
     private readonly reports: SessionReportRepository,
     private readonly clock: Clock,
+    private readonly plans: McPlanService,
   ) {}
 
   /**
@@ -248,7 +250,10 @@ export class SessionsService {
     const videos = await this.videoCards.cardsOfMessages(partnerIds);
     // Feature 007: the pictures under each partner message, and the mark of a learner's own photo, come back too.
     const images = await this.imageCards.cardsOfMessages(messages.map((m) => m.id));
-    return toDetail(session, messages, uses, cards, videos, images, this.clock.now());
+    const now = this.clock.now();
+    const detail = toDetail(session, messages, uses, cards, videos, images, now);
+    // Feature 009: from the closing on, the plan also carries the sentence to practise next.
+    return { ...detail, plan: await this.plans.view(session, now) };
   }
 
   /**

@@ -55,7 +55,7 @@ describe('correction cards over the turn stream and the session', () => {
     const order = names(events);
     expect(order.filter((n) => n === 'corrections')).toHaveLength(1);
     expect(order.indexOf('corrections')).toBeGreaterThan(order.lastIndexOf('delta'));
-    expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 1);
+    expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 2);
     const sent = events.find((e) => e.event === 'corrections');
     if (sent?.event !== 'corrections') throw new Error('no corrections event');
     expect(sent.data.hiddenCount).toBe(0);
@@ -118,7 +118,7 @@ describe('correction cards over the turn stream and the session', () => {
     const order = names(await say(id, 'Yesterday I go to the supermarket.', true));
     expect(order).toContain('audio');
     expect(order.indexOf('corrections')).toBeGreaterThan(order.lastIndexOf('audio'));
-    expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 1);
+    expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 2);
   });
 
   it('ends the turn normally, with no card, when the analysis fails', async () => {
@@ -236,7 +236,7 @@ describe('correction cards over the turn stream and the session', () => {
       expect(sent?.cards.map((c) => c.wrong)).toEqual(['I go', 'a apple']);
       expect(sent?.hiddenCount).toBe(0);
       const order = names(events);
-      expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 1);
+      expect(order.indexOf('corrections')).toBe(order.indexOf('done') - 2);
     });
 
     it('shows three of four mistakes, says one more was saved, and saves all four', async () => {

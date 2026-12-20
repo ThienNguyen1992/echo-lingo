@@ -94,14 +94,15 @@ describe('turn stop and failures', () => {
       'delta',
       'delta',
       'delta',
+      'mc',
       'done',
       'error',
     ]);
-    const done = events[4];
+    const done = events[5];
     if (done?.event !== 'done') throw new Error('no done event');
     expect(done.data.message.state).toBe('stopped');
     expect(done.data.turnCount).toBe(0);
-    expect(events[5]).toMatchObject({ data: { code: 'LLM_UNAVAILABLE' } });
+    expect(events[6]).toMatchObject({ data: { code: 'LLM_UNAVAILABLE' } });
     expect(partnerReplies(sessionId)).toEqual([
       expect.objectContaining({ state: 'stopped', errorCode: 'LLM_UNAVAILABLE' }),
     ]);

@@ -10,7 +10,12 @@ import {
   SessionSummary,
   USER_ID_HEADER,
 } from '@echo-lingo/contracts';
-import type { ServerEvent, ServerPayload, TurnStreamEvent } from '@echo-lingo/contracts';
+import type {
+  McStateEvent,
+  ServerEvent,
+  ServerPayload,
+  TurnStreamEvent,
+} from '@echo-lingo/contracts';
 import { APP_CONFIG, HTTP_CLIENT } from '@echo-lingo/nest-common';
 import type { HttpClient } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -51,7 +56,9 @@ export type TurnInput =
   /** Feature 007: the learner added a photo of their own (at most 5 MB, checked by the gateway). */
   | ({ kind: 'image' } & Omit<ImageTurn, 'sessionId'>)
   /** Feature 006: the learner watched a video; the partner asks its follow-up question. */
-  | { kind: 'video-watched'; messageId: string; videoId: string; voice?: boolean };
+  | { kind: 'video-watched'; messageId: string; videoId: string; voice?: boolean }
+  /** Feature 009: the learner stayed silent; the host speaks (the service decides if it is due). */
+  | { kind: 'host'; voice?: boolean };
 
 export interface TurnTarget {
   userId: string;
@@ -90,6 +97,32 @@ export class TurnRelay {
       });
       if (res.ok) return undefined;
       return res.status === 404 ? ERROR_CODES.NOT_FOUND : ERROR_CODES.UPSTREAM_UNAVAILABLE;
+    } catch {
+      return ERROR_CODES.UPSTREAM_UNAVAILABLE;
+    }
+  }
+
+  /**
+   * Feature 009: the plan of the learner's session, as the page needs it (on joining, after a skip), or
+   * undefined for a session without one or when it cannot be read.
+   */
+  async planOf(userId: string, sessionId: string): Promise<McStateEvent | undefined> {
+    const session = await this.detail(userId, sessionId);
+    if (!session?.plan) return undefined;
+    return { sessionId, plan: session.plan, serverNow: new Date().toISOString() };
+  }
+
+  /** Feature 009: the learner pressed "Bỏ qua khởi động". Undefined when done, else the error code. */
+  async skipWarmup(userId: string, sessionId: string): Promise<string | undefined> {
+    try {
+      const res = await this.http.send({
+        method: 'POST',
+        url: this.url(`/sessions/${sessionId}/mc/skip-warmup`),
+        headers: { [USER_ID_HEADER]: userId, [REQUEST_ID_HEADER]: randomUUID() },
+      });
+      if (res.ok) return undefined;
+      const error = ErrorResponse.safeParse(await res.json().catch(() => undefined));
+      return error.success ? error.data.code : ERROR_CODES.UPSTREAM_UNAVAILABLE;
     } catch {
       return ERROR_CODES.UPSTREAM_UNAVAILABLE;
     }
@@ -236,6 +269,13 @@ export class TurnRelay {
           signal,
         });
       }
+      case 'host':
+        return fetch(this.url(`/sessions/${sessionId}/turns/host`), {
+          method: 'POST',
+          headers: json,
+          body: JSON.stringify({ voice: input.voice }),
+          signal,
+        });
       case 'text':
         return fetch(this.url(`/sessions/${sessionId}/turns`), {
           method: 'POST',

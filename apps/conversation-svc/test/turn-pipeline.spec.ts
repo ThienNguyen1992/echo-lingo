@@ -54,6 +54,8 @@ function context(): TurnContext {
       corrections: jest.fn(),
       videos: jest.fn(),
       images: jest.fn(),
+      mc: jest.fn(),
+      ended: jest.fn(),
       done: jest.fn(),
     },
   });
