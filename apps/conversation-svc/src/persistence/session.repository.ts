@@ -1,7 +1,11 @@
+import { MC_STAGES } from '@echo-lingo/contracts';
 import type {
   CefrLevel,
   ConversationMode,
   ImageStoredTheme,
+  McStage,
+  PartnerRole,
+  SessionLengthMin,
   TopicSnapshot,
 } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
@@ -9,7 +13,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 
 import { PrismaService } from './prisma.service';
-import type { SessionRecord } from './records';
+import type { SessionPlanRecord, SessionRecord } from './records';
 
 export interface NewSession {
   userId: string;
@@ -19,8 +23,39 @@ export interface NewSession {
   /** Feature 005: the topic and its copy, for topic and own-topic conversations only. */
   topicId?: string | null;
   topicSnapshot?: TopicSnapshot | null;
+  /** Feature 009: the start time, so the countdown and the stage rules read one clock. */
+  startedAt?: Date;
   /** Feature 007: the theme of an Image talk (a surprise is already the theme it became). */
   imageTheme?: ImageStoredTheme | null;
+  /** Feature 009: the plan the session starts with; absent only for sessions that are not guided. */
+  plan?: NewSessionPlan | null;
+}
+
+/** Feature 009: what a new session's plan starts as (the stage is always `greeting`). */
+export interface NewSessionPlan {
+  lengthMin: SessionLengthMin;
+  partnerRole: PartnerRole;
+  stageStartedAt: Date;
+  warmupSkipped: boolean;
+}
+
+/** Where a plan stands: the compare-and-set of `advancePlan` is made on these two values. */
+export interface PlanCursor {
+  stage: McStage;
+  stageTurns: number;
+}
+
+/** What `advancePlan` writes (`stageStartedAt` only when the stage changes). */
+export interface PlanChange extends PlanCursor {
+  stageStartedAt?: Date;
+  warmupSkipped?: boolean;
+}
+
+/** A stage never goes back (data-model.md `Session.mc_stage`); a move to an earlier one is a bug. */
+export function assertPlanForward(from: PlanCursor, to: PlanChange): void {
+  if (MC_STAGES.indexOf(to.stage) < MC_STAGES.indexOf(from.stage)) {
+    throw new Error(`a session plan cannot go back from ${from.stage} to ${to.stage}`);
+  }
 }
 
 /** An event to write in the same transaction as the change (Transactional Outbox, R10). */
@@ -58,6 +93,11 @@ export abstract class SessionRepository {
   /** Adds one answered turn; returns the new `turnCount`. */
   abstract incrementTurnCount(id: string): Promise<number>;
   /**
+   * Feature 009: moves an open session's plan, only if it still stands at `expected` (compare-and-set:
+   * of two writers one wins). False when it lost, the session is ended, or it has no plan.
+   */
+  abstract advancePlan(id: string, expected: PlanCursor, change: PlanChange): Promise<boolean>;
+  /**
    * `open → ended` once (FR-018): sets endedAt and durationSec and writes the event built from the
    * ended session in the same transaction. A second or concurrent call changes nothing and writes
    * no event. `null` when the learner has no such session.
@@ -75,17 +115,58 @@ export function durationSec(startedAt: Date, endedAt: Date): number {
   return Math.max(0, Math.floor((endedAt.getTime() - startedAt.getTime()) / 1000));
 }
 
-type SessionRow = Omit<SessionRecord, 'topicSnapshot' | 'imageTheme'> & {
-  topicSnapshot: unknown;
-  imageTheme: string | null;
-};
+interface PlanColumns {
+  lengthMin: number | null;
+  partnerRole: string | null;
+  mcStage: string | null;
+  mcStageTurns: number;
+  mcStageStartedAt: Date | null;
+  warmupSkipped: boolean;
+}
+
+type SessionRow = Omit<SessionRecord, 'topicSnapshot' | 'imageTheme' | 'plan'> &
+  PlanColumns & {
+    topicSnapshot: unknown;
+    imageTheme: string | null;
+  };
+
+/** The plan columns as a plan; all-or-none is guaranteed by a CHECK, so a null stage means no plan. */
+function toPlan(row: PlanColumns): SessionPlanRecord | null {
+  if (row.lengthMin === null || row.partnerRole === null || row.mcStage === null) return null;
+  if (row.mcStageStartedAt === null) return null;
+  return {
+    lengthMin: row.lengthMin as SessionLengthMin,
+    partnerRole: row.partnerRole as PartnerRole,
+    stage: row.mcStage as McStage,
+    stageTurns: row.mcStageTurns,
+    stageStartedAt: row.mcStageStartedAt,
+    warmupSkipped: row.warmupSkipped,
+  };
+}
 
 /** A Prisma row as a record: the JSON snapshot was written from a TopicSnapshot. */
 function toRecord(row: SessionRow): SessionRecord {
+  const {
+    lengthMin,
+    partnerRole,
+    mcStage,
+    mcStageTurns,
+    mcStageStartedAt,
+    warmupSkipped,
+    ...rest
+  } = row;
   return {
-    ...row,
+    ...rest,
     topicSnapshot: (row.topicSnapshot ?? null) as TopicSnapshot | null,
     imageTheme: row.imageTheme as ImageStoredTheme | null,
+    plan: toPlan({
+      lengthMin,
+      partnerRole,
+      mcStage,
+      mcStageTurns,
+      mcStageStartedAt,
+      warmupSkipped,
+    }),
   };
 }
 
@@ -96,9 +177,21 @@ export class PrismaSessionRepository extends SessionRepository {
     super();
   }
 
-  async create({ topicSnapshot, ...session }: NewSession): Promise<SessionRecord> {
+  async create({ topicSnapshot, plan, ...session }: NewSession): Promise<SessionRecord> {
     const row = await this.prisma.session.create({
-      data: { ...session, ...(topicSnapshot ? { topicSnapshot } : {}) },
+      data: {
+        ...session,
+        ...(topicSnapshot ? { topicSnapshot } : {}),
+        ...(plan
+          ? {
+              lengthMin: plan.lengthMin,
+              partnerRole: plan.partnerRole,
+              mcStage: 'greeting',
+              mcStageStartedAt: plan.stageStartedAt,
+              warmupSkipped: plan.warmupSkipped,
+            }
+          : {}),
+      },
     });
     return toRecord(row);
   }
@@ -137,6 +230,20 @@ export class PrismaSessionRepository extends SessionRepository {
       select: { turnCount: true },
     });
     return turnCount;
+  }
+
+  async advancePlan(id: string, expected: PlanCursor, change: PlanChange): Promise<boolean> {
+    assertPlanForward(expected, change);
+    const { count } = await this.prisma.session.updateMany({
+      where: { id, status: 'open', mcStage: expected.stage, mcStageTurns: expected.stageTurns },
+      data: {
+        mcStage: change.stage,
+        mcStageTurns: change.stageTurns,
+        ...(change.stageStartedAt ? { mcStageStartedAt: change.stageStartedAt } : {}),
+        ...(change.warmupSkipped === undefined ? {} : { warmupSkipped: change.warmupSkipped }),
+      },
+    });
+    return count > 0;
   }
 
   end(

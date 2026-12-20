@@ -54,6 +54,15 @@ const REPORT_RETRY_COLUMNS = [
 const REPORT_PRACTICE_COLUMNS = ['"practice" JSONB', '"goal_results" JSONB'];
 // Feature 010 converge (T076): 0011_report_analysed_recent_only adds the truncation flag column.
 const REPORT_RECENT_ONLY_COLUMNS = ['"analysed_recent_only" BOOLEAN NOT NULL DEFAULT false'];
+// Feature 009: 0012_session_plan adds the six plan columns of Session.
+const PLAN_COLUMNS = [
+  '"length_min" SMALLINT',
+  '"partner_role" VARCHAR(16)',
+  '"mc_stage" VARCHAR(12)',
+  '"mc_stage_turns" SMALLINT NOT NULL DEFAULT 0',
+  '"mc_stage_started_at" TIMESTAMPTZ(3)',
+  '"warmup_skipped" BOOLEAN NOT NULL DEFAULT false',
+];
 const WITH_UNAVAILABLE = `'pending', 'ready', 'short', 'unavailable'`;
 const WITHOUT_UNAVAILABLE = `'pending', 'ready', 'short'`;
 const isColumn = (line: string, columns: string[]) =>
@@ -76,7 +85,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init … 0011_report_analysed_recent_only)', () => {
+describe('prisma/migrations (0001_init … 0012_session_plan)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -96,7 +105,8 @@ describe('prisma/migrations (0001_init … 0011_report_analysed_recent_only)', (
             !isColumn(line, REPORT_V2_COLUMNS) &&
             !isColumn(line, REPORT_RETRY_COLUMNS) &&
             !isColumn(line, REPORT_PRACTICE_COLUMNS) &&
-            !isColumn(line, REPORT_RECENT_ONLY_COLUMNS),
+            !isColumn(line, REPORT_RECENT_ONLY_COLUMNS) &&
+            !isColumn(line, PLAN_COLUMNS),
         )
         .join('\n'),
     ).filter(
@@ -366,6 +376,29 @@ describe('prisma/migrations (0001_init … 0011_report_analysed_recent_only)', (
       `ALTER TABLE "session_reports" ADD COLUMN ${REPORT_RECENT_ONLY_COLUMNS[0]};`,
     );
     expect(normalise(expected)).toContain(`${REPORT_RECENT_ONLY_COLUMNS[0]},`);
+  });
+
+  it('0012 adds exactly the plan columns of the schema, plus its check rules', () => {
+    const [header, ...rest] = migration('0012_session_plan').split(
+      '-- Rules Prisma cannot express',
+    );
+    const script = (header ?? '')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--') && line.trim() !== '')
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(script).toBe(`ALTER TABLE "sessions" ADD COLUMN ${PLAN_COLUMNS.join(', ADD COLUMN ')};`);
+    for (const column of PLAN_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
+    const checks = rest.join('');
+    for (const name of [
+      'sessions_length_min_check',
+      'sessions_partner_role_check',
+      'sessions_mc_stage_check',
+      'sessions_mc_stage_turns_check',
+      'sessions_plan_all_or_none_check',
+    ]) {
+      expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
+    }
   });
 
   it('creates the tables of data-model.md with their indexes', () => {

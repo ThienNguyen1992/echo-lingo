@@ -11,6 +11,7 @@ export * from './image.js';
 export * from './pronunciation.js';
 export * from './report.js';
 export * from './review.js';
+export * from './session-plan.js';
 export * from './socket.js';
 export * from './speech.js';
 export * from './topics.js';

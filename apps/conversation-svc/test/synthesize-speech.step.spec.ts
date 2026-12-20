@@ -36,6 +36,7 @@ function context(voice = true): {
       topicId: null,
       topicSnapshot: null,
       imageTheme: null,
+      plan: null,
     },
     body: undefined,
     voice,

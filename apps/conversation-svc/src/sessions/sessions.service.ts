@@ -1,5 +1,7 @@
 import {
+  CONVERSATION_ERROR_CODES,
   createEnvelope,
+  DEFAULT_SESSION_LENGTH_MIN,
   ERROR_CODES,
   REPORT_RETRY_LIMIT,
   ROUTING_KEYS,
@@ -14,6 +16,8 @@ import type {
   SessionDetail,
   SessionPage,
   SessionSummary,
+  SkipWarmupResult,
+  TopicSnapshot,
   UnavailableSessionReport,
 } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
@@ -29,15 +33,24 @@ import { PictureMemory } from '../images/picture-memory';
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
+import { Clock } from '../mc/clock';
+import { toSessionPlan } from '../mc/mc-planner';
+import { roleFor } from '../mc/role-rule';
 import type { ConversationModeStrategy, ModeContext } from '../modes/conversation-mode.strategy';
 import { ConversationModeRegistry } from '../modes/mode.registry';
 import { MessageImageRepository } from '../persistence/message-image.repository';
 import { MessageVideoRepository } from '../persistence/message-video.repository';
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';
-import type { MessageImageRecord, SessionRecord, TopicRecord } from '../persistence/records';
+import type {
+  MessageImageRecord,
+  SessionPlanRecord,
+  SessionRecord,
+  TopicRecord,
+} from '../persistence/records';
 import { SessionReportRepository } from '../persistence/session-report.repository';
 import { SessionRepository } from '../persistence/session.repository';
+import type { NewSessionPlan, PlanChange, PlanCursor } from '../persistence/session.repository';
 import { PromptBuilder } from '../prompts/prompt-builder';
 import { PromptBundle } from '../prompts/prompt-bundle';
 import type { SessionReportPayload } from '../reports/report-schema';
@@ -72,6 +85,7 @@ export class SessionsService {
     private readonly finder: ImageFinder,
     private readonly pictures: PictureMemory,
     private readonly reports: SessionReportRepository,
+    private readonly clock: Clock,
   ) {}
 
   /**
@@ -84,12 +98,16 @@ export class SessionsService {
     const level = await this.learners.level(userId);
     const topic = 'topicId' in request ? await this.topicFor(userId, request) : null;
     const imageTheme = 'theme' in request ? await this.themeOf(userId, request.theme) : null;
+    const topicSnapshot = topic ? toSnapshot(topic) : null;
+    const startedAt = this.clock.now();
     const session = await this.sessions.create({
       userId,
       mode: request.mode,
       cefrLevel: level,
       promptVersion: this.bundle.versionFor(request.mode),
-      ...(topic ? { topicId: topic.id, topicSnapshot: toSnapshot(topic) } : {}),
+      startedAt,
+      plan: newPlan(request, topicSnapshot, startedAt),
+      ...(topic && topicSnapshot ? { topicId: topic.id, topicSnapshot } : {}),
       ...(imageTheme ? { imageTheme } : {}),
     });
     // Feature 007 (research R9): a mode that opens with a picture gets one the server chose.
@@ -116,6 +134,9 @@ export class SessionsService {
               session.cefrLevel,
               strategy,
               context,
+              undefined,
+              undefined,
+              session.plan ? { role: session.plan.partnerRole, stage: 'greeting' } : undefined,
             ),
             history: [],
             instruction: strategy.openingInstruction(context),
@@ -132,11 +153,14 @@ export class SessionsService {
         imageStep: strategy.usesImageSteps ? 1 : null,
       });
       const images = opening ? await this.saveOpening(opener.id, opening) : new Map();
-      return toDetail(session, [opener], [], new Map(), new Map(), images);
+      return toDetail(session, [opener], [], new Map(), new Map(), images, this.clock.now());
     } catch (error) {
       const code = llmErrorCode(error);
       this.logger.warn(`opener failed for session ${session.id}: ${code}`);
-      return { ...toDetail(session, []), openerError: code };
+      return {
+        ...toDetail(session, [], [], new Map(), new Map(), new Map(), this.clock.now()),
+        openerError: code,
+      };
     }
   }
 
@@ -224,7 +248,49 @@ export class SessionsService {
     const videos = await this.videoCards.cardsOfMessages(partnerIds);
     // Feature 007: the pictures under each partner message, and the mark of a learner's own photo, come back too.
     const images = await this.imageCards.cardsOfMessages(messages.map((m) => m.id));
-    return toDetail(session, messages, uses, cards, videos, images);
+    return toDetail(session, messages, uses, cards, videos, images, this.clock.now());
+  }
+
+  /**
+   * "Bỏ qua khởi động" (feature 009, FR-004): marks the warm-up skipped. In the greeting the first
+   * turn then goes straight to the main stage; in the warm-up the stage becomes main at once.
+   * Harmless to repeat; a session from before the plan has no stages (409 MC_NOT_ACTIVE).
+   */
+  async skipWarmup(userId: string, id: string): Promise<SkipWarmupResult> {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const session = await this.requireOwned(userId, id);
+      if (session.status === 'ended') {
+        throw new ApiException(
+          409,
+          CONVERSATION_ERROR_CODES.SESSION_ENDED,
+          'This conversation has ended',
+        );
+      }
+      const plan = session.plan;
+      if (!plan) {
+        throw new ApiException(
+          409,
+          CONVERSATION_ERROR_CODES.MC_NOT_ACTIVE,
+          'This conversation has no stages',
+        );
+      }
+      const now = this.clock.now();
+      const skip = skipWarmupChange(plan, now);
+      if (!skip) return { plan: this.planOf(session, now) };
+      if (await this.sessions.advancePlan(id, skip.cursor, skip.change)) {
+        this.logger.log(`warm-up skipped in session ${id}: ${plan.stage} -> ${skip.change.stage}`);
+      }
+      // Whoever won the race, the answer is the plan as it stands now.
+      const current = await this.requireOwned(userId, id);
+      if (current.plan?.warmupSkipped) return { plan: this.planOf(current, this.clock.now()) };
+    }
+    throw new ApiException(409, CONVERSATION_ERROR_CODES.MC_NOT_ACTIVE, 'The plan keeps changing');
+  }
+
+  private planOf(session: SessionRecord, now: Date): SkipWarmupResult['plan'] {
+    const plan = toSessionPlan(session, now);
+    if (!plan) throw new Error('a session with a plan has a plan view');
+    return plan;
   }
 
   /**
@@ -333,6 +399,41 @@ export class SessionsService {
     if (!session) throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Conversation not found');
     return session;
   }
+}
+
+/** Feature 009: every new session is guided; an Image talk starts with its warm-up skipped (R13). */
+function newPlan(
+  request: CreateSessionRequest,
+  topic: TopicSnapshot | null,
+  startedAt: Date,
+): NewSessionPlan {
+  return {
+    lengthMin: request.lengthMin ?? DEFAULT_SESSION_LENGTH_MIN,
+    partnerRole: roleFor(request.mode, topic?.scenario),
+    stageStartedAt: startedAt,
+    warmupSkipped: request.mode === 'image',
+  };
+}
+
+/**
+ * What "skip the warm-up" changes: in the greeting only the mark, in the warm-up the stage becomes
+ * main at once; null when there is nothing to skip (already skipped, or past the warm-up).
+ */
+function skipWarmupChange(
+  plan: SessionPlanRecord,
+  now: Date,
+): { cursor: PlanCursor; change: PlanChange } | null {
+  if (plan.warmupSkipped) return null;
+  const cursor = { stage: plan.stage, stageTurns: plan.stageTurns };
+  if (plan.stage === 'greeting') return { cursor, change: { ...cursor, warmupSkipped: true } };
+  if (plan.stage !== 'warmup') return null;
+  const change = {
+    stage: 'main' as const,
+    stageTurns: 0,
+    stageStartedAt: now,
+    warmupSkipped: true,
+  };
+  return { cursor, change };
 }
 
 /** How an Image talk opens: with the photo that was found, inviting the learner's own, or saying none was found. */

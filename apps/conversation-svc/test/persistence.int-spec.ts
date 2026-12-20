@@ -121,6 +121,96 @@ describe('conversation-svc Prisma repositories on PostgreSQL', () => {
     expect((await messages.recent(session.id, 2)).map((m) => m.seq)).toEqual([2, 3]);
   });
 
+  // Feature 009: the plan columns, their CHECKs and the compare-and-set.
+  describe('session plan', () => {
+    const planned = () =>
+      sessions.create({
+        userId: randomUUID(),
+        mode: 'free',
+        cefrLevel: 'B1',
+        promptVersion: 'free@14',
+        plan: {
+          lengthMin: 10,
+          partnerRole: 'partner',
+          stageStartedAt: new Date(),
+          warmupSkipped: false,
+        },
+      });
+
+    it('stores the plan and reads it back; a session without one reads back null', async () => {
+      const session = await planned();
+      expect(session.plan).toMatchObject({
+        lengthMin: 10,
+        partnerRole: 'partner',
+        stage: 'greeting',
+        stageTurns: 0,
+        warmupSkipped: false,
+      });
+      expect((await newSession()).plan).toBeNull();
+    });
+
+    it('lets only one of two concurrent writers move the stage', async () => {
+      const session = await planned();
+      const cursor = { stage: 'greeting', stageTurns: 0 } as const;
+      const moves = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          sessions.advancePlan(session.id, cursor, {
+            stage: 'warmup',
+            stageTurns: 0,
+            stageStartedAt: new Date(),
+          }),
+        ),
+      );
+      expect(moves.filter(Boolean)).toHaveLength(1);
+      const read = await sessions.findOwned(session.id, session.userId);
+      expect(read?.plan).toMatchObject({ stage: 'warmup', stageTurns: 0 });
+    });
+
+    it('does not move an ended session or go back', async () => {
+      const session = await planned();
+      await expect(
+        sessions.advancePlan(
+          session.id,
+          { stage: 'greeting', stageTurns: 0 },
+          { stage: 'greeting', stageTurns: 0, warmupSkipped: true },
+        ),
+      ).resolves.toBe(true);
+      await sessions.end(session.id, session.userId, new Date(), endedEvent);
+      await expect(
+        sessions.advancePlan(
+          session.id,
+          { stage: 'greeting', stageTurns: 0 },
+          { stage: 'warmup', stageTurns: 0 },
+        ),
+      ).resolves.toBe(false);
+      await expect(
+        sessions.advancePlan(
+          session.id,
+          { stage: 'main', stageTurns: 0 },
+          { stage: 'warmup', stageTurns: 0 },
+        ),
+      ).rejects.toThrow(/cannot go back/);
+    });
+
+    it.each([
+      ['a length that is not offered', { length_min: 7 }],
+      ['an unknown role', { partner_role: 'teacher' }],
+      ['an unknown stage', { mc_stage: 'bonus' }],
+      ['a half-set plan', { length_min: null }],
+    ])('the database refuses %s', async (_name, change) => {
+      const session = await planned();
+      const column = Object.keys(change)[0] ?? '';
+      const value = Object.values(change)[0];
+      await expect(
+        prisma.$executeRawUnsafe(
+          `UPDATE sessions SET ${column} = $1 WHERE id = $2::uuid`,
+          value,
+          session.id,
+        ),
+      ).rejects.toThrow();
+    });
+  });
+
   it('filters by owner: another learner neither finds, lists nor ends the session', async () => {
     const session = await newSession();
     const stranger = randomUUID();

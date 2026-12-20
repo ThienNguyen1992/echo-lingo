@@ -42,9 +42,15 @@ import type {
   EndResult,
   NewOutboxEvent,
   NewSession,
+  PlanChange,
+  PlanCursor,
   SessionPageRequest,
 } from '../../src/persistence/session.repository';
-import { durationSec, SessionRepository } from '../../src/persistence/session.repository';
+import {
+  assertPlanForward,
+  durationSec,
+  SessionRepository,
+} from '../../src/persistence/session.repository';
 import { TopicGenerationRepository } from '../../src/topics/topic-generation.repository';
 import type { AttemptOutcome } from '../../src/topics/topic-generation.repository';
 import { TopicRepository } from '../../src/topics/topic.repository';
@@ -82,6 +88,11 @@ export class InMemoryStore {
   }
 }
 
+/** Whether a plan stands where a compare-and-set expects it. */
+function isAt(plan: PlanCursor, expected: PlanCursor): boolean {
+  return plan.stage === expected.stage && plan.stageTurns === expected.stageTurns;
+}
+
 /** A clock that moves 1 ms per call, so ordering by time is stable in tests. */
 function tick(): () => Date {
   let last = 0;
@@ -102,16 +113,28 @@ export class InMemorySessionRepository extends SessionRepository {
     topicId = null,
     topicSnapshot = null,
     imageTheme = null,
+    plan = null,
+    startedAt = this.now(),
     ...session
   }: NewSession): Promise<SessionRecord> {
     const record: SessionRecord = {
       ...session,
+      plan: plan
+        ? {
+            lengthMin: plan.lengthMin,
+            partnerRole: plan.partnerRole,
+            stage: 'greeting',
+            stageTurns: 0,
+            stageStartedAt: plan.stageStartedAt,
+            warmupSkipped: plan.warmupSkipped,
+          }
+        : null,
       topicId,
       topicSnapshot,
       imageTheme,
       id: randomUUID(),
       status: 'open',
-      startedAt: this.now(),
+      startedAt,
       endedAt: null,
       durationSec: null,
       turnCount: 0,
@@ -147,6 +170,28 @@ export class InMemorySessionRepository extends SessionRepository {
     if (!session) return Promise.reject(new Error(`no session ${id}`));
     session.turnCount += 1;
     return Promise.resolve(session.turnCount);
+  }
+
+  advancePlan(id: string, expected: PlanCursor, change: PlanChange): Promise<boolean> {
+    try {
+      assertPlanForward(expected, change);
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    const session = this.store.sessions.get(id);
+    const plan = session?.plan;
+    if (!session || !plan || session.status !== 'open' || !isAt(plan, expected)) {
+      return Promise.resolve(false);
+    }
+    // A new object, so copies handed out earlier do not change under their readers.
+    session.plan = {
+      ...plan,
+      stage: change.stage,
+      stageTurns: change.stageTurns,
+      stageStartedAt: change.stageStartedAt ?? plan.stageStartedAt,
+      warmupSkipped: change.warmupSkipped ?? plan.warmupSkipped,
+    };
+    return Promise.resolve(true);
   }
 
   end(

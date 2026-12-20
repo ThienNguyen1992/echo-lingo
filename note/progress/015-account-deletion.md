@@ -2,15 +2,15 @@
 
 > Spec: `specs/015-account-deletion/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Nguồn: `note/FEATURES.md` mục 20, `note/PLAN.md` dòng "Xoá dữ liệu người học" và 015.
 > Mục tiêu: người học xoá tài khoản trong Cài đặt (gõ lại mật khẩu, hoặc gõ lại e-mail nếu chỉ đăng nhập Google); mọi dữ liệu bị xoá ở từng service qua sự kiện `user.deleted`, token cũ bị chặn ngay.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (19 task, 3 phase) · implement: 3 phase đã commit, chưa push; còn T018–T019 của owner (test tay, review và merge).
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (19 task, 3 phase) · implement: 3 phase đã push 2026-12-20; còn T018–T019 của owner (test tay, review và merge).
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Hợp đồng và user-svc: xoá tài khoản, outbox | T001–T006 | `feature-15-account-deletion-phase-01-user-svc-delete` | `ea2b14d` | 🟡 đã commit, chưa push |
-| 02 | conversation-svc xoá dữ liệu, gateway chặn token cũ | T007–T010 | `feature-15-account-deletion-phase-02-consumers-gateway` | `04aed09` | 🟡 đã commit, chưa push |
-| 03 | Web, smoke, ADR, ảnh, cổng chất lượng | T011–T017 | `feature-15-account-deletion-phase-03-web-verification` | `PHASE3HASH` | 🟡 đã commit, chưa push |
+| 01 | Hợp đồng và user-svc: xoá tài khoản, outbox | T001–T006 | `feature-15-account-deletion-phase-01-user-svc-delete` | `ea2b14d` | 🟢 đã push 2026-12-20 |
+| 02 | conversation-svc xoá dữ liệu, gateway chặn token cũ | T007–T010 | `feature-15-account-deletion-phase-02-consumers-gateway` | `04aed09` | 🟢 đã push 2026-12-20 |
+| 03 | Web, smoke, ADR, ảnh, cổng chất lượng | T011–T017 | `feature-15-account-deletion-phase-03-web-verification` | `7bed43f` | 🟢 đã push 2026-12-20 |
 | — | Việc của owner: test tay theo quickstart mục 2, review và merge | T018–T019 | — | — | ⚪ chờ owner |
 
 ## Hướng dẫn test phase 3

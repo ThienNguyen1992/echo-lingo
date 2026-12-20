@@ -9,6 +9,7 @@ import { FakeImageFinder } from '../../src/images/fake-image.finder';
 import { ImageFinder } from '../../src/images/image-finder';
 import { LearnerProfileClient } from '../../src/learners/learner-profile.client';
 import type { LearnerProfile } from '../../src/learners/learner-profile.client';
+import { Clock } from '../../src/mc/clock';
 import { MemoryRecordingStorage } from '../../src/recordings/memory-recording.storage';
 import { RecordingStorage } from '../../src/recordings/recording-storage';
 import { FakeSpeechClient } from '../../src/speech/fake-speech.client';
@@ -16,6 +17,7 @@ import { SpeechClient } from '../../src/speech/speech-client';
 import { FakeVideoFinder } from '../../src/videos/fake-video.finder';
 import { VideoFinder } from '../../src/videos/video-finder';
 
+import { FakeClock } from './fake-clock';
 import type { InMemoryStore } from './in-memory-repositories';
 import { inMemoryRepositories } from './in-memory-repositories';
 import { TEST_ENV } from './test-env';
@@ -69,6 +71,8 @@ export interface TestApp {
   /** Scripted media-svc photo search (feature 007): set `outcome`, read `calls`, `fetched`, `reported`. */
   images: FakeImageFinder;
   events: RecordingOutboxPublisher;
+  /** The clock the stage rules read (feature 009): `advance(seconds)` moves the session along. */
+  clock: FakeClock;
   /** Every JSON log line written by the app. */
   logLines: string[];
   close(): Promise<void>;
@@ -97,6 +101,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const events = new RecordingOutboxPublisher();
   const videos = new FakeVideoFinder();
   const images = new FakeImageFinder();
+  const clock = new FakeClock();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LearnerProfileClient)
     .useValue(learners)
@@ -110,6 +115,8 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     .useValue(images)
     .overrideProvider(OutboxPublisher)
     .useValue(events)
+    .overrideProvider(Clock)
+    .useValue(clock)
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
     .overrideProvider(AmqpConnectionManager)
     .useValue(new AmqpConnectionManager());
@@ -128,6 +135,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     videos,
     images,
     events,
+    clock,
     logLines,
     async close() {
       await app.close();

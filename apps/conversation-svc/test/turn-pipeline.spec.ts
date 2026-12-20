@@ -39,6 +39,7 @@ function context(): TurnContext {
       topicId: null,
       topicSnapshot: null,
       imageTheme: null,
+      plan: null,
     },
     body: { text: 'hi' },
     signal: new AbortController().signal,

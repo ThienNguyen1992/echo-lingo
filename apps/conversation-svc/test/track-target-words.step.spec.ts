@@ -47,6 +47,7 @@ function makeSession(topicSnapshot: TopicSnapshot | null = SNAPSHOT): SessionRec
     topicId: topicSnapshot ? 'topic-1' : null,
     topicSnapshot,
     imageTheme: null,
+    plan: null,
   };
 }
 

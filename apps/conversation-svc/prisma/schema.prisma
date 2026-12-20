@@ -112,6 +112,15 @@ model Session {
   /// Feature 007: the theme of an Image talk (a theme id or `own`; a surprise is stored as the theme it became);
   /// null for every other mode. Never changes.
   imageTheme    String?          @map("image_theme") @db.VarChar(24)
+  /// Feature 009 (data-model.md sessions): the guided plan. All of `lengthMin`, `partnerRole`, `mcStage`
+  /// and `mcStageStartedAt` are null (a session from before the plan) or all are set (CHECK in 0012).
+  lengthMin         Int?      @map("length_min") @db.SmallInt
+  partnerRole       String?   @map("partner_role") @db.VarChar(16)
+  mcStage           String?   @map("mc_stage") @db.VarChar(12)
+  /// Replies stored as complete in the current stage; back to 0 when the stage changes.
+  mcStageTurns      Int       @default(0) @map("mc_stage_turns") @db.SmallInt
+  mcStageStartedAt  DateTime? @map("mc_stage_started_at") @db.Timestamptz(3)
+  warmupSkipped     Boolean   @default(false) @map("warmup_skipped")
   topic         Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
   messages      Message[]
   wordUses      TargetWordUse[]

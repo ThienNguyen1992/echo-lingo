@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { ImagesModule } from '../images/images.module';
+import { McModule } from '../mc/mc.module';
 import { TopicsModule } from '../topics/topics.module';
 
 import { MessageAudioController } from './message-audio.controller';
@@ -11,7 +12,7 @@ import { SessionsController } from './sessions.controller';
 import { SessionsService } from './sessions.service';
 
 @Module({
-  imports: [TopicsModule, ImagesModule],
+  imports: [TopicsModule, ImagesModule, McModule],
   controllers: [
     SessionsController,
     MistakesController,

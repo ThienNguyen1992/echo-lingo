@@ -355,6 +355,10 @@ function streamHandlers(
     videos: (data) => push(SERVER_EVENTS.REPLY_VIDEOS, { sessionId, ...data }),
     // Feature 007: the picture cards of this turn, to every tab, as soon as they are found.
     images: (data) => push(SERVER_EVENTS.REPLY_IMAGES, { sessionId, ...data }),
+    // Feature 009: the session plan after this turn, to every tab, just before `reply:done`.
+    mc: (data) => push(SERVER_EVENTS.MC_STATE, { sessionId, ...data }),
+    // Feature 009: the closing reply ended the session; every tab learns it like after Kết thúc.
+    ended: (data) => push(SERVER_EVENTS.SESSION_ENDED, { sessionId, ...data }),
     delta: (data) => {
       toRoom(SERVER_EVENTS.REPLY_DELTA, { sessionId, text: data.text });
       return undefined;

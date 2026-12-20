@@ -4,6 +4,7 @@ import { Uuid } from './common.js';
 import { Message, RepeatNotice, SentenceAudio, TurnText } from './conversation.js';
 import { CorrectionsEvent } from './corrections.js';
 import { IMAGE_LIMITS, ImagesEvent, ImageUploadMime } from './image.js';
+import { McAdvanceRequest, McStateEvent } from './session-plan.js';
 import { AUDIO_MAX_BYTES, AudioMime } from './speech.js';
 import { TargetWordCount } from './topics.js';
 import { VideosEvent, VideoWatched } from './video.js';
@@ -70,7 +71,7 @@ export const ClientPayloads = {
     voice: z.boolean().optional(),
   }),
   [CLIENT_EVENTS.TURN_CANCEL]: SessionRef,
-  [CLIENT_EVENTS.MC_ADVANCE]: SessionRef,
+  [CLIENT_EVENTS.MC_ADVANCE]: McAdvanceRequest,
   [CLIENT_EVENTS.SESSION_END]: SessionRef,
   [CLIENT_EVENTS.VIDEO_WATCHED]: SessionRef.extend(VideoWatched.shape),
   [CLIENT_EVENTS.IMAGE_UPLOAD]: SessionRef.extend({
@@ -104,11 +105,8 @@ export const ServerPayloads = {
   }),
   [SERVER_EVENTS.REPLY_VIDEOS]: SessionRef.extend(VideosEvent.shape),
   [SERVER_EVENTS.REPLY_IMAGES]: SessionRef.extend(ImagesEvent.shape),
-  [SERVER_EVENTS.MC_STATE]: z.object({
-    state: z.string(),
-    step: z.int().min(0),
-    totalSteps: z.int().min(1),
-  }),
+  /** Feature 009: the plan after a turn, a skip, or on joining (replaces the unused first shape). */
+  [SERVER_EVENTS.MC_STATE]: McStateEvent,
   /** Feature 005: target words used for the first time, to every tab of the session. */
   [SERVER_EVENTS.VOCAB_USED]: SessionRef.extend({ words: z.array(z.string().min(1)).min(1) }),
   [SERVER_EVENTS.REPLY_CORRECTIONS]: SessionRef.extend(CorrectionsEvent.shape),

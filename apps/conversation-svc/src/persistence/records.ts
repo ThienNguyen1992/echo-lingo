@@ -7,13 +7,16 @@ import type {
   ImageStoredTheme,
   MessageAuthor,
   MessageErrorCode,
+  McStage,
   MessageState,
   MistakeCategory,
   MistakeKind,
   GoalResult,
+  PartnerRole,
   ReportFailureKind,
   ReportPractice,
   ReviewItem,
+  SessionLengthMin,
   SessionStatus,
   SttWord,
   TargetWord,
@@ -46,6 +49,22 @@ export interface SessionRecord {
   topicSnapshot: TopicSnapshot | null;
   /** Feature 007 (data-model.md sessions.image_theme): the theme of an Image talk; null for every other mode. */
   imageTheme: ImageStoredTheme | null;
+  /** Feature 009 (data-model.md sessions): the guided plan; null for a session from before it. */
+  plan: SessionPlanRecord | null;
+}
+
+/**
+ * Feature 009: the plan columns of a session (data-model.md `Session.length_min`, `partner_role`,
+ * `mc_stage`, `mc_stage_turns`, `mc_stage_started_at`, `warmup_skipped`).
+ */
+export interface SessionPlanRecord {
+  lengthMin: SessionLengthMin;
+  partnerRole: PartnerRole;
+  stage: McStage;
+  /** Replies stored as complete in the current stage. */
+  stageTurns: number;
+  stageStartedAt: Date;
+  warmupSkipped: boolean;
 }
 
 /** Feature 005 data-model.md topics: a ready-made (library) or own role-play topic. */

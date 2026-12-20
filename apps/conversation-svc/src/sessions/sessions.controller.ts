@@ -9,6 +9,7 @@ import type {
   SessionDetail,
   SessionPage,
   SessionSummary,
+  SkipWarmupResult,
   UnavailableSessionReport,
 } from '@echo-lingo/contracts';
 import { ApiException, CurrentUserId } from '@echo-lingo/nest-common';
@@ -85,6 +86,14 @@ export class SessionsController {
   ): Promise<ReportRetryAccepted> {
     const valid = RequestId.safeParse(requestId);
     return this.sessions.retryReport(userId, id, valid.success ? valid.data : undefined);
+  }
+
+  /** Feature 009: 200 `{ plan }`; harmless to repeat; 409 MC_NOT_ACTIVE (no plan) or SESSION_ENDED. */
+  @Post(':id/mc/skip-warmup')
+  @HttpCode(200)
+  @Header('cache-control', 'no-store')
+  skipWarmup(@CurrentUserId() userId: string, @Param('id') id: string): Promise<SkipWarmupResult> {
+    return this.sessions.skipWarmup(userId, id);
   }
 
   /** 200 SessionSummary; idempotent (a second call returns the same values). */

@@ -8,6 +8,7 @@ import type {
   VideoCard,
 } from '@echo-lingo/contracts';
 
+import { toSessionPlan } from '../mc/mc-planner';
 import type {
   MessageImageRecord,
   MessageRecord,
@@ -127,7 +128,13 @@ export function toSummary(session: SessionRecord, usedWordCount = 0): SessionSum
     targetWords,
     // Feature 007: the theme of an Image talk; null for every other mode.
     imageTheme: session.imageTheme,
+    ...planSummary(session),
   };
+}
+
+/** Feature 009: the chosen length and the partner's role (null before the guided session). */
+function planSummary({ plan }: SessionRecord): Pick<SessionSummary, 'lengthMin' | 'role'> {
+  return { lengthMin: plan?.lengthMin ?? null, role: plan?.partnerRole ?? null };
 }
 
 export function toDetail(
@@ -137,6 +144,7 @@ export function toDetail(
   cards: ReadonlyMap<string, MistakeRecord[]> = new Map(),
   videos: ReadonlyMap<string, MessageVideoRecord[]> = new Map(),
   images: ReadonlyMap<string, MessageImageRecord[]> = new Map(),
+  now: Date = new Date(),
 ): SessionDetail {
   return {
     ...toSummary(session, wordUses.length),
@@ -151,6 +159,8 @@ export function toDetail(
     ),
     topic: session.topicSnapshot,
     usedWords: wordUses.map(({ word, messageId }) => ({ word, messageId })),
+    // Feature 009: the guided plan with the deadline and the host turn due at `now`; null before it.
+    plan: toSessionPlan(session, now),
   };
 }
 

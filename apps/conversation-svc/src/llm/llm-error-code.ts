@@ -41,4 +41,6 @@ export const LLM_ERROR_MESSAGES: Record<ConversationErrorCode, string> = {
   DOCUMENT_UNREADABLE: 'No readable text could be extracted from the file',
   DOCUMENT_PERSONAL_DATA: 'Remove phone numbers and e-mail addresses and try again',
   DOCUMENT_MISSING: 'Please attach a document',
+  MC_NOT_DUE: 'It is not time for that part of the conversation yet',
+  MC_NOT_ACTIVE: 'This conversation has no guided stages',
 };
