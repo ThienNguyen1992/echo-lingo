@@ -299,6 +299,17 @@ jobs:
             echo "::error title=Topic document smoke test::${msg}"
             exit 1
           fi
+      - name: Delete account, refused old token, e-mail reusable, other learner untouched and delete limit through the gateway (feature 015)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-account-deletion.mjs 2>&1 | tee smoke-account-deletion.log; then
+            msg=$(sed 's/%/%25/g' smoke-account-deletion.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Account deletion smoke test::${msg}"
+            exit 1
+          fi
       - name: Sign-in, sessions, privacy, onboarding, settings, Google start and login limit through the gateway (feature 002 US1-US6)
         run: |
           export DEMO_EMAIL=$(grep '^DEMO_EMAIL=' .env | cut -d= -f2-)

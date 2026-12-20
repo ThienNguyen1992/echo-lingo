@@ -2,15 +2,25 @@
 
 > Spec: `specs/015-account-deletion/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Nguồn: `note/FEATURES.md` mục 20, `note/PLAN.md` dòng "Xoá dữ liệu người học" và 015.
 > Mục tiêu: người học xoá tài khoản trong Cài đặt (gõ lại mật khẩu, hoặc gõ lại e-mail nếu chỉ đăng nhập Google); mọi dữ liệu bị xoá ở từng service qua sự kiện `user.deleted`, token cũ bị chặn ngay.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1–2 đã commit, chưa push; còn phase 3 và T018–T019 của owner.
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (19 task, 3 phase) · implement: 3 phase đã commit, chưa push; còn T018–T019 của owner (test tay, review và merge).
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng và user-svc: xoá tài khoản, outbox | T001–T006 | `feature-15-account-deletion-phase-01-user-svc-delete` | `ea2b14d` | 🟡 đã commit, chưa push |
-| 02 | conversation-svc xoá dữ liệu, gateway chặn token cũ | T007–T010 | `feature-15-account-deletion-phase-02-consumers-gateway` | `PHASE2HASH` | 🟡 đã commit, chưa push |
-| 03 | Web, smoke, ADR, ảnh, cổng chất lượng, việc của owner | T011–T019 | — | — | ⚪ chưa làm |
+| 02 | conversation-svc xoá dữ liệu, gateway chặn token cũ | T007–T010 | `feature-15-account-deletion-phase-02-consumers-gateway` | `04aed09` | 🟡 đã commit, chưa push |
+| 03 | Web, smoke, ADR, ảnh, cổng chất lượng | T011–T017 | `feature-15-account-deletion-phase-03-web-verification` | `PHASE3HASH` | 🟡 đã commit, chưa push |
+| — | Việc của owner: test tay theo quickstart mục 2, review và merge | T018–T019 | — | — | ⚪ chờ owner |
+
+## Hướng dẫn test phase 3
+
+1. **Giao diện (T011–T012)**: vào `/settings`, kéo xuống mục đỏ "Xoá tài khoản". Bấm "Xoá tài khoản của tôi" thì mới hiện ô xác nhận (tài khoản có mật khẩu: nhập mật khẩu; tài khoản chỉ Google: nhập đúng e-mail của mình). Nút "Xoá vĩnh viễn" tắt khi ô trống; "Huỷ" đóng ô và không gửi gì. Sai xác nhận: báo "Mật khẩu chưa đúng." hoặc "Email chưa khớp với tài khoản." và vẫn đăng nhập; đúng: về `/login?deleted=1` với dòng "Tài khoản của bạn đã được xoá." và đã đăng xuất.
+2. **Chạy tự động**: `npm test --workspace=web` (luật thuần trong `src/lib/account/deletion.ts`) và, từ `apps/web`, `npx playwright test e2e/account-deletion.spec.ts` (gateway giả: sai mật khẩu, đúng mật khẩu, huỷ, tài khoản Google, quá nhiều lần, lỗi máy chủ).
+3. **Smoke trên stack thật (T014)**: `node scripts/smoke-account-deletion.mjs` khi `docker compose up -d --wait` (có bước trong CI): đăng ký hai người, xoá một người (sai mật khẩu 403, hai trường 400, không token 401, đúng 204 và cookie `el_rt` bị xoá), token cũ bị từ chối 401, đăng nhập lại 401, đăng ký lại cùng e-mail 201, người kia không bị ảnh hưởng, lần xoá thứ 6 trong một phút 429. **Chưa chạy trên stack thật ở máy này** (cần Docker đầy đủ); CI sẽ chạy.
+4. **Tài liệu và ảnh (T015–T016)**: `docs/adr/0020-account-deletion.md` (quyết định, phương án loại, hạn chế đã biết), ba dòng mới trong `docs/patterns.md` (Observer, Transactional Outbox, Adapter), ảnh `docs/report/figures/015-delete-account-confirm.png` và `015-login-after-delete.png` (chụp lại bằng `CAPTURE_FIGURES=1 npx playwright test e2e/account-deletion.spec.ts -g figures` từ `apps/web`).
+5. **Cổng chất lượng của cả feature** (chạy sau phase 3): eslint 0 lỗi, typecheck 0 lỗi, prettier và secretlint sạch, contracts 243, conversation-svc 1093, api-gateway 144, user-svc 209 và int 25, web 289 + Playwright, py-common 72.
+6. **Việc của owner (T018–T019)**: làm tay quickstart mục 2 trên stack thật (đăng ký, tạo dữ liệu, xoá, kiểm tra RabbitMQ/MinIO/Redis), rồi review và merge.
 
 ## Hướng dẫn test phase 2
 

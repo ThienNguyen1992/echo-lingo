@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 import { ModePicker } from '@/components/corrections/mode-picker';
+import { DeleteAccountSection } from '@/components/settings/delete-account-section';
 import { PasswordForm } from '@/components/settings/password-form';
 import { PreferencesForm } from '@/components/settings/preferences-form';
 import { useAuth } from '@/lib/auth/auth-provider';
@@ -55,6 +56,7 @@ export function SettingsView() {
           Đăng xuất
         </button>
       </section>
+      <DeleteAccountSection hasPassword={user.hasPassword} />
     </div>
   );
 }

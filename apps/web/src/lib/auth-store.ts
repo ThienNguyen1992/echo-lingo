@@ -85,6 +85,14 @@ export function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
+/**
+ * After the account was deleted: the server already ended every session and cleared the cookie,
+ * so there is nothing to sign out of; only the local state is cleared.
+ */
+export function accountDeleted(): void {
+  set(SIGNED_OUT);
+}
+
 /** Ends this device's session; the local state is cleared even if the call fails. */
 export async function signOut(): Promise<void> {
   try {

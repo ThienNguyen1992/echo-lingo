@@ -109,6 +109,8 @@ export class PrismaUserRepository extends UserRepository {
     return this.prisma.user.update({ where: { id }, data: { emailVerified: true } });
   }
 
+  // Transactional Outbox pattern (https://microservices.io/patterns/data/transactional-outbox.html):
+  // the delete and the `user.deleted` row are one transaction; the relay publishes it afterwards.
   async deleteWithEvent(id: string, event: OutboxEventToStore): Promise<void> {
     await this.prisma.$transaction([
       this.prisma.outboxEvent.create({
