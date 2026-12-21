@@ -138,7 +138,7 @@ export interface components {
              * Voice
              * @enum {string}
              */
-            voice: "af_heart" | "am_michael";
+            voice: "af_heart" | "am_michael" | "bf_emma" | "bm_george";
             /**
              * Speed
              * @enum {string}
@@ -156,6 +156,11 @@ export interface components {
              * @enum {string}
              */
             gender: "female" | "male";
+            /**
+             * Accent
+             * @enum {string}
+             */
+            accent: "american" | "british";
         };
         /** WordOut */
         WordOut: {

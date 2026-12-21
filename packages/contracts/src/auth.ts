@@ -22,14 +22,22 @@ export const LearningGoal = z.enum(LEARNING_GOALS);
 export type LearningGoal = z.infer<typeof LearningGoal>;
 
 /**
- * Voices of the AI partner (Kokoro-82M, SD-19): one female, one male American-English voice.
- * The first entry is the default (data-model.md Profile.preferredVoice). Spike SU-23 may swap
- * them; feature 004 keeps the same ids (research R7).
+ * Voices of the AI partner (Kokoro-82M, SD-19, feature 009): female and male in American and
+ * British English. The first entry stays the default (data-model.md Profile.preferredVoice), and
+ * older learner choices stay valid.
  */
-export const VOICE_IDS = ['af_heart', 'am_michael'] as const;
+export const VOICE_IDS = ['af_heart', 'am_michael', 'bf_emma', 'bm_george'] as const;
 export const VoiceId = z.enum(VOICE_IDS);
 export type VoiceId = z.infer<typeof VoiceId>;
 export const DEFAULT_VOICE_ID: VoiceId = VOICE_IDS[0];
+
+export const VOICE_ACCENTS = {
+  af_heart: 'american',
+  am_michael: 'american',
+  bf_emma: 'british',
+  bm_george: 'british',
+} as const satisfies Record<VoiceId, 'american' | 'british'>;
+export type VoiceAccent = (typeof VOICE_ACCENTS)[VoiceId];
 
 export const SpeechRate = z.enum(['slow', 'normal']);
 export type SpeechRate = z.infer<typeof SpeechRate>;

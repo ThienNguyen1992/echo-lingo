@@ -1,3 +1,4 @@
+import { DEFAULT_VOICE_ID } from '@echo-lingo/contracts';
 import type { SpeechRate, VoiceId } from '@echo-lingo/contracts';
 import { APP_CONFIG } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -15,7 +16,7 @@ interface VoiceChoice {
 }
 
 /** Used when the learner's profile cannot be read: the reply is still spoken. */
-const DEFAULT_CHOICE: VoiceChoice = { voice: 'af_heart', speed: 'normal' };
+const DEFAULT_CHOICE: VoiceChoice = { voice: DEFAULT_VOICE_ID, speed: 'normal' };
 
 /**
  * Around-advice in the chain of responsibility: it wraps `next()` so the reply is spoken *while*

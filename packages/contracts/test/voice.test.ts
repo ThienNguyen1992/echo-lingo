@@ -185,15 +185,19 @@ describe('speech-svc bodies', () => {
     for (const bad of [
       { text: '' },
       { text: 'a'.repeat(TTS_TEXT_MAX + 1) },
-      { voice: 'bf_emma' },
+      { voice: 'xx_unknown' },
       { speed: 'fast' },
     ]) {
       expect(TtsRequest.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    for (const voice of VOICE_IDS) {
+      expect(TtsRequest.safeParse({ ...ok, voice }).success).toBe(true);
     }
   });
 
   it('lists voices with the same ids as the profile', () => {
     expect(Voice.parse({ id: VOICE_IDS[0], name: 'Heart', gender: 'female' }).id).toBe('af_heart');
+    expect(Voice.parse({ id: VOICE_IDS[2], name: 'Emma', gender: 'female' }).id).toBe('bf_emma');
     expect(Voice.safeParse({ id: 'zz', name: 'Z', gender: 'female' }).success).toBe(false);
   });
 });

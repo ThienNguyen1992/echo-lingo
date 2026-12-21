@@ -331,3 +331,64 @@ test('a conversation from before the plan shows no steps, no clock and no role',
   await expect(skip(page)).toHaveCount(0);
   await send(page, 'Hello Sam');
 });
+
+// T038 (feature 009): ảnh minh họa báo cáo, chỉ chụp khi chạy với CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/mc-room.spec.ts -g "figure"   (từ apps/web)
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure(
+  'figure: guided room with five stages, countdown and role badge',
+  async ({ page, context }) => {
+    await page.setViewportSize({ width: 1100, height: 760 });
+    const id = sessionId(91);
+    await planOf(page, id, { role: 'tutor' });
+    await openedAs(page, context, [guided(id, { role: 'tutor' })]);
+    await page.goto(`/talk/${id}`);
+    await send(page, 'Hello Sam, I want to practise English today.');
+    await expect(current(page)).toHaveText(/Khởi động/);
+    await page.screenshot({ path: `${FIGURES}/009-room-stages.png` });
+  },
+);
+
+figure('figure: animated partner speaking state and lip sync', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 760 });
+  const id = sessionId(92);
+  await planOf(page, id, { tone: '1' });
+  await openedAs(page, context, [guided(id)]);
+  await page.goto(`/talk/${id}`);
+  const composer = page.getByLabel('Tin nhắn của bạn');
+  await expect(composer).toBeEnabled();
+  await composer.fill('Hello Sam');
+  await composer.press('Enter');
+  await expect(page.getByTestId('avatar-state-label')).toHaveText('Đang nói', { timeout: 10_000 });
+  await expect
+    .poll(async () =>
+      Number((await page.getByTestId('avatar-mouth').getAttribute('data-mouth')) ?? '0'),
+    )
+    .toBeGreaterThan(0.05);
+  await page.screenshot({ path: `${FIGURES}/009-avatar-states.png` });
+});
+
+figure('figure: settings avatar section', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 760 });
+  await openedAs(page, context, []);
+  await page.goto('/settings');
+  const avatarGroup = page.getByRole('group', { name: 'Nhân vật' });
+  await avatarGroup.scrollIntoViewIfNeeded();
+  await expect(avatarGroup).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/009-settings-avatar.png` });
+});
+
+figure(
+  'figure: settings voice picker with American and British groups',
+  async ({ page, context }) => {
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await openedAs(page, context, []);
+    await page.goto('/settings');
+    const ukGroup = page.getByRole('group', { name: 'Anh–Anh' });
+    await ukGroup.scrollIntoViewIfNeeded();
+    await expect(ukGroup).toBeVisible();
+    await page.screenshot({ path: `${FIGURES}/009-voice-picker.png` });
+  },
+);

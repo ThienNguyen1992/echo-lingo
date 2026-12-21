@@ -1,11 +1,28 @@
-import { PASSWORD_MIN_LENGTH } from '@echo-lingo/contracts';
-import type { SpeechRate, VoiceId } from '@echo-lingo/contracts';
+import { PASSWORD_MIN_LENGTH, VOICE_ACCENTS, VOICE_IDS } from '@echo-lingo/contracts';
+import type { SpeechRate, VoiceAccent, VoiceId } from '@echo-lingo/contracts';
 
-/** T053: Vietnamese copy of the settings page (the values come from @echo-lingo/contracts). */
+/** T053 / T035: nội dung tiếng Việt trên trang Cài đặt (các id lấy từ @echo-lingo/contracts). */
 export const VOICE_COPY: Record<VoiceId, string> = {
   af_heart: 'Heart — giọng nữ (Mỹ)',
   am_michael: 'Michael — giọng nam (Mỹ)',
+  bf_emma: 'Emma — giọng nữ (Anh)',
+  bm_george: 'George — giọng nam (Anh)',
 };
+
+export const VOICE_ACCENT_LABELS: Readonly<Record<VoiceAccent, string>> = {
+  american: 'Anh–Mỹ',
+  british: 'Anh–Anh',
+};
+
+export const VOICE_GROUPS: readonly {
+  accent: VoiceAccent;
+  label: string;
+  voices: readonly VoiceId[];
+}[] = (['american', 'british'] as const).map((accent) => ({
+  accent,
+  label: VOICE_ACCENT_LABELS[accent],
+  voices: VOICE_IDS.filter((id) => VOICE_ACCENTS[id] === accent),
+}));
 
 export const SPEED_COPY: Record<SpeechRate, string> = {
   slow: 'Chậm — dễ nghe hơn',

@@ -2,8 +2,8 @@ import type { AuthResponse, Me, SessionDetail, SessionPlan } from '@echo-lingo/c
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
-// T031 (feature 009, US6): chọn kiểu nhân vật (Tự động / 3D / 2D) trong Cài đặt được giữ trên
-// thiết bị và áp dụng khi mở phòng học.
+// T031 & T035 (feature 009, US5/US6): chọn kiểu nhân vật (Tự động / 3D / 2D) và chọn giọng đọc
+// (Anh–Mỹ / Anh–Anh) trong Cài đặt, lưu và giữ qua reload.
 
 const ORIGIN = 'http://127.0.0.1:3100';
 const MOCK_SOCKET = 'http://127.0.0.1:3101';
@@ -92,6 +92,8 @@ test.afterEach(async ({ page }) => {
 });
 
 async function setupRoutes(page: Page, context: BrowserContext) {
+  let me: Me = structuredClone(LEARNER);
+  const patches: object[] = [];
   await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
   await page.route('http://gateway.test/socket.io/**', async (route) => {
     const url = route.request().url().replace('http://gateway.test', MOCK_SOCKET);
@@ -102,14 +104,21 @@ async function setupRoutes(page: Page, context: BrowserContext) {
     const { pathname } = new URL(req.url());
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (pathname === '/api/auth/refresh') {
-      const body: AuthResponse = { accessToken: 'token', user: LEARNER };
+      const body: AuthResponse = { accessToken: 'token', user: me };
       return route.fulfill({ status: 200, headers: CORS, json: body });
+    }
+    if (pathname === '/api/users/me' && req.method() === 'PATCH') {
+      const changes = req.postDataJSON() as Partial<Me['profile']>;
+      patches.push(changes);
+      me = { ...me, profile: { ...me.profile, ...changes } };
+      return route.fulfill({ status: 200, headers: CORS, json: me });
     }
     if (pathname === `/api/sessions/${SESSION_ID}`) {
       return route.fulfill({ status: 200, headers: CORS, json: SESSION });
     }
     return route.fulfill({ status: 404, headers: CORS, json: {} });
   });
+  return { patches };
 }
 
 test('chọn 2D trong Cài đặt được nhớ qua reload và không hiện thông báo fallback khi vào phòng', async ({
@@ -160,4 +169,29 @@ test('lựa chọn Tự động và 3D trong Cài đặt cũng được nhớ qu
   await expect(
     page.getByRole('group', { name: 'Nhân vật' }).getByRole('radio', { name: 'Tự động' }),
   ).toBeChecked();
+});
+
+test('bộ chọn giọng gom nhóm Anh–Mỹ / Anh–Anh, báo thiếu mẫu và lưu giọng Anh khi reload', async ({
+  page,
+  context,
+}) => {
+  const gateway = await setupRoutes(page, context);
+  await page.route('**/voices/*.ogg', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto('/settings');
+
+  const usGroup = page.getByRole('group', { name: 'Anh–Mỹ' });
+  const ukGroup = page.getByRole('group', { name: 'Anh–Anh' });
+  await expect(usGroup.getByRole('radio')).toHaveCount(2);
+  await expect(ukGroup.getByRole('radio')).toHaveCount(2);
+
+  await ukGroup.getByRole('button', { name: /Nghe thử Emma/ }).click();
+  await expect(page.getByText(/Chưa nghe thử được giọng Emma/)).toBeVisible();
+
+  await ukGroup.getByRole('radio', { name: /Emma/ }).check();
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('Đã lưu.')).toBeVisible();
+  expect(gateway.patches).toEqual([{ preferredVoice: 'bf_emma' }]);
+
+  await page.reload();
+  await expect(page.getByRole('radio', { name: /Emma/ })).toBeChecked();
 });

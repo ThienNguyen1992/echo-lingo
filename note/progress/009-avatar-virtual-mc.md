@@ -3,7 +3,7 @@
 > Spec: `specs/009-avatar-virtual-mc/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/10-avatar-mc.md`
 > Mục tiêu: buổi học có MC ảo dẫn dắt theo 5 bước (chào hỏi, khởi động, nói chính, nhận xét, kết thúc) trong 5/10/15 phút; người bạn AI có nhân vật hoạt hình (2D mặc định, 3D tuỳ chọn) khớp miệng theo âm lượng; thêm 3 vai và 4 giọng đọc.
 > Phụ thuộc: feature 004 (`AudioQueuePlayer` + `AnalyserNode`), 012 (lỗi thật cho phần nhận xét), 010 (báo cáo sau khi tự kết thúc).
-> Trạng thái: specify ✅ clarify ✅ plan ✅ tasks ✅ (43 task, 5 phase) · implement: phase 1–4 đã commit, chưa push.
+> Trạng thái: specify ✅ clarify ✅ plan ✅ tasks ✅ (43 task, 5 phase) · implement: phase 1–5 đã commit, chưa push; còn T041–T043 của owner.
 
 ## Các phase
 
@@ -12,8 +12,8 @@
 | 01 | Hợp đồng, migration, bộ máy bước (State), prompt v14, tạo phiên có kế hoạch | T001–T011 | `feature-09-avatar-virtual-mc-phase-01-stage-engine` | `7ca7696` | 🟡 đã commit, chưa push |
 | 02 | Phiên có hướng dẫn trong service: bước theo từng lượt, nhận xét từ lỗi thật, lượt của MC, tự kết thúc, gateway | T012–T019 | `feature-09-avatar-virtual-mc-phase-02-guided-services` | `5543ef1` | 🟡 đã commit, chưa push |
 | 03 | Phòng học có hướng dẫn: chọn độ dài, thanh bước, đồng hồ, bỏ qua khởi động, nhãn vai | T020–T024 | `feature-09-avatar-virtual-mc-phase-03-guided-room` | `2449993` | 🟡 đã commit, chưa push |
-| 04 | Nhân vật: 2D SVG, 3D VRM (tải lười), khớp miệng, trạng thái, cài đặt, fallback | T025–T031 | `feature-09-avatar-virtual-mc-phase-04-animated-partner` | (điền sau commit) | 🟡 đã commit, chưa push |
-| 05 | Bốn giọng, ADR công nghệ avatar, smoke, ảnh, cổng chất lượng | T032–T040 | `feature-09-avatar-virtual-mc-phase-05-voices-wrap-up` | — | ⚪ chưa làm |
+| 04 | Nhân vật: 2D SVG, 3D VRM (tải lười), khớp miệng, trạng thái, cài đặt, fallback | T025–T031 | `feature-09-avatar-virtual-mc-phase-04-animated-partner` | `bfc51c9` | 🟡 đã commit, chưa push |
+| 05 | Bốn giọng, ADR công nghệ avatar, smoke, ảnh, cổng chất lượng | T032–T040 | `feature-09-avatar-virtual-mc-phase-05-voices-wrap-up` | `(điền sau commit)` | 🟡 đã commit, chưa push |
 | — | Việc của owner: file VRM, hai mẫu giọng Anh, test tay quickstart mục 2, review và merge | T041–T043 | — | — | ⚪ chờ owner |
 
 ## Hướng dẫn test phase 1
@@ -67,3 +67,16 @@ Từ phase này người bạn AI (Sam) có nhân vật hoạt hình thay cho v�
 5. **Playwright (T031)**: `e2e/avatar.spec.ts` (7 test) và `e2e/avatar-settings.spec.ts` (2 test) qua 9/9 với mock gateway (`toneWav` để `AnalyserNode` đo được âm lượng thật); kiểm tra hồi quy `mc-room`, `conversation`, `settings`, `topics`, `voice` với `--workers=1` đạt 54/54 (8 test `CAPTURE_FIGURES` bỏ qua theo mặc định).
 6. **Kết quả các cổng**: eslint 0 lỗi / 32 cảnh báo; typecheck toàn monorepo 0 lỗi; prettier và secretlint sạch; `npm test --workspace=web` 340 đạt.
 7. **Lệch và phần chưa kiểm được**: thêm `apps/web/src/types/three.d.ts` khai báo tối giản cho `three` vì không cài `@types/three` (giữ đúng hai gói được phép). File `apps/web/public/avatar/partner.vrm` là việc T041 của owner nên 3D chưa chạy với model thật trên trình duyệt.
+
+## Hướng dẫn test phase 5
+
+Phase 5 hoàn thiện 4 giọng đọc Anh–Mỹ và Anh–Anh, bổ sung smoke test cho phiên có hướng dẫn, tài liệu quyết định công nghệ nhân vật (ADR-0021) + bảng mẫu thiết kế, ảnh minh họa báo cáo và chạy toàn bộ cổng chất lượng.
+
+1. **Hợp đồng 4 giọng (T032)**: `packages/contracts/src/auth.ts` định nghĩa `VOICE_IDS = ['af_heart', 'am_michael', 'bf_emma', 'bm_george']` và `VOICE_ACCENTS` (`en-US` / `en-GB`), giữ `DEFAULT_VOICE_ID = 'af_heart'`. Đã build `@echo-lingo/contracts` và regenerate schema JSON / TypeScript. Chạy `npm test --workspace=@echo-lingo/contracts` (15 file / 259 đạt).
+2. **Speech service & bảng giọng Kokoro (T033)**: kiểm tra file model Kokoro có sẵn trên máy (`C:\models\kokoro\voices-v1.0.bin`) chứa 54 giọng, gồm 28 giọng tiếng Anh và đủ cả `af_heart`, `am_michael`, `bf_emma`, `bm_george` (đã ghi vào `research.md` R10). `apps/speech-svc` thêm hai giọng Anh–Anh, trường `accent` trong `GET /voices`, và hàm chọn ngôn ngữ theo tiền tố id (`b…` → `en-gb`, còn lại → `en-us`); snapshot OpenAPI trong `packages/contracts/generated/speech-svc.*` đã cập nhật. Chạy `pytest apps/speech-svc/tests` (58 đạt, 10 bỏ qua do không bật `REAL_SPEECH` / thiếu `ffmpeg`).
+3. **Các service khác (T034)**: `apps/conversation-svc` (`FakeSpeechClient`, `SynthesizeSpeechStep`), `apps/pronunciation-svc` (`Settings.REFERENCE_VOICE`) và test `apps/user-svc` (`profile.e2e-spec.ts` kiểm `Profile.preferredVoice` là `VARCHAR(32)`, không cần migration) chấp nhận đủ 4 giọng mới và vẫn giữ 2 giọng cũ hợp lệ.
+4. **Chọn và nghe thử 4 giọng trên web (T035)**: ở trang **Cài đặt**, mục **Giọng đọc của AI** gom làm hai nhóm `Anh–Mỹ` (Heart — nữ, Michael — nam) và `Anh–Anh` (Emma — nữ, George — nam), mỗi giọng có nút loa nghe thử `/voices/<id>.ogg`. Nếu thiếu file `.ogg` (T042 chưa tạo), trang báo rõ chưa nghe thử được nhưng vẫn cho phép chọn và lưu bình thường; chọn xong tải lại trang vẫn giữ nguyên (xác thực qua `e2e/avatar-settings.spec.ts`).
+5. **Cách tạo hai file mẫu giọng Anh–Anh (T042)**: chạy `node scripts/make-voice-samples.mjs` để in lệnh PowerShell / `curl` gọi `POST http://localhost:8001/tts` khi `speech-svc` đang chạy với `TTS_ENGINE=kokoro`, tạo `apps/web/public/voices/bf_emma.ogg` và `bm_george.ogg` (script chỉ in hướng dẫn, không tự ghi file vào repo).
+6. **Smoke test phiên 5 phút và CI (T036)**: `scripts/smoke-mc.mjs` tạo phiên 5 phút (yêu cầu `lengthMin: 5` trả về `plan` trong phản hồi), gọi `POST /api/sessions/:id/mc/skip-warmup` qua REST, kiểm lượt host sớm bị từ chối `409 MC_NOT_DUE`, và tạo phiên không truyền `lengthMin` vẫn hoạt động; bước chạy smoke đã gắn vào `.github/workflows/ci.yml`. (Chưa chạy trực tiếp `smoke-mc.mjs` trên Docker stack trong phase này.)
+7. **Tài liệu kiến trúc & ảnh báo cáo (T037–T038)**: tạo `docs/adr/0021-avatar-technology.md` so sánh 2D SVG, 3D VRM trong trình duyệt (không dùng R3F) và dịch vụ thương mại theo chi phí, độ trễ và quyền riêng tư dựa đúng số liệu `research.md` R7 (chunk 3D tách lười 947.3 KB qua 6 chunk, bundle trang khởi tạo thêm 0 KB); cập nhật bảng State, Strategy, Chain of Responsibility và Adapter trong `docs/patterns.md`. Đã chạy `CAPTURE_FIGURES=1` cho `e2e/mc-room.spec.ts` để xuất 4 ảnh `docs/report/figures/009-room-stages.png`, `009-avatar-states.png`, `009-settings-avatar.png`, `009-voice-picker.png` (mặc định skip).
+8. **Kết quả các cổng chất lượng (T039)**: `eslint .` 0 lỗi / 32 cảnh báo; `typecheck` 0 lỗi; `prettier` và `secretlint` sạch; `contracts` 15 file / 259 đạt; `conversation-svc` 120 suite / 1194 đạt (7 snapshot); `user-svc` 31 suite / 212 đạt; `api-gateway` 31 suite / 156 đạt; `web` 340 đạt; `speech-svc` 58 đạt / 10 bỏ qua; `pronunciation-svc` 384 đạt / 4 bỏ qua; `py-common` 72 đạt / 1 bỏ qua; Playwright `--workers=1` (`avatar-settings`, `avatar`, `mc-room`, `settings`, `voice`) 46 đạt / 8 bỏ qua (figure), riêng lần chạy `CAPTURE_FIGURES=1` xuất hình 4/4 đạt.

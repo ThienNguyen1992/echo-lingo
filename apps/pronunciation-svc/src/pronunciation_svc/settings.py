@@ -7,6 +7,7 @@ from pydantic import AmqpDsn, AnyHttpUrl, Field, ValidationInfo, field_validator
 from py_common.settings import ServiceSettings
 
 AssessorEngineName = Literal["openpronounce", "fake"]
+ReferenceVoiceName = Literal["af_heart", "am_michael", "bf_emma", "bm_george"]
 
 
 class PronunciationSettings(ServiceSettings):
@@ -36,7 +37,7 @@ class PronunciationSettings(ServiceSettings):
     RATING_RED: float = Field(default=0.60, ge=0, le=1)
 
     # Model reading (speech-svc /tts), used for the reference pitch.
-    REFERENCE_VOICE: str = Field(default="af_heart", min_length=1, max_length=40)
+    REFERENCE_VOICE: ReferenceVoiceName = "af_heart"
     SPEECH_SVC_URL: AnyHttpUrl = AnyHttpUrl("http://localhost:8001")
     SPEECH_TIMEOUT_SEC: float = Field(default=10.0, ge=1, le=60)
 

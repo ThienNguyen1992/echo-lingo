@@ -81,6 +81,13 @@ def test_the_fake_engine_is_allowed_outside_production(monkeypatch, env) -> None
     assert load_settings(PronunciationSettings, SERVICE).ASSESSOR_ENGINE == "fake"
 
 
+@pytest.mark.parametrize("voice", ["af_heart", "am_michael", "bf_emma", "bm_george"])
+def test_reference_voice_accepts_every_contract_voice(monkeypatch, voice: str) -> None:
+    _clear(monkeypatch)
+    monkeypatch.setenv("REFERENCE_VOICE", voice)
+    assert load_settings(PronunciationSettings, SERVICE).REFERENCE_VOICE == voice
+
+
 def test_fake_wrong_words_are_split_and_lower_cased(monkeypatch) -> None:
     _clear(monkeypatch)
     monkeypatch.setenv("FAKE_WRONG_WORDS", " Think, path ,,")

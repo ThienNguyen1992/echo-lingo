@@ -1,6 +1,6 @@
 'use client';
 
-import { Me, VOICE_IDS } from '@echo-lingo/contracts';
+import { Me } from '@echo-lingo/contracts';
 import type { SpeechRate, UpdateProfileRequest, VoiceId } from '@echo-lingo/contracts';
 import { SlidersHorizontal, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import { apiPatch } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth/auth-provider';
 import { authErrorMessage } from '@/lib/auth/messages';
 import { sessionUpdated } from '@/lib/auth-store';
-import { SPEED_COPY, VOICE_COPY, voiceSampleUrl } from '@/lib/settings-copy';
+import { SPEED_COPY, VOICE_COPY, VOICE_GROUPS, voiceSampleUrl } from '@/lib/settings-copy';
 import { fetchVoiceSample } from '@/lib/voice/voice-sample';
 
 type Saving = 'idle' | 'saving' | 'saved' | 'failed';
@@ -113,26 +113,31 @@ function VoiceChoice({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 font-medium">Giọng đọc</legend>
-      {VOICE_IDS.map((voice) => (
-        <div key={voice} className="flex items-center gap-2">
-          <label className="flex flex-1 items-center gap-2">
-            <input
-              type="radio"
-              name="conversationVoice"
-              value={voice}
-              checked={value === voice}
-              onChange={() => onChoose(voice)}
-            />
-            {VOICE_COPY[voice]}
-          </label>
-          <button
-            type="button"
-            onClick={() => onPlay(voice)}
-            aria-label={`Nghe thử ${VOICE_COPY[voice]}`}
-            className="rounded-lg border bg-card p-1.5 hover:bg-accent"
-          >
-            <Volume2 className="size-4" aria-hidden />
-          </button>
+      {VOICE_GROUPS.map((group) => (
+        <div key={group.accent} className="flex flex-col gap-1.5">
+          <p className="text-xs font-medium text-muted-foreground">{group.label}</p>
+          {group.voices.map((voice) => (
+            <div key={voice} className="flex items-center gap-2">
+              <label className="flex flex-1 items-center gap-2">
+                <input
+                  type="radio"
+                  name="conversationVoice"
+                  value={voice}
+                  checked={value === voice}
+                  onChange={() => onChoose(voice)}
+                />
+                {VOICE_COPY[voice]}
+              </label>
+              <button
+                type="button"
+                onClick={() => onPlay(voice)}
+                aria-label={`Nghe thử ${VOICE_COPY[voice]}`}
+                className="rounded-lg border bg-card p-1.5 hover:bg-accent"
+              >
+                <Volume2 className="size-4" aria-hidden />
+              </button>
+            </div>
+          ))}
         </div>
       ))}
     </fieldset>

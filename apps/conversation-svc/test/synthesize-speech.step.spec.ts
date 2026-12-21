@@ -125,6 +125,14 @@ describe('SynthesizeSpeechStep', () => {
     expect(learners.profile).toHaveBeenCalledTimes(1);
   });
 
+  it('uses a British voice when chosen in the learner profile', async () => {
+    const speech = new FakeSpeechClient();
+    const { ctx } = context();
+    ctx.profile = { ...PROFILE, preferredVoice: 'bf_emma', speechRate: 'normal' };
+    await build(speech).handle(ctx, model(ctx, ['Good morning.']));
+    expect(speech.synthesized[0]).toMatchObject({ voice: 'bf_emma', speed: 'normal' });
+  });
+
   it('reuses the profile that recognition already read', async () => {
     const speech = new FakeSpeechClient();
     const { ctx } = context();

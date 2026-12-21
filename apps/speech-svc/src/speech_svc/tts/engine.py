@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 Gender = Literal["female", "male"]
+Accent = Literal["american", "british"]
 
 
 @dataclass(frozen=True)
@@ -11,12 +12,16 @@ class Voice:
     id: str
     name: str
     gender: Gender
+    accent: Accent
 
 
-# The two voices of the profile; ids equal `VOICE_IDS` in packages/contracts (a test compares).
+# Bốn giọng đọc của bạn AI (Anh–Mỹ và Anh–Anh);
+# danh sách id khớp với `VOICE_IDS` ở packages/contracts.
 VOICES: tuple[Voice, ...] = (
-    Voice("af_heart", "Heart", "female"),
-    Voice("am_michael", "Michael", "male"),
+    Voice("af_heart", "Heart", "female", "american"),
+    Voice("am_michael", "Michael", "male", "american"),
+    Voice("bf_emma", "Emma", "female", "british"),
+    Voice("bm_george", "George", "male", "british"),
 )
 VOICE_IDS: tuple[str, ...] = tuple(voice.id for voice in VOICES)
 

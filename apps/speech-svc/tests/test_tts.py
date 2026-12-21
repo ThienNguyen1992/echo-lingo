@@ -11,6 +11,7 @@ from speech_svc.tts.cache import CachingTts, cache_key
 from speech_svc.tts.engine import VOICE_IDS, VOICES
 from speech_svc.tts.factory import create_tts_engine
 from speech_svc.tts.fake_engine import FakeTtsEngine
+from speech_svc.tts.kokoro_engine import kokoro_lang
 from speech_svc.tts.ogg import _crc32, silent_opus_ogg
 
 
@@ -135,6 +136,22 @@ def test_voices_are_the_profile_voices_of_the_contracts() -> None:
     assert re.findall(r"'([a-z_]+)'", declared.group(1)) == list(VOICE_IDS)
     assert [voice.id for voice in VOICES] == list(VOICE_IDS)
     assert {voice.gender for voice in VOICES} == {"female", "male"}
+    assert [voice.accent for voice in VOICES] == ["american", "american", "british", "british"]
+
+
+@pytest.mark.parametrize(
+    ("voice", "expected_lang"),
+    [
+        ("af_heart", "en-us"),
+        ("am_michael", "en-us"),
+        ("bf_emma", "en-gb"),
+        ("bm_george", "en-gb"),
+    ],
+)
+def test_kokoro_lang_picks_british_or_american_from_voice_id(
+    voice: str, expected_lang: str
+) -> None:
+    assert kokoro_lang(voice) == expected_lang
 
 
 @pytest.mark.parametrize("rate", [0.8, 1.0])

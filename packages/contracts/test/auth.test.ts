@@ -12,6 +12,7 @@ import {
   RegisterRequest,
   SetPasswordRequest,
   UpdateProfileRequest,
+  VOICE_ACCENTS,
   VOICE_IDS,
 } from '../src/index.js';
 
@@ -96,6 +97,20 @@ describe('UpdateProfileRequest', () => {
       cefrLevel: 'B1',
       speechRate: 'slow',
     });
+  });
+
+  it('accepts all four American/British voices and rejects unknown values', () => {
+    expect(VOICE_IDS).toEqual(['af_heart', 'am_michael', 'bf_emma', 'bm_george']);
+    expect(VOICE_ACCENTS).toEqual({
+      af_heart: 'american',
+      am_michael: 'american',
+      bf_emma: 'british',
+      bm_george: 'british',
+    });
+    for (const voice of VOICE_IDS) {
+      expect(UpdateProfileRequest.parse({ preferredVoice: voice }).preferredVoice).toBe(voice);
+    }
+    expect(UpdateProfileRequest.safeParse({ preferredVoice: 'robot' }).success).toBe(false);
   });
 
   it('rejects an unknown level, voice or field', () => {

@@ -40,7 +40,10 @@ describe('profile: PATCH /users/me', () => {
     ['displayName', 'Nguyễn Thị Ánh 🌸'],
     ['cefrLevel', 'C1'],
     ['goals', ['ielts_speaking', 'study_abroad', 'travel']],
+    ['preferredVoice', 'af_heart'],
     ['preferredVoice', 'am_michael'],
+    ['preferredVoice', 'bf_emma'],
+    ['preferredVoice', 'bm_george'],
     ['speechRate', 'slow'],
     ['saveRecordings', false],
   ])('%s can be changed and is kept', async (field, value) => {

@@ -178,7 +178,9 @@
           "voice": {
             "enum": [
               "af_heart",
-              "am_michael"
+              "am_michael",
+              "bf_emma",
+              "bm_george"
             ],
             "title": "Voice",
             "type": "string"
@@ -194,6 +196,14 @@
       },
       "VoiceOut": {
         "properties": {
+          "accent": {
+            "enum": [
+              "american",
+              "british"
+            ],
+            "title": "Accent",
+            "type": "string"
+          },
           "gender": {
             "enum": [
               "female",
@@ -214,7 +224,8 @@
         "required": [
           "id",
           "name",
-          "gender"
+          "gender",
+          "accent"
         ],
         "title": "VoiceOut",
         "type": "object"

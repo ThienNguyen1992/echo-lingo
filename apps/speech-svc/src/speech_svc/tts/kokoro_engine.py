@@ -49,6 +49,11 @@ def ensure_model_files(cache_dir: str) -> tuple[Path, Path]:
     return folder / MODEL_FILE, folder / VOICES_FILE
 
 
+def kokoro_lang(voice: str) -> str:
+    """Chọn mã ngôn ngữ Kokoro theo tiền tố giọng (`b…` → Anh–Anh `en-gb`, còn lại `en-us`)."""
+    return "en-gb" if voice.startswith("b") else "en-us"
+
+
 class KokoroEngine:
     def __init__(self, cache_dir: str) -> None:
         self._cache_dir = cache_dir
@@ -72,7 +77,9 @@ class KokoroEngine:
         if self._kokoro is None:
             raise RuntimeError("the voice model is not loaded")
         with self._lock:
-            samples, sample_rate = self._kokoro.create(text, voice=voice, speed=rate, lang="en-us")
+            samples, sample_rate = self._kokoro.create(
+                text, voice=voice, speed=rate, lang=kokoro_lang(voice)
+            )
         return np.asarray(samples, dtype=np.float32), int(sample_rate)
 
     def synthesize(self, text: str, voice: str, rate: float) -> Speech:

@@ -109,7 +109,7 @@ def test_tts_slow_is_not_a_cache_hit_for_normal(client) -> None:
 @pytest.mark.parametrize(
     "bad",
     [
-        {"voice": "bf_emma"},
+        {"voice": "xx_unknown"},
         {"speed": "fast"},
         {"text": ""},
         {"text": "a" * 501},
@@ -121,6 +121,12 @@ def test_tts_refuses_bad_bodies_with_422(client, bad) -> None:
     assert res.status_code == 422 and res.json()["code"] == "VALIDATION_FAILED"
 
 
+@pytest.mark.parametrize("voice", VOICE_IDS)
+def test_tts_accepts_every_profile_voice(client, voice: str) -> None:
+    res = client.post("/tts", json={**JSON, "voice": voice})
+    assert res.status_code == 200 and res.headers["content-type"] == "audio/ogg"
+
+
 def test_tts_accepts_500_characters(client) -> None:
     assert client.post("/tts", json={**JSON, "text": "a" * 500}).status_code == 200
 
@@ -128,8 +134,10 @@ def test_tts_accepts_500_characters(client) -> None:
 def test_voices_are_the_profile_voices(client) -> None:
     res = client.get("/voices")
     assert res.status_code == 200
-    assert [v["id"] for v in res.json()] == list(VOICE_IDS)
-    assert {v["gender"] for v in res.json()} == {"female", "male"}
+    body = res.json()
+    assert [v["id"] for v in body] == list(VOICE_IDS)
+    assert {v["gender"] for v in body} == {"female", "male"}
+    assert [v["accent"] for v in body] == ["american", "american", "british", "british"]
 
 
 def test_routes_answer_503_until_the_models_are_ready(make_wav) -> None:

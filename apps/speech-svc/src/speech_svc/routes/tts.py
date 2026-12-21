@@ -11,7 +11,7 @@ from speech_svc.tts.engine import VOICE_IDS
 router = APIRouter()
 
 TTS_TEXT_MAX = 500
-VoiceIdName = Literal["af_heart", "am_michael"]
+VoiceIdName = Literal["af_heart", "am_michael", "bf_emma", "bm_george"]
 assert set(VOICE_IDS) == set(VoiceIdName.__args__)  # noqa: S101 - keep the two lists in step
 
 

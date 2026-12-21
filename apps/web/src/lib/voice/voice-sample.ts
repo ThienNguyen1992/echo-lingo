@@ -5,6 +5,8 @@ import { authedFetch } from '@/lib/voice/authed-fetch';
 const SAMPLE_TEXT: Record<VoiceId, string> = {
   af_heart: 'Hi, I am Heart. Let us practise English together.',
   am_michael: 'Hi, I am Michael. Let us practise English together.',
+  bf_emma: 'Hello, I am Emma. Let us practise English together.',
+  bm_george: 'Hello, I am George. Let us practise English together.',
 };
 
 /**

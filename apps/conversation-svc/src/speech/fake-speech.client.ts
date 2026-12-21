@@ -30,6 +30,8 @@ export class FakeSpeechClient extends SpeechClient {
   voiceList: Voice[] = [
     { id: 'af_heart', name: 'Heart', gender: 'female' },
     { id: 'am_michael', name: 'Michael', gender: 'male' },
+    { id: 'bf_emma', name: 'Emma', gender: 'female' },
+    { id: 'bm_george', name: 'George', gender: 'male' },
   ];
 
   transcribe(audio: Uint8Array): Promise<SttResult> {
