@@ -63,6 +63,8 @@ const PLAN_COLUMNS = [
   '"mc_stage_started_at" TIMESTAMPTZ(3)',
   '"warmup_skipped" BOOLEAN NOT NULL DEFAULT false',
 ];
+// Feature 014: 0013_weakness_focus adds one nullable jsonb column on Session.
+const WEAKNESS_FOCUS_COLUMNS = ['"weakness_focus" JSONB'];
 const WITH_UNAVAILABLE = `'pending', 'ready', 'short', 'unavailable'`;
 const WITHOUT_UNAVAILABLE = `'pending', 'ready', 'short'`;
 const isColumn = (line: string, columns: string[]) =>
@@ -85,7 +87,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init … 0012_session_plan)', () => {
+describe('prisma/migrations (0001_init … 0013_weakness_focus)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -106,7 +108,8 @@ describe('prisma/migrations (0001_init … 0012_session_plan)', () => {
             !isColumn(line, REPORT_RETRY_COLUMNS) &&
             !isColumn(line, REPORT_PRACTICE_COLUMNS) &&
             !isColumn(line, REPORT_RECENT_ONLY_COLUMNS) &&
-            !isColumn(line, PLAN_COLUMNS),
+            !isColumn(line, PLAN_COLUMNS) &&
+            !isColumn(line, WEAKNESS_FOCUS_COLUMNS),
         )
         .join('\n'),
     ).filter(
@@ -162,6 +165,18 @@ describe('prisma/migrations (0001_init … 0012_session_plan)', () => {
     ]) {
       expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
     }
+  });
+
+  it('0013 adds sessions.weakness_focus and its check constraint', () => {
+    const [header, ...rest] = migration('0013_weakness_focus').split('-- Enforce null');
+    const script = (header ?? '')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--') && line.trim() !== '')
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(script).toBe(`ALTER TABLE "sessions" ADD COLUMN ${WEAKNESS_FOCUS_COLUMNS[0]};`);
+    expect(normalise(expected)).toContain(`${WEAKNESS_FOCUS_COLUMNS[0]},`);
+    expect(rest.join('')).toContain('ADD CONSTRAINT "sessions_weakness_focus_check" CHECK');
   });
 
   it('0004 adds exactly the mistake statements of the schema, plus its check rules', () => {
@@ -327,6 +342,18 @@ describe('prisma/migrations (0001_init … 0012_session_plan)', () => {
     }
   });
 
+  it('0013 adds sessions.weakness_focus and its check constraint', () => {
+    const [header, ...rest] = migration('0013_weakness_focus').split('-- Enforce null');
+    const script = (header ?? '')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--') && line.trim() !== '')
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(script).toBe(`ALTER TABLE "sessions" ADD COLUMN ${WEAKNESS_FOCUS_COLUMNS[0]};`);
+    expect(normalise(expected)).toContain(`${WEAKNESS_FOCUS_COLUMNS[0]},`);
+    expect(rest.join('')).toContain('ADD CONSTRAINT "sessions_weakness_focus_check" CHECK');
+  });
+
   it('0010 adds the practice and goal result columns, plus its check rules', () => {
     const [header, ...rest] = migration('0010_report_practice').split(
       '-- Rules Prisma cannot express',
@@ -399,6 +426,18 @@ describe('prisma/migrations (0001_init … 0012_session_plan)', () => {
     ]) {
       expect(checks).toContain(`ADD CONSTRAINT "${name}" CHECK`);
     }
+  });
+
+  it('0013 adds sessions.weakness_focus and its check constraint', () => {
+    const [header, ...rest] = migration('0013_weakness_focus').split('-- Enforce null');
+    const script = (header ?? '')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--') && line.trim() !== '')
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(script).toBe(`ALTER TABLE "sessions" ADD COLUMN ${WEAKNESS_FOCUS_COLUMNS[0]};`);
+    expect(normalise(expected)).toContain(`${WEAKNESS_FOCUS_COLUMNS[0]},`);
+    expect(rest.join('')).toContain('ADD CONSTRAINT "sessions_weakness_focus_check" CHECK');
   });
 
   it('creates the tables of data-model.md with their indexes', () => {

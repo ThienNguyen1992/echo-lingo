@@ -78,6 +78,8 @@ export const CONVERSATION_ERROR_CODES = {
   // Feature 009 (rest-and-events.md §5): a host turn asked too early, and a session with no plan.
   MC_NOT_DUE: 'MC_NOT_DUE',
   MC_NOT_ACTIVE: 'MC_NOT_ACTIVE',
+  // Feature 014 (contracts/rest-and-errors.md): learner has no active weakness when starting practice.
+  NO_WEAKNESS: 'NO_WEAKNESS',
 } as const;
 export type ConversationErrorCode =
   (typeof CONVERSATION_ERROR_CODES)[keyof typeof CONVERSATION_ERROR_CODES];

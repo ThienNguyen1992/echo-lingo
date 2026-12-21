@@ -37,6 +37,7 @@ function context(voice = true): {
       topicSnapshot: null,
       imageTheme: null,
       plan: null,
+      weaknessFocus: null,
     },
     body: undefined,
     voice,

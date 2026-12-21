@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { Uuid } from './common.js';
 import { MISTAKE_LIMITS, MistakeCategory, MistakeKind } from './corrections.js';
+import { WeaknessPracticeReport } from './weakness.js';
 
 /** Feature 010 (data-model.md SessionReport): length and size limits of a report. */
 export const REPORT_LIMITS = {
@@ -195,6 +196,8 @@ export const ReadySessionReport = z.object({
   avgPronunciationScore: z.number().min(0).max(100).nullable(),
   /** True when the session exceeded `REPORT_LIMITS.analysisTurns` and only the latest 60 usable turns were analysed. */
   analysedRecentOnly: z.boolean().default(false),
+  /** Feature 014 (contracts/rest-and-errors.md "Report"): present only when the session targeted weaknesses. */
+  weaknessPractice: WeaknessPracticeReport.optional(),
   createdAt: z.iso.datetime(),
 });
 export type ReadySessionReport = z.infer<typeof ReadySessionReport>;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CLIENT_EVENTS,
+  CONVERSATION_ERROR_CODES,
   ClientPayloads,
   CreateSessionRequest,
   Message,
@@ -139,5 +140,9 @@ describe('socket payloads (SD-10, changed by feature 003)', () => {
         turnCount: 6,
       }).success,
     ).toBe(true);
+  });
+
+  it('includes NO_WEAKNESS in CONVERSATION_ERROR_CODES (feature 014)', () => {
+    expect(CONVERSATION_ERROR_CODES.NO_WEAKNESS).toBe('NO_WEAKNESS');
   });
 });

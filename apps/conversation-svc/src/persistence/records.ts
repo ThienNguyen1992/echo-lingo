@@ -25,6 +25,7 @@ import type {
   TopicLevel,
   TopicScenario,
   TopicSnapshot,
+  WeaknessKey,
 } from '@echo-lingo/contracts';
 
 /**
@@ -51,6 +52,8 @@ export interface SessionRecord {
   imageTheme: ImageStoredTheme | null;
   /** Feature 009 (data-model.md sessions): the guided plan; null for a session from before it. */
   plan: SessionPlanRecord | null;
+  /** Feature 014 (data-model.md sessions.weakness_focus): 1–2 targeted weakness keys; null elsewhere. */
+  weaknessFocus: WeaknessKey[] | null;
 }
 
 /**

@@ -43,4 +43,5 @@ export const LLM_ERROR_MESSAGES: Record<ConversationErrorCode, string> = {
   DOCUMENT_MISSING: 'Please attach a document',
   MC_NOT_DUE: 'It is not time for that part of the conversation yet',
   MC_NOT_ACTIVE: 'This conversation has no guided stages',
+  NO_WEAKNESS: 'No repeated weakness is ready to practise yet',
 };

@@ -7,6 +7,7 @@ import type {
   PartnerRole,
   SessionLengthMin,
   TopicSnapshot,
+  WeaknessKey,
 } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
@@ -124,10 +125,11 @@ interface PlanColumns {
   warmupSkipped: boolean;
 }
 
-type SessionRow = Omit<SessionRecord, 'topicSnapshot' | 'imageTheme' | 'plan'> &
+type SessionRow = Omit<SessionRecord, 'topicSnapshot' | 'imageTheme' | 'plan' | 'weaknessFocus'> &
   PlanColumns & {
     topicSnapshot: unknown;
     imageTheme: string | null;
+    weaknessFocus: unknown;
   };
 
 /** The plan columns as a plan; all-or-none is guaranteed by a CHECK, so a null stage means no plan. */
@@ -167,6 +169,7 @@ function toRecord(row: SessionRow): SessionRecord {
       mcStageStartedAt,
       warmupSkipped,
     }),
+    weaknessFocus: (row.weaknessFocus ?? null) as WeaknessKey[] | null,
   };
 }
 

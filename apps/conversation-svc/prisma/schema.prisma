@@ -121,6 +121,9 @@ model Session {
   mcStageTurns      Int       @default(0) @map("mc_stage_turns") @db.SmallInt
   mcStageStartedAt  DateTime? @map("mc_stage_started_at") @db.Timestamptz(3)
   warmupSkipped     Boolean   @default(false) @map("warmup_skipped")
+  /// Feature 014 (data-model.md sessions.weakness_focus): 1–2 closed WeaknessKey values when
+  /// created for weakness practice; null elsewhere (CHECK in 0013_weakness_focus).
+  weaknessFocus     Json?     @map("weakness_focus")
   topic         Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
   messages      Message[]
   wordUses      TargetWordUse[]

@@ -187,6 +187,22 @@ describe('report contracts (feature 010)', () => {
       });
       expect(body.practice?.listening).toHaveLength(1);
       expect(body.goalResults?.[0]?.evidenceMessageId).toBe(item.messageId);
+      expect(body.weaknessPractice).toBeUndefined();
+    });
+
+    it('accepts an optional weaknessPractice block on a ready report while keeping old payloads valid', () => {
+      expect(SessionReportResponse.parse(report).status).toBe('ready');
+      const withWeakness = SessionReportResponse.parse({
+        ...report,
+        weaknessPractice: {
+          items: [{ key: 'tense', nameVi: 'Thì của động từ', count: 0 }],
+          improved: ['tense'],
+        },
+      });
+      expect(withWeakness.status).toBe('ready');
+      if (withWeakness.status === 'ready') {
+        expect(withWeakness.weaknessPractice?.items[0]?.count).toBe(0);
+      }
     });
   });
 });

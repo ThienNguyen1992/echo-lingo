@@ -43,6 +43,7 @@ function record(p: PlanSnapshot, status: 'open' | 'ended' = 'open'): SessionReco
     topicSnapshot: null,
     imageTheme: null,
     plan: { lengthMin, partnerRole, stage, stageTurns, stageStartedAt, warmupSkipped },
+    weaknessFocus: null,
   };
 }
 

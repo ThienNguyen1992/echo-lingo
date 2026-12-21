@@ -138,6 +138,7 @@ export class InMemorySessionRepository extends SessionRepository {
       endedAt: null,
       durationSec: null,
       turnCount: 0,
+      weaknessFocus: null,
     };
     this.store.sessions.set(record.id, record);
     return Promise.resolve({ ...record });

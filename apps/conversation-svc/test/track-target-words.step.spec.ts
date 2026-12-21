@@ -48,6 +48,7 @@ function makeSession(topicSnapshot: TopicSnapshot | null = SNAPSHOT): SessionRec
     topicSnapshot,
     imageTheme: null,
     plan: null,
+    weaknessFocus: null,
   };
 }
 
