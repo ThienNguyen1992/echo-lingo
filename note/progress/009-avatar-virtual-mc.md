@@ -3,7 +3,7 @@
 > Spec: `specs/009-avatar-virtual-mc/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/10-avatar-mc.md`
 > Mục tiêu: buổi học có MC ảo dẫn dắt theo 5 bước (chào hỏi, khởi động, nói chính, nhận xét, kết thúc) trong 5/10/15 phút; người bạn AI có nhân vật hoạt hình (2D mặc định, 3D tuỳ chọn) khớp miệng theo âm lượng; thêm 3 vai và 4 giọng đọc.
 > Phụ thuộc: feature 004 (`AudioQueuePlayer` + `AnalyserNode`), 012 (lỗi thật cho phần nhận xét), 010 (báo cáo sau khi tự kết thúc).
-> Trạng thái: specify ✅ clarify ✅ plan ✅ tasks ✅ (43 task, 5 phase) · implement: phase 1–3 đã commit, chưa push.
+> Trạng thái: specify ✅ clarify ✅ plan ✅ tasks ✅ (43 task, 5 phase) · implement: phase 1–4 đã commit, chưa push.
 
 ## Các phase
 
@@ -11,8 +11,8 @@
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng, migration, bộ máy bước (State), prompt v14, tạo phiên có kế hoạch | T001–T011 | `feature-09-avatar-virtual-mc-phase-01-stage-engine` | `7ca7696` | 🟡 đã commit, chưa push |
 | 02 | Phiên có hướng dẫn trong service: bước theo từng lượt, nhận xét từ lỗi thật, lượt của MC, tự kết thúc, gateway | T012–T019 | `feature-09-avatar-virtual-mc-phase-02-guided-services` | `5543ef1` | 🟡 đã commit, chưa push |
-| 03 | Phòng học có hướng dẫn: chọn độ dài, thanh bước, đồng hồ, bỏ qua khởi động, nhãn vai | T020–T024 | `feature-09-avatar-virtual-mc-phase-03-guided-room` | (điền sau commit) | 🟡 đã commit, chưa push |
-| 04 | Nhân vật: 2D SVG, 3D VRM (tải lười), khớp miệng, trạng thái, cài đặt, fallback | T025–T031 | `feature-09-avatar-virtual-mc-phase-04-animated-partner` | — | ⚪ chưa làm |
+| 03 | Phòng học có hướng dẫn: chọn độ dài, thanh bước, đồng hồ, bỏ qua khởi động, nhãn vai | T020–T024 | `feature-09-avatar-virtual-mc-phase-03-guided-room` | `2449993` | 🟡 đã commit, chưa push |
+| 04 | Nhân vật: 2D SVG, 3D VRM (tải lười), khớp miệng, trạng thái, cài đặt, fallback | T025–T031 | `feature-09-avatar-virtual-mc-phase-04-animated-partner` | (điền sau commit) | 🟡 đã commit, chưa push |
 | 05 | Bốn giọng, ADR công nghệ avatar, smoke, ảnh, cổng chất lượng | T032–T040 | `feature-09-avatar-virtual-mc-phase-05-voices-wrap-up` | — | ⚪ chưa làm |
 | — | Việc của owner: file VRM, hai mẫu giọng Anh, test tay quickstart mục 2, review và merge | T041–T043 | — | — | ⚪ chờ owner |
 
@@ -55,3 +55,15 @@ Từ phase này người học thấy MC dẫn buổi học: chọn độ dài, 
 8. **Test tự động**: `npm test` trong `apps/web` (318, gồm 22 test thư viện `src/lib/mc/` và 7 test reducer về kế hoạch); Playwright `e2e/mc-room.spec.ts` (11 test; chạy riêng một file: `npx playwright test e2e/mc-room.spec.ts` trong `apps/web`). Mock gateway của e2e có thêm phiên có hướng dẫn (id bắt đầu bằng `9c0`) và các điều khiển `/__plan`, `/__host`. Các test e2e cũ đã đổi để kỳ vọng `lengthMin: 10` trong thân `POST /api/sessions`.
 9. **Kết quả các cổng**: typecheck 0; eslint 0 lỗi / 32 cảnh báo; prettier và secretlint sạch; contracts 258; conversation-svc 120 suite / 1193; api-gateway 31 suite / 156; web 318. user-svc và py-common không đổi nên không chạy lại.
 10. **Lệch so với tasks.md và lưu ý**: `McAdvanceRequest` có thêm `voice` (tùy chọn) để lượt MC biết có đọc thành tiếng hay không, kèm một test gateway. Test Playwright "9 MB jpeg" trong `upload.spec.ts` và vài test trong `images`/`videos` có thể rớt khi chạy song song nhiều worker (request prefetch của Next lọt vào, hoặc dùng chung mock gateway); chạy `--workers=1` thì qua, và không liên quan thay đổi này.
+
+## Hướng dẫn test phase 4
+
+Từ phase này người bạn AI (Sam) có nhân vật hoạt hình thay cho vòng tròn chữ cái ở phần đầu phòng học: hiện rõ trạng thái đang nghe, đang nghĩ, đang nói và sẵn sàng; miệng mở khép theo âm lượng giọng nói; có lựa chọn 2D / 3D / Tự động trong Cài đặt.
+
+1. **Khớp miệng và trạng thái nhân vật (T025–T026)**: `apps/web/src/lib/avatar/mouth-level.ts` tính RMS từ buffer time-domain dạng byte của `AnalyserNode` (attack 0.6, release 0.25, ngưỡng sàn 0.02, đóng ngay khi idle trong dưới 0.3 giây). `avatar-state.ts` cung cấp `avatarStateOf({ recording, replying, speaking })` và `happyOf({ stage, correctionCardsInLastTurn })`. Chạy `npm test --workspace=web` (340 đạt, gồm 22 test mới ở `src/lib/avatar/*.test.mjs`).
+2. **Nhân vật 2D SVG và vòng lặp khung hình (T027)**: `apps/web/src/components/avatar/avatar-renderer.ts` định nghĩa interface `AvatarRenderer`; `avatar-2d.tsx` vẽ SVG inline có thở, chớp mắt không đều, gật đầu khi nghe, miệng đổi chiều cao theo âm lượng và mặt vui; khi bật `prefers-reduced-motion` chỉ giữ miệng và nhãn trạng thái. `use-avatar-frame.ts` đọc `AudioQueuePlayer.analyser` theo khung hình và dừng hẳn `requestAnimationFrame` khi tab ẩn (`visibilitychange`). `avatar-panel.tsx` luôn hiện nhãn trạng thái tiếng Việt (`aria-live="polite"`).
+3. **Nhân vật 3D VRM tải lười và fallback (T028–T029)**: cài thêm đúng hai gói `three` và `@pixiv/three-vrm` trong `apps/web/package.json`. `avatar-3d.tsx` + `avatar-3d-adapter.ts` dùng dynamic `import()`, nạp `/avatar/partner.vrm`, điều khiển `aa`, `blink`, `happy` và dọn WebGL/geometry/texture khi unmount. Kiểm tra `next build` xác nhận 6 chunk 3D (947.3 KB) đều là lazy chunk, không nằm trong bundle khởi tạo của `/talk/[sessionId]` hay layout gốc. `avatar-choice.ts` quản lý khóa `echo.avatar` (`auto | 3d | 2d`) và hàm `decideAvatar`. Khi tắt WebGL hoặc thiếu file VRM (T041 chưa có), phòng học lùi về 2D kèm một dòng thông báo ngắn và không văng lỗi.
+4. **Cài đặt và phòng học (T030)**: `apps/web/src/components/settings/avatar-section.tsx` thêm mục "Nhân vật" (Tự động / 3D / 2D) vào `settings-view.tsx`. `conversation-view.tsx` dùng `AvatarPanel` (hiện 2D trước, đổi sang 3D khi sẵn sàng, truyền `happyOf`) và giữ nguyên `RoleBadge` cùng `GuidedBar` của phase 3.
+5. **Playwright (T031)**: `e2e/avatar.spec.ts` (7 test) và `e2e/avatar-settings.spec.ts` (2 test) qua 9/9 với mock gateway (`toneWav` để `AnalyserNode` đo được âm lượng thật); kiểm tra hồi quy `mc-room`, `conversation`, `settings`, `topics`, `voice` với `--workers=1` đạt 54/54 (8 test `CAPTURE_FIGURES` bỏ qua theo mặc định).
+6. **Kết quả các cổng**: eslint 0 lỗi / 32 cảnh báo; typecheck toàn monorepo 0 lỗi; prettier và secretlint sạch; `npm test --workspace=web` 340 đạt.
+7. **Lệch và phần chưa kiểm được**: thêm `apps/web/src/types/three.d.ts` khai báo tối giản cho `three` vì không cài `@types/three` (giữ đúng hai gói được phép). File `apps/web/public/avatar/partner.vrm` là việc T041 của owner nên 3D chưa chạy với model thật trên trình duyệt.

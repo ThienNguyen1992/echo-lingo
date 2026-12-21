@@ -74,6 +74,8 @@ export interface ConversationSocket {
   speak(messageId: string): void;
   /** The play control: a click unlocks sound the browser blocked (FR-017). */
   unlockSound(): void;
+  /** Trình phát âm thanh hàng đợi (cung cấp `analyser` cho vòng lặp miệng của nhân vật). */
+  player: AudioQueuePlayer;
 }
 
 /**
@@ -232,6 +234,7 @@ export function useConversationSocket(
     dismissVoiceNote,
     speak,
     unlockSound,
+    player,
   };
 }
 

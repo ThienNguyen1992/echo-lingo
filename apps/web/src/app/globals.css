@@ -90,3 +90,60 @@
     outline-offset: 2px;
   }
 }
+
+/* Feature 009: chuyển động nhẹ nhàng cho nhân vật 2D (tắt hoàn toàn khi người học giảm chuyển động). */
+@keyframes avatar-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes avatar-nod {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  40% {
+    transform: translateY(2px) rotate(1.5deg);
+  }
+  70% {
+    transform: translateY(0.5px) rotate(-0.5deg);
+  }
+}
+
+@keyframes avatar-think {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+}
+
+.avatar-breathe {
+  animation: avatar-breathe 3.4s ease-in-out infinite;
+  transform-origin: 48px 52px;
+}
+
+.avatar-nod {
+  animation: avatar-nod 1.15s ease-in-out infinite;
+  transform-origin: 48px 64px;
+}
+
+.avatar-think {
+  animation: avatar-think 2.4s ease-in-out infinite;
+  transform-origin: 48px 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-breathe,
+  .avatar-nod,
+  .avatar-think {
+    animation: none;
+  }
+}

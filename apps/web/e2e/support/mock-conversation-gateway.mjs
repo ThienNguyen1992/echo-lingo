@@ -54,6 +54,32 @@ export function silentWav(ms = 700) {
 }
 const CLIP = silentWav();
 
+/** A 220 Hz sine-wave WAV clip so Web Audio AnalyserNode reads real loudness for avatar lip sync. */
+export function toneWav(ms = 900, freq = 220, amplitude = 0.5) {
+  const sampleRate = 8000;
+  const samples = Math.round((sampleRate * ms) / 1000);
+  const data = samples * 2;
+  const buffer = Buffer.alloc(44 + data);
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + data, 4);
+  buffer.write('WAVEfmt ', 8);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * 2, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(data, 40);
+  for (let i = 0; i < samples; i += 1) {
+    const value = Math.round(32767 * amplitude * Math.sin((2 * Math.PI * freq * i) / sampleRate));
+    buffer.writeInt16LE(value, 44 + i * 2);
+  }
+  return buffer.toString('base64');
+}
+const TONE_CLIP = toneWav();
+
 /** The sentences of a scripted reply (a sentence ends at "!", "?" or "." before a capital). */
 const sentencesOf = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z])/);
 
@@ -75,6 +101,8 @@ const GUIDED_SESSION = /^9c0/;
 const STAGES = ['greeting', 'warmup', 'main', 'feedback', 'closing'];
 const WRAP_UP_MS = 60_000;
 const plans = new Map();
+const toneSessions = new Set();
+const thinkDelays = new Map();
 
 const uploadCounts = new Map();
 
@@ -111,7 +139,18 @@ const controls = {
     return 'ok';
   },
   '/__plan': (params) => {
-    plans.set(params.get('session') ?? '', newPlan(Object.fromEntries(params)));
+    const sessionId = params.get('session') ?? '';
+    plans.set(sessionId, newPlan(Object.fromEntries(params)));
+    if (params.get('tone') === '1') toneSessions.add(sessionId);
+    else toneSessions.delete(sessionId);
+    if (params.has('thinkMs')) thinkDelays.set(sessionId, Number(params.get('thinkMs')));
+    else thinkDelays.delete(sessionId);
+    return 'ok';
+  },
+  '/__tone': (params) => {
+    const sessionId = params.get('session') ?? '';
+    if (params.get('on') === '1') toneSessions.add(sessionId);
+    else toneSessions.delete(sessionId);
     return 'ok';
   },
   '/__host': (params) => String(hostCalls.get(params.get('session') ?? '') ?? 0),
@@ -514,7 +553,7 @@ function speakSentenceAt(room, sentences, speech, progress) {
   room.emit('reply:sentence', { index, text: sentence });
   room.emit('reply:audio', {
     index,
-    audioBase64: speech.silentIndex === index ? null : CLIP,
+    audioBase64: speech.silentIndex === index ? null : speech.tone ? TONE_CLIP : CLIP,
     mime: 'audio/wav',
   });
   progress.spoken += 1;
@@ -640,6 +679,8 @@ async function handleTextTurn(socket, { sessionId, text, voice, advanceStep }) {
   const turn = { stopped: false };
   running.set(socket.id, turn);
   const slow = text.toLowerCase().includes('long story');
+  const thinkMs = thinkDelays.get(sessionId) ?? 0;
+  if (thinkMs > 0) await new Promise((resolve) => setTimeout(resolve, thinkMs));
   const video = scriptedExtras(sessionId, text, advanceStep === true);
   await streamReply(
     room,
@@ -647,7 +688,12 @@ async function handleTextTurn(socket, { sessionId, text, voice, advanceStep }) {
     video?.reply ?? (slow ? MOCK_LONG_REPLY : MOCK_REPLY),
     slow ? 250 : 30,
     () => turn.stopped,
-    voice === false ? null : { silentIndex: text.includes('trigger:no-audio') ? 1 : -1 },
+    voice === false
+      ? null
+      : {
+          silentIndex: text.includes('trigger:no-audio') ? 1 : -1,
+          tone: toneSessions.has(sessionId),
+        },
     scriptedCorrections(sessionId, learner),
     video,
   );
@@ -696,8 +742,9 @@ async function handleAudioTurn(socket, { sessionId, audio, voice }) {
   if (askToRepeat(socket, sessionId, voice)) return;
   misses.set(sessionId, 0);
   socket.emit('turn:transcript', { text: MOCK_TRANSCRIPT });
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  socket.emit('turn:accepted', { message: message(sessionId, 'learner', MOCK_TRANSCRIPT) });
+  await new Promise((resolve) => setTimeout(resolve, thinkDelays.get(sessionId) ?? 150));
+  const room = roomFor(sessionId, socket);
+  room.emit('turn:accepted', { message: message(sessionId, 'learner', MOCK_TRANSCRIPT) });
   if (vocabSessions.has(sessionId)) {
     emitScriptedVocab(
       io.of('/conversation').to(`session:${sessionId}`),
@@ -708,12 +755,12 @@ async function handleAudioTurn(socket, { sessionId, audio, voice }) {
   const turn = { stopped: false };
   running.set(socket.id, turn);
   await streamReply(
-    socket,
+    room,
     sessionId,
     MOCK_REPLY,
     30,
     () => turn.stopped,
-    voice === false ? null : { silentIndex: -1 },
+    voice === false ? null : { silentIndex: -1, tone: toneSessions.has(sessionId) },
   );
   running.delete(socket.id);
 }

@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 import { ModePicker } from '@/components/corrections/mode-picker';
+import { AvatarSection } from '@/components/settings/avatar-section';
 import { DeleteAccountSection } from '@/components/settings/delete-account-section';
 import { PasswordForm } from '@/components/settings/password-form';
 import { PreferencesForm } from '@/components/settings/preferences-form';
@@ -34,6 +35,16 @@ export function SettingsView() {
           ngay trong lúc trò chuyện.
         </p>
         <ModePicker />
+      </section>
+      <section aria-labelledby="avatar-setting" className="flex flex-col gap-4 border-t pt-6">
+        <h2 id="avatar-setting" className="text-lg font-semibold">
+          Nhân vật
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Chọn cách hiển thị bạn AI khi luyện nói. Nếu thiết bị không hỗ trợ 3D, ứng dụng tự dùng
+          nhân vật 2D.
+        </p>
+        <AvatarSection />
       </section>
       <section aria-labelledby="password" className="flex flex-col gap-4 border-t pt-6">
         <h2 id="password" className="text-lg font-semibold">

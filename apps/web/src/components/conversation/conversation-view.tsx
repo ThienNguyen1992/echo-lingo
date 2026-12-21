@@ -4,9 +4,10 @@ import { SessionDetail } from '@echo-lingo/contracts';
 import type { PartnerRole } from '@echo-lingo/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { AvatarPanel } from '@/components/avatar/avatar-panel';
 import { Composer } from '@/components/conversation/composer';
 import { ConnectionBanner } from '@/components/conversation/connection-banner';
 import { EndConversationButton } from '@/components/conversation/end-dialog';
@@ -25,6 +26,8 @@ import { ImageTalkTop } from '@/components/images/image-talk-top';
 import { PhotoPreviewsProvider } from '@/components/images/photo-previews';
 import { PhotoUpload } from '@/components/images/upload-button';
 import { apiAuthed, ApiError } from '@/lib/api-client';
+import { avatarStateOf, happyOf, lastTurnCorrectionCount } from '@/lib/avatar/avatar-state';
+import type { AvatarState } from '@/lib/avatar/avatar-state';
 import type { ConversationState, SessionEndSummary } from '@/lib/conversation/conversation-store';
 import {
   conversationErrorText,
@@ -39,6 +42,7 @@ import type { ConversationSocket } from '@/lib/conversation/use-conversation-soc
 import { ANOTHER_REQUEST, anotherDisabled, latestPictureMessageId } from '@/lib/images/another';
 import { pinnedPictures } from '@/lib/images/steps';
 import { cn } from '@/lib/utils';
+import type { AudioQueuePlayer } from '@/lib/voice/audio-queue-player';
 import { RECOGNISING_LABEL } from '@/lib/voice/mic-errors';
 import { takeOpenerToSpeak } from '@/lib/voice/replay';
 import { useDeviceSettings } from '@/lib/voice/use-device-settings';
@@ -75,11 +79,18 @@ export function ConversationView({ sessionId }: { sessionId: string }) {
 
 function Chat({ sessionId, session }: { sessionId: string; session: SessionDetail }) {
   const { partnerVoice, setPartnerVoice, subtitles, setSubtitles } = useDeviceSettings();
+  const [recording, setRecording] = useState(false);
   const initialUsedWords = useMemo(() => session.usedWords.map((u) => u.word), [session.usedWords]);
-  const { messages, plan = null } = session;
-  const socket = useConversationSocket(sessionId, messages, partnerVoice, initialUsedWords, plan);
+  const socket = useConversationSocket(
+    sessionId,
+    session.messages,
+    partnerVoice,
+    initialUsedWords,
+    session.plan ?? null,
+  );
   const { state, end } = socket;
   const ended = endedOf(state, session);
+  const avatar = partnerAvatarOf(state, session, recording && ended === null);
   useChatEffects({ sessionId, session, socket, partnerVoice });
 
   const { topic } = session;
@@ -90,44 +101,111 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         topic ? 'max-w-5xl' : 'max-w-2xl',
       )}
     >
-      <PartnerHeader cefrLevel={session.cefrLevel} topic={topic} role={roleOf(state, session)}>
-        <div className="ml-auto flex items-center gap-2">
-          <ModeSwitcher />
-          <VoiceControls />
-          <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
-          <SubtitlesToggle on={subtitles} onChange={setSubtitles} />
-          {!ended && (
-            <EndConversationButton
-              onConfirm={end}
-              ending={state.ending || state.status === 'connecting'}
-            />
-          )}
-        </div>
+      <PartnerHeader
+        cefrLevel={session.cefrLevel}
+        topic={topic}
+        role={roleOf(state, session)}
+        avatarState={avatar.state}
+        happy={avatar.happy}
+        player={socket.player}
+      >
+        <HeaderActions
+          partnerVoice={partnerVoice}
+          setPartnerVoice={setPartnerVoice}
+          subtitles={subtitles}
+          setSubtitles={setSubtitles}
+          ended={ended !== null}
+          ending={state.ending || state.status === 'connecting'}
+          onEnd={end}
+        />
       </PartnerHeader>
       {state.reconnecting && !ended && <ConnectionBanner />}
       <GuidedBar socket={socket} ended={ended !== null} />
-      <div
-        className={cn(
-          'flex min-h-0 flex-1 flex-col gap-3',
-          topic && 'md:grid md:grid-cols-[1fr_20rem] md:gap-4',
-        )}
-      >
-        {topic && (
-          <div className="md:order-2 md:overflow-y-auto">
-            <VocabularyPanel topic={topic} usedWords={state.usedWords} ended={ended !== null} />
-          </div>
-        )}
-        <PhotoPreviewsProvider value={socket.photoPreviews}>
-          <TalkColumn
-            socket={socket}
-            sessionId={sessionId}
-            subtitles={subtitles}
-            ended={ended}
-            imageTalk={session.mode === 'image'}
-          />
-        </PhotoPreviewsProvider>
-      </div>
+      <ChatBody
+        topic={topic}
+        socket={socket}
+        sessionId={sessionId}
+        subtitles={subtitles}
+        ended={ended}
+        imageTalk={session.mode === 'image'}
+        onRecordingChange={setRecording}
+      />
     </section>
+  );
+}
+
+function HeaderActions({
+  partnerVoice,
+  setPartnerVoice,
+  subtitles,
+  setSubtitles,
+  ended,
+  ending,
+  onEnd,
+}: {
+  partnerVoice: boolean;
+  setPartnerVoice: (on: boolean) => void;
+  subtitles: boolean;
+  setSubtitles: (on: boolean) => void;
+  ended: boolean;
+  ending: boolean;
+  onEnd: () => void;
+}) {
+  return (
+    <div className="ml-auto flex flex-wrap items-center gap-2">
+      <ModeSwitcher />
+      <VoiceControls />
+      <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
+      <SubtitlesToggle on={subtitles} onChange={setSubtitles} />
+      {!ended && <EndConversationButton onConfirm={onEnd} ending={ending} />}
+    </div>
+  );
+}
+
+function ChatBody({
+  topic,
+  socket,
+  sessionId,
+  subtitles,
+  ended,
+  imageTalk,
+  onRecordingChange,
+}: {
+  topic: SessionDetail['topic'];
+  socket: ConversationSocket;
+  sessionId: string;
+  subtitles: boolean;
+  ended: SessionEndSummary | null;
+  imageTalk: boolean;
+  onRecordingChange: (recording: boolean) => void;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex min-h-0 flex-1 flex-col gap-3',
+        topic && 'md:grid md:grid-cols-[1fr_20rem] md:gap-4',
+      )}
+    >
+      {topic && (
+        <div className="md:order-2 md:overflow-y-auto">
+          <VocabularyPanel
+            topic={topic}
+            usedWords={socket.state.usedWords}
+            ended={ended !== null}
+          />
+        </div>
+      )}
+      <PhotoPreviewsProvider value={socket.photoPreviews}>
+        <TalkColumn
+          socket={socket}
+          sessionId={sessionId}
+          subtitles={subtitles}
+          ended={ended}
+          imageTalk={imageTalk}
+          onRecordingChange={onRecordingChange}
+        />
+      </PhotoPreviewsProvider>
+    </div>
   );
 }
 
@@ -167,12 +245,14 @@ function TalkColumn({
   subtitles,
   ended,
   imageTalk,
+  onRecordingChange,
 }: {
   socket: ConversationSocket;
   sessionId: string;
   subtitles: boolean;
   ended: SessionEndSummary | null;
   imageTalk: boolean;
+  onRecordingChange: (recording: boolean) => void;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 md:order-1">
@@ -183,9 +263,35 @@ function TalkColumn({
         sessionId={sessionId}
         imageTalk={imageTalk}
       />
-      <ChatFooter socket={socket} sessionId={sessionId} ended={ended} />
+      <ChatFooter
+        socket={socket}
+        sessionId={sessionId}
+        ended={ended}
+        onRecordingChange={onRecordingChange}
+      />
     </div>
   );
+}
+
+/** Tính trạng thái và biểu cảm vui hiện tại của nhân vật AI từ trạng thái cuộc trò chuyện. */
+function partnerAvatarOf(
+  state: ConversationState,
+  session: SessionDetail,
+  recording: boolean,
+): { state: AvatarState; happy: boolean } {
+  const speaking = state.speech?.speaking !== null && state.speech?.speaking !== undefined;
+  const avatarState = avatarStateOf({
+    recording,
+    replying: state.status === 'replying',
+    speaking,
+  });
+  const happy =
+    avatarState === 'speaking' &&
+    happyOf({
+      stage: (state.plan ?? session.plan)?.stage ?? null,
+      correctionCardsInLastTurn: lastTurnCorrectionCount(state.messages),
+    });
+  return { state: avatarState, happy };
 }
 
 /** The partner's role: from the plan as it stands, else as the session list read it (null before the plan existed). */
@@ -313,10 +419,12 @@ function ChatFooter({
   },
   sessionId,
   ended,
+  onRecordingChange,
 }: {
   socket: ConversationSocket;
   sessionId: string;
   ended: SessionEndSummary | null;
+  onRecordingChange: (recording: boolean) => void;
 }) {
   const hint =
     state.status === 'connecting'
@@ -358,6 +466,7 @@ function ChatFooter({
               connected={!state.reconnecting && state.status !== 'connecting'}
               onRecorded={(audio, mime) => sendAudio(audio, mime)}
               onInterrupt={interrupt}
+              onRecordingChange={onRecordingChange}
             />
           }
         />
@@ -420,22 +529,22 @@ function PartnerHeader({
   cefrLevel,
   topic,
   role,
+  avatarState,
+  happy,
+  player,
   children,
 }: {
   cefrLevel: string;
   topic: SessionDetail['topic'];
   role: PartnerRole | null;
+  avatarState: AvatarState;
+  happy: boolean;
+  player: Pick<AudioQueuePlayer, 'analyser'>;
   children?: ReactNode;
 }) {
   return (
-    <header className="flex items-center gap-3">
-      <div
-        aria-hidden
-        className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold"
-      >
-        {PARTNER_NAME[0]}
-      </div>
-      <div>
+    <header className="flex flex-wrap items-center gap-3">
+      <AvatarPanel state={avatarState} happy={happy} player={player}>
         <h1 className="flex items-center gap-2 font-semibold">
           {PARTNER_NAME}
           {role && <RoleBadge role={role} />}
@@ -448,7 +557,7 @@ function PartnerHeader({
         ) : (
           <p className="text-xs text-muted-foreground">Trò chuyện tự do · trình độ {cefrLevel}</p>
         )}
-      </div>
+      </AvatarPanel>
       {children}
     </header>
   );

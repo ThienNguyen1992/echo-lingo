@@ -31,6 +31,8 @@ interface SpeakButtonProps {
    * recording starts. Called at the press, before recording begins.
    */
   onInterrupt?(): void;
+  /** Thông báo khi trạng thái giữ nút ghi âm bật/tắt (để nhân vật hiển thị "Đang nghe"). */
+  onRecordingChange?(recording: boolean): void;
 }
 
 /**
@@ -38,7 +40,13 @@ interface SpeakButtonProps {
  * dropped with a hint; at 60 s it stops by itself; a lost connection discards the recording with
  * a message (nothing half-sent). Pressing it while the partner speaks interrupts the partner. Without microphone support the button is replaced by a note.
  */
-export function SpeakButton({ disabled, connected, onRecorded, onInterrupt }: SpeakButtonProps) {
+export function SpeakButton({
+  disabled,
+  connected,
+  onRecorded,
+  onInterrupt,
+  onRecordingChange,
+}: SpeakButtonProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const heldBySpace = useRef(false);
 
@@ -54,6 +62,10 @@ export function SpeakButton({ disabled, connected, onRecorded, onInterrupt }: Sp
   const recorder = useRecorder(onEvent);
   const { supported, status, level, seconds, start, stop, discard } = recorder;
   const recording = status === 'recording';
+
+  useEffect(() => {
+    onRecordingChange?.(recording);
+  }, [recording, onRecordingChange]);
 
   const begin = useCallback(() => {
     if (disabled || !connected) return;
