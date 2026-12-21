@@ -6,7 +6,7 @@ import {
   SessionDetail,
   SOCKET_NAMESPACE,
 } from '@echo-lingo/contracts';
-import type { Message, ServerPayload } from '@echo-lingo/contracts';
+import type { Message, ServerPayload, SessionPlan } from '@echo-lingo/contracts';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
@@ -58,6 +58,13 @@ export interface ConversationSocket {
   sendPhoto(file: File, caption: string): Promise<boolean>;
   /** Feature 007: local previews of the photos added in this visit, by the id of their card (never from the server). */
   photoPreviews: Readonly<Record<string, string>>;
+  /** Feature 009: "Bỏ qua khởi động": the plan goes to the main conversation; every tab gets the new plan. */
+  skipWarmup(): void;
+  /**
+   * Feature 009: the learner stayed silent when the host's turn was due: the host speaks (the service checks
+   * its own clock and refuses it if it is too early). Only while ready.
+   */
+  askHost(): void;
   /** Kết thúc: ends the conversation for good (FR-018). */
   end(): void;
   dismissError(): void;
@@ -79,6 +86,7 @@ export function useConversationSocket(
   initialMessages: Message[],
   partnerVoice = true,
   initialUsedWords: string[] = [],
+  initialPlan: SessionPlan | null = null,
 ): ConversationSocket {
   const [store] = useState(createConversationStore);
   const [socket, setSocket] = useState<Socket | null>(null);
@@ -89,8 +97,13 @@ export function useConversationSocket(
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
   useEffect(() => {
-    store.dispatch({ type: 'loaded', messages: initialMessages, usedWords: initialUsedWords });
-  }, [store, initialMessages, initialUsedWords]);
+    store.dispatch({
+      type: 'loaded',
+      messages: initialMessages,
+      usedWords: initialUsedWords,
+      plan: initialPlan,
+    });
+  }, [store, initialMessages, initialUsedWords, initialPlan]);
 
   useEffect(() => {
     const connection = openConnection(sessionId, store, player, ownTurn);
@@ -170,6 +183,15 @@ export function useConversationSocket(
     },
     [socket, sessionId, store, partnerVoice, beginTurn],
   );
+  const skipWarmup = useCallback(() => {
+    if (!socket?.connected) return;
+    socket.emit(CLIENT_EVENTS.MC_ADVANCE, { sessionId, action: 'skip_warmup' });
+  }, [socket, sessionId]);
+  const askHost = useCallback(() => {
+    if (!socket?.connected || store.getSnapshot().status !== 'ready') return;
+    beginTurn();
+    socket.emit(CLIENT_EVENTS.MC_ADVANCE, { sessionId, action: 'host_turn', voice: partnerVoice });
+  }, [socket, sessionId, store, partnerVoice, beginTurn]);
   const end = useCallback(() => {
     store.dispatch({ type: 'endRequested' });
     socket?.emit(CLIENT_EVENTS.SESSION_END, { sessionId });
@@ -203,6 +225,8 @@ export function useConversationSocket(
     advanceStep,
     sendPhoto,
     photoPreviews,
+    skipWarmup,
+    askHost,
     end,
     dismissError,
     dismissVoiceNote,
@@ -292,6 +316,7 @@ async function reloadSnapshot(sessionId: string, store: ConversationStore): Prom
       messages: session.messages,
       ended,
       usedWords: session.usedWords.map((u) => u.word),
+      plan: session.plan ?? null,
     });
   } catch {
     // Stay with what is on screen; the next reconnection tries again.
@@ -356,6 +381,16 @@ function bindServerEvents(
   client.on(SERVER_EVENTS.REPLY_VIDEOS, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_VIDEOS>) => {
     if (p.sessionId === sessionId) store.dispatch({ type: 'videos', cards: p.cards });
   });
+  // Feature 009: the stage and the time, on joining, after a turn or a skip (the same for every tab).
+  client.on(SERVER_EVENTS.MC_STATE, (p: ServerPayload<typeof SERVER_EVENTS.MC_STATE>) => {
+    if (p.sessionId !== sessionId) return;
+    store.dispatch({
+      type: 'mcState',
+      plan: p.plan,
+      serverNow: p.serverNow,
+      receivedAt: Date.now(),
+    });
+  });
   client.on(SERVER_EVENTS.VOCAB_USED, (p: ServerPayload<typeof SERVER_EVENTS.VOCAB_USED>) => {
     if (p.sessionId === sessionId) store.dispatch({ type: 'vocabUsed', words: p.words });
   });
@@ -374,6 +409,11 @@ function bindServerEvents(
   client.on(SERVER_EVENTS.ERROR, (p: ServerPayload<typeof SERVER_EVENTS.ERROR>) => {
     if (p.code === 'UNAUTHENTICATED') return onUnauthenticated();
     if (p.sessionId && p.sessionId !== sessionId) return;
+    // Feature 009: the service's clock said it is too early for the host; the page asks again later.
+    if (p.code === 'MC_NOT_DUE') {
+      ownTurn.current = false;
+      return;
+    }
     ownTurn.current = false;
     // The question of this video was already asked (another tab was first): nothing to show.
     if (p.code === 'FOLLOW_UP_DONE') {

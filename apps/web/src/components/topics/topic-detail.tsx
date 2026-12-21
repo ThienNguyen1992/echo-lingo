@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { SessionLengthPicker } from '@/components/conversation/session-length-picker';
 import { WordSpeaker } from '@/components/topics/word-speaker';
 import { ApiError } from '@/lib/api-client';
 import { PARTNER_NAME } from '@/lib/conversation/messages';
@@ -82,7 +83,8 @@ function Detail({ topic }: { topic: Topic }) {
       <ScenarioPanel scenario={scenario} />
       <Words words={topic.targetWords} />
 
-      <div className="flex flex-col items-start gap-2">
+      <div className="flex flex-col items-start gap-3">
+        <SessionLengthPicker />
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"

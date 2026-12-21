@@ -10,7 +10,10 @@
 // `turn:repeat` (a spoken clip, `attempts` counting up) instead of a transcript and a reply;
 // `GET /__mode?session=ID&mode=fluency_first` → that session sends no correction cards (feature 012);
 // `session:end` → `session:ended` (42 s, 1 turn); `GET /__drop?session=ID&ms=N` → cuts that
-// session's sockets and refuses its joins for N ms (a lost network, T077).
+// session's sockets and refuses its joins for N ms (a lost network, T077);
+// sessions whose id starts with 9c0 are guided (feature 009): `mc:state` on join and after every reply, the
+// stages of the plan move as on the server, `mc:advance` skips the warm-up or asks for the host's turn;
+// `GET /__plan?session=ID&role=tutor&length=5&endsInSec=N&skipped=1&skewSec=30` sets the plan before the page opens.
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -66,6 +69,13 @@ const vocabSessions = new Map();
 
 /** Feature 012: sessions in Fluency First (`/__mode?session=ID&mode=fluency_first`): no cards are sent. */
 const fluencySessions = new Set();
+
+/** Feature 009: guided sessions (id starts with 9c0) and their plans, as the server keeps them. */
+const GUIDED_SESSION = /^9c0/;
+const STAGES = ['greeting', 'warmup', 'main', 'feedback', 'closing'];
+const WRAP_UP_MS = 60_000;
+const plans = new Map();
+
 const uploadCounts = new Map();
 
 /** Test controls: `/__drop` cuts a session's network, `/__repeat` makes recordings "not understood", `/__vocab` enables scripted vocab ticks. */
@@ -100,8 +110,105 @@ const controls = {
     vocabSessions.set(sessionId, { words, total, used: new Set() });
     return 'ok';
   },
+  '/__plan': (params) => {
+    plans.set(params.get('session') ?? '', newPlan(Object.fromEntries(params)));
+    return 'ok';
+  },
+  '/__host': (params) => String(hostCalls.get(params.get('session') ?? '') ?? 0),
   '/__uploads': (params) => String(uploadCounts.get(params.get('session') ?? '') ?? 0),
 };
+
+/** A fresh plan: greeting, 10 minutes (or `length`), the partner role. */
+function newPlan(over = {}) {
+  const lengthMin = Number(over.length ?? 10);
+  const startedAt = Date.now();
+  const endsAt = over.endsInSec
+    ? startedAt + Number(over.endsInSec) * 1000
+    : startedAt + lengthMin * 60_000;
+  return {
+    lengthMin,
+    role: over.role ?? 'partner',
+    stage: 'greeting',
+    stageIndex: 0,
+    stageTurns: 0,
+    stageStartedAt: startedAt,
+    startedAt,
+    endsAt,
+    warmupSkipped: over.skipped === '1',
+    skewMs: Number(over.skewSec ?? 0) * 1000,
+    practice: null,
+  };
+}
+
+const guidedPlan = (sessionId) => {
+  if (!plans.has(sessionId)) plans.set(sessionId, newPlan());
+  return plans.get(sessionId);
+};
+
+/** Where the stage goes next on a turn, by the server's rule (warm-up of two replies, then main, ...). */
+const EXITS = {
+  greeting: (plan) => (plan.warmupSkipped ? 'main' : 'warmup'),
+  warmup: (plan, wrapUp) => {
+    if (wrapUp) return 'feedback';
+    return plan.warmupSkipped || plan.stageTurns >= 2 ? 'main' : null;
+  },
+  main: (plan, wrapUp) => (wrapUp ? 'feedback' : null),
+  feedback: (plan) => (plan.stageTurns >= 1 ? 'closing' : null),
+};
+
+/** The server's rule for the stage a turn runs in: forwards only, as many steps as apply. */
+function settle(plan, now) {
+  const wrapUp = now >= plan.endsAt - WRAP_UP_MS;
+  for (let step = 0; step < STAGES.length; step++) {
+    const next = EXITS[plan.stage]?.(plan, wrapUp) ?? null;
+    if (!next) return;
+    plan.stage = next;
+    plan.stageIndex = STAGES.indexOf(next);
+    plan.stageTurns = 0;
+    plan.stageStartedAt = now;
+  }
+}
+
+/** The host turn that is due now, by the mock's clock. */
+function hostTurnDueOf(plan, now) {
+  if ((plan.stage === 'warmup' || plan.stage === 'main') && now >= plan.endsAt - WRAP_UP_MS) {
+    return 'feedback';
+  }
+  return plan.stage === 'feedback' && plan.stageTurns >= 1 ? 'closing' : null;
+}
+
+/** `mc:state` as the gateway sends it: the plan in the wire shape, and the service's time. */
+function mcState(sessionId) {
+  const plan = guidedPlan(sessionId);
+  const now = Date.now();
+  const iso = (ms) => new Date(ms).toISOString();
+  return {
+    sessionId,
+    serverNow: iso(now + plan.skewMs),
+    plan: {
+      lengthMin: plan.lengthMin,
+      role: plan.role,
+      stage: plan.stage,
+      stageIndex: plan.stageIndex,
+      stageTurns: plan.stageTurns,
+      stageStartedAt: iso(plan.stageStartedAt),
+      startedAt: iso(plan.startedAt),
+      endsAt: iso(plan.endsAt),
+      warmupSkipped: plan.warmupSkipped,
+      hostTurnDue: hostTurnDueOf(plan, now),
+      practice: plan.practice,
+    },
+  };
+}
+
+/** A reply that was stored: the stage it ran in is settled first, then it is counted. */
+function countGuidedReply(sessionId) {
+  const plan = guidedPlan(sessionId);
+  settle(plan, Date.now());
+  plan.stageTurns += 1;
+  if (plan.stage === 'closing') plan.practice = 'I went to school yesterday.';
+  return plan;
+}
 
 const httpServer = createServer((req, res) => {
   if (req.url === '/health') return res.writeHead(200).end('ok');
@@ -413,20 +520,44 @@ function speakSentenceAt(room, sentences, speech, progress) {
   progress.spoken += 1;
 }
 
+/** Feature 009: counts a reply of a guided session and sends its plan; true for a guided session. */
+function announceGuidedReply(room, sessionId) {
+  if (!GUIDED_SESSION.test(sessionId)) return false;
+  countGuidedReply(sessionId);
+  room.emit('mc:state', mcState(sessionId));
+  return true;
+}
+
+/** The closing reply ends the session by itself. */
+function endGuidedIfClosing(room, sessionId) {
+  if (guidedPlan(sessionId).stage === 'closing') endGuidedSession(room, sessionId);
+}
+
+/** The cards, offer and step a scripted reply stores on its message. */
+const extrasOf = (video) => ({
+  videos: video?.cards ?? [],
+  videoOffer: video?.offer ?? null,
+  images: video?.images ?? [],
+  imageStep: video?.imageStep ?? null,
+});
+
 /** The last events of a reply: the correction cards, then the stored message. */
 function finishReply(room, sessionId, text, corrections, video) {
   if (corrections) room.emit('reply:corrections', corrections);
+  const guided = announceGuidedReply(room, sessionId);
   room.emit('reply:done', {
     sessionId,
-    message: message(sessionId, 'partner', text, {
-      videos: video?.cards ?? [],
-      videoOffer: video?.offer ?? null,
-      images: video?.images ?? [],
-      imageStep: video?.imageStep ?? null,
-    }),
+    message: message(sessionId, 'partner', text, extrasOf(video)),
     state: 'complete',
     turnCount: 1,
   });
+  if (guided) endGuidedIfClosing(room, sessionId);
+}
+
+/** The closing reply ended the session: every tab is told, then the report is announced. */
+function endGuidedSession(room, sessionId) {
+  room.emit('session:ended', { sessionId, durationSec: 590, turnCount: 3 });
+  setTimeout(() => room.emit('report:ready', { sessionId }), 250);
 }
 
 async function streamReply(
@@ -456,7 +587,9 @@ const UPLOAD_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const UPLOAD_PLACEHOLDER = '(The learner shared a photo.)';
 
 function roomFor(sessionId, socket) {
-  return ROOM_SESSIONS.has(sessionId) || vocabSessions.has(sessionId)
+  return ROOM_SESSIONS.has(sessionId) ||
+    vocabSessions.has(sessionId) ||
+    GUIDED_SESSION.test(sessionId)
     ? io.of('/conversation').to(`session:${sessionId}`)
     : socket;
 }
@@ -521,6 +654,40 @@ async function handleTextTurn(socket, { sessionId, text, voice, advanceStep }) {
   running.delete(socket.id);
 }
 
+const HOST_LINES = {
+  feedback:
+    'Time to wrap up! You did well today. One thing to practise: I went to school yesterday.',
+  closing: 'Thank you for talking with me today. See you next time!',
+};
+
+/** Feature 009: `mc:advance`. A skip changes the plan for every tab; the host speaks only when it is due. */
+async function handleAdvance(socket, { sessionId, action, voice }) {
+  if (!GUIDED_SESSION.test(sessionId)) return;
+  const room = roomFor(sessionId, socket);
+  const plan = guidedPlan(sessionId);
+  if (action === 'skip_warmup') {
+    plan.warmupSkipped = true;
+    return room.emit('mc:state', mcState(sessionId));
+  }
+  const due = hostTurnDueOf(plan, Date.now());
+  if (!due) return socket.emit('error', { code: 'MC_NOT_DUE', message: 'not yet', sessionId });
+  hostCalls.set(sessionId, (hostCalls.get(sessionId) ?? 0) + 1);
+  const turn = { stopped: false };
+  running.set(socket.id, turn);
+  await streamReply(
+    room,
+    sessionId,
+    HOST_LINES[due],
+    30,
+    () => turn.stopped,
+    voice === false ? null : { silentIndex: -1 },
+  );
+  running.delete(socket.id);
+}
+
+/** How many host turns each guided session was given (a test reads it through `/__host`). */
+const hostCalls = new Map();
+
 async function handleAudioTurn(socket, { sessionId, audio, voice }) {
   if (!audio || audio.length === 0) {
     return socket.emit('error', { code: 'AUDIO_INVALID', message: 'empty', sessionId });
@@ -555,8 +722,10 @@ io.of('/conversation').on('connection', (socket) => {
   socket.on('session:join', ({ sessionId }, ack) => {
     if (isDown(sessionId)) return socket.conn.close();
     socket.join(`session:${sessionId}`);
+    if (GUIDED_SESSION.test(sessionId)) socket.emit('mc:state', mcState(sessionId));
     ack?.({ ok: true });
   });
+  socket.on('mc:advance', (payload) => handleAdvance(socket, payload));
   socket.on('turn:text', (payload) => handleTextTurn(socket, payload));
   // Feature 006: a watched video gets one open question, once per card (no learner message).
   socket.on('video:watched', async ({ sessionId, messageId, videoId, voice }) => {

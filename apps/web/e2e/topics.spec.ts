@@ -111,7 +111,7 @@ test('Start opens the room with the topic in its header and the opener on screen
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
 
   await expect(page).toHaveURL(new RegExp(`/talk/${uuid(900)}$`));
-  expect(mocks.sessionBodies).toEqual([{ mode: 'topic', topicId: uuid(2) }]);
+  expect(mocks.sessionBodies).toEqual([{ mode: 'topic', topicId: uuid(2), lengthMin: 10 }]);
   await expect(page.getByRole('heading', { name: 'Sam' })).toBeVisible();
   await expect(page.getByText('Ordering food at a restaurant')).toBeVisible();
   await expect(page.getByText(/a friendly waiter at Lotus Restaurant/)).toBeVisible();
@@ -310,7 +310,7 @@ test('start screen offers three modes and reaches a running library topic in <= 
   );
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await expect(page).toHaveURL(new RegExp(`/talk/${uuid(900)}$`));
-  expect(mocks.sessionBodies[0]).toEqual({ mode: 'free' });
+  expect(mocks.sessionBodies[0]).toEqual({ mode: 'free', lengthMin: 10 });
 
   // Card 3: Tự tạo chủ đề navigates to /topics/new.
   await page.goto('/talk');

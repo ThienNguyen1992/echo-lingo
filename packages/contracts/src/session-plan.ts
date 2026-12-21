@@ -69,6 +69,8 @@ export const MC_ADVANCE_ACTIONS = ['skip_warmup', 'host_turn'] as const;
 export const McAdvanceRequest = z.object({
   sessionId: Uuid,
   action: z.enum(MC_ADVANCE_ACTIONS),
+  /** A host turn: speak the reply aloud (default true), like `voice` of `turn:text`. */
+  voice: z.boolean().optional(),
 });
 export type McAdvanceRequest = z.infer<typeof McAdvanceRequest>;
 

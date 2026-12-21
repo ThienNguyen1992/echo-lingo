@@ -3,11 +3,13 @@ import type {
   ImageCard,
   Message,
   RepeatNotice,
+  SessionPlan,
   TargetWordCount,
   VideoCard,
 } from '@echo-lingo/contracts';
 
 import { applyCorrections, mergeCards, withHidden } from '../corrections/cards.ts';
+import { clockSkewMs } from '../mc/countdown.ts';
 
 /**
  * T037: the state of one conversation screen, outside React (Observer: components subscribe with
@@ -52,6 +54,10 @@ export interface ConversationState {
   liveVideos: VideoCard[];
   /** Feature 007: the picture cards of the reply being written (they belong to the stored reply once it ends). */
   liveImages: ImageCard[];
+  /** Feature 009: the plan of a guided session (stage, time); null for a session from before it. */
+  plan: SessionPlan | null;
+  /** Feature 009: the service's clock minus this page's, in ms (from the last `mc:state`). */
+  planSkew: number;
 }
 
 export interface SpokenSentence {
@@ -81,7 +87,12 @@ export interface SessionEndSummary {
 }
 
 export type ConversationAction =
-  | { type: 'loaded'; messages: Message[]; usedWords?: readonly string[] }
+  | {
+      type: 'loaded';
+      messages: Message[];
+      usedWords?: readonly string[];
+      plan?: SessionPlan | null;
+    }
   | { type: 'joined' }
   /**
    * The stored conversation, read again after a reconnection: it replaces the list (so nothing
@@ -92,7 +103,13 @@ export type ConversationAction =
       messages: Message[];
       ended: SessionEndSummary | null;
       usedWords?: readonly string[];
+      plan?: SessionPlan | null;
     }
+  /**
+   * Feature 009: the plan after a turn, a skip, or on joining, with the service's time; `receivedAt` is this
+   * page's clock when it arrived. An older plan (another tab, a late event) is ignored.
+   */
+  | { type: 'mcState'; plan: SessionPlan; serverNow: string; receivedAt: number }
   | { type: 'vocabUsed'; words: readonly string[] }
   /** Feature 012: the correction cards of the turn, shown under the learner's message. */
   | { type: 'corrections'; event: CorrectionsEvent }
@@ -156,7 +173,19 @@ export const INITIAL_CONVERSATION: ConversationState = {
   hiddenCards: {},
   liveVideos: [],
   liveImages: [],
+  plan: null,
+  planSkew: 0,
 };
+
+/**
+ * Feature 009: true when `incoming` is behind `current` (an earlier stage, or fewer replies in the same stage).
+ * The same position is not older: a skip or a new `hostTurnDue` changes the plan without moving it.
+ */
+export function isOlderPlan(incoming: SessionPlan, current: SessionPlan | null): boolean {
+  if (!current) return false;
+  if (incoming.stageIndex !== current.stageIndex) return incoming.stageIndex < current.stageIndex;
+  return incoming.stageTurns < current.stageTurns;
+}
 
 /** Appends words not yet in `existing`, preserving order (idempotent across tabs/reconnects). */
 function mergeWords(existing: readonly string[], added: readonly string[]): string[] {
@@ -261,18 +290,24 @@ type Handlers = {
 
 /** One small function per action (keeps each transition readable). */
 const HANDLERS: Handlers = {
-  loaded: (state, { messages, usedWords }) => ({
+  loaded: (state, { messages, usedWords, plan }) => ({
     ...state,
     messages: merge(state.messages, messages),
     usedWords: usedWords ? mergeWords(state.usedWords, usedWords) : state.usedWords,
+    // The stored plan only fills an empty place: a newer one from the socket is never overwritten.
+    plan: state.plan ?? plan ?? null,
   }),
+  mcState: (state, { plan, serverNow, receivedAt }) =>
+    isOlderPlan(plan, state.plan)
+      ? state
+      : { ...state, plan, planSkew: clockSkewMs(serverNow, receivedAt) },
   joined: (state) => ({
     ...state,
     status: state.live === null ? 'ready' : 'replying',
     reconnecting: false,
     error: null,
   }),
-  snapshot: (state, { messages, ended, usedWords }) => ({
+  snapshot: (state, { messages, ended, usedWords, plan }) => ({
     ...state,
     messages: [...messages].sort((a, b) => a.seq - b.seq),
     live: null,
@@ -282,6 +317,7 @@ const HANDLERS: Handlers = {
     stopping: false,
     ended: ended ?? state.ended,
     usedWords: usedWords ? [...new Set(usedWords)] : state.usedWords,
+    plan: plan && !isOlderPlan(plan, state.plan) ? plan : state.plan,
     speech: null,
     repeat: null,
   }),

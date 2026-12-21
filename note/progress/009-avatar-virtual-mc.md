@@ -3,15 +3,15 @@
 > Spec: `specs/009-avatar-virtual-mc/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/10-avatar-mc.md`
 > Mục tiêu: buổi học có MC ảo dẫn dắt theo 5 bước (chào hỏi, khởi động, nói chính, nhận xét, kết thúc) trong 5/10/15 phút; người bạn AI có nhân vật hoạt hình (2D mặc định, 3D tuỳ chọn) khớp miệng theo âm lượng; thêm 3 vai và 4 giọng đọc.
 > Phụ thuộc: feature 004 (`AudioQueuePlayer` + `AnalyserNode`), 012 (lỗi thật cho phần nhận xét), 010 (báo cáo sau khi tự kết thúc).
-> Trạng thái: specify ✅ clarify ✅ plan ✅ tasks ✅ (43 task, 5 phase) · implement: phase 1–2 đã commit, chưa push.
+> Trạng thái: specify ✅ clarify ✅ plan ✅ tasks ✅ (43 task, 5 phase) · implement: phase 1–3 đã commit, chưa push.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng, migration, bộ máy bước (State), prompt v14, tạo phiên có kế hoạch | T001–T011 | `feature-09-avatar-virtual-mc-phase-01-stage-engine` | `7ca7696` | 🟡 đã commit, chưa push |
-| 02 | Phiên có hướng dẫn trong service: bước theo từng lượt, nhận xét từ lỗi thật, lượt của MC, tự kết thúc, gateway | T012–T019 | `feature-09-avatar-virtual-mc-phase-02-guided-services` | (điền sau commit) | 🟡 đã commit, chưa push |
-| 03 | Phòng học có hướng dẫn: chọn độ dài, thanh bước, đồng hồ, bỏ qua khởi động, nhãn vai | T020–T024 | `feature-09-avatar-virtual-mc-phase-03-guided-room` | — | ⚪ chưa làm |
+| 02 | Phiên có hướng dẫn trong service: bước theo từng lượt, nhận xét từ lỗi thật, lượt của MC, tự kết thúc, gateway | T012–T019 | `feature-09-avatar-virtual-mc-phase-02-guided-services` | `5543ef1` | 🟡 đã commit, chưa push |
+| 03 | Phòng học có hướng dẫn: chọn độ dài, thanh bước, đồng hồ, bỏ qua khởi động, nhãn vai | T020–T024 | `feature-09-avatar-virtual-mc-phase-03-guided-room` | (điền sau commit) | 🟡 đã commit, chưa push |
 | 04 | Nhân vật: 2D SVG, 3D VRM (tải lười), khớp miệng, trạng thái, cài đặt, fallback | T025–T031 | `feature-09-avatar-virtual-mc-phase-04-animated-partner` | — | ⚪ chưa làm |
 | 05 | Bốn giọng, ADR công nghệ avatar, smoke, ảnh, cổng chất lượng | T032–T040 | `feature-09-avatar-virtual-mc-phase-05-voices-wrap-up` | — | ⚪ chưa làm |
 | — | Việc của owner: file VRM, hai mẫu giọng Anh, test tay quickstart mục 2, review và merge | T041–T043 | — | — | ⚪ chờ owner |
@@ -40,3 +40,18 @@ Từ phase này mỗi lượt của phiên mới đã đi theo kế hoạch. Gia
 6. **Gateway (T019)**: `session:join` gửi `mc:state` cho tab vừa vào; `mc:advance` với `skip_warmup` gọi service rồi báo `mc:state` cho mọi tab; với `host_turn` mở lượt MC; `ended` của luồng thành `session:ended`. Chạy `npm test --workspace=api-gateway -- mc-advance`.
 7. **Kết quả các cổng**: typecheck 0; eslint 0 lỗi / 32 cảnh báo; prettier và secretlint sạch; contracts 258; conversation-svc 120 suite / 1193; api-gateway 31 suite / 155; user-svc 208/209 lần đầu (một test `pronunciation-progress` hỏng, chạy lại riêng thì đạt 11/11, feature này không đụng user-svc) + 25 tích hợp; web 289; py-common 72 đạt, 1 bỏ qua.
 8. **Lệch so với tasks.md**: `McProgressStep` đặt trước `PersistPartnerMessageStep` (không phải sau) để `mc` ra trước `done`; nó dùng đúng điều kiện "hoàn tất" của bước lưu. File e2e tên `mc-guided.e2e-spec.ts` (không phải `mc-turns`). Việc cắt `INTERNAL_ONLY` của gateway nay cũng chặn `turns/host`.
+
+## Hướng dẫn test phase 3
+
+Từ phase này người học thấy MC dẫn buổi học: chọn độ dài, thanh năm bước, đồng hồ đếm ngược, nút bỏ qua khởi động và nhãn vai. Nhân vật hoạt hình chưa có (phase 4); bốn giọng đọc ở phase 5.
+
+1. **Chọn độ dài (T020–T022)**: ở `/talk` (Nói chuyện tự do), trang chi tiết chủ đề, "Chủ đề của tôi" và thẻ Nói về bức ảnh đều có nhóm "Thời lượng buổi học" với 5, 10, 15 phút (mặc định 10). Lựa chọn nhớ theo thiết bị (`localStorage`, khóa `echo.sessionLength`) và đi kèm `POST /api/sessions` dưới dạng `lengthMin`. Giá trị lạ trong `localStorage` bị bỏ qua, quay về 10.
+2. **Thanh bước và đồng hồ (T023)**: vào một phiên mới, dưới biểu ngữ kết nối có thanh năm bước (Chào hỏi, Khởi động, Trò chuyện chính, Nhận xét, Kết thúc) với bước hiện tại được đánh dấu, và đồng hồ đếm ngược. Đồng hồ tính theo đồng hồ của service (độ lệch lấy từ `serverNow` của `mc:state`), nên đổi giờ máy không làm lệch.
+3. **Bỏ qua khởi động**: nút "Bỏ qua khởi động" chỉ hiện khi đang ở chào hỏi hoặc khởi động và chưa bấm. Bấm xong, bước Khởi động hiện là "đã bỏ qua" và câu trả lời tiếp theo vào thẳng phần trò chuyện chính.
+4. **Nhãn vai**: cạnh tên người bạn AI có nhãn "Bạn trò chuyện" (nói chuyện tự do), "Gia sư" (chủ đề, chủ đề của tôi, Image talk) hoặc "Người phỏng vấn" (kịch bản phỏng vấn).
+5. **Thanh bước theo từng lượt và tải lại**: mỗi câu trả lời của người bạn AI gửi kèm `mc:state` nên thanh chuyển bước đúng lúc; tải lại trang thì bước và đồng hồ giữ nguyên (kế hoạch nằm trong `GET /api/sessions/:id` và trong `mc:state` khi vào phòng). Một kế hoạch cũ hơn (bước thấp hơn) không ghi đè kế hoạch mới.
+6. **Phút cuối (US2)**: khi người học im lặng quá 4 giây ở bước Khởi động hoặc Trò chuyện chính trong phút cuối, trang xin lượt MC (`mc:advance` `host_turn`); service chỉ nhận khi đồng hồ của nó nói đã đến lúc (nếu không, lỗi `MC_NOT_DUE` bị bỏ qua lặng lẽ). Lượt nhận xét rồi lượt chào kết; sau chào kết phiên tự kết thúc, hiện dòng tóm tắt và thông báo báo cáo sẵn sàng. Nút Dừng hoạt động ở mọi bước.
+7. **Phiên cũ**: phiên tạo trước feature này (không có kế hoạch) không hiện thanh, đồng hồ, nút hay nhãn vai và chạy như trước.
+8. **Test tự động**: `npm test` trong `apps/web` (318, gồm 22 test thư viện `src/lib/mc/` và 7 test reducer về kế hoạch); Playwright `e2e/mc-room.spec.ts` (11 test; chạy riêng một file: `npx playwright test e2e/mc-room.spec.ts` trong `apps/web`). Mock gateway của e2e có thêm phiên có hướng dẫn (id bắt đầu bằng `9c0`) và các điều khiển `/__plan`, `/__host`. Các test e2e cũ đã đổi để kỳ vọng `lengthMin: 10` trong thân `POST /api/sessions`.
+9. **Kết quả các cổng**: typecheck 0; eslint 0 lỗi / 32 cảnh báo; prettier và secretlint sạch; contracts 258; conversation-svc 120 suite / 1193; api-gateway 31 suite / 156; web 318. user-svc và py-common không đổi nên không chạy lại.
+10. **Lệch so với tasks.md và lưu ý**: `McAdvanceRequest` có thêm `voice` (tùy chọn) để lượt MC biết có đọc thành tiếng hay không, kèm một test gateway. Test Playwright "9 MB jpeg" trong `upload.spec.ts` và vài test trong `images`/`videos` có thể rớt khi chạy song song nhiều worker (request prefetch của Next lọt vào, hoặc dùng chung mock gateway); chạy `--workers=1` thì qua, và không liên quan thay đổi này.

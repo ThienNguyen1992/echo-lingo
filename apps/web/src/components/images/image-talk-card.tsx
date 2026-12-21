@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
 import { IMAGE_TALK_COPY } from '@/lib/images/talk-copy';
+import { currentSessionLength } from '@/lib/mc/session-length';
 import { markOpenerToSpeak } from '@/lib/voice/replay';
 
 /**
@@ -27,7 +28,7 @@ export function ImageTalkCard() {
     try {
       const session = await apiAuthed('/api/sessions', SessionDetail, {
         method: 'POST',
-        body: JSON.stringify({ mode: 'image', theme }),
+        body: JSON.stringify({ mode: 'image', theme, lengthMin: currentSessionLength() }),
         headers: { 'content-type': 'application/json' },
       });
       markOpenerToSpeak(session.id);

@@ -7,10 +7,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { SessionLengthPicker } from '@/components/conversation/session-length-picker';
 import { ModePicker } from '@/components/corrections/mode-picker';
 import { ImageTalkCard } from '@/components/images/image-talk-card';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
+import { currentSessionLength } from '@/lib/mc/session-length';
 import { markOpenerToSpeak } from '@/lib/voice/replay';
 
 /** T065 (FR-025): three ways to start a conversation — free talk, library topic, or own topic. */
@@ -22,6 +24,7 @@ export function StartTalk() {
         <p className="text-muted-foreground">Chọn cách bạn muốn trò chuyện với người bạn AI.</p>
       </header>
       <ModePicker />
+      <SessionLengthPicker />
       <div className="grid gap-4 md:grid-cols-3">
         <FreeTalkCard />
         <ModeLinkCard
@@ -57,7 +60,7 @@ function FreeTalkCard() {
     try {
       const session = await apiAuthed('/api/sessions', SessionDetail, {
         method: 'POST',
-        body: JSON.stringify({ mode: 'free' }),
+        body: JSON.stringify({ mode: 'free', lengthMin: currentSessionLength() }),
         headers: { 'content-type': 'application/json' },
       });
       markOpenerToSpeak(session.id);

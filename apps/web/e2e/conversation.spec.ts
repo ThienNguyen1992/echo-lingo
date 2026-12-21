@@ -107,7 +107,7 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<{ c
     }
     if (pathname === '/api/sessions' && req.method() === 'POST') {
       seen.created++;
-      expect(req.postDataJSON()).toEqual({ mode: 'free' });
+      expect(req.postDataJSON()).toEqual({ mode: 'free', lengthMin: 10 });
       return route.fulfill({ status: 201, headers: CORS, json: SESSION });
     }
     if (pathname === `/api/sessions/${SESSION.id}`) {

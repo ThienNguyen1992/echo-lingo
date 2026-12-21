@@ -1,6 +1,7 @@
 'use client';
 
 import { SessionDetail } from '@echo-lingo/contracts';
+import type { PartnerRole } from '@echo-lingo/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
@@ -9,9 +10,11 @@ import type { ReactNode } from 'react';
 import { Composer } from '@/components/conversation/composer';
 import { ConnectionBanner } from '@/components/conversation/connection-banner';
 import { EndConversationButton } from '@/components/conversation/end-dialog';
+import { GuidedBar } from '@/components/conversation/guided-bar';
 import { MessageBubble } from '@/components/conversation/message-bubble';
 import { OwnVoicePlayer } from '@/components/conversation/own-voice-player';
 import { RepeatNotice } from '@/components/conversation/repeat-notice';
+import { RoleBadge } from '@/components/conversation/role-badge';
 import { SpeakButton } from '@/components/conversation/speak-button';
 import { SubtitlesToggle } from '@/components/conversation/subtitles-toggle';
 import { VocabularyPanel } from '@/components/conversation/vocabulary-panel';
@@ -73,7 +76,8 @@ export function ConversationView({ sessionId }: { sessionId: string }) {
 function Chat({ sessionId, session }: { sessionId: string; session: SessionDetail }) {
   const { partnerVoice, setPartnerVoice, subtitles, setSubtitles } = useDeviceSettings();
   const initialUsedWords = useMemo(() => session.usedWords.map((u) => u.word), [session.usedWords]);
-  const socket = useConversationSocket(sessionId, session.messages, partnerVoice, initialUsedWords);
+  const { messages, plan = null } = session;
+  const socket = useConversationSocket(sessionId, messages, partnerVoice, initialUsedWords, plan);
   const { state, end } = socket;
   const ended = endedOf(state, session);
   useChatEffects({ sessionId, session, socket, partnerVoice });
@@ -86,7 +90,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         topic ? 'max-w-5xl' : 'max-w-2xl',
       )}
     >
-      <PartnerHeader cefrLevel={session.cefrLevel} topic={topic}>
+      <PartnerHeader cefrLevel={session.cefrLevel} topic={topic} role={roleOf(state, session)}>
         <div className="ml-auto flex items-center gap-2">
           <ModeSwitcher />
           <VoiceControls />
@@ -101,6 +105,7 @@ function Chat({ sessionId, session }: { sessionId: string; session: SessionDetai
         </div>
       </PartnerHeader>
       {state.reconnecting && !ended && <ConnectionBanner />}
+      <GuidedBar socket={socket} ended={ended !== null} />
       <div
         className={cn(
           'flex min-h-0 flex-1 flex-col gap-3',
@@ -181,6 +186,11 @@ function TalkColumn({
       <ChatFooter socket={socket} sessionId={sessionId} ended={ended} />
     </div>
   );
+}
+
+/** The partner's role: from the plan as it stands, else as the session list read it (null before the plan existed). */
+function roleOf(state: ConversationState, session: SessionDetail): PartnerRole | null {
+  return (state.plan ?? session.plan)?.role ?? session.role ?? null;
 }
 
 /** Ended on the server (loaded) or just now (session:ended): read-only (FR-018). */
@@ -409,10 +419,12 @@ function FooterNotices({
 function PartnerHeader({
   cefrLevel,
   topic,
+  role,
   children,
 }: {
   cefrLevel: string;
   topic: SessionDetail['topic'];
+  role: PartnerRole | null;
   children?: ReactNode;
 }) {
   return (
@@ -424,7 +436,10 @@ function PartnerHeader({
         {PARTNER_NAME[0]}
       </div>
       <div>
-        <h1 className="font-semibold">{PARTNER_NAME}</h1>
+        <h1 className="flex items-center gap-2 font-semibold">
+          {PARTNER_NAME}
+          {role && <RoleBadge role={role} />}
+        </h1>
         {topic ? (
           <p className="text-xs text-muted-foreground">
             <span className="font-medium text-foreground">{topic.title}</span> · {PARTNER_NAME} là{' '}

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { SessionLengthPicker } from '@/components/conversation/session-length-picker';
 import { TopicLibrary } from '@/components/topics/topic-library';
 import { ApiError } from '@/lib/api-client';
 import { deleteTopic, fetchMyTopics, startTopic } from '@/lib/topics/topic-api';
@@ -111,6 +112,7 @@ export function MyTopics() {
           Tạo chủ đề của riêng bạn
         </Link>
       </header>
+      <SessionLengthPicker />
       {actionError && (
         <p role="alert" className="text-sm text-destructive">
           {actionError}

@@ -53,7 +53,7 @@ test('type topic → pick level → draft → validate empty/long edit → Start
   await expect(page).toHaveURL(new RegExp(`/talk/${uuid(900)}$`));
   expect(mocks.createdBodies[0]?.title).toBe('Returning my broken phone');
   expect(mocks.createdBodies[0]?.scenario.goals[0]).toBe('Describe the cracked screen');
-  expect(mocks.sessionBodies).toEqual([{ mode: 'custom', topicId: uuid(700) }]);
+  expect(mocks.sessionBodies).toEqual([{ mode: 'custom', topicId: uuid(700), lengthMin: 10 }]);
   await expect(page.getByText('Returning my broken phone')).toBeVisible();
 });
 

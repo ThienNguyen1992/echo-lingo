@@ -14,6 +14,7 @@ import type {
 import { z } from 'zod';
 
 import { apiAuthed, apiPatch } from '@/lib/api-client';
+import { currentSessionLength } from '@/lib/mc/session-length';
 import { markOpenerToSpeak } from '@/lib/voice/replay';
 
 export interface LibraryFilter {
@@ -111,6 +112,7 @@ export async function startTopic(topic: Pick<Topic, 'id' | 'kind'>): Promise<Ses
     body: JSON.stringify({
       mode: topic.kind === 'library' ? 'topic' : 'custom',
       topicId: topic.id,
+      lengthMin: currentSessionLength(),
     }),
     headers: { 'content-type': 'application/json' },
   });

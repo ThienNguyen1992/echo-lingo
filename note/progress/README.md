@@ -2,7 +2,7 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-20**, sau khi hoàn thành phase 1 của feature 009.
+> Cập nhật lần cuối: **2026-12-21**, sau khi hoàn thành phase 3 của feature 009.
 
 ## Tổng quan
 
@@ -16,7 +16,7 @@
 | [006 youtube-suggestion](006-youtube-suggestion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 59 / 64 | 8 / 8 | 🟡 phase 1–7 đã push 2026-12-16; phase 8 (`fa311da`) đã push 2026-12-16; còn T004, T058, T059, T063, T064 cần owner và khoá thật |
 | [007 image-discussion](007-image-discussion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 81 / 87 | 9 / 9 | 🟡 phase 1–9 (`a932943`, `a4bb130`, `d695b0f`, `aae5075`, `bf63c9b`, `493e7ce`, `737a659`, `dff6ea0`, `ce84ad5`) đã commit, chưa push; T006, T082, T084–T087 cần owner |
 | [008 pronunciation-practice](008-pronunciation-practice.md) | specify ✅ plan ✅ tasks ✅ | 0 / 10 | 89 / 92 | 🟡 phase 1–10 đã push 2026-12-15; còn T090 (20 bản ghi nghiệm thu), T091 (chạy tay + hallway test), T092 (converge) |
-| [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 0 / 5 | 19 / 43 | 🟡 phase 1 (`7ca7696`) và phase 2 đã commit, chưa push; còn phase 3–5 và T041–T043 của owner |
+| [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 0 / 5 | 24 / 43 | 🟡 phase 1 (`7ca7696`), phase 2 (`5543ef1`) và phase 3 đã commit, chưa push; còn phase 4–5 và T041–T043 của owner |
 | [010 session-feedback](010-session-feedback.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 7 / 7 | 72 / 76 | 🟡 phase 1–7 (`904c9f0`, `dc9859d`, `75bf0ce`, `47096e7`, `772f83f`, `dcff354`, `7fd213c`) đã push 2026-12-19; còn T070–T073 cần owner và model thật; nhánh gộp cũ `feature-10-session-feedback` đã push |
 | [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 4 / 4 | 25 / 27 | 🟡 phase 1–4 (`72f4da1`, `57cfbfd`, `2888971`, `44d7620`) đã push 2026-12-20; còn T026–T027 cần owner |
 | [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 9 / 9 | 61 / 65 | 🟡 phase 1–9 đã push (chưa có PR); còn 4 việc cần owner và khoá Gemini: T054, T058, T059, T065 |

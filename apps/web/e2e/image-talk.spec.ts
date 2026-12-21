@@ -208,7 +208,7 @@ test('the Image talk card has the eight themes, a surprise and the learner’s o
 
   await chips.first().click();
   await expect(page).toHaveURL(new RegExp(`/talk/${STARTED.id}$`));
-  expect(gateway.created).toEqual([{ mode: 'image', theme: IMAGE_THEMES[0].id }]);
+  expect(gateway.created).toEqual([{ mode: 'image', theme: IMAGE_THEMES[0].id, lengthMin: 10 }]);
 });
 
 test('"Bất ngờ" and "Dùng ảnh của tôi" start the talk with their own choice', async ({
@@ -223,8 +223,8 @@ test('"Bất ngờ" and "Dùng ảnh của tôi" start the talk with their own c
   await page.getByRole('button', { name: 'Dùng ảnh của tôi' }).click();
   await expect(page).toHaveURL(/\/talk\/1a9e/);
   expect(gateway.created).toEqual([
-    { mode: 'image', theme: 'surprise' },
-    { mode: 'image', theme: 'own' },
+    { mode: 'image', theme: 'surprise', lengthMin: 10 },
+    { mode: 'image', theme: 'own', lengthMin: 10 },
   ]);
 });
 

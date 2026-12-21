@@ -190,12 +190,12 @@ export class ConversationGateway
     if (!payload.success) {
       return sendError(toSender, ERROR_CODES.VALIDATION_FAILED, 'Bad request');
     }
-    const { sessionId, action } = payload.data;
+    const { sessionId, action, voice } = payload.data;
     if (!socket.rooms.has(roomOf(sessionId))) {
       return sendError(toSender, ERROR_CODES.NOT_FOUND, 'Join the conversation first', sessionId);
     }
     if (action === 'host_turn') {
-      return this.startTurn(socket, userId, sessionId, { kind: 'host' });
+      return this.startTurn(socket, userId, sessionId, { kind: 'host', voice });
     }
     const refused = await this.relay.skipWarmup(userId, sessionId);
     if (refused) return sendError(toSender, refused, 'The warm-up could not be skipped', sessionId);

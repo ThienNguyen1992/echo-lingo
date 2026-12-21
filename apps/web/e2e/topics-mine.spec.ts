@@ -91,7 +91,7 @@ test('edits an own topic via ?edit=<id> (PATCH) and starts it; shows 422 refusal
   await expect(page).toHaveURL(new RegExp(`/talk/${uuid(900)}$`));
   expect(mocks.updatedBodies[0]?.id).toBe(topic.id);
   expect(mocks.updatedBodies[0]?.body.title).toBe('Senior barista interview');
-  expect(mocks.sessionBodies).toEqual([{ mode: 'custom', topicId: topic.id }]);
+  expect(mocks.sessionBodies).toEqual([{ mode: 'custom', topicId: topic.id, lengthMin: 10 }]);
   await expect(page.getByText('Senior barista interview')).toBeVisible();
 
   // Refused PATCH keeps the edited text on screen.
@@ -131,7 +131,7 @@ test('"Tạo bản của tôi" on a library topic pre-fills ?from=<id> without d
     title: lib.title,
     copiedFrom: lib.id,
   });
-  expect(mocks.sessionBodies).toEqual([{ mode: 'custom', topicId: uuid(701) }]);
+  expect(mocks.sessionBodies).toEqual([{ mode: 'custom', topicId: uuid(701), lengthMin: 10 }]);
 });
 
 test('deleting the only topic of the last page steps back to the previous page', async ({

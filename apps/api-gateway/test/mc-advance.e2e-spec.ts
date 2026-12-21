@@ -218,6 +218,14 @@ describe('Socket.IO /conversation mc:advance (T019)', () => {
     expect(calls.map((c) => c.url)).toEqual([`/sessions/${SESSION}/turns/host`]);
   });
 
+  it('passes the voice choice of the page to the host turn', async () => {
+    const tab = await joined();
+    const done = once<unknown>(tab, SERVER_EVENTS.REPLY_DONE);
+    tab.emit('mc:advance', { sessionId: SESSION, action: 'host_turn', voice: false });
+    await done;
+    expect(calls[0]?.body).toEqual({ voice: false });
+  });
+
   it('turns the ended event of a closing reply into session:ended for every tab', async () => {
     host = 'closing';
     const [tab1, tab2] = [await joined(), await joined()];

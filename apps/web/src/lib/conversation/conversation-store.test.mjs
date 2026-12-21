@@ -645,3 +645,131 @@ describe('conversation store: picture cards', () => {
     assert.deepEqual(state.messages.at(-1)?.images, []);
   });
 });
+
+const guidedPlan = (over = {}) => ({
+  lengthMin: 10,
+  role: 'partner',
+  stage: 'warmup',
+  stageIndex: 1,
+  stageTurns: 1,
+  stageStartedAt: '2026-12-21T10:00:30.000Z',
+  startedAt: '2026-12-21T10:00:00.000Z',
+  endsAt: '2026-12-21T10:10:00.000Z',
+  warmupSkipped: false,
+  hostTurnDue: null,
+  practice: null,
+  ...over,
+});
+
+describe('conversation store: guided plan (feature 009)', () => {
+  const plan = guidedPlan;
+  const at = (iso) => Date.parse(iso);
+
+  it('starts with no plan, and loads the stored one', () => {
+    assert.equal(INITIAL_CONVERSATION.plan, null);
+    const state = run([{ type: 'loaded', messages: [], plan: plan() }]);
+    assert.equal(state.plan.stage, 'warmup');
+    assert.equal(run([{ type: 'loaded', messages: [], plan: null }]).plan, null);
+  });
+
+  it('takes the plan of mc:state and the skew between the service clock and this page', () => {
+    const state = run([
+      {
+        type: 'mcState',
+        plan: plan(),
+        serverNow: '2026-12-21T10:00:30.000Z',
+        receivedAt: at('2026-12-21T10:00:00.000Z'),
+      },
+    ]);
+    assert.equal(state.plan.stageTurns, 1);
+    assert.equal(state.planSkew, 30_000);
+  });
+
+  it('moves forward with a newer plan, and ignores an older one', () => {
+    const received = (p) => ({
+      type: 'mcState',
+      plan: p,
+      serverNow: '2026-12-21T10:01:00.000Z',
+      receivedAt: 0,
+    });
+    let state = run([received(plan({ stage: 'main', stageIndex: 2, stageTurns: 2 }))]);
+    state = run([received(plan({ stage: 'warmup', stageIndex: 1, stageTurns: 2 }))], state);
+    assert.equal(state.plan.stage, 'main');
+    state = run([received(plan({ stage: 'main', stageIndex: 2, stageTurns: 1 }))], state);
+    assert.equal(state.plan.stageTurns, 2);
+    state = run([received(plan({ stage: 'main', stageIndex: 2, stageTurns: 3 }))], state);
+    assert.equal(state.plan.stageTurns, 3);
+  });
+
+  it('accepts the same position with a change (a skip, a due host turn)', () => {
+    const received = (p) => ({
+      type: 'mcState',
+      plan: p,
+      serverNow: '2026-12-21T10:01:00.000Z',
+      receivedAt: 0,
+    });
+    const state = run([
+      received(plan()),
+      received(plan({ warmupSkipped: true })),
+      received(plan({ warmupSkipped: true, hostTurnDue: 'feedback' })),
+    ]);
+    assert.equal(state.plan.warmupSkipped, true);
+    assert.equal(state.plan.hostTurnDue, 'feedback');
+  });
+});
+
+describe('conversation store: guided plan and reconnection (feature 009)', () => {
+  const plan = guidedPlan;
+
+  it('does not let the stored plan overwrite a newer one that arrived over the socket', () => {
+    const state = run([
+      {
+        type: 'mcState',
+        plan: plan({ stage: 'main', stageIndex: 2 }),
+        serverNow: '2026-12-21T10:01:00.000Z',
+        receivedAt: 0,
+      },
+      { type: 'loaded', messages: [], plan: plan() },
+    ]);
+    assert.equal(state.plan.stage, 'main');
+  });
+
+  it('refreshes the plan from the stored session after a reconnection, but never goes back', () => {
+    const base = run([
+      {
+        type: 'mcState',
+        plan: plan({ stage: 'main', stageIndex: 2 }),
+        serverNow: '2026-12-21T10:01:00.000Z',
+        receivedAt: 0,
+      },
+    ]);
+    const forward = run(
+      [
+        {
+          type: 'snapshot',
+          messages: [],
+          ended: null,
+          plan: plan({ stage: 'feedback', stageIndex: 3, stageTurns: 0 }),
+        },
+      ],
+      base,
+    );
+    assert.equal(forward.plan.stage, 'feedback');
+    const back = run([{ type: 'snapshot', messages: [], ended: null, plan: plan() }], forward);
+    assert.equal(back.plan.stage, 'feedback');
+  });
+
+  it('keeps the plan when the session ends', () => {
+    const state = run([
+      {
+        type: 'mcState',
+        plan: plan({ stage: 'closing', stageIndex: 4 }),
+        serverNow: '2026-12-21T10:09:30.000Z',
+        receivedAt: 0,
+      },
+      { type: 'ended', durationSec: 590, turnCount: 7 },
+    ]);
+    assert.equal(state.plan.stage, 'closing');
+    assert.equal(state.ended.turnCount, 7);
+  });
+});
