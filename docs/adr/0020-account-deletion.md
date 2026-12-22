@@ -34,7 +34,8 @@ could be read back, and a learner who is deleted must not be able to keep using 
    `api-gateway.user.deleted`. A failure rejects the message into the dead-letter exchange, so it is
    neither lost nor retried forever.
    - `conversation-svc` removes sessions (their messages, mistakes, word uses, videos, photos and
-     reports go by cascade), the learner's own topics and the generation counts in one transaction
+     reports go by cascade), the learner's own topics, the generation counts and the learner's
+     `outbox_events` rows (their payload can quote the learner) in one transaction
      (`LearnerDataRepository`), then the recordings under the `<userId>/` prefix
      (`RecordingStorage.deleteByPrefix`). The storage call comes after the rows and throws on
      failure, so the event is retried until nothing is left. Library topics and other learners are

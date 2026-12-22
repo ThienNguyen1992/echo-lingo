@@ -420,3 +420,20 @@ duyệt (đã có Playwright `google.spec.ts` phủ); 10.6 chạy trong CI: [run
 
 | Phase | Test độc lập (quickstart) | Checkpoint |
 |---|---|---|
+
+## Nhật ký chạy quickstart (2026-12-22)
+
+Trình duyệt Chromium trên trang thật (`next dev`), gateway và các service bản build, PostgreSQL, Redis, RabbitMQ và MinIO tạm trống, `LLM_PROVIDER=fake`. **7/7 kiểm tra đạt** cho mục 1–5; không phải sửa mã của feature này, trừ danh sách trang cần đăng nhập.
+
+| Mục | Kiểm tra | Kết quả |
+|---|---|---|
+| 1 | Đăng ký → chọn B1 + Du lịch → bảng tổng quan; tải lại vẫn còn hồ sơ | Đạt |
+| 2 | Sai mật khẩu: năm lần 401 cùng một câu, lần thứ sáu 429 | Đạt |
+| 3 | Mở lại trình duyệt vẫn đăng nhập; đăng xuất rồi dùng lại cookie cũ → 401 `SESSION_REUSED`; thiếu `Origin` → 403 `ORIGIN_NOT_ALLOWED` | Đạt |
+| 4 | Không token → 401; giả `x-user-id` vẫn chỉ thấy hồ sơ của mình | Đạt |
+| 5 | Sửa tên, trình độ, mục tiêu, giọng, tốc độ, tắt lưu bản ghi; tải lại vẫn giữ | Đạt |
+| 6 | Google thật | **Chưa chạy**, cần tài khoản Google của owner |
+
+Đã sửa: `/review` và `/weaknesses` thiếu trong danh sách trang cần đăng nhập, nên người chưa đăng nhập không được chuyển về `/login` ngay từ máy chủ. Có test so danh sách này với các thư mục của `app/(routes)`.
+
+T070 để mở vì mục 6; T069 cũng cần Google thật.

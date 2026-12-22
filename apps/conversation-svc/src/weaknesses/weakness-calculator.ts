@@ -251,21 +251,13 @@ function computeTrend(counts: number[], historySize: number): WeaknessTrend {
   return 'same';
 }
 
+/** One sentence of each session first, then the rest; the same sentence is never shown twice. */
 function pickEvidence(examplesBySession: Map<number, WeaknessExample[]>): WeaknessExample[] {
-  const picked: WeaknessExample[] = [];
-  for (const list of examplesBySession.values()) {
-    const first = list[0];
-    if (first) picked.push(first);
-    if (picked.length === WEAKNESS_LIMITS.maxExamples) return picked;
-  }
-  for (const list of examplesBySession.values()) {
-    for (let i = 1; i < list.length; i++) {
-      const extra = list[i];
-      if (extra) picked.push(extra);
-      if (picked.length === WEAKNESS_LIMITS.maxExamples) return picked;
-    }
-  }
-  return picked;
+  const lists = [...examplesBySession.values()];
+  const ordered = [...lists.flatMap((l) => l.slice(0, 1)), ...lists.flatMap((l) => l.slice(1))];
+  return ordered
+    .filter((example, index) => ordered.findIndex((e) => e.said === example.said) === index)
+    .slice(0, WEAKNESS_LIMITS.maxExamples);
 }
 
 function pickImproved(buckets: Bucket[], historySize: number): ImprovedWeakness[] {

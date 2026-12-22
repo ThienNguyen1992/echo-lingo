@@ -112,3 +112,17 @@ Phase 4 hoàn thiện vòng luyện trên web: nút **Luyện điểm yếu**, t
    - Nói ít nhất 3 lượt, kết thúc, mở báo cáo: có **Điểm yếu đã luyện** và nút **Luyện điểm yếu** ở cuối.
 7. **Cổng đã chạy**: typecheck 0 lỗi; eslint 0 lỗi / 32 cảnh báo; prettier, secretlint sạch; contracts 270; conversation-svc 130 suite / 1289 test (+ `test:int` 81 đạt / 3 bỏ qua); api-gateway 166; user-svc 212; web 348; Playwright (weakness, report, dashboard) 21 đạt / 9 bỏ qua (hình).
 8. **Chưa kiểm**: Gemini thật (chất lượng chủ đề, SC-006), chạy tay trên stack thật, speech-svc, pronunciation-svc, py-common và các file Playwright khác. Mã nguồn và bảng của user-svc không đổi; phase 3 chỉ thêm một kiểm tra vào `review.e2e-spec.ts`.
+
+## Nhật ký chạy quickstart (2026-12-22)
+
+Trình duyệt Chromium trên trang thật (`next dev`), gateway và các service bản build, PostgreSQL, Redis, RabbitMQ và MinIO tạm trống, `LLM_PROVIDER=fake`. **10/10 kiểm tra đạt** sau khi sửa.
+
+- Chưa đủ buổi thì hiện trạng thái trống; đủ rồi thì xếp đúng thứ tự, "4 trong 5 buổi" đứng đầu.
+- **Để sau** không tạo gì. Bấm đúp và mở tab thứ hai chỉ tạo một chủ đề và một buổi. Hàng đợi ôn tập không đổi.
+- Báo cáo buổi luyện có số 0 và "đã cải thiện".
+- Model tắt: danh sách và trang xem trước vẫn mở, có câu báo rõ; hết lượt trong ngày cũng có câu báo.
+- Người học khác nhận 404/409. Xoá tài khoản thì điểm yếu mất theo.
+
+Lỗi đã sửa: một câu nói ở nhiều buổi bị hiện hai lần làm ví dụ; giờ mỗi câu chỉ hiện một lần. Trang `/weaknesses` cũng được thêm vào danh sách trang cần đăng nhập.
+
+Chưa kiểm được bằng tay: §6.2 (câu ví dụ chứa e-mail hoặc câu lệnh) vì model giả không phản ứng với nội dung; phần này chỉ có unit test. Chất lượng chủ đề với Gemini thật là T033. T034 để mở vì còn phần xem lại và gộp nhánh.

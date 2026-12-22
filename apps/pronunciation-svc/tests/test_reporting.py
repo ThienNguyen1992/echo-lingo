@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 from pronunciation_svc.reporting.port import AttemptScores
-from pronunciation_svc.reporting.rabbit import RabbitAttemptReporter
+from pronunciation_svc.reporting.rabbit import TOTAL_LIMIT_SEC, TRIES, RabbitAttemptReporter
 from py_common import configure_logging
 from py_common.contracts import create_envelope, parse_event
 
@@ -92,13 +92,13 @@ async def test_a_failed_send_is_tried_again_with_growing_pauses_and_a_new_connec
 
 
 @pytest.mark.anyio
-async def test_it_gives_up_after_three_tries_without_raising(capsys) -> None:
+async def test_it_keeps_trying_for_most_of_a_minute_then_gives_up_without_raising(capsys) -> None:
     configure_logging("pronunciation-svc", "info")
     publisher = FakePublisher(failures=99)
     broker = Broker(publisher)
     await reporter(broker).report(USER, "th-sounds", SCORES)  # no exception reaches the caller
-    assert publisher.sent == [] and broker.connects == 3
-    assert broker.pauses == [1.0, 5.0]
+    assert publisher.sent == [] and broker.connects == TRIES
+    assert 50 <= sum(broker.pauses) < TOTAL_LIMIT_SEC
     logged = capsys.readouterr()
     text = logged.out + logged.err
     assert "giving up" in text
@@ -110,7 +110,7 @@ async def test_it_gives_up_after_three_tries_without_raising(capsys) -> None:
 async def test_a_broker_that_cannot_be_reached_is_also_given_up_on() -> None:
     broker = Broker(FakePublisher(), connect_failures=99)
     await reporter(broker).report(USER, "th-sounds", SCORES)
-    assert broker.connects == 3 and broker.publisher.sent == []
+    assert broker.connects == TRIES and broker.publisher.sent == []
 
 
 @pytest.mark.anyio

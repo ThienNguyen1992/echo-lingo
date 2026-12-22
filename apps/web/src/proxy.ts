@@ -20,7 +20,8 @@ export const config = {
   matcher: [
     {
       // Must be literals (read at build time); keep in sync with PROTECTED_PREFIXES.
-      source: '/:section(dashboard|talk|topics|pronunciation|history|settings|onboarding)/:path*',
+      source:
+        '/:section(dashboard|talk|topics|pronunciation|review|weaknesses|history|settings|onboarding)/:path*',
       // Link prefetches are skipped: a redirect cached while signed out would be replayed after
       // signing in. A prefetched learner screen holds no data; RequireSession guards it.
       missing: [

@@ -191,6 +191,17 @@ describe('calculateWeaknesses — qualifying, order, limits & evidence (R3 rules
     ]);
   });
 
+  it('shows the same sentence once, however many sessions it was said in', () => {
+    const same = corr('tense', { original: 'same' });
+    const sessions = [
+      session('s1', 1, [same]),
+      session('s2', 2, [same]),
+      session('s3', 3, [same, corr('tense', { original: 'another' })]),
+    ];
+    const result = calculateWeaknesses({ sessions, now: NOW });
+    expect(result.weaknesses[0]?.examples.map((e) => e.said)).toEqual(['same', 'another']);
+  });
+
   it('builds pronunciation weaknesses from normalized words (tested with seeded data)', () => {
     const sessions = [
       session('s1', 1, [], [{ word: ' Think ', said: 'I think so.', corrected: 'I think so.' }]),

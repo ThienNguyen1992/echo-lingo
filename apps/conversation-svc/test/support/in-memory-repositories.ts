@@ -884,10 +884,15 @@ export class InMemoryLearnerDataRepository extends LearnerDataRepository {
     for (const id of topicIds) store.topics.delete(id);
     const generations = store.topicGenerations.filter((g) => g.userId === userId).length;
     store.topicGenerations = store.topicGenerations.filter((g) => g.userId !== userId);
+    const ofLearner = ({ envelope }: OutboxRecord) =>
+      (envelope as { payload: { userId?: string } }).payload.userId === userId;
+    const events = store.outbox.filter(ofLearner).length;
+    store.outbox = store.outbox.filter((e) => !ofLearner(e));
     return Promise.resolve({
       sessions: sessionIds.size,
       topics: topicIds.length,
       topicGenerations: generations,
+      events,
     });
   }
 }

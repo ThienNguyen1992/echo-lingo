@@ -1,7 +1,7 @@
 """Tells user-svc about a scored attempt through RabbitMQ (Adapter over `EventPublisher`; R8).
 
 It runs after the response has gone (a background task), so a slow or absent broker never delays
-the learner. A failed send is tried again a few times with growing pauses, inside a total time
+the learner. A failed send is tried again after 1 s, then every 5 s, inside a total time
 limit, and then given up: the learner's score has already been shown, only their progress misses
 that one attempt. The logs say that it happened and how often it was tried, never who, what or
 how well.
@@ -21,7 +21,8 @@ from py_common.messaging import EventPublisher
 _log = structlog.stdlib.get_logger("pronunciation.reporting")
 
 EVENT_TYPE = "pronunciation.assessed"
-TRIES = 3
+# 1 s + 10 pauses of 5 s: an outage of up to about a minute loses no attempt (R8).
+TRIES = 12
 BACKOFF_SEC = (1.0, 5.0)
 TOTAL_LIMIT_SEC = 60.0
 

@@ -263,3 +263,22 @@
 **Còn mở:** chưa thử với giọng người thật (SC-003, T090). Trên clip sạch tổng hợp, âm /z/ cuối của "is" bị nghe thành "không có" (độ tin cậy 0,83) nên một bản đọc sạch vẫn có thể ra một từ đỏ. Ngưỡng `RATING_YELLOW`/`RATING_RED` chưa chỉnh. Chưa build Docker image.
 
 **Checkpoint**: một câu được chấm thật qua `POST /assess` trên máy bạn; quyết định của spike đã ghi vào ADR và research.
+
+## Nhật ký chạy quickstart (2026-12-22)
+
+Trình duyệt Chromium trên trang thật (`next dev`), gateway và các service bản build, PostgreSQL, Redis, RabbitMQ và MinIO tạm trống, `LLM_PROVIDER=fake`. Bộ chấm phát âm giả (`FAKE_WRONG_WORDS=cap,back`), giọng mẫu Kokoro thật. **6/6 bước của mục 2 đạt** sau khi sửa, và `smoke-pronunciation.mjs` đạt.
+
+| Bước | Kiểm tra | Kết quả |
+|---|---|---|
+| 1 | Chín thẻ nhóm âm | Đạt |
+| 2 | Nghe, nghe chậm, ghi âm, từ tô màu; bấm từ đỏ thấy âm chuẩn và âm đã đọc; gợi ý có hình | Đạt |
+| 3 | Biểu đồ ngữ điệu; **So sánh** phát mẫu → bạn → mẫu | Đạt |
+| 4 | **Nghe và chọn**: IPA, nghĩa, đúng/sai ngay, không lưu gì; nhóm trọng âm không có mục này | Đạt |
+| 5 | **Thử lại** hai lần: ba lượt trong danh sách, thẻ nhóm hiện điểm mới nhất | Đạt |
+| 6 | Tắt RabbitMQ, chấm hai câu, bật lại sau 25 giây: cả hai lượt được tính, mỗi lượt một lần | Đạt sau khi sửa |
+
+Lỗi đã sửa (bước 6): service chỉ thử gửi lại 3 lần, tức khoảng 10 giây, trong khi `research.md` R8 và ADR 0013 nói 60 giây; lượt luyện bị mất khỏi tiến độ. Giờ thử lại sau 1 giây rồi mỗi 5 giây, tối đa 60 giây.
+
+Máy này không có `ffmpeg`, nên bản ghi webm của trình duyệt bị trả 503 khi chạy service ngoài Docker. Lần chạy này dùng một bản thay thế tạm bằng PyAV, không nằm trong repo. Muốn ghi âm khi chạy `dev:local` thì cần cài `ffmpeg`; image Docker đã có sẵn.
+
+T091 để mở vì bài thử hành lang với 5 người. Độ đúng của điểm với giọng người thật là T090.

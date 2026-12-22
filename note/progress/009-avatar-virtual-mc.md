@@ -80,3 +80,22 @@ Phase 5 hoàn thiện 4 giọng đọc Anh–Mỹ và Anh–Anh, bổ sung smoke
 6. **Smoke test phiên 5 phút và CI (T036)**: `scripts/smoke-mc.mjs` tạo phiên 5 phút (yêu cầu `lengthMin: 5` trả về `plan` trong phản hồi), gọi `POST /api/sessions/:id/mc/skip-warmup` qua REST, kiểm lượt host sớm bị từ chối `409 MC_NOT_DUE`, và tạo phiên không truyền `lengthMin` vẫn hoạt động; bước chạy smoke đã gắn vào `.github/workflows/ci.yml`. (Chưa chạy trực tiếp `smoke-mc.mjs` trên Docker stack trong phase này.)
 7. **Tài liệu kiến trúc & ảnh báo cáo (T037–T038)**: tạo `docs/adr/0021-avatar-technology.md` so sánh 2D SVG, 3D VRM trong trình duyệt (không dùng R3F) và dịch vụ thương mại theo chi phí, độ trễ và quyền riêng tư dựa đúng số liệu `research.md` R7 (chunk 3D tách lười 947.3 KB qua 6 chunk, bundle trang khởi tạo thêm 0 KB); cập nhật bảng State, Strategy, Chain of Responsibility và Adapter trong `docs/patterns.md`. Đã chạy `CAPTURE_FIGURES=1` cho `e2e/mc-room.spec.ts` để xuất 4 ảnh `docs/report/figures/009-room-stages.png`, `009-avatar-states.png`, `009-settings-avatar.png`, `009-voice-picker.png` (mặc định skip).
 8. **Kết quả các cổng chất lượng (T039)**: `eslint .` 0 lỗi / 32 cảnh báo; `typecheck` 0 lỗi; `prettier` và `secretlint` sạch; `contracts` 15 file / 259 đạt; `conversation-svc` 120 suite / 1194 đạt (7 snapshot); `user-svc` 31 suite / 212 đạt; `api-gateway` 31 suite / 156 đạt; `web` 340 đạt; `speech-svc` 58 đạt / 10 bỏ qua; `pronunciation-svc` 384 đạt / 4 bỏ qua; `py-common` 72 đạt / 1 bỏ qua; Playwright `--workers=1` (`avatar-settings`, `avatar`, `mc-room`, `settings`, `voice`) 46 đạt / 8 bỏ qua (figure), riêng lần chạy `CAPTURE_FIGURES=1` xuất hình 4/4 đạt.
+
+## Nhật ký chạy quickstart (2026-12-22)
+
+Trình duyệt Chromium trên trang thật (`next dev`), gateway và các service bản build, PostgreSQL, Redis, RabbitMQ và MinIO tạm trống, `LLM_PROVIDER=fake`. Phần giọng nói chạy với Kokoro thật. **Cả 10 bước của mục 2 đạt** sau khi sửa, và `smoke-mc.mjs` đạt.
+
+| Bước | Kiểm tra | Kết quả |
+|---|---|---|
+| 1–3 | Chọn 5 phút, năm bước, đồng hồ 5:00; **Bỏ qua khởi động** | Đạt |
+| 4 | Đang nghe → Đang nghĩ → Đang nói; ngắt lời thì dừng; miệng mở khép theo tiếng | Đạt sau khi sửa |
+| 5 | Còn 1:00 tự nhận xét, tự chào, đóng buổi, báo có báo cáo | Đạt (buổi đóng ở 4:08 vì câu của model giả rất ngắn) |
+| 6 | Tải lại: đúng bước, lệch 0,8 giây; tab thứ hai giống hệt | Đạt |
+| 7–8 | 2D; chặn WebGL thì về 2D có thông báo; bốn giọng, giọng Anh–Anh còn sau khi đăng nhập lại | Đạt |
+| 9–10 | Nhãn vai theo loại chủ đề; buổi cũ không có thanh bước | Đạt |
+
+Lỗi đã sửa (bước 4): với giọng Kokoro thật (RMS cao nhất khoảng 0,2) miệng chỉ mở khoảng một phần ba nên gần như không thấy động. `MOUTH_GAIN = 4.5` dùng chung cho 2D và 3D; miệng giờ mở 75–90 %.
+
+Chưa kiểm được: nhân vật 3D (chưa có `partner.vrm`), file nghe thử của Emma và George (trang báo đúng là chưa có), và nội dung nhận xét theo lỗi thật của người học (model giả chỉ nói câu mẫu).
+
+T043 để mở vì còn phần xem lại và gộp nhánh.

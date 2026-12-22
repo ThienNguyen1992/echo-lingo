@@ -1,9 +1,11 @@
 // T040: which screens need a session and where visitors go. `npm test --workspace=web`
 // (Node runs the TypeScript module directly: route-guard.ts has no imports).
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
+  PROTECTED_PREFIXES,
   afterSignInPath,
   isProtectedPath,
   loginRedirectPath,
@@ -17,6 +19,22 @@ describe('isProtectedPath', () => {
     for (const path of ['/dashboard', '/talk', '/talk/abc', '/settings', '/onboarding']) {
       assert.equal(isProtectedPath(path), true, path);
     }
+  });
+
+  it('covers every learner screen, and proxy.ts matches the same ones', () => {
+    const listed = PROTECTED_PREFIXES.map((prefix) => prefix.slice(1)).sort();
+    const screens = readdirSync(new URL('../app/(routes)/', import.meta.url), {
+      withFileTypes: true,
+    });
+    assert.deepEqual(
+      listed,
+      screens
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort(),
+    );
+    const proxy = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8');
+    assert.deepEqual(/:section\(([^)]+)\)/.exec(proxy)?.[1].split('|').sort(), listed);
   });
 
   it('keeps the home, sign-in, sign-up and status pages public', () => {

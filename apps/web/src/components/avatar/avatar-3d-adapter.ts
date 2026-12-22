@@ -6,6 +6,7 @@ import type { AvatarRenderer } from './avatar-renderer';
 
 import { AVATAR_MODEL_TIMEOUT_MS, AVATAR_MODEL_URL } from '@/lib/avatar/avatar-choice';
 import type { AvatarState } from '@/lib/avatar/avatar-state';
+import { MOUTH_GAIN } from '@/lib/avatar/mouth-level';
 
 type ThreeModule = typeof THREE;
 type ThreeVrmModule = typeof ThreeVrm;
@@ -134,7 +135,7 @@ export class Avatar3DAdapter implements AvatarRenderer {
 
   setMouth(level: number): void {
     this.mouth = Math.max(0, Math.min(1, level));
-    this.vrm?.expressionManager?.setValue('aa', Math.min(1, this.mouth * 1.8));
+    this.vrm?.expressionManager?.setValue('aa', Math.min(1, this.mouth * MOUTH_GAIN));
   }
 
   setHappy(happy: boolean): void {
@@ -294,7 +295,7 @@ export class Avatar3DAdapter implements AvatarRenderer {
   private applyExpressions(dt: number): void {
     const manager = this.vrm?.expressionManager;
     if (!manager) return;
-    manager.setValue('aa', Math.min(1, this.mouth * 1.8));
+    manager.setValue('aa', Math.min(1, this.mouth * MOUTH_GAIN));
     manager.setValue('happy', this.happy ? 0.85 : 0);
     if (this.reducedMotion) {
       manager.setValue('blink', 0);

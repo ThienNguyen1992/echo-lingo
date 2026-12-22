@@ -5,6 +5,8 @@
 export const MOUTH_ATTACK = 0.6;
 export const MOUTH_RELEASE = 0.25;
 export const MOUTH_FLOOR = 0.02;
+/** Giọng Kokoro thật có RMS cao nhất khoảng 0.2: nhân lên để miệng mở gần hết cỡ. */
+export const MOUTH_GAIN = 4.5;
 
 const FRAME_MS = 1000 / 60;
 const MAX_DT_MS = 100;

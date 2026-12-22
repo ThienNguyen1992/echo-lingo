@@ -23,6 +23,8 @@ export const PROTECTED_PREFIXES: readonly string[] = [
   '/talk',
   '/topics',
   '/pronunciation',
+  '/review',
+  '/weaknesses',
   '/history',
   '/settings',
   '/onboarding',

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AvatarRenderer } from './avatar-renderer';
 
 import type { AvatarState } from '@/lib/avatar/avatar-state';
+import { MOUTH_GAIN } from '@/lib/avatar/mouth-level';
 import { cn } from '@/lib/utils';
 
 const BLINK_DURATION_MS = 140;
@@ -34,7 +35,7 @@ export class Avatar2DRenderer implements AvatarRenderer {
 
   setMouth(level: number): void {
     const clamped = Math.max(0, Math.min(1, level));
-    const visual = Math.min(1, clamped * 2.2);
+    const visual = Math.min(1, clamped * MOUTH_GAIN);
     if (this.mouth) {
       this.mouth.setAttribute('data-mouth', clamped.toFixed(3));
       this.mouth.setAttribute('ry', (visual * 7.5).toFixed(2));
