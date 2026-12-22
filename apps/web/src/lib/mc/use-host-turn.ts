@@ -18,9 +18,13 @@ export function useHostTurn({ state, askHost }: Pick<ConversationSocket, 'state'
   const asked = useRef<HostAsk | null>(null);
   const quietSince = useRef<number | null>(null);
   const { plan, planSkew, status, speech, ended, ending, reconnecting } = state;
-  // Quiet = ready, connected, and no sentence is being heard.
+  // Quiet = ready, connected, and no sentence is being heard (the first sentence has index 0).
   const quiet =
-    status === 'ready' && !ending && !reconnecting && !speech?.speaking && !state.pending;
+    status === 'ready' &&
+    !ending &&
+    !reconnecting &&
+    (speech?.speaking ?? null) === null &&
+    !state.pending;
   const done = ended !== null;
 
   useEffect(() => {

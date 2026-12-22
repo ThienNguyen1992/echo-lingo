@@ -320,6 +320,22 @@ test('in the last minute the host gives the feedback, then the closing, and the 
   expect(await hostCalls(page, id)).toBe(2);
 });
 
+// The first sentence has index 0: it counts as being said, like any other.
+test('the host does not cut into the long first sentence of a reply', async ({ page, context }) => {
+  test.setTimeout(60_000);
+  const id = sessionId(11);
+  await planOf(page, id, { endsInSec: '58', clipMs: '9000' });
+  await openedAs(page, context, [guided(id)]);
+  await page.goto(`/talk/${id}`);
+  await send(page, 'Hello Sam');
+
+  // The closing is due and 4 s of quiet asks for it; the first sentence lasts 9 s, so not yet.
+  await page.waitForTimeout(7000);
+  expect(await hostCalls(page, id)).toBe(0);
+  // Once the reply has been said, the closing comes.
+  await expect.poll(() => hostCalls(page, id), { timeout: 25_000 }).toBe(1);
+});
+
 test('a conversation from before the plan shows no steps, no clock and no role', async ({
   page,
   context,

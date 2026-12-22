@@ -99,3 +99,9 @@ Lỗi đã sửa (bước 4): với giọng Kokoro thật (RMS cao nhất khoả
 Chưa kiểm được: nhân vật 3D (chưa có `partner.vrm`), file nghe thử của Emma và George (trang báo đúng là chưa có), và nội dung nhận xét theo lỗi thật của người học (model giả chỉ nói câu mẫu).
 
 T043 để mở vì còn phần xem lại và gộp nhánh.
+
+## Sửa lỗi (2026-12-22): người dẫn nói chen câu đầu
+
+Câu đầu của mỗi lượt trả lời có số thứ tự 0, và `use-host-turn.ts` coi 0 là “không ai nói”. Ở phút cuối, nếu câu đó dài hơn 4 giây thì người dẫn nói chen vào. Giờ câu đầu được tính như mọi câu khác.
+
+**Test:** `npx playwright test e2e/mc-room.spec.ts -g "long first sentence"` trong `apps/web` (đỏ với code cũ). Kết quả mong đợi: pass.

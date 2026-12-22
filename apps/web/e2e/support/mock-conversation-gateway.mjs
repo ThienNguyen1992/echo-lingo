@@ -13,7 +13,8 @@
 // session's sockets and refuses its joins for N ms (a lost network, T077);
 // sessions whose id starts with 9c0 are guided (feature 009): `mc:state` on join and after every reply, the
 // stages of the plan move as on the server, `mc:advance` skips the warm-up or asks for the host's turn;
-// `GET /__plan?session=ID&role=tutor&length=5&endsInSec=N&skipped=1&skewSec=30` sets the plan before the page opens.
+// `GET /__plan?session=ID&role=tutor&length=5&endsInSec=N&skipped=1&skewSec=30` sets the plan before the page opens;
+// `&clipMs=8000` makes each sentence of a reply to a text last that long.
 //   node e2e/support/mock-conversation-gateway.mjs   (port 3101)
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -103,6 +104,7 @@ const WRAP_UP_MS = 60_000;
 const plans = new Map();
 const toneSessions = new Set();
 const thinkDelays = new Map();
+const clips = new Map();
 
 const uploadCounts = new Map();
 
@@ -145,6 +147,8 @@ const controls = {
     else toneSessions.delete(sessionId);
     if (params.has('thinkMs')) thinkDelays.set(sessionId, Number(params.get('thinkMs')));
     else thinkDelays.delete(sessionId);
+    if (params.has('clipMs')) clips.set(sessionId, silentWav(Number(params.get('clipMs'))));
+    else clips.delete(sessionId);
     return 'ok';
   },
   '/__tone': (params) => {
@@ -553,7 +557,8 @@ function speakSentenceAt(room, sentences, speech, progress) {
   room.emit('reply:sentence', { index, text: sentence });
   room.emit('reply:audio', {
     index,
-    audioBase64: speech.silentIndex === index ? null : speech.tone ? TONE_CLIP : CLIP,
+    audioBase64:
+      speech.silentIndex === index ? null : speech.tone ? TONE_CLIP : (speech.clip ?? CLIP),
     mime: 'audio/wav',
   });
   progress.spoken += 1;
@@ -693,6 +698,7 @@ async function handleTextTurn(socket, { sessionId, text, voice, advanceStep }) {
       : {
           silentIndex: text.includes('trigger:no-audio') ? 1 : -1,
           tone: toneSessions.has(sessionId),
+          clip: clips.get(sessionId),
         },
     scriptedCorrections(sessionId, learner),
     video,
