@@ -12,6 +12,8 @@ import { ReportReviewTable } from '@/components/report/report-review-table';
 import { ReportSpeakAgain } from '@/components/report/report-speak-again';
 import { ReportTranscript } from '@/components/report/report-transcript';
 import { ReportVocabulary } from '@/components/report/report-vocabulary';
+import { ReportWeaknessPractice } from '@/components/report/report-weakness-practice';
+import { ReportPracticeLink } from '@/components/weakness/practice-link';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { REPORT_COPY } from '@/lib/report/copy';
 import { canRetry, retriesText } from '@/lib/report/exercise';
@@ -105,6 +107,7 @@ function ReportBody({
   return (
     <div className="flex flex-col gap-8">
       <ReportSummary report={data} />
+      <ReportWeaknessPractice practice={data.weaknessPractice} />
       <ReportReviewTable report={data} />
       <ReportCorrections items={data.corrections} />
       <ReportVocabulary items={data.vocabulary} />
@@ -117,6 +120,7 @@ function ReportBody({
       <Exercises practice={data.practice} />
       <ReportGoals results={data.goalResults} />
       {session && <ReportTranscript messages={session.messages} />}
+      <ReportPracticeLink />
     </div>
   );
 }

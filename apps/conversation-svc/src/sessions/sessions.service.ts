@@ -21,6 +21,7 @@ import type {
   SkipWarmupResult,
   TopicSnapshot,
   UnavailableSessionReport,
+  WeaknessPracticeReport,
 } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
 import { Injectable, Logger } from '@nestjs/common';
@@ -50,6 +51,7 @@ import type {
   MessageImageRecord,
   SessionPlanRecord,
   SessionRecord,
+  SessionReportRecord,
   TopicRecord,
 } from '../persistence/records';
 import { SessionReportRepository } from '../persistence/session-report.repository';
@@ -58,14 +60,18 @@ import type { NewSessionPlan, PlanChange, PlanCursor } from '../persistence/sess
 import { PromptBuilder } from '../prompts/prompt-builder';
 import { PromptBundle } from '../prompts/prompt-bundle';
 import type { SessionReportPayload } from '../reports/report-schema';
+import { weaknessPracticeReport } from '../reports/weakness-practice-report';
 import { toSnapshot } from '../topics/topic-view';
 import { TopicsService } from '../topics/topics.service';
 import { WordUseRepository } from '../vocabulary/word-use.repository';
+import { WeaknessHistoryRepository } from '../weaknesses/weakness-history.repository';
 
 import { toDetail, toSessionReport, toSummary } from './session-view';
 
 /** FR-001: time the partner has to write the opener before the session starts without one. */
 export const OPENER_BUDGET_MS = 15_000;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** data-model.md `sessions.weakness_focus`: 1-2 closed names, no duplicates, never a sentence. */
 const WeaknessFocus = z
@@ -108,6 +114,7 @@ export class SessionsService {
     private readonly reports: SessionReportRepository,
     private readonly clock: Clock,
     private readonly plans: McPlanService,
+    private readonly weaknessHistory: WeaknessHistoryRepository,
   ) {}
 
   /**
@@ -391,7 +398,29 @@ export class SessionsService {
     }
     if (found.status === 'pending')
       return { status: 202, body: { sessionId: id, status: 'pending' } };
-    return { status: 200, body: toSessionReport(found) };
+    const weaknessPractice = await this.practiceBlock(session, found);
+    return {
+      status: 200,
+      body: { ...toSessionReport(found), ...(weaknessPractice ? { weaknessPractice } : {}) },
+    };
+  }
+
+  /**
+   * Feature 014 (FR-022): what a practice session did for the weak points it was made for. Computed
+   * on read from stored corrections. None for other sessions, nor for a `short` report: its
+   * corrections were never analysed, so a zero there would say nothing.
+   */
+  private async practiceBlock(
+    { userId, startedAt, weaknessFocus }: SessionRecord,
+    report: SessionReportRecord,
+  ): Promise<WeaknessPracticeReport | null> {
+    if (!weaknessFocus || report.status !== 'ready') return null;
+    const earlier = await this.weaknessHistory.load(userId, {
+      since: new Date(startedAt.getTime() - WEAKNESS_LIMITS.historyDays * DAY_MS),
+      before: startedAt,
+      take: WEAKNESS_LIMITS.maxHistorySessions,
+    });
+    return weaknessPracticeReport(weaknessFocus, report.corrections, earlier);
   }
 
   /**

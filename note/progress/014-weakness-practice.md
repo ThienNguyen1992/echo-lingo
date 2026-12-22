@@ -3,7 +3,7 @@
 > Spec: `specs/014-weakness-practice/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/14-stretch.md`
 > Mục tiêu: tổng hợp các lỗi lặp lại qua nhiều buổi gần đây thành danh sách "điểm yếu" kèm dẫn chứng nguyên văn và xu hướng, rồi đề xuất buổi luyện tập trung theo các điểm yếu đó.
 > Thuộc nhóm nâng cao (*Could*), xây dựng trên 005, 008, 010, 011, 012, 013 và 015.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ (34 task, 4 phase; T033–T034 là việc của chủ dự án) · implement: phase 1–3 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ (34 task, 4 phase; T033–T034 là việc của chủ dự án) · implement: cả 4 phase đã commit, chưa push; còn T033–T034 của chủ dự án.
 
 ## Các phase
 
@@ -11,8 +11,8 @@
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng, migration, bộ tính điểm yếu | T001–T006 | `feature-14-weakness-practice-phase-01-contracts-calculator` | `2f8695d` | 🟡 đã commit, chưa push |
 | 02 | API danh sách, gateway, trang Điểm yếu, thẻ dashboard | T007–T013 | `feature-14-weakness-practice-phase-02-weaknesses-page` | `c83b0aa` | 🟡 đã commit, chưa push |
-| 03 | Generator, prompt v15, preview và start | T014–T022 | `feature-14-weakness-practice-phase-03-practice-server` | `PHASE3HASH` | 🟡 đã commit, chưa push |
-| 04 | Web preview, báo cáo, riêng tư, tài liệu, gates | T023–T032 | — | — | ⚪ chưa làm |
+| 03 | Generator, prompt v15, preview và start | T014–T022 | `feature-14-weakness-practice-phase-03-practice-server` | `8405ab2` | 🟡 đã commit, chưa push |
+| 04 | Web preview, báo cáo, riêng tư, tài liệu, gates | T023–T032 | `feature-14-weakness-practice-phase-04-web-report-gates` | `PHASE4HASH` | 🟡 đã commit, chưa push |
 
 ## Hướng dẫn test phase 1
 
@@ -91,3 +91,22 @@ Phase 3 thêm phần server của buổi luyện: `GET /api/weaknesses/practice/
 5. **Cổng đã chạy**: typecheck 0 lỗi; eslint 0 lỗi / 32 cảnh báo; prettier, secretlint sạch; contracts 270; conversation-svc 128 suite / 1279 test (+ `test:int` 81 đạt / 3 bỏ qua); api-gateway 166; user-svc 212; web `npm test` 345.
 6. **Lưu ý**: ở một lần chạy `test:int`, test cũ `topic-repository` ("newest first") fail một lần rồi đạt ở các lần chạy lại; nhiều khả năng do hai topic được tạo trong cùng một mili giây.
 7. **Chưa làm / chưa kiểm**: chất lượng chủ đề với Gemini thật và SC-006 (20 lượt với model thật) chưa chạy; màn hình preview, nút trong báo cáo và khối `weaknessPractice` là phase 4; speech-svc, pronunciation-svc, py-common và Playwright không chạy lại vì không đụng tới.
+
+## Hướng dẫn test phase 4
+
+Phase 4 hoàn thiện vòng luyện trên web: nút **Luyện điểm yếu**, trang xem trước, và khối **Điểm yếu đã luyện** trong báo cáo.
+
+1. **Khối trong báo cáo (T023)**: `weakness-practice-report.ts` đếm số lỗi còn lại của từng trọng tâm từ các lỗi đã lưu trong báo cáo, không gọi model; `0` vẫn được ghi là 0. "Đã cải thiện" khi số lỗi thấp hơn trung bình mỗi buổi của các buổi **trước** buổi luyện (30 ngày, tối đa 20 buổi).
+   - `npm.cmd run test --workspace=conversation-svc -- weakness-practice-report` → 7 đạt.
+   - Buổi thường không có khối này. Buổi luyện quá ngắn (báo cáo `short`) cũng không có, vì lỗi của buổi đó chưa được phân tích nên số 0 sẽ gây hiểu nhầm.
+2. **Web (T024–T026)**: trang `/weaknesses/practice` hiện trọng tâm kèm gợi ý, từ ôn, câu phát âm (mở trang Phát âm), nút **Bắt đầu** và **Để sau**. Hết lượt, bị từ chối hay model lỗi thì dùng lại câu tiếng Việt của màn hình tạo chủ đề và giữ nguyên trang.
+   - `npm.cmd run test --workspace=web` → 348 đạt.
+3. **Playwright (T027)**: `cd apps/web; npx.cmd playwright test e2e/weakness.spec.ts --workers=1` → 9 đạt, 1 bỏ qua (hình): "Để sau" không gửi yêu cầu tạo nào, bấm đúp chỉ gửi một yêu cầu, hết lượt và model lỗi vẫn giữ trang và thử lại được, báo cáo buổi luyện có số 0, báo cáo thường không có khối.
+4. **Riêng tư và xoá tài khoản (T028)**: `npm.cmd run test --workspace=conversation-svc -- weakness-privacy` → 3 đạt: log không có câu của người học, từ ôn hay id người học; model chỉ nhận văn bản; xoá tài khoản thì phiên luyện và chủ đề luyện của người đó biến mất, của người khác còn nguyên.
+5. **Hình cho báo cáo môn học (T030)**: `014-weaknesses.png`, `014-preview.png`, `014-report-block.png` trong `docs/report/figures/`; chụp lại bằng `$env:CAPTURE_FIGURES = '1'` rồi `npx.cmd playwright test e2e/weakness.spec.ts --workers=1 -g "figure"`.
+6. **Thử tay** (chạy `npm.cmd run dev:local`, người học có ít nhất 3 buổi có báo cáo và một điểm yếu):
+   - `/dashboard` → **Xem điểm yếu** → **Luyện điểm yếu** → **Để sau**: "Chủ đề của tôi" và "Lịch sử" không đổi.
+   - Vào lại, bấm **Bắt đầu**: mở phòng nói với chủ đề mới; "Chủ đề của tôi" có thêm đúng một chủ đề.
+   - Nói ít nhất 3 lượt, kết thúc, mở báo cáo: có **Điểm yếu đã luyện** và nút **Luyện điểm yếu** ở cuối.
+7. **Cổng đã chạy**: typecheck 0 lỗi; eslint 0 lỗi / 32 cảnh báo; prettier, secretlint sạch; contracts 270; conversation-svc 130 suite / 1289 test (+ `test:int` 81 đạt / 3 bỏ qua); api-gateway 166; user-svc 212; web 348; Playwright (weakness, report, dashboard) 21 đạt / 9 bỏ qua (hình).
+8. **Chưa kiểm**: Gemini thật (chất lượng chủ đề, SC-006), chạy tay trên stack thật, speech-svc, pronunciation-svc, py-common và các file Playwright khác. Mã nguồn và bảng của user-svc không đổi; phase 3 chỉ thêm một kiểm tra vào `review.e2e-spec.ts`.

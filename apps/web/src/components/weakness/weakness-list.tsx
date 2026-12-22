@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
+import { PracticeLink } from './practice-link';
 import { WeaknessCard } from './weakness-card';
 import { WeaknessEmpty } from './weakness-empty';
 
@@ -48,11 +49,14 @@ function WeaknessBody({ profile }: { profile: WeaknessProfile }) {
       {profile.weaknesses.length === 0 ? (
         <WeaknessEmpty needed={profile.needed} />
       ) : (
-        <ul data-testid="weakness-list" className="flex flex-col gap-4">
-          {profile.weaknesses.map((weakness) => (
-            <WeaknessCard key={weakness.key} weakness={weakness} />
-          ))}
-        </ul>
+        <>
+          <PracticeLink />
+          <ul data-testid="weakness-list" className="flex flex-col gap-4">
+            {profile.weaknesses.map((weakness) => (
+              <WeaknessCard key={weakness.key} weakness={weakness} />
+            ))}
+          </ul>
+        </>
       )}
       {profile.improved.length > 0 && (
         <section

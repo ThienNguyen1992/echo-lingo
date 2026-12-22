@@ -20,6 +20,7 @@ export type {
   ReviewTable,
   SpeakAgain,
   UnavailableSessionReport,
+  WeaknessPracticeReport,
 } from '@echo-lingo/contracts';
 export type ReportVocabulary = ReportWord;
 
