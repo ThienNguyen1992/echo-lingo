@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { SessionDetail, TurnStreamEvent, USER_ID_HEADER } from '@echo-lingo/contracts';
 import request from 'supertest';
 
+import { LlmProvider } from '../src/llm/llm-provider';
+import type { LlmEvent } from '../src/llm/llm-provider';
+
 import { postAudioTurn } from './support/audio';
 import { baseUrlOf, parseSse, postTurn } from './support/sse';
 import { createTestApp } from './support/test-app';
@@ -67,6 +70,25 @@ describe('video offer and cards in a turn', () => {
       data: { message: { author: 'partner', videoOffer: 'how pho is made', videos: [] } },
     });
     expect(t.videos.calls).toEqual([]);
+  });
+
+  it('gets the question from the model when it calls offer_video before writing a word', async () => {
+    const sessionId = await startSession();
+    const llm = jest.spyOn(t.app.get(LlmProvider), 'streamChat');
+    const answers = (event: LlmEvent) =>
+      llm.mockImplementationOnce(async function* () {
+        yield await Promise.resolve(event);
+      });
+    llm.mockClear();
+    answers({ type: 'tool_call', call: { name: 'offer_video', args: { topic: 'making pho' } } });
+    answers({ type: 'text', text: 'Shall we watch how pho is made?' });
+    const events = await turn(sessionId, 'Show me a video about pho.');
+    expect(events.at(-1)).toMatchObject({
+      event: 'done',
+      data: { message: { content: 'Shall we watch how pho is made?', videoOffer: 'making pho' } },
+    });
+    expect(llm.mock.calls[1]?.[0].toolResult?.result).toEqual({ status: 'ok' });
+    llm.mockRestore();
   });
 
   it('shows the cards after an agreement: videos before the line about them, saved with the message', async () => {

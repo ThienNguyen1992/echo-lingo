@@ -227,3 +227,9 @@
 
 - T004: thử function calling với khoá Gemini thật (có cần gửi lại `thoughtSignature` không).
 - T058, T059, T063: đo 30 câu, đo thời gian, chạy YouTube thật (cần `YOUTUBE_API_KEY` riêng cho ngày demo).
+
+## Đo với Gemini thật (2026-12-22)
+
+- T004: Gemini từ chối (400) lời gọi tool gửi lại mà thiếu `thoughtSignature`; app gửi lại nguyên phần gốc nên không bị.
+- T058 (SC-001): **đạt**, 17/18 câu muốn xem video có lời mời, 0 lời mời thừa. Bảng nằm trong `docs/metrics.md`.
+- Lỗi thật tìm được và đã sửa: khi người học xin video thẳng, Gemini gọi `offer_video` mà chưa viết chữ nào, lượt đó báo lỗi. Giờ app hỏi tiếp để lấy câu trả lời.

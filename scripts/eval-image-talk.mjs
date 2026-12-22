@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { replaceSection } from './eval-corrections-lib.mjs';
 import { meetsTarget, renderSection, scoreImageTalk } from './eval-image-talk-lib.mjs';
@@ -122,7 +123,10 @@ if (useReal && !process.env.GEMINI_API_KEY) {
 
 const model = useReal ? process.env.LLM_MODEL_CHAT || 'gemini-2.5-flash' : 'fake-llm (no key)';
 const llm = useReal
-  ? GeminiProvider.fromEnv(process.env.GEMINI_API_KEY, { model })
+  ? GeminiProvider.create(process.env.GEMINI_API_KEY, {
+      model,
+      maxOutputTokens: Number(process.env.LLM_MAX_OUTPUT_TOKENS || 256),
+    })
   : new FakeLlmProvider(0, 0);
 const mode = new ImageTalkMode();
 const bundle = PromptBundle.load();
@@ -131,6 +135,8 @@ const set = JSON.parse(readFileSync(SET_FILE, 'utf8'));
 const outcomes = [];
 for (const item of set.pictures) {
   outcomes.push(await evaluateOne(item, { llm, mode, bundle, PromptBuilder }, useReal));
+  // Two calls a picture: this keeps to the 15 requests a minute of a free key.
+  if (useReal) await sleep(8_000);
 }
 
 const report = scoreImageTalk(set, outcomes);

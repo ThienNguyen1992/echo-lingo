@@ -235,3 +235,9 @@ Lỗi tìm thấy và đã sửa:
 4. (Tìm thấy sau đó, khi CI của `2c183ab` đỏ) Phóng to ảnh lúc bạn AI còn đang trả lời: ảnh tự đóng khi câu trả lời kết thúc, vì bong bóng đang viết và bong bóng đã lưu là hai phần tử khác nhau. Giờ là một; có test e2e.
 
 `smoke-images.mjs` không đọc được ảnh mà model nhận, nên việc xoá EXIF/GPS (mục 4.5) do `image-upload.validator.spec.ts` chứng minh.
+
+## Đo với Gemini thật (2026-12-22)
+
+- T006: Gemini nhận ảnh ở lượt thường và ở lượt có kết quả tool.
+- T085 (SC-001): **đạt**, 9/10 câu mở đầu nhắc điều thấy được, 9/10 lần chỉ ra chi tiết sai, 0 lần bịa; 1 ảnh hỏng do Google trả 503. Lần đo đầu chỉ được 1/10 câu mở đầu, đã sửa lời dặn; vài nhãn của bộ ảnh ghi sai cũng đã sửa.
+- T086 (SC-002): **chưa xong**. Prompt cũ 7/10 (cần 8/10). `image.v16.md` được 8/8 rồi khoá miễn phí hết 500 lượt trong ngày; phải chạy lại đủ 30 câu.

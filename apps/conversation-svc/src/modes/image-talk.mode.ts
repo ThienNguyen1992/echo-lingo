@@ -70,7 +70,8 @@ export class ImageTalkMode extends ConversationModeStrategy {
     return (
       `Start the conversation now for a ${level} learner: in one short sentence say that you picked a ` +
       'photo to talk about, then ask the first question about what is really visible in the attached ' +
-      'picture. One question only. Describe nothing that is not in the picture.'
+      'picture. Name one thing you can see in the question, so it fits this picture and no other. ' +
+      'One question only. Describe nothing that is not in the picture.'
     );
   }
 

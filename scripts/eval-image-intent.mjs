@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { connect, login, registerLearner, startSession } from './corrections-stack.mjs';
+import { connect, login, registerLearner, sendTurn, startSession } from './corrections-stack.mjs';
 import { replaceSection } from './eval-corrections-lib.mjs';
 import { meetsTarget, renderSection, scoreImageIntent } from './eval-image-intent-lib.mjs';
 
@@ -61,26 +61,18 @@ async function runReal(set) {
   const { credentials } = await registerLearner({ prefix: 'eval-image-intent' });
   const outcomes = [];
   for (const item of set.sentences) {
-    const token = await login(credentials);
-    const session = await startSession(token);
-    const socket = await connect(token, session.id);
-    const outcome = await new Promise((resolve) => {
-      let shown = false;
-      const timer = setTimeout(() => resolve({ failed: 'TIMEOUT' }), 40_000);
-      socket.on('reply:images', (p) => {
-        if ((p?.cards?.length ?? 0) > 0) shown = true;
-      });
-      socket.once('reply:done', () => {
-        clearTimeout(timer);
-        resolve({ shown });
-      });
-      socket.once('reply:error', (p) => {
-        clearTimeout(timer);
-        resolve({ failed: p?.code ?? 'REPLY_ERROR' });
-      });
-      socket.emit('turn:text', { sessionId: session.id, text: item.sentence, voice: false });
-    });
-    socket.disconnect();
+    let turn;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await sleep(20_000);
+      const token = await login(credentials);
+      const session = await startSession(token);
+      const socket = await connect(token, session.id);
+      turn = await sendTurn(socket, session.id, item.sentence);
+      socket.disconnect();
+      if (!['LLM_RATE_LIMITED', 'TIMEOUT'].includes(turn.errorCode)) break;
+    }
+    const outcome = turn.ok ? { shown: turn.images.length > 0 } : { failed: turn.errorCode };
+    console.log(`${item.wants ? 'wants   ' : 'ordinary'} ${JSON.stringify(outcome)}`);
     outcomes.push(outcome);
     await sleep(delayMs);
   }

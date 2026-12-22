@@ -73,6 +73,7 @@ describe('ImageTalkMode', () => {
   it('asks for one question and nothing that is not in the picture', () => {
     const opener = mode.openingInstruction({ level: 'B1', opener: 'picture' });
     expect(opener).toMatch(/really visible in the attached picture/i);
+    expect(opener).toMatch(/Name one thing you can see in the question/);
     expect(opener).toMatch(/One question only/);
     expect(opener).toMatch(/not in the picture/i);
   });

@@ -55,7 +55,7 @@ export function renderTimingSection(withAnalysis, baseline, { date, model }) {
   return [
     '## Feature 012 — time of the reply and of the cards (SC-003)',
     '',
-    `Measured ${date} with ${model} on the local stack (\`node scripts/measure-corrections.mjs\`). The baseline run has the analysis cut at once (\`CORRECTION_ANALYSIS_TIMEOUT_MS=1\`).`,
+    `Measured ${date} with ${model} on the local stack (\`node scripts/measure-corrections.mjs\`). The baseline run has the analysis cut after 1 s (\`CORRECTION_ANALYSIS_TIMEOUT_MS=1000\`).`,
     '',
     '| Measure | With the analysis | Baseline | Target |',
     '| --- | --- | --- | --- |',

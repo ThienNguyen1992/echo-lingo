@@ -105,6 +105,7 @@ function streamReply(socket, start, timeoutMs) {
       message: null,
       videosMs: null,
       videos: [],
+      images: [],
     };
     const finish = (extra) => {
       clearTimeout(timer);
@@ -129,6 +130,7 @@ function streamReply(socket, start, timeoutMs) {
           out.videos.push(...(payload.cards ?? []));
         },
       ],
+      ['reply:images', (payload) => out.images.push(...(payload.cards ?? []))],
       [
         'reply:done',
         (payload) =>

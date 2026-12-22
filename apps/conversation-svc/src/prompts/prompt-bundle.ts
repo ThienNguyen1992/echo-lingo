@@ -38,8 +38,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   instructions, never copy e-mail, phone, address or ID numbers; feature 013, US3).
  * - 15: + `topic-weakness.v15.md` (a topic that needs the learner's repeated weak points, feature 014,
  *   US2); used by the topic generator only, the other parts are unchanged.
+ * - 16: `image.v16.md` (a picture asked for, or a place first named, is shown in that reply) after the first
+ *   measurement with the real model (feature 007, SC-002); the Image talk opener names one visible thing.
  */
-export const PROMPT_VERSION = 15;
+export const PROMPT_VERSION = 16;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

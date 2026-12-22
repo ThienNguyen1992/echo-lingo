@@ -26,7 +26,7 @@ import type { TurnContext, TurnImage } from '../turn-step';
  * text as `stopped`. An abort ends the stream early the same way (FR-007, FR-008).
  *
  * Feature 006: the video tools are declared on the request. When the model calls one, the tool
- * runs (at most one round); `offer_video` ends the model's work, `suggest_youtube_video` shows the
+ * runs (at most one round); `offer_video` ends the model's work once it has written its question, `suggest_youtube_video` shows the
  * cards (event `videos`) and then the model writes one line about the result on the same stream.
  *
  * Feature 007: `show_image` is declared too, and the partner looks at the pictures in front of the
@@ -116,7 +116,9 @@ export class GenerateReplyStep extends TurnStep {
     const shown = outcome.pictures?.length
       ? await this.showImages(outcome.pictures, context)
       : null;
-    if (!outcome.continueWithResult || context.signal.aborted) return;
+    // A real model may call `offer_video` before writing a word: it still owes the learner its line.
+    const answered = !outcome.continueWithResult && context.replyText.trim() !== '';
+    if (answered || context.signal.aborted) return;
     // The model sees the result (and the new pictures) and writes its line; a second call in that
     // answer is not run.
     await this.relay(

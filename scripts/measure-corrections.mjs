@@ -4,7 +4,7 @@
 // reply words and the corrections event. Run it twice on the local stack with the real model and
 // compare (OWNER, needs a key):
 //   1. node scripts/measure-corrections.mjs                      → with-analysis.json (OUT=...)
-//   2. restart conversation-svc with CORRECTION_ANALYSIS_TIMEOUT_MS=1 (the analysis is cut at once),
+//   2. restart conversation-svc with CORRECTION_ANALYSIS_TIMEOUT_MS=1000 (the lowest value allowed),
 //      then LABEL=baseline OUT=baseline.json node scripts/measure-corrections.mjs
 //   3. node scripts/measure-corrections.mjs --compare with-analysis.json baseline.json
 //      (add WRITE=1 to put the section into docs/metrics.md)
