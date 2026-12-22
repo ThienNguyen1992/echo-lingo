@@ -14,7 +14,7 @@
 | 03 | Generator, prompt v15, preview và start | T014–T022 | `feature-14-weakness-practice-phase-03-practice-server` | `8405ab2` | 🟡 đã push 2026-12-22 |
 | 04 | Web preview, báo cáo, riêng tư, tài liệu, gates | T023–T032 | `feature-14-weakness-practice-phase-04-web-report-gates` | `8b610a1` | 🟡 đã push 2026-12-22 |
 
-Sửa CI cho cả chồng nhánh: nhánh `fix-ci-unstable-tests` (1 commit trên phase 4), đã commit, chưa push. Job `docker` thiếu bảng mới trong hai danh sách của `ci.yml`; job `node` hỏng do test không ổn định (ứng dụng không đổi). Các bước smoke qua gateway chưa từng chạy trên CI với code này.
+Sửa CI cho cả chồng nhánh: nhánh `fix-ci-unstable-tests`, 2 commit trên phase 4. Commit 1 (`accc9bf`) đã push 2026-12-22: job `node` xanh, job `docker` dừng ở smoke hội thoại vì hai test tích hợp để lại sự kiện giả trong outbox. Commit 2 (đã commit, chưa push) dọn sự kiện giả, sửa lỗi 500 của media-svc khi Redis vừa khởi động, sửa `smoke-images.mjs` và nâng giới hạn request cho CI; 13 script smoke đạt trên stack tạm ở máy (service chạy ngoài Docker).
 
 ## Hướng dẫn test phase 1
 

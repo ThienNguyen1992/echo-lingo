@@ -225,8 +225,12 @@ function practiceCases(setup: () => SessionReportTestHarness): void {
   });
 }
 
+/** Ids of the fake retry events: a real database must not keep them (the relay stops at such a row). */
+export const fakeEventIds: string[] = [];
+
 const anEvent = () => {
   const eventId = randomUUID();
+  fakeEventIds.push(eventId);
   return { eventId, type: 'session.report_requested', envelope: { eventId } };
 };
 

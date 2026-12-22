@@ -21,12 +21,15 @@ describe('PrismaWeaknessHistoryRepository on PostgreSQL', () => {
   const reports = new PrismaSessionReportRepository(prisma);
   const history = new PrismaWeaknessHistoryRepository(prisma);
   const created: string[] = [];
+  const fakeEventIds: string[] = [];
 
   const NOW = new Date('2026-12-21T12:00:00.000Z');
   const SINCE = new Date(NOW.getTime() - 30 * 24 * 60 * 60 * 1000);
   const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000);
 
   afterAll(async () => {
+    // The outbox relay of a running service stops at a row it cannot publish.
+    await prisma.outboxEvent.deleteMany({ where: { eventId: { in: fakeEventIds } } });
     await prisma.session.deleteMany({ where: { id: { in: created } } });
     await prisma.$disconnect();
   });
@@ -60,8 +63,10 @@ describe('PrismaWeaknessHistoryRepository on PostgreSQL', () => {
     });
 
     if (ended) {
+      const eventId = randomUUID();
+      fakeEventIds.push(eventId);
       await sessions.end(row.id, userId, new Date(startedAt.getTime() + 60_000), (s) => ({
-        eventId: randomUUID(),
+        eventId,
         type: 'session.ended',
         envelope: { sessionId: s.id },
       }));

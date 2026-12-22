@@ -113,6 +113,8 @@ jobs:
           cp .env.example .env
           sed -i '/^JWT_PRIVATE_KEY=/d;/^JWT_PUBLIC_KEY=/d' .env
           node apps/user-svc/scripts/gen-jwt-keys.mjs >> .env
+          # All smoke tests come from one address within a minute or two.
+          sed -i 's/^RATE_LIMIT_PER_MINUTE=.*/RATE_LIMIT_PER_MINUTE=1000/' .env
       - name: Build every image (no push)
         run: docker compose -f compose.yml build
       - name: Start the platform (fake speech engines, no model download in CI)

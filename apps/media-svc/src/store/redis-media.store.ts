@@ -5,6 +5,7 @@ import { MediaStore } from './media-store';
 /** Adapter pattern: `MediaStore` on Redis. A failure surfaces as a rejected call, never as an event. */
 export class RedisMediaStore extends MediaStore {
   private readonly redis: Redis;
+  private opening?: Promise<void>;
 
   constructor(url: string) {
     super();
@@ -55,6 +56,10 @@ export class RedisMediaStore extends MediaStore {
   }
 
   private async ready(): Promise<void> {
-    if (this.redis.status === 'wait') await this.redis.connect();
+    // Calls that arrive while the first one connects wait for the same connection.
+    if (this.redis.status === 'wait') {
+      this.opening = this.redis.connect().finally(() => (this.opening = undefined));
+    }
+    await this.opening;
   }
 }

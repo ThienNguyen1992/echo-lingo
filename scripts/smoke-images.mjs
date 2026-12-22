@@ -21,7 +21,7 @@ function runImageSocketTurn(socket, sessionId, emitEvent, payload) {
       rejectTurn(new Error(`${emitEvent} timed out after ${TIMEOUT_MS} ms`));
     }, TIMEOUT_MS);
     const onAccepted = (data) => {
-      if (data?.sessionId === sessionId) accepted = data;
+      accepted = data; // it carries the message only; the socket is in one session
     };
     const onImages = (data) => {
       if (data?.sessionId === sessionId) cards = data.cards ?? [];
@@ -90,11 +90,8 @@ async function verifyStockAndAnother(token) {
 async function verifyImageTalkSteps(token) {
   const started = await api('POST', '/api/sessions', token, { mode: 'image', theme: 'markets' });
   check(started.status === 201, `Image talk session created (${started.status})`);
-  const session = started.data;
-  check(
-    session.messages?.[0]?.imageStep === 'describe',
-    'Image talk opener starts at step 1 (describe)',
-  );
+  const session = started.json;
+  check(session.messages?.[0]?.imageStep === 1, 'Image talk opener starts at step 1 (describe)');
 
   const socket = await connect(token, session.id);
   try {
@@ -102,8 +99,9 @@ async function verifyImageTalkSteps(token) {
       sessionId: session.id,
       text: 'I see colorful fruit stalls and busy shoppers.',
       voice: false,
+      advanceStep: true,
     });
-    check(step2.message?.imageStep === 'relate', 'Image talk advances to step 2 (relate)');
+    check(step2.message?.imageStep === 2, '"Next step" moves Image talk to step 2 (guess)');
   } finally {
     socket.disconnect();
   }
@@ -122,7 +120,7 @@ async function verifyUpload(token) {
       mime: 'image/jpeg',
       voice: false,
     });
-    const images = uploaded.accepted ? uploaded.accepted.learnerMessage.images : [];
+    const images = uploaded.accepted ? uploaded.accepted.message.images : [];
     const card = images[0];
     check(
       Boolean(card && card.kind === 'upload' && card.kept === false),
@@ -135,7 +133,7 @@ async function verifyUpload(token) {
   }
 
   const reloaded = await api('GET', `/api/sessions/${session.id}`, token);
-  const messages = reloaded.data ? reloaded.data.messages : [];
+  const messages = reloaded.json ? reloaded.json.messages : [];
   const uploadMsg = messages.find((m) => (m.images || []).some((i) => i.kind === 'upload'));
   check(
     Boolean(uploadMsg && uploadMsg.images[0].kept === false),

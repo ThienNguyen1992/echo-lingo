@@ -4,7 +4,7 @@ import { PrismaService } from '../src/persistence/prisma.service';
 import { PrismaSessionReportRepository } from '../src/persistence/session-report.repository';
 import { PrismaSessionRepository } from '../src/persistence/session.repository';
 
-import { sessionReportContract } from './support/session-report-contract';
+import { fakeEventIds, sessionReportContract } from './support/session-report-contract';
 
 // FB-01 (feature 010): tests PrismaSessionReportRepository and migration 0007_session_reports against
 // a real PostgreSQL instance (`npm run test:int --workspace=conversation-svc`).
@@ -18,6 +18,7 @@ describe('SessionReportRepository on PostgreSQL', () => {
   const created: string[] = [];
 
   afterAll(async () => {
+    await prisma.outboxEvent.deleteMany({ where: { eventId: { in: fakeEventIds } } });
     await prisma.session.deleteMany({ where: { id: { in: created } } });
     await prisma.$disconnect();
   });
