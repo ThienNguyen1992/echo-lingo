@@ -232,5 +232,6 @@ Lỗi tìm thấy và đã sửa:
 1. Image talk ở màn hình 1366×768 và điện thoại: ảnh ghim chiếm hết chỗ, khung tin nhắn cao 0 px. Ảnh giờ nhỏ theo chiều cao màn hình, khung tin nhắn có chiều cao tối thiểu; có test e2e.
 2. Thông báo trước khi gửi ảnh thiếu ý "đừng gửi thứ không muốn chia sẻ" (FR-028) và không xem lại được sau ảnh đầu (US4, kịch bản 5).
 3. Ảnh giả của Pexels trùng mã giữa các chủ đề có tên dài bằng nhau; câu sửa mẫu của model giả lệch spec.
+4. (Tìm thấy sau đó, khi CI của `2c183ab` đỏ) Phóng to ảnh lúc bạn AI còn đang trả lời: ảnh tự đóng khi câu trả lời kết thúc, vì bong bóng đang viết và bong bóng đã lưu là hai phần tử khác nhau. Giờ là một; có test e2e.
 
 `smoke-images.mjs` không đọc được ảnh mà model nhận, nên việc xoá EXIF/GPS (mục 4.5) do `image-upload.validator.spec.ts` chứng minh.

@@ -94,6 +94,7 @@ const THREE_PHOTOS = sessionCopy('02');
 const ORDINARY = sessionCopy('03');
 const NOTHING = sessionCopy('04');
 const ENLARGE = sessionCopy('05');
+const ENLARGE_LIVE = sessionCopy('0f');
 const FIGURE_ONE = sessionCopy('06');
 const FIGURE_THREE = sessionCopy('07');
 const ANOTHER_ONE = sessionCopy('09');
@@ -174,6 +175,7 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<voi
       ORDINARY,
       NOTHING,
       ENLARGE,
+      ENLARGE_LIVE,
       FIGURE_ONE,
       FIGURE_THREE,
       ANOTHER_ONE,
@@ -253,10 +255,33 @@ test('the photo can be enlarged and closed with the button or Escape, and focus 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(enlarge).toBeFocused();
+  // The browser hides the dialog first and sends `close` after; the page empties it on that event.
+  await expect(page.locator('dialog img')).toHaveCount(0);
 
   await enlarge.click();
   await dialog.getByRole('button', { name: 'Đóng' }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('a photo enlarged while the reply is still being written stays open when the reply ends', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${ENLARGE_LIVE.id}`);
+  await send(page, 'Tell me a long story about Da Nang.');
+  await lastPartner(page)
+    .getByRole('button', { name: /Phóng to ảnh/ })
+    .click();
+  const photo = page
+    .getByRole('dialog', { name: 'Ảnh phóng to' })
+    .getByRole('img', { name: 'Waves on a sandy beach' });
+  await expect(photo).toBeVisible();
+  // The page behind the dialog is hidden from roles, so the stop button is found by its text.
+  const stop = page.locator('button', { hasText: 'Dừng' });
+  await expect(stop).toBeVisible();
+  await expect(stop).toBeHidden({ timeout: 15_000 });
+  await expect(photo).toBeVisible();
 });
 
 test('several famous places show a row of photos side by side', async ({ page, context }) => {

@@ -162,8 +162,11 @@ test('vocabulary panel ticks in two tabs, congratulates when all used, and shows
   try {
     await page.goto(`/talk/${sessionId}`);
     await tab2.goto(`/talk/${sessionId}`);
-    await expect(page.getByText('Đang kết nối…')).toBeHidden();
-    await expect(tab2.getByText('Đang kết nối…')).toBeHidden();
+    for (const tab of [page, tab2]) {
+      // The screen is open before "connecting" can be told apart from "not rendered yet".
+      await expect(tab.getByLabel('Tin nhắn của bạn')).toBeVisible();
+      await expect(tab.getByText('Đang kết nối…')).toBeHidden();
+    }
 
     const panel1 = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
     const panel2 = tab2.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });

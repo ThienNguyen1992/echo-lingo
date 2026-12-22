@@ -6,7 +6,7 @@
 > Phụ thuộc: feature 001.
 > Xong khi: đăng ký → onboarding → vào dashboard; đăng nhập Google vào đúng tài khoản cùng email;
 > gọi API khi chưa đăng nhập bị chặn; token hết hạn tự làm mới.
-> Trạng thái: 🟡 10/10 phase đã push, 73/76 task. Còn lại: T052 (chờ spike Kokoro), T069 (Google thật), T070 (quickstart bước 2, 6). Cập nhật 2026-12-05.
+> Trạng thái: 🟡 10/10 phase đã push, 74/76 task. Còn lại: T069 và T070 mục 6 (Google thật); T052 đã xong (mẫu giọng nằm ở `apps/web/public/voices/`, ngoài git). Cập nhật 2026-12-22.
 
 ## Các phase
 
@@ -18,7 +18,7 @@
 | 4 | US2: giữ phiên 7 ngày, xoay token, đăng xuất | 9 | `feature-02-auth-user-phase-04-us2-sessions` | `def3015` | ✅ pushed, CI xanh |
 | 5 | US5: chỉ thấy dữ liệu của mình | 8 | `feature-02-auth-user-phase-05-us5-privacy` | `e408e2c` | ✅ pushed, CI xanh |
 | 6 | US3: chọn trình độ + mục tiêu lần đầu | 6 | `feature-02-auth-user-phase-06-us3-onboarding` | `490013b` | ✅ pushed, CI xanh |
-| 7 | US4: sửa hồ sơ, tuỳ chọn | 7 (6 xong, T052 chờ) | `feature-02-auth-user-phase-07-us4-settings` | `7a7e4c9` | ✅ pushed, CI xanh (T052 chờ) |
+| 7 | US4: sửa hồ sơ, tuỳ chọn | 7 | `feature-02-auth-user-phase-07-us4-settings` | `7a7e4c9` | ✅ pushed, CI xanh |
 | 8 | US6: đăng nhập Google | 11 | `feature-02-auth-user-phase-08-us6-google` | `b5ad53c` | ✅ pushed, CI xanh |
 | 9 | Polish | 7 (5 xong; T069, T070 chờ) | `feature-02-auth-user-phase-09-polish` | `5d7b583` | ✅ pushed, CI xanh |
 | 10 | Convergence (do `/speckit-converge` thêm) | 5 | `feature-02-auth-user-phase-10-convergence` | `0762fc9` | ✅ pushed, CI xanh |

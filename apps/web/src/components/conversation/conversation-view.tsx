@@ -325,6 +325,11 @@ function anotherPictureFor(offered: boolean, { state, send }: ConversationSocket
   };
 }
 
+/** The key the reply gets once stored: it keeps its bubble, with the picture or video open in it. */
+function liveKey(messages: ConversationState['messages']): string {
+  return `partner-${(messages.at(-1)?.seq ?? 0) + 1}`;
+}
+
 function MessageList({
   socket,
   subtitles,
@@ -354,48 +359,51 @@ function MessageList({
           {PARTNER_NAME} chưa kịp chào. Bạn hãy bắt đầu trước nhé!
         </li>
       )}
-      {state.messages.map((message) => (
-        <MessageBubble
-          key={message.id}
-          author={message.author}
-          content={message.content}
-          createdAt={message.createdAt}
-          state={message.state}
-          {...spokenOf(speech, message.id)}
-          onListenAgain={() => onListen(message.id)}
-          listenDisabled={state.status !== 'ready'}
-          subtitles={subtitles}
-          corrections={message.corrections}
-          videos={message.videos}
-          images={message.id === pinnedId ? undefined : message.images}
-          anotherPicture={anotherPictureFor(message.id === anotherFor, socket)}
-          messageId={message.id}
-          onVideoWatched={onVideoWatched}
-          sessionId={sessionId}
-          hiddenCount={state.hiddenCards[message.id] ?? 0}
-          ownVoice={
-            message.hasRecording ? (
-              <OwnVoicePlayer sessionId={sessionId} messageId={message.id} />
-            ) : undefined
-          }
-        />
-      ))}
+      {[
+        ...state.messages.map((message) => (
+          <MessageBubble
+            key={`${message.author}-${message.seq}`}
+            author={message.author}
+            content={message.content}
+            createdAt={message.createdAt}
+            state={message.state}
+            {...spokenOf(speech, message.id)}
+            onListenAgain={() => onListen(message.id)}
+            listenDisabled={state.status !== 'ready'}
+            subtitles={subtitles}
+            corrections={message.corrections}
+            videos={message.videos}
+            images={message.id === pinnedId ? undefined : message.images}
+            anotherPicture={anotherPictureFor(message.id === anotherFor, socket)}
+            messageId={message.id}
+            onVideoWatched={onVideoWatched}
+            sessionId={sessionId}
+            hiddenCount={state.hiddenCards[message.id] ?? 0}
+            ownVoice={
+              message.hasRecording ? (
+                <OwnVoicePlayer sessionId={sessionId} messageId={message.id} />
+              ) : undefined
+            }
+          />
+        )),
+        state.live !== null && (
+          <MessageBubble
+            key={liveKey(state.messages)}
+            author="partner"
+            content={state.live}
+            live
+            videos={state.liveVideos}
+            images={imageTalk ? undefined : state.liveImages}
+            {...spokenOf(speech, null)}
+            subtitles={subtitles}
+          />
+        ),
+      ]}
       {state.pending && (
         <MessageBubble
           author="learner"
           content={state.pending.text ?? RECOGNISING_LABEL}
           live={state.pending.text === null}
-        />
-      )}
-      {state.live !== null && (
-        <MessageBubble
-          author="partner"
-          content={state.live}
-          live
-          videos={state.liveVideos}
-          images={imageTalk ? undefined : state.liveImages}
-          {...spokenOf(speech, null)}
-          subtitles={subtitles}
         />
       )}
       {state.repeat && <RepeatNotice notice={state.repeat} />}

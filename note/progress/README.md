@@ -9,7 +9,7 @@
 | Feature | Spec Kit | Phase xong | Task xong | Trạng thái |
 |---|---|---|---:|---|
 | [001 platform-foundation](001-platform-foundation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 120 / 120 | ✅ xong 2026-12-11: chạy full stack bằng Docker Engine trong WSL, converge: Converged (ảnh + ghi chú chưa commit) |
-| [002 auth-user](002-auth-user.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 73 / 76 | 🟡 code xong; đã chạy tay quickstart mục 1–5 (2026-12-22); còn T052, T069, T070 (cần spike Kokoro, Google thật) |
+| [002 auth-user](002-auth-user.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 74 / 76 | 🟡 code xong; đã chạy tay quickstart mục 1–5 (2026-12-22); còn T069, T070 (cần Google thật) |
 | [003 text-conversation](003-text-conversation.md) | specify ✅ plan ✅ tasks ✅ | 9 / 9 | 86 / 86 | ✅ xong; đo Gemini thật đạt SC-002/004/005/006 (SC-002 ở nhịp gõ bình thường), converge: Converged |
 | [004 voice-conversation](004-voice-conversation.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 105 / 105 | ✅ xong; đã push 10 nhánh (2026-12-11); đã đo SC-001…006 bằng model thật (đạt); converge làm tay |
 | [005 topic-modes](005-topic-modes.md) | specify ✅ plan ✅ tasks ✅ | 10 / 10 | 86 / 86 | 🟡 phase 9 (prompt v6, đo vòng 3, 17 chủ đề) đã push 2026-12-13; phase 10 (đo SC-006 vòng 4) đã có trên GitHub (kiểm 2026-12-22); converge: Converged |
