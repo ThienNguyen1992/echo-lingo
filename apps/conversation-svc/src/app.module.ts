@@ -18,6 +18,7 @@ import { SessionsModule } from './sessions/sessions.module';
 import { SpeechModule } from './speech/speech.module';
 import { TopicsModule } from './topics/topics.module';
 import { TurnsModule } from './turns/turns.module';
+import { WeaknessesModule } from './weaknesses/weaknesses.module';
 
 export const SERVICE_NAME = 'conversation-svc';
 export const DEFAULT_PORT = 4002;
@@ -42,6 +43,7 @@ export const DEFAULT_PORT = 4002;
     TopicsModule,
     ReportsModule,
     SessionsModule,
+    WeaknessesModule,
     TurnsModule,
   ],
 })

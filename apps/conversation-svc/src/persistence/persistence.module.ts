@@ -6,6 +6,10 @@ import { TopicGenerationRepository } from '../topics/topic-generation.repository
 import { TopicRepository } from '../topics/topic.repository';
 import { PrismaWordUseRepository } from '../vocabulary/prisma-word-use.repository';
 import { WordUseRepository } from '../vocabulary/word-use.repository';
+import {
+  PrismaWeaknessHistoryRepository,
+  WeaknessHistoryRepository,
+} from '../weaknesses/weakness-history.repository';
 
 import { LearnerDataRepository, PrismaLearnerDataRepository } from './learner-data.repository';
 import { MessageImageRepository, PrismaMessageImageRepository } from './message-image.repository';
@@ -42,6 +46,8 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     { provide: SessionReportRepository, useClass: PrismaSessionReportRepository },
     // Feature 015.
     { provide: LearnerDataRepository, useClass: PrismaLearnerDataRepository },
+    // Feature 014.
+    { provide: WeaknessHistoryRepository, useClass: PrismaWeaknessHistoryRepository },
   ],
   exports: [
     SessionRepository,
@@ -55,6 +61,7 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     MessageImageRepository,
     SessionReportRepository,
     LearnerDataRepository,
+    WeaknessHistoryRepository,
   ],
 })
 export class PersistenceModule {}

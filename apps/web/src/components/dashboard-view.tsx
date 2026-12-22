@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { ProgressChart } from '@/components/dashboard/progress-chart';
 import { RecentSessions } from '@/components/dashboard/recent-sessions';
+import { WeaknessCard } from '@/components/dashboard/weakness-card';
 import { DueCard } from '@/components/review/due-card';
 import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth/auth-provider';
@@ -63,6 +64,8 @@ export function DashboardView() {
       </header>
 
       <DueCard />
+
+      <WeaknessCard />
 
       <ProgressSection days={days} onDaysChange={setDays} progress={progress} />
 
