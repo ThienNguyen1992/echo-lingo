@@ -5,6 +5,8 @@ import type { AuthResponse, ImageCard, Me, SessionDetail } from '@echo-lingo/con
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend } from './support/talk-room';
+
 // T028 (feature 007, US1): a place gets a real photo with its source line and credit links, several
 // famous places get a row of photos, ordinary talk gets none, and a reload shows the same pictures.
 // REST is mocked with page.route; Socket.IO goes to e2e/support/mock-conversation-gateway.mjs; the
@@ -194,7 +196,7 @@ async function send(page: Page, text: string): Promise<void> {
   await expect(box).toBeVisible();
   await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill(text);
-  await box.press('Enter');
+  await pressEnterToSend(page);
 }
 
 const messages = (page: Page) => page.getByRole('list', { name: 'Tin nhắn' });

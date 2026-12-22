@@ -2,6 +2,8 @@ import type { AuthResponse, Me, SessionDetail, SessionPage } from '@echo-lingo/c
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend } from './support/talk-room';
+
 // T084 (feature 003): screenshots of the conversation room, Stop, the ended state and History for
 // the report. Skipped unless CAPTURE_FIGURES=1, so normal runs do not write files:
 //   CAPTURE_FIGURES=1 npx playwright test e2e/figures.spec.ts   (from apps/web)
@@ -131,7 +133,7 @@ test('room: the partner opens, the reply appears', async ({ page, context }) => 
   await signedIn(page, context);
   const { box, messages } = await openRoom(page);
   await box.fill('Yesterday I go to the market with my mom.');
-  await box.press('Enter');
+  await pressEnterToSend(page);
   await expect(messages.getByText(/What do you like to do on weekends\?/)).toBeVisible();
   await page.screenshot({ path: `${OUT}/003-conversation-room.png` });
 });
@@ -140,7 +142,7 @@ test('Stop: a partial reply marked "Đã dừng"', async ({ page, context }) => 
   await signedIn(page, context);
   const { box, messages } = await openRoom(page);
   await box.fill('Tell me a long story');
-  await box.press('Enter');
+  await pressEnterToSend(page);
   await expect(messages.locator('[data-author="partner"]').last()).toContainText('Once upon');
   await page.screenshot({ path: `${OUT}/003-conversation-streaming.png` });
   await page.getByRole('button', { name: 'Dừng' }).click();

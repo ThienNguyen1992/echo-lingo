@@ -6,6 +6,7 @@ import { IMAGE_ERROR_CODES, UPLOAD_PLACEHOLDER } from '@echo-lingo/contracts';
 import { PictureMemory } from '../src/images/picture-memory';
 import { FAKE_TRIGGERS } from '../src/llm/fake-llm.provider';
 
+import { postTurn } from './support/sse';
 import { VideoTurns } from './support/video-turns';
 
 // T054 (feature 007, US4): a turn that carries the learner's own photo, from the multipart call to the
@@ -146,12 +147,12 @@ describe('Photo turn', () => {
 
     it('refuses a photo sent while a reply runs, without decoding it', async () => {
       const id = await v.session();
-      const running = v.turn(id, FAKE_TRIGGERS.SLOW);
-      await new Promise((resolve) => setTimeout(resolve, 60));
+      const slow = new AbortController(); // the whole slow reply takes most of Jest's 5 s
+      await postTurn(v.baseUrl, v.userId, id, { text: FAKE_TRIGGERS.SLOW }, slow.signal);
       const res = await v.upload(id, fixture('small.jpg'));
       expect(res.status).toBe(409);
       expect(res.json?.code).toBe('REPLY_IN_PROGRESS');
-      await running;
+      slow.abort();
     });
 
     it('does not let another learner add a photo to the conversation', async () => {

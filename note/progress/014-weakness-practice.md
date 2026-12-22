@@ -3,16 +3,18 @@
 > Spec: `specs/014-weakness-practice/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/14-stretch.md`
 > Mục tiêu: tổng hợp các lỗi lặp lại qua nhiều buổi gần đây thành danh sách "điểm yếu" kèm dẫn chứng nguyên văn và xu hướng, rồi đề xuất buổi luyện tập trung theo các điểm yếu đó.
 > Thuộc nhóm nâng cao (*Could*), xây dựng trên 005, 008, 010, 011, 012, 013 và 015.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ (34 task, 4 phase; T033–T034 là việc của chủ dự án) · implement: cả 4 phase đã commit, chưa push; còn T033–T034 của chủ dự án.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ (34 task, 4 phase; T033–T034 là việc của chủ dự án) · implement: cả 4 phase đã push 2026-12-22; còn T033–T034 của chủ dự án.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Hợp đồng, migration, bộ tính điểm yếu | T001–T006 | `feature-14-weakness-practice-phase-01-contracts-calculator` | `2f8695d` | 🟡 đã commit, chưa push |
-| 02 | API danh sách, gateway, trang Điểm yếu, thẻ dashboard | T007–T013 | `feature-14-weakness-practice-phase-02-weaknesses-page` | `c83b0aa` | 🟡 đã commit, chưa push |
-| 03 | Generator, prompt v15, preview và start | T014–T022 | `feature-14-weakness-practice-phase-03-practice-server` | `8405ab2` | 🟡 đã commit, chưa push |
-| 04 | Web preview, báo cáo, riêng tư, tài liệu, gates | T023–T032 | `feature-14-weakness-practice-phase-04-web-report-gates` | `PHASE4HASH` | 🟡 đã commit, chưa push |
+| 01 | Hợp đồng, migration, bộ tính điểm yếu | T001–T006 | `feature-14-weakness-practice-phase-01-contracts-calculator` | `2f8695d` | 🟡 đã push 2026-12-22 |
+| 02 | API danh sách, gateway, trang Điểm yếu, thẻ dashboard | T007–T013 | `feature-14-weakness-practice-phase-02-weaknesses-page` | `c83b0aa` | 🟡 đã push 2026-12-22 |
+| 03 | Generator, prompt v15, preview và start | T014–T022 | `feature-14-weakness-practice-phase-03-practice-server` | `8405ab2` | 🟡 đã push 2026-12-22 |
+| 04 | Web preview, báo cáo, riêng tư, tài liệu, gates | T023–T032 | `feature-14-weakness-practice-phase-04-web-report-gates` | `8b610a1` | 🟡 đã push 2026-12-22 |
+
+Sửa CI cho cả chồng nhánh: nhánh `fix-ci-unstable-tests` (1 commit trên phase 4), đã commit, chưa push. Job `docker` thiếu bảng mới trong hai danh sách của `ci.yml`; job `node` hỏng do test không ổn định (ứng dụng không đổi). Các bước smoke qua gateway chưa từng chạy trên CI với code này.
 
 ## Hướng dẫn test phase 1
 

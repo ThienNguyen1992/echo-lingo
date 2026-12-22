@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { pressEnterToSend, pressSpeak } from './support/talk-room';
 import {
   learner,
   LIBRARY,
@@ -177,7 +178,7 @@ test('vocabulary panel ticks in two tabs, congratulates when all used, and shows
     // Sending a message ticks the matched words in both tabs.
     const box = page.getByLabel('Tin nhắn của bạn');
     await box.fill('Could I see the menu? I have a reservation.');
-    await box.press('Enter');
+    await pressEnterToSend(page);
 
     await expect(panel1.getByTestId('vocab-word-menu')).toHaveAttribute('data-used', 'true');
     await expect(panel1.getByTestId('vocab-word-reservation')).toHaveAttribute('data-used', 'true');
@@ -188,7 +189,7 @@ test('vocabulary panel ticks in two tabs, congratulates when all used, and shows
 
     // Using the remaining target words shows the congratulation message, and conversation goes on.
     await box.fill('I want a starter and a main course, then the bill and a tip.');
-    await box.press('Enter');
+    await pressEnterToSend(page);
     await expect(panel1).toContainText('6/6 từ mục tiêu');
     await expect(panel1).toContainText('Tuyệt vời! Bạn đã dùng hết tất cả từ mục tiêu.');
     await expect(box).toBeEnabled();
@@ -236,11 +237,7 @@ test('speaking one turn in a topic conversation ticks the heard target words and
   const panel = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
   await expect(panel).toContainText('0/6 từ mục tiêu');
 
-  const speak = page.getByRole('button', { name: 'Giữ để nói' });
-  const box = await speak.boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  await pressSpeak(page);
   await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
   await page.waitForTimeout(900);
   await page.mouse.up();
@@ -383,7 +380,7 @@ figure('figure: conversation room with vocabulary panel ticks', async ({ page, c
   await expect(page.getByText('Đang kết nối…')).toBeHidden();
   const box = page.getByLabel('Tin nhắn của bạn');
   await box.fill('Could I see the menu? I have a reservation.');
-  await box.press('Enter');
+  await pressEnterToSend(page);
   const panel = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
   await expect(panel).toContainText('2/6 từ mục tiêu');
   await page.screenshot({ path: `${FIGURES}/005-vocabulary-panel.png` });

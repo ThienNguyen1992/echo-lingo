@@ -2,6 +2,8 @@ import type { AuthResponse, Me, SessionDetail, SessionPlan } from '@echo-lingo/c
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend, pressSpeak } from './support/talk-room';
+
 // T031 (feature 009, US3/US6): trạng thái nghe/nghĩ/nói, độ mở miệng khi nói và khi idle,
 // reduced-motion giữ nhãn và miệng, tắt WebGL / thiếu VRM lùi về 2D kèm thông báo, và dừng vòng lặp khi ẩn tab.
 
@@ -135,11 +137,7 @@ test('nhãn trạng thái chuyển Đang nghe → Đang nghĩ → Đang nói →
   await expect(label).toHaveText('Sẵn sàng');
   await expect(label).toHaveAttribute('aria-live', 'polite');
 
-  const speak = page.getByRole('button', { name: 'Giữ để nói' });
-  const box = await speak.boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  await pressSpeak(page);
   await expect(label).toHaveText('Đang nghe');
   await page.waitForTimeout(700);
   await page.mouse.up();
@@ -163,7 +161,7 @@ test('miệng mở theo âm lượng khi phát giọng và khép về 0 khi idle
 
   const composer = page.getByLabel('Tin nhắn của bạn');
   await composer.fill('Hello Sam');
-  await composer.press('Enter');
+  await pressEnterToSend(page);
 
   await expect(label).toHaveText('Đang nói', { timeout: 10_000 });
   await expect
@@ -179,7 +177,7 @@ test('miệng mở theo âm lượng khi phát giọng và khép về 0 khi idle
 
   // Bấm Dừng khi đang nói: miệng đóng ngay.
   await composer.fill('Tell me a long story');
-  await composer.press('Enter');
+  await pressEnterToSend(page);
   await expect(label).toHaveText('Đang nói', { timeout: 10_000 });
   await expect
     .poll(async () => Number((await mouth.getAttribute('data-mouth')) ?? '0'))
@@ -209,7 +207,7 @@ test('reduced-motion giữ nguyên nhãn trạng thái và chuyển động mi�
   const mouth = page.getByTestId('avatar-mouth');
   const composer = page.getByLabel('Tin nhắn của bạn');
   await composer.fill('Hello Sam');
-  await composer.press('Enter');
+  await pressEnterToSend(page);
 
   await expect(label).toHaveText('Đang nói', { timeout: 10_000 });
   await expect
@@ -332,14 +330,14 @@ test('biểu cảm vui hiện khi câu trả lời không có thẻ lỗi và t�
   const composer = page.getByLabel('Tin nhắn của bạn');
 
   await composer.fill('Hello Sam');
-  await composer.press('Enter');
+  await pressEnterToSend(page);
   await expect(label).toHaveText('Đang nói', { timeout: 10_000 });
   await expect(avatar).toHaveAttribute('data-happy', 'true');
   await expect(label).toHaveText('Sẵn sàng', { timeout: 10_000 });
   await expect(avatar).toHaveAttribute('data-happy', 'false');
 
   await composer.fill('Yesterday I go to the shop');
-  await composer.press('Enter');
+  await pressEnterToSend(page);
   await expect(label).toHaveText('Đang nói', { timeout: 10_000 });
   await expect(avatar).toHaveAttribute('data-happy', 'false');
 });

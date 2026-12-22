@@ -2,6 +2,8 @@ import type { AuthResponse, Me, SessionDetail } from '@echo-lingo/contracts';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend } from './support/talk-room';
+
 // T042 (feature 003, US1): start Free talk → the opener → send a message → the reply appears.
 // REST is mocked with page.route; Socket.IO goes to e2e/support/mock-conversation-gateway.mjs.
 
@@ -139,7 +141,7 @@ test('start Free talk → opener → send → the reply appears', async ({ page,
   await expect(send).toBeDisabled();
   await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill('Hello Sam, I am Lan');
-  await box.press('Enter');
+  await pressEnterToSend(page);
 
   await expect(messages.locator('[data-author="learner"]')).toHaveText(/Hello Sam, I am Lan/);
   await expect(
@@ -165,7 +167,7 @@ test('Stop keeps the partial reply, marked "Đã dừng" (T053, US2)', async ({ 
   await expect(box).toBeVisible();
   await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill('Tell me a long story');
-  await box.press('Enter');
+  await pressEnterToSend(page);
 
   const messages = page.getByRole('list', { name: 'Tin nhắn' });
   await expect(messages.locator('[data-author="partner"]').last()).toContainText('Once upon');
@@ -189,7 +191,7 @@ test('a failed reply shows a notice and keeps the learner message (T053)', async
   await expect(box).toBeVisible();
   await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill('hi trigger:blocked');
-  await box.press('Enter');
+  await pressEnterToSend(page);
 
   const messages = page.getByRole('list', { name: 'Tin nhắn' });
   await expect(messages.locator('[data-author="learner"]')).toHaveText(/hi trigger:blocked/);
@@ -263,7 +265,7 @@ test('a dropped connection shows the banner, reconnects by itself and chat works
   await expect(messages.getByText(OPENER)).toHaveCount(1);
 
   await box.fill('Hello again, Sam');
-  await box.press('Enter');
+  await pressEnterToSend(page);
   await expect(
     messages.locator('[data-author="partner"]').getByText(/What do you like to do on weekends\?/),
   ).toBeVisible();

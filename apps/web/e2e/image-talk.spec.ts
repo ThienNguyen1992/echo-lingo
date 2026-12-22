@@ -6,6 +6,8 @@ import type { AuthResponse, ImageCard, Me, SessionDetail } from '@echo-lingo/con
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend } from './support/talk-room';
+
 // T045 (feature 007, US2): the Image talk card on "Luyện nói", the photo pinned on top with the step
 // marked, the indicator following the talk, "Sang bước tiếp" moving at once, "Ảnh khác" back to step 1.
 // REST is mocked with page.route; Socket.IO goes to e2e/support/mock-conversation-gateway.mjs (a session
@@ -183,7 +185,7 @@ async function send(page: Page, text: string): Promise<void> {
   await expect(box).toBeVisible();
   await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill(text);
-  await box.press('Enter');
+  await pressEnterToSend(page);
 }
 
 const indicator = (page: Page) => page.getByRole('list', { name: 'Các bước nói về ảnh' });

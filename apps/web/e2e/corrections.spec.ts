@@ -2,6 +2,8 @@ import type { AuthResponse, Me, SessionDetail } from '@echo-lingo/contracts';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend } from './support/talk-room';
+
 // T026 (feature 012, US1): the correction card appears under the learner's message, with its four
 // lines; a correct message gets none; the card is still there after a reload. REST is mocked with
 // page.route; Socket.IO goes to e2e/support/mock-conversation-gateway.mjs.
@@ -159,7 +161,7 @@ async function send(page: Page, text: string): Promise<void> {
   await expect(box).toBeVisible();
   await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill(text);
-  await box.press('Enter');
+  await pressEnterToSend(page);
 }
 
 test('a mistake that matters shows a four-line card under the learner message', async ({

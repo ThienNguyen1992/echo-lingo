@@ -4,7 +4,7 @@
 > Mục tiêu: đối tác AI đưa ảnh thật (Unsplash, dự phòng Pexels) khi ảnh giúp hiểu hơn; có chế độ "Image talk" dẫn 3 bước Mô tả → Đoán → Ý kiến như phần tả tranh IELTS; người học tự tải ảnh của mình lên (jpg/png/webp ≤ 5 MB, không lưu trên máy chủ); đối tác thực sự nhìn ảnh để hỏi và sửa câu mô tả.
 > Phụ thuộc: 006 (tool, media-svc, cache), 003–005 (lượt hội thoại, socket, chế độ), 012 (chế độ sửa lỗi), 002 (cấp độ).
 > Xong khi: ảnh chỉ hiện khi có ích (≤ 1 trong 20 câu thường); "Ảnh khác" không lặp; Image talk đi đủ 3 bước, chỉ báo khớp; ảnh tải lên không để lại bản sao nào; Unsplash lỗi thì sang Pexels; cùng chủ đề trong 24 giờ không tìm lại; đo trên 10 ảnh: câu hỏi mở đầu nhắc ≥ 9/10 chi tiết nhìn thấy, không bịa.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–9 đã commit (81/87 task; còn T006, T084–T087 cần owner và T082 chưa xác minh lại); chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–9 đã commit (81/87 task; còn T006, T084–T087 cần owner và T082 chưa xác minh lại); đã có trên GitHub (kiểm 2026-12-22).
 
 ## Quyết định đã chốt
 
@@ -21,15 +21,15 @@
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Setup: contracts, biến môi trường, `sharp`, ảnh mẫu, khung bộ câu (T006 spike là việc của owner) | T001–T005, T007 | `feature-07-image-discussion-phase-01-setup` | `a932943` | 🟡 đã commit, chưa push (T006 cần owner) |
-| 02 | Nền: 2 refactoring, media-svc tìm ảnh (Unsplash → Pexels, cache, hạn mức, tải byte), migration, `ImageFinder`, bộ nhớ tạm, ảnh trong `LlmProvider` | T008–T022 | `feature-07-image-discussion-phase-02-foundational` | `a4bb130` | 🟡 đã commit, chưa push |
-| 03 | US1: ảnh thật khi có ích (tool `show_image`, sự kiện `images`, thẻ ảnh, nhãn, ghi công, phóng to) | T023–T036 | `feature-07-image-discussion-phase-03-us1-pictures-when-helpful` | `d695b0f` | 🟡 đã commit, chưa push |
-| 04 | US3: "Ảnh khác" không lặp | T037–T040 | `feature-07-image-discussion-phase-04-us3-another-picture` | `aae5075` | 🟡 đã commit, chưa push |
-| 05 | US2: Image talk 3 bước, chủ đề, chỉ báo bước | T041–T052 | `feature-07-image-discussion-phase-05-us2-image-talk` | `bf63c9b` | 🟡 đã commit, chưa push |
-| 06 | US4: tải ảnh của mình, kiểm tra, xoá EXIF, không lưu | T053–T062 | `feature-07-image-discussion-phase-06-us4-own-photo` | `493e7ce` | 🟡 đã commit, chưa push |
-| 07 | US5: không tìm được ảnh thì nói nhẹ nhàng, dự phòng Pexels | T063–T068 | `feature-07-image-discussion-phase-07-us5-failures` | `737a659` | 🟡 đã commit, chưa push |
-| 08 | US6: cùng chủ đề không tìm lại, giới hạn theo người học, chặn `/api/media/images` | T069–T074 | `feature-07-image-discussion-phase-08-us6-reuse-private` | `dff6ea0` | 🟡 đã commit, chưa push |
-| 09 | Hoàn thiện: bộ 10 ảnh và 30 câu, script đo, ADR, smoke, coverage, ảnh báo cáo, converge | T075–T087 | `feature-07-image-discussion-phase-09-polish` | `ce84ad5` | 🟡 đã commit, chưa push |
+| 01 | Setup: contracts, biến môi trường, `sharp`, ảnh mẫu, khung bộ câu (T006 spike là việc của owner) | T001–T005, T007 | `feature-07-image-discussion-phase-01-setup` | `a932943` | 🟡 đã có trên GitHub (kiểm 2026-12-22) (T006 cần owner) |
+| 02 | Nền: 2 refactoring, media-svc tìm ảnh (Unsplash → Pexels, cache, hạn mức, tải byte), migration, `ImageFinder`, bộ nhớ tạm, ảnh trong `LlmProvider` | T008–T022 | `feature-07-image-discussion-phase-02-foundational` | `a4bb130` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
+| 03 | US1: ảnh thật khi có ích (tool `show_image`, sự kiện `images`, thẻ ảnh, nhãn, ghi công, phóng to) | T023–T036 | `feature-07-image-discussion-phase-03-us1-pictures-when-helpful` | `d695b0f` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
+| 04 | US3: "Ảnh khác" không lặp | T037–T040 | `feature-07-image-discussion-phase-04-us3-another-picture` | `aae5075` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
+| 05 | US2: Image talk 3 bước, chủ đề, chỉ báo bước | T041–T052 | `feature-07-image-discussion-phase-05-us2-image-talk` | `bf63c9b` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
+| 06 | US4: tải ảnh của mình, kiểm tra, xoá EXIF, không lưu | T053–T062 | `feature-07-image-discussion-phase-06-us4-own-photo` | `493e7ce` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
+| 07 | US5: không tìm được ảnh thì nói nhẹ nhàng, dự phòng Pexels | T063–T068 | `feature-07-image-discussion-phase-07-us5-failures` | `737a659` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
+| 08 | US6: cùng chủ đề không tìm lại, giới hạn theo người học, chặn `/api/media/images` | T069–T074 | `feature-07-image-discussion-phase-08-us6-reuse-private` | `dff6ea0` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
+| 09 | Hoàn thiện: bộ 10 ảnh và 30 câu, script đo, ADR, smoke, coverage, ảnh báo cáo, converge | T075–T087 | `feature-07-image-discussion-phase-09-polish` | `ce84ad5` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
 
 Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T087.
 

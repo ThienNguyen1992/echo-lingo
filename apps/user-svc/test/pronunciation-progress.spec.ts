@@ -93,7 +93,8 @@ describe('pronunciation progress', () => {
       for (const line of lines) {
         expect(line).toContain(handled.eventId);
         for (const private_ of [learner, 'sh-vs-s', 'overall', '83']) {
-          expect(line).not.toContain(private_);
+          // Without the random event id, which can hold "83" by chance.
+          expect(line.replace(handled.eventId, '')).not.toContain(private_);
         }
       }
     } finally {

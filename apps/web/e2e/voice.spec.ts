@@ -2,6 +2,8 @@ import type { AuthResponse, Me, SessionDetail } from '@echo-lingo/contracts';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend, pressSpeak } from './support/talk-room';
+
 // T028 (feature 004, US1): hold the speak button, release, see what was heard and the reply.
 // Chrome's fake microphone answers getUserMedia; REST is mocked with page.route and Socket.IO goes
 // to e2e/support/mock-conversation-gateway.mjs.
@@ -169,13 +171,7 @@ test('hold the button, release → the transcript is the learner message, then t
   context,
 }) => {
   await openConversation(page, context, SESSIONS.speak);
-  const speak = page.getByRole('button', { name: 'Giữ để nói' });
-  await expect(speak).toBeVisible();
-
-  const box = await speak.boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  await pressSpeak(page);
   await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
   await page.waitForTimeout(900);
   await page.mouse.up();
@@ -195,11 +191,7 @@ test('hold the button, release → the transcript is the learner message, then t
 
 test('a recording shorter than half a second is dropped with a hint', async ({ page, context }) => {
   await openConversation(page, context, SESSIONS.typing);
-  const speak = page.getByRole('button', { name: 'Giữ để nói' });
-  const box = await speak.boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  await pressSpeak(page);
   await page.mouse.up(); // a tap: far under 0.5 s
   await expect(page.getByText(/Giữ nút lâu hơn một chút/)).toBeVisible();
   await expect(messagesOf(page).locator('[data-author="learner"]')).toHaveCount(0);
@@ -214,10 +206,7 @@ test('refusing the microphone shows Vietnamese help and typing still works', asy
       Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
   });
   await openConversation(page, context, SESSIONS.denied);
-  const box = await page.getByRole('button', { name: 'Giữ để nói' }).boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  await pressSpeak(page);
   await page.mouse.up();
 
   await expect(page.getByText(/Trình duyệt đang chặn micro/)).toBeVisible();
@@ -257,10 +246,7 @@ test('losing the connection while recording discards the recording with a messag
 }) => {
   test.setTimeout(60_000);
   await openConversation(page, context, SESSIONS.drop);
-  const box = await page.getByRole('button', { name: 'Giữ để nói' }).boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  await pressSpeak(page);
   await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
 
   await fetch(`${MOCK_SOCKET}/__drop?session=${SESSIONS.drop.id}&ms=4000`);
@@ -292,7 +278,7 @@ test('the sentence being spoken is highlighted, one after another, then the high
   await openConversation(page, context, SESSIONS.highlight);
   const box = page.getByLabel('Tin nhắn của bạn');
   await box.fill('Hello Sam');
-  await box.press('Enter');
+  await pressEnterToSend(page);
 
   await expect(heard(page)).toHaveText('Nice to meet you!');
   await expect(heard(page)).toHaveText('What do you like to do on weekends?');
@@ -315,7 +301,7 @@ test('the partner voice switch off gives text only and survives a reload', async
 
   const box = page.getByLabel('Tin nhắn của bạn');
   await box.fill('Hello Sam');
-  await box.press('Enter');
+  await pressEnterToSend(page);
   const reply = messagesOf(page).locator('[data-author="partner"]').last();
   await expect(reply).toContainText('What do you like to do on weekends?');
   await expect(messagesOf(page).locator('[data-speaking]')).toHaveCount(0);
@@ -370,7 +356,7 @@ test('a sentence that could not be spoken is marked once and the reply carries o
   await openConversation(page, context, SESSIONS.noAudio);
   const box = page.getByLabel('Tin nhắn của bạn');
   await box.fill('Hello Sam trigger:no-audio');
-  await box.press('Enter');
+  await pressEnterToSend(page);
 
   await expect(page.getByTestId('no-audio-mark')).toHaveCount(1);
   await expect(page.getByText(/Chưa phát được giọng nói của bạn AI/)).toBeVisible();
@@ -390,7 +376,7 @@ test('with two tabs on one conversation only the tab that sent the turn speaks',
 
   const box = page.getByLabel('Tin nhắn của bạn');
   await box.fill('Hello Sam');
-  await box.press('Enter');
+  await pressEnterToSend(page);
 
   await expect(heard(page)).toHaveText('Nice to meet you!');
   // The other tab shows the same reply as text and never highlights or plays anything.
@@ -404,10 +390,7 @@ test('with two tabs on one conversation only the tab that sent the turn speaks',
 });
 
 async function holdToSpeak(page: Page): Promise<void> {
-  const box = await page.getByRole('button', { name: 'Giữ để nói' }).boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  await pressSpeak(page);
   await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
   await page.waitForTimeout(700);
   await page.mouse.up();
@@ -500,7 +483,7 @@ async function countSounds(page: Page) {
 async function startLongStory(page: Page) {
   const box = page.getByLabel('Tin nhắn của bạn');
   await box.fill('tell me a long story');
-  await box.press('Enter');
+  await pressEnterToSend(page);
   await expect(heard(page)).toBeVisible(); // the partner is speaking
 }
 
@@ -513,12 +496,8 @@ test('pressing the speak button while the partner speaks stops the voice and sta
   await startLongStory(page);
   expect((await sounds()).started).toBeGreaterThan(0);
 
-  const speak = page.getByRole('button', { name: 'Giữ để nói' });
-  await expect(speak).toBeEnabled(); // usable while the partner answers
-  const box = await speak.boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  // Usable while the partner answers.
+  await pressSpeak(page);
 
   // SC-004: the sound stops within 0.5 s of the press, and recording starts.
   await expect(heard(page)).toHaveCount(0, { timeout: 500 });
@@ -632,7 +611,7 @@ test('play a voice sample, choose the other voice and slow speed, the profile sh
   // A message still works, then the profile page (after a reload) has the same two values.
   const box = page.getByLabel('Tin nhắn của bạn');
   await box.fill('Hello Sam');
-  await box.press('Enter');
+  await pressEnterToSend(page);
   await expect(messagesOf(page).locator('[data-author="partner"]').last()).toContainText(
     /What do you like to do on weekends\?/,
   );
@@ -686,7 +665,7 @@ test('hiding subtitles keeps the voice and hides only the partner text, and surv
   // A spoken reply arrives: the voice plays, there is no text for it, the learner text stays.
   const box = page.getByLabel('Tin nhắn của bạn');
   await box.fill('Hello Sam');
-  await box.press('Enter');
+  await pressEnterToSend(page);
   await expect(messagesOf(page).locator('[data-hidden-speaking="true"]')).toBeVisible();
   await expect(messagesOf(page).locator('[data-hidden-speaking="false"]')).toHaveCount(2);
   await expect(learner.last()).toContainText('Hello Sam'); // own text is never hidden
@@ -859,10 +838,7 @@ const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
 
 figure('figure: recording indicator while the button is held', async ({ page, context }) => {
   await openConversation(page, context, SESSIONS.speak);
-  const box = await page.getByRole('button', { name: 'Giữ để nói' }).boundingBox();
-  if (!box) throw new Error('no speak button');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  await pressSpeak(page);
   await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${FIGURES}/004-recording-indicator.png` });
@@ -875,7 +851,7 @@ figure(
     await openConversation(page, context, SESSIONS.highlight);
     const composer = page.getByLabel('Tin nhắn của bạn');
     await composer.fill('Hello Sam');
-    await composer.press('Enter');
+    await pressEnterToSend(page);
     await expect(heard(page)).toHaveText('Nice to meet you!');
     await page.screenshot({ path: `${FIGURES}/004-subtitles-highlight.png` });
   },

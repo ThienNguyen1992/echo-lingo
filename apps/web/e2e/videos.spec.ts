@@ -2,6 +2,8 @@ import type { AuthResponse, Me, SessionDetail, VideoCard } from '@echo-lingo/con
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend } from './support/talk-room';
+
 // T022 (feature 006, US1): the partner offers a video first and shows cards only after "yes";
 // the cards carry picture, title, channel, length, "Phát" and "Mở trên YouTube"; a reload shows
 // them again. REST is mocked with page.route; Socket.IO goes to e2e/support/mock-conversation-gateway.mjs.
@@ -285,7 +287,7 @@ async function send(page: Page, text: string): Promise<void> {
   await expect(box).toBeVisible();
   await expect(page.getByText('Đang kết nối…')).toBeHidden();
   await box.fill(text);
-  await box.press('Enter');
+  await pressEnterToSend(page);
 }
 
 test('the partner offers first with no card, then shows the cards after "yes"', async ({

@@ -251,7 +251,11 @@ test('a 9 MB jpeg and a pdf are refused locally with no network request and no i
   await ready(page);
 
   const requests: string[] = [];
-  page.on('request', (req) => requests.push(`${req.method()} ${req.url()}`));
+  page.on('request', (req) => {
+    // Next loads the menu's pages ahead by itself, at any time.
+    if (req.method() === 'GET' && req.url().startsWith(`${ORIGIN}/`)) return;
+    requests.push(`${req.method()} ${req.url()}`);
+  });
 
   await page.getByTestId('photo-input').setInputFiles({
     name: 'huge.jpg',

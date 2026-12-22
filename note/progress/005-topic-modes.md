@@ -4,7 +4,7 @@
 > Mục tiêu: Thư viện chủ đề soạn sẵn (có kịch bản nhập vai, từ vựng mục tiêu) và chủ đề người học tự nhập.
 > Phụ thuộc: feature 003, 004 (đọc từ mục tiêu bằng TTS, lượt nói cũng tick từ).
 > Xong khi: Chọn chủ đề có sẵn hoặc tự nhập → AI nhập vai đúng kịch bản → panel từ vựng tự tick khi người học dùng từ.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–3 đã push; phase 4–8 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ analyze ✅ (15 góp ý đã sửa trong spec/data-model/contract/tasks) · implement: phase 1–10 đã có trên GitHub (kiểm 2026-12-22).
 
 ## Các phase
 
@@ -21,7 +21,7 @@
 | 07 | US5 Màn hình bắt đầu, Lịch sử | T064–T066 | `feature-05-topic-modes-phase-07-us5-start-history` | `eb1c8d9` | ✅ đã push 2026-12-12 |
 | 08 | Polish: ADR, pattern, smoke, đo SC, converge | T067–T076 | `feature-05-topic-modes-phase-08-polish` | `36cf0ef` | ✅ đã push 2026-12-13 (còn T076) |
 | 09 | Convergence: prompt v6, giới hạn tạo chủ đề atomic, đo vòng 3, 2 chủ đề Airport/City tour | T077–T084 | `feature-05-topic-modes-phase-09-convergence` | `a69626d` | ✅ đã push 2026-12-13 (cùng nhánh `ui-skillbridge-redesign`, commit `d65809a`, đẩy kèm) |
-| 10 | Convergence: đo lại SC-006 với prompt tạo chủ đề v6 (Vòng 4) | T085 | `feature-05-topic-modes-phase-10-convergence` | `748f92f` | 🟡 đã commit, chưa push; converge lần 3: Converged (T076 xong) |
+| 10 | Convergence: đo lại SC-006 với prompt tạo chủ đề v6 (Vòng 4) | T085 | `feature-05-topic-modes-phase-10-convergence` | `748f92f` | 🟡 đã có trên GitHub (kiểm 2026-12-22); converge lần 3: Converged (T076 xong) |
 
 ---
 

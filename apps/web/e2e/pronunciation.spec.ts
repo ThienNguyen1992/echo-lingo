@@ -508,6 +508,7 @@ test('an unusable recording is not listed, and leaving the page empties the list
   await expect(page.getByRole('region', { name: 'Các lần luyện trong buổi này' })).toBeVisible();
 
   await page.getByRole('link', { name: /Tất cả nhóm âm/ }).click();
+  await expect(page).toHaveURL(/\/pronunciation$/); // the result also links to the same group
   await page.getByRole('link', { name: /Âm "th"/ }).click();
   await expect(page.getByRole('region', { name: 'Các lần luyện trong buổi này' })).toHaveCount(0);
 });

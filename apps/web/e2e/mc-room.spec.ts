@@ -2,6 +2,8 @@ import type { AuthResponse, Me, SessionDetail, SessionPlan } from '@echo-lingo/c
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { pressEnterToSend } from './support/talk-room';
+
 // T024 (feature 009, US1/US2/US4): the length chosen and sent, the five-step bar and the countdown, the
 // skip button, the role label, `mc:state` moving the bar, a reload restoring it, the host speaking for a
 // silent learner at the end, the closing ending the session, and an old session showing none of it.
@@ -152,9 +154,9 @@ async function send(page: Page, text: string): Promise<void> {
   const box = page.getByLabel('Tin nhắn của bạn');
   await expect(box).toBeEnabled();
   await box.fill(text);
-  await box.press('Enter');
-  // The reply runs (Dừng shows) and is over before the next answer is typed.
-  await expect(page.getByRole('button', { name: 'Dừng' })).toBeVisible();
+  await pressEnterToSend(page);
+  // The learner's message shows as the reply starts; the reply is over before the next answer is typed.
+  await expect(page.locator('[data-author="learner"]').last()).toContainText(text);
   await expect(page.getByRole('button', { name: 'Dừng' })).toBeHidden({ timeout: 15_000 });
   await expect(box).toBeEnabled();
 }
@@ -287,7 +289,7 @@ test('Dừng stops a long reply in every stage of the guided room', async ({ pag
   await page.goto(`/talk/${id}`);
   await send(page, 'Hello Sam');
   await page.getByLabel('Tin nhắn của bạn').fill('Tell me a long story');
-  await page.getByLabel('Tin nhắn của bạn').press('Enter');
+  await pressEnterToSend(page);
   await page.getByRole('button', { name: 'Dừng' }).click();
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
   await expect(current(page)).toBeVisible();
@@ -360,7 +362,7 @@ figure('figure: animated partner speaking state and lip sync', async ({ page, co
   const composer = page.getByLabel('Tin nhắn của bạn');
   await expect(composer).toBeEnabled();
   await composer.fill('Hello Sam');
-  await composer.press('Enter');
+  await pressEnterToSend(page);
   await expect(page.getByTestId('avatar-state-label')).toHaveText('Đang nói', { timeout: 10_000 });
   await expect
     .poll(async () =>
