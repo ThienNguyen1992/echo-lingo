@@ -1,10 +1,8 @@
+import { OutboxPublisher, OutboxRelay } from '@echo-lingo/nest-common/messaging';
 import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pino from 'pino';
-
-import { OutboxPublisher } from '../../src/events/outbox-publisher';
-import { OutboxRelay } from '../../src/events/outbox-relay';
 
 import type { InMemoryStore } from './in-memory-repositories';
 import { inMemoryRepositories } from './in-memory-repositories';

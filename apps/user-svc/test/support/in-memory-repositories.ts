@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { DEFAULT_VOICE_ID } from '@echo-lingo/contracts';
 import type { AuthProvider } from '@echo-lingo/contracts';
+import { OutboxRepository } from '@echo-lingo/nest-common/messaging';
+import type { OutboxRecord } from '@echo-lingo/nest-common/messaging';
 
 import type { Email } from '../../src/domain/email';
 import type {
@@ -13,7 +15,6 @@ import {
   IdentityAlreadyLinkedError,
   IdentityRepository,
 } from '../../src/persistence/identity.repository';
-import { OutboxRepository } from '../../src/persistence/outbox.repository';
 import type { ProfileChanges } from '../../src/persistence/profile.repository';
 import { ProfileRepository } from '../../src/persistence/profile.repository';
 import type {
@@ -29,7 +30,6 @@ import {
 } from '../../src/persistence/progress.repository';
 import type {
   IdentityRecord,
-  OutboxRecord,
   ProfileRecord,
   RefreshTokenRecord,
   UserRecord,

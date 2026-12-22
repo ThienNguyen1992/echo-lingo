@@ -1,3 +1,4 @@
+import { OutboxRepository } from '@echo-lingo/nest-common/messaging';
 import { Global, Module } from '@nestjs/common';
 
 import { PrismaTopicGenerationRepository } from '../topics/prisma-topic-generation.repository';
@@ -16,7 +17,7 @@ import { MessageImageRepository, PrismaMessageImageRepository } from './message-
 import { MessageVideoRepository, PrismaMessageVideoRepository } from './message-video.repository';
 import { MessageRepository, PrismaMessageRepository } from './message.repository';
 import { MistakeRepository, PrismaMistakeRepository } from './mistake.repository';
-import { OutboxRepository, PrismaOutboxRepository } from './outbox.repository';
+import { PrismaOutboxRepository } from './outbox.repository';
 import { PrismaService } from './prisma.service';
 import {
   PrismaSessionReportRepository,

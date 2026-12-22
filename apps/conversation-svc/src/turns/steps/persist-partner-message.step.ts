@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 
 import { llmErrorCode } from '../../llm/llm-error-code';
 import { LlmError } from '../../llm/llm-provider';
-import { MessageImageRepository } from '../../persistence/message-image.repository';
+import { MessageImageRepository, newStockImage } from '../../persistence/message-image.repository';
 import { MessageVideoRepository } from '../../persistence/message-video.repository';
 import { MessageRepository } from '../../persistence/message.repository';
 import type {
@@ -73,24 +73,7 @@ export class PersistPartnerMessageStep extends TurnStep {
     const messageId = context.partnerMessage?.id;
     if (!messageId || !context.images?.length) return Promise.resolve([]);
     return this.imageCards.saveAll(
-      context.images.map(({ id, subject, photo }, position) => ({
-        kind: 'stock' as const,
-        id,
-        messageId,
-        position,
-        provider: photo.provider,
-        providerImageId: photo.imageId,
-        url: photo.url,
-        thumbUrl: photo.thumbUrl,
-        width: photo.width,
-        height: photo.height,
-        alt: photo.alt,
-        photographer: photo.photographer,
-        photographerUrl: photo.photographerUrl,
-        pageUrl: photo.pageUrl,
-        subject,
-        reportUrl: photo.reportUrl ?? null,
-      })),
+      context.images.map((image, position) => newStockImage(messageId, position, image)),
     );
   }
 

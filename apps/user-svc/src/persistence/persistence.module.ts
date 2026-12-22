@@ -1,9 +1,10 @@
+import { OutboxRepository } from '@echo-lingo/nest-common/messaging';
 import { Global, Module } from '@nestjs/common';
 
 import { PrismaReviewCardRepository, ReviewCardRepository } from '../review/review-card.repository';
 
 import { IdentityRepository, PrismaIdentityRepository } from './identity.repository';
-import { PrismaOutboxRepository, OutboxRepository } from './outbox.repository';
+import { PrismaOutboxRepository } from './outbox.repository';
 import { PrismaService } from './prisma.service';
 import { PrismaProfileRepository, ProfileRepository } from './profile.repository';
 import { PrismaProgressRepository, ProgressRepository } from './progress.repository';

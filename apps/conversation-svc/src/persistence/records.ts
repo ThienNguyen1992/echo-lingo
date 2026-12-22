@@ -121,14 +121,6 @@ export interface MessageRecord {
   imageStep: ImageStep | null;
 }
 
-export interface OutboxRecord {
-  eventId: string;
-  type: string;
-  envelope: unknown;
-  createdAt: Date;
-  publishedAt: Date | null;
-}
-
 /** Feature 012 data-model.md mistakes: one problem found in one learner message. Never logged. */
 export interface MistakeRecord {
   id: string;

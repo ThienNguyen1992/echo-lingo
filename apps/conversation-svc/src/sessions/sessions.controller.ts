@@ -30,12 +30,18 @@ import type { Response } from 'express';
 import { ZodBodyPipe } from '../common/zod-body.pipe';
 import type { SessionReportPayload } from '../reports/report-schema';
 
+import { SessionReportsService } from './session-reports.service';
+import { SessionStarter } from './session-starter.service';
 import { SessionsService } from './sessions.service';
 
 /** `/api/sessions/*` through the gateway; the learner id always comes from `x-user-id`. */
 @Controller('sessions')
 export class SessionsController {
-  constructor(private readonly sessions: SessionsService) {}
+  constructor(
+    private readonly sessions: SessionsService,
+    private readonly starter: SessionStarter,
+    private readonly reports: SessionReportsService,
+  ) {}
 
   /** 201 SessionDetail with the opener (or `openerError`). */
   @Post()
@@ -44,7 +50,7 @@ export class SessionsController {
     @CurrentUserId() userId: string,
     @Body(new ZodBodyPipe(CreateSessionRequest)) body: CreateSessionRequest,
   ): Promise<SessionDetail> {
-    return this.sessions.create(userId, body);
+    return this.starter.create(userId, body);
   }
 
   /** 200 SessionPage; `page` ≥ 1 (default 1), else 400 VALIDATION_FAILED. */
@@ -70,7 +76,7 @@ export class SessionsController {
   ): Promise<
     SessionReportPayload | UnavailableSessionReport | { sessionId: string; status: 'pending' }
   > {
-    const answer = await this.sessions.report(userId, id);
+    const answer = await this.reports.report(userId, id);
     res.status(answer.status);
     return answer.body;
   }
@@ -85,7 +91,7 @@ export class SessionsController {
     @Headers(REQUEST_ID_HEADER) requestId?: string,
   ): Promise<ReportRetryAccepted> {
     const valid = RequestId.safeParse(requestId);
-    return this.sessions.retryReport(userId, id, valid.success ? valid.data : undefined);
+    return this.reports.retryReport(userId, id, valid.success ? valid.data : undefined);
   }
 
   /** Feature 009: 200 `{ plan }`; harmless to repeat; 409 MC_NOT_ACTIVE (no plan) or SESSION_ENDED. */

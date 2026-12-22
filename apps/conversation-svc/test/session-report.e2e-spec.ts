@@ -10,7 +10,7 @@ import request from 'supertest';
 
 import { SessionReportRepository } from '../src/persistence/session-report.repository';
 import { ReportWorker } from '../src/reports/report.worker';
-import { REPORT_WAIT_MS } from '../src/sessions/sessions.service';
+import { REPORT_WAIT_MS } from '../src/sessions/session-reports.service';
 
 import { VideoTurns } from './support/video-turns';
 

@@ -3,10 +3,13 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { createEnvelope, ROUTING_KEYS } from '@echo-lingo/contracts';
 import type { EventEnvelope, ReportFailureKind } from '@echo-lingo/contracts';
 import type { ProcessedEventStore } from '@echo-lingo/nest-common/messaging';
-import { EventSubscriber, InMemoryProcessedEventStore } from '@echo-lingo/nest-common/messaging';
+import {
+  EventSubscriber,
+  InMemoryProcessedEventStore,
+  OutboxRelay,
+} from '@echo-lingo/nest-common/messaging';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
-import { OutboxRelay } from '../events/outbox-relay';
 import { LlmError } from '../llm/llm-provider';
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';

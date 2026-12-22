@@ -6,10 +6,10 @@ import {
 } from '@echo-lingo/contracts';
 import type { DeleteAccountRequest } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
+import { OutboxRelay } from '@echo-lingo/nest-common/messaging';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 
 import { PasswordHasher } from '../auth/password-hasher';
-import { OutboxRelay } from '../events/outbox-relay';
 import type { UserRecord } from '../persistence/records';
 import { UserRepository } from '../persistence/user.repository';
 

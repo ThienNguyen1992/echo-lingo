@@ -2,7 +2,8 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-22**, sau khi chạy tay quickstart của 002, 008, 009, 014, 015 (nhánh `fix-ci-unstable-tests`).
+> Cập nhật lần cuối: **2026-12-22**, sau khi rà lại code: gộp phần trùng và tách lớp quá lớn (R-015 đến
+> R-021 trong `docs/refactoring-log.md`), không đổi hành vi.
 
 ## Tổng quan
 

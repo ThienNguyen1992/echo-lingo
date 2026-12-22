@@ -1,5 +1,6 @@
-import { EventPublisher } from '@echo-lingo/nest-common/messaging';
 import { Injectable } from '@nestjs/common';
+
+import { EventPublisher } from './messaging.module';
 
 /**
  * Where the outbox relay sends a stored envelope. The app uses RabbitMQ (`english.events`); tests

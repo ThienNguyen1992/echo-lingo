@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { SessionLengthPicker } from '@/components/conversation/session-length-picker';
+import { Pager } from '@/components/pager';
 import { TopicLibrary } from '@/components/topics/topic-library';
 import { ApiError } from '@/lib/api-client';
 import { deleteTopic, fetchMyTopics, startTopic } from '@/lib/topics/topic-api';
@@ -170,29 +171,7 @@ function OwnTopicList({
           <OwnTopicRow key={topic.id} topic={topic} onError={onError} onDeleted={onDeleted} />
         ))}
       </ul>
-      {pages > 1 && (
-        <nav aria-label="Phân trang" className="flex items-center justify-between text-sm">
-          <button
-            type="button"
-            onClick={() => onPage(page - 1)}
-            disabled={page <= 1}
-            className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
-          >
-            Trang trước
-          </button>
-          <span>
-            Trang {page}/{pages}
-          </span>
-          <button
-            type="button"
-            onClick={() => onPage(page + 1)}
-            disabled={page >= pages}
-            className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
-          >
-            Trang sau
-          </button>
-        </nav>
-      )}
+      {pages > 1 && <Pager page={page} pages={pages} onPage={onPage} />}
     </div>
   );
 }

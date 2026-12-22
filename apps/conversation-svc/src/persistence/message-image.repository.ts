@@ -1,5 +1,5 @@
 import { IMAGE_ID, IMAGE_LIMITS, IMAGE_HOSTS } from '@echo-lingo/contracts';
-import type { ImageProvider } from '@echo-lingo/contracts';
+import type { ImageCandidate, ImageProvider } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from './prisma.service';
@@ -24,6 +24,32 @@ export interface NewStockImage {
   pageUrl: string;
   subject: string;
   reportUrl?: string | null;
+}
+
+/** The row of a stock photo shown under a partner message, saved with the card id the page already has. */
+export function newStockImage(
+  messageId: string,
+  position: number,
+  { id, subject, photo }: { id: string; subject: string; photo: ImageCandidate },
+): NewStockImage {
+  return {
+    kind: 'stock',
+    id,
+    messageId,
+    position,
+    provider: photo.provider,
+    providerImageId: photo.imageId,
+    url: photo.url,
+    thumbUrl: photo.thumbUrl,
+    width: photo.width,
+    height: photo.height,
+    alt: photo.alt,
+    photographer: photo.photographer,
+    photographerUrl: photo.photographerUrl,
+    pageUrl: photo.pageUrl,
+    subject,
+    reportUrl: photo.reportUrl ?? null,
+  };
 }
 
 /** The mark of an uploaded photo under the learner message that carried it: nothing about the photo (SD-15). */

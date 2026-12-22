@@ -1,11 +1,25 @@
 import { randomUUID } from 'node:crypto';
 
-import { OutboxPublisher } from '../src/events/outbox-publisher';
-import { OutboxRelay } from '../src/events/outbox-relay';
+import { OutboxPublisher, OutboxRelay, OutboxRepository } from '../src/messaging';
+import type { OutboxRecord } from '../src/messaging';
 
-import { InMemoryOutboxRepository, InMemoryStore } from './support/in-memory-repositories';
+// T060 (feature 003, US4) and T003 (feature 015): the Transactional Outbox relay.
 
-// T060 (feature 003, US4): the Transactional Outbox relay.
+class MemoryOutbox extends OutboxRepository {
+  readonly rows: OutboxRecord[] = [];
+
+  pending(limit: number): Promise<OutboxRecord[]> {
+    const waiting = this.rows.filter((row) => row.publishedAt === null);
+    waiting.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    return Promise.resolve(waiting.slice(0, limit));
+  }
+
+  markPublished(eventId: string, at: Date): Promise<void> {
+    const row = this.rows.find((item) => item.eventId === eventId);
+    if (row) row.publishedAt = at;
+    return Promise.resolve();
+  }
+}
 
 class ScriptedPublisher extends OutboxPublisher {
   sent: unknown[] = [];
@@ -20,26 +34,26 @@ class ScriptedPublisher extends OutboxPublisher {
 }
 
 function setup() {
-  const store = new InMemoryStore();
+  const outbox = new MemoryOutbox();
   const publisher = new ScriptedPublisher();
   const now = new Date('2026-12-06T10:00:00.000Z');
-  const relay = new OutboxRelay(new InMemoryOutboxRepository(store), publisher, {
+  const relay = new OutboxRelay(outbox, publisher, {
     intervalMs: 60_000,
     batchSize: 10,
     now: () => now,
   });
   const add = (name: string, createdAt: string) => {
-    const row = {
+    const row: OutboxRecord = {
       eventId: randomUUID(),
       type: 'session.ended',
       envelope: { name },
       createdAt: new Date(createdAt),
       publishedAt: null,
     };
-    store.outbox.push(row);
+    outbox.rows.push(row);
     return row;
   };
-  return { store, publisher, relay, now, add };
+  return { publisher, relay, now, add };
 }
 
 describe('OutboxRelay', () => {

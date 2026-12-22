@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { REPORT_RETRY_LIMIT } from '@echo-lingo/contracts';
 import type { ImageStoredTheme, ReportFailureKind } from '@echo-lingo/contracts';
+import { OutboxRepository } from '@echo-lingo/nest-common/messaging';
+import type { OutboxRecord } from '@echo-lingo/nest-common/messaging';
 
 import { LearnerDataRepository } from '../../src/persistence/learner-data.repository';
 import type { ErasedRows } from '../../src/persistence/learner-data.repository';
@@ -16,13 +18,11 @@ import type { NewMessage } from '../../src/persistence/message.repository';
 import { MessageRepository } from '../../src/persistence/message.repository';
 import { MistakeRepository } from '../../src/persistence/mistake.repository';
 import type { NewMistake } from '../../src/persistence/mistake.repository';
-import { OutboxRepository } from '../../src/persistence/outbox.repository';
 import type {
   MessageImageRecord,
   MessageRecord,
   MessageVideoRecord,
   MistakeRecord,
-  OutboxRecord,
   SessionRecord,
   SessionReportRecord,
   TopicRecord,

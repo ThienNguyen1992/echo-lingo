@@ -6,6 +6,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import { Pager } from '@/components/pager';
 import { TopicCard } from '@/components/topics/topic-card';
 import { TopicFilters } from '@/components/topics/topic-filters';
 import { ApiError } from '@/lib/api-client';
@@ -142,39 +143,5 @@ function Results({
       </ul>
       {pages > 1 && <Pager page={page} pages={pages} onPage={onPage} />}
     </div>
-  );
-}
-
-function Pager({
-  page,
-  pages,
-  onPage,
-}: {
-  page: number;
-  pages: number;
-  onPage: (page: number) => void;
-}) {
-  return (
-    <nav aria-label="Phân trang" className="flex items-center justify-between text-sm">
-      <button
-        type="button"
-        onClick={() => onPage(page - 1)}
-        disabled={page <= 1}
-        className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
-      >
-        Trang trước
-      </button>
-      <span>
-        Trang {page}/{pages}
-      </span>
-      <button
-        type="button"
-        onClick={() => onPage(page + 1)}
-        disabled={page >= pages}
-        className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
-      >
-        Trang sau
-      </button>
-    </nav>
   );
 }

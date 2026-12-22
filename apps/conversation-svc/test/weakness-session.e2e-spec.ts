@@ -6,6 +6,7 @@ import request from 'supertest';
 
 import { FAKE_TOPIC_DRAFT } from '../src/llm/fake-structured.llm';
 import { StructuredLlm } from '../src/llm/structured-llm';
+import { SessionStarter } from '../src/sessions/session-starter.service';
 import { SessionsService } from '../src/sessions/sessions.service';
 import type { TopicContent } from '../src/topics/topic.repository';
 import { TopicsService } from '../src/topics/topics.service';
@@ -65,8 +66,8 @@ describe('weakness practice building blocks', () => {
 
   it('stores 1-2 different closed names and refuses anything else before writing', async () => {
     const userId = randomUUID();
-    const sessions = t.app.get(SessionsService);
-    const { id } = await sessions.create(
+    const starter = t.app.get(SessionStarter);
+    const { id } = await starter.create(
       userId,
       { mode: 'free' },
       { weaknessFocus: ['tense', 'pronunciation'] },
@@ -76,7 +77,7 @@ describe('weakness practice building blocks', () => {
     const before = t.store.sessions.size;
     const bad = [[], ['tense', 'tense'], ['tense', 'article', 'pronoun'], ['I go yesterday']];
     for (const weaknessFocus of bad as WeaknessKey[][]) {
-      await expect(sessions.create(userId, { mode: 'free' }, { weaknessFocus })).rejects.toThrow();
+      await expect(starter.create(userId, { mode: 'free' }, { weaknessFocus })).rejects.toThrow();
     }
     expect(t.store.sessions.size).toBe(before);
   });
@@ -84,11 +85,12 @@ describe('weakness practice building blocks', () => {
   it('findRecentPractice sees only the own, open, recent practice session', async () => {
     const [userId, other] = [randomUUID(), randomUUID()];
     const sessions = t.app.get(SessionsService);
+    const starter = t.app.get(SessionStarter);
     const since = t.clock.now();
-    await sessions.create(userId, { mode: 'free' });
+    await starter.create(userId, { mode: 'free' });
     await expect(sessions.findRecentPractice(userId, since)).resolves.toBeNull();
 
-    const { id } = await sessions.create(userId, { mode: 'free' }, { weaknessFocus: ['tense'] });
+    const { id } = await starter.create(userId, { mode: 'free' }, { weaknessFocus: ['tense'] });
     await expect(sessions.findRecentPractice(userId, since)).resolves.toMatchObject({ id });
     await expect(sessions.findRecentPractice(other, since)).resolves.toBeNull();
     const later = new Date(t.clock.now().getTime() + 1);

@@ -1,10 +1,10 @@
 import type { CefrLevel, CorrectionMode, SpeechRate, VoiceId } from '@echo-lingo/contracts';
+import { OutboxPublisher } from '@echo-lingo/nest-common/messaging';
 import { AmqpConnectionManager } from '@golevelup/nestjs-rabbitmq';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import pino from 'pino';
 
-import { OutboxPublisher } from '../../src/events/outbox-publisher';
 import { FakeImageFinder } from '../../src/images/fake-image.finder';
 import { ImageFinder } from '../../src/images/image-finder';
 import { LearnerProfileClient } from '../../src/learners/learner-profile.client';

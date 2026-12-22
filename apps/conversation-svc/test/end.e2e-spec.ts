@@ -7,9 +7,8 @@ import {
   SessionSummary,
   USER_ID_HEADER,
 } from '@echo-lingo/contracts';
+import { OutboxRelay } from '@echo-lingo/nest-common/messaging';
 import request from 'supertest';
-
-import { OutboxRelay } from '../src/events/outbox-relay';
 
 import { baseUrlOf, postTurn } from './support/sse';
 import { createTestApp } from './support/test-app';

@@ -1,9 +1,8 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 
-import { OutboxRepository } from '../persistence/outbox.repository';
-
 import { OutboxPublisher } from './outbox-publisher';
+import { OutboxRepository } from './outbox.repository';
 
 export interface OutboxRelayOptions {
   /** How often pending events are looked for, besides the kick after each commit (ms). */
@@ -18,12 +17,12 @@ export const OUTBOX_RELAY_OPTIONS = Symbol('OUTBOX_RELAY_OPTIONS');
 const DEFAULTS: OutboxRelayOptions = { intervalMs: 5_000, batchSize: 50, now: () => new Date() };
 
 /**
- * Transactional Outbox relay (https://microservices.io/patterns/data/transactional-outbox.html,
- * research R10). The event is written in the same transaction as the change (session end), so it
- * is never lost; this relay publishes pending rows oldest first and marks them published. When the
- * broker fails, the row stays pending and the round stops (keeping the order); the next round,
- * every `intervalMs` or after the next commit, tries again. Delivery is at least once: consumers
- * drop duplicates by eventId.
+ * Transactional Outbox relay (https://microservices.io/patterns/data/transactional-outbox.html), shared by
+ * every service that publishes events it must not lose (`session.ended`, `user.deleted`). The event is
+ * written in the same transaction as the change; this relay publishes pending rows oldest first and
+ * marks them published. When the broker fails, the row stays pending and the round stops (keeping the
+ * order); the next round, every `intervalMs` or after the next commit, tries again. Delivery is at
+ * least once: consumers drop duplicates by eventId or are idempotent.
  */
 @Injectable()
 export class OutboxRelay implements OnApplicationBootstrap, OnModuleDestroy {

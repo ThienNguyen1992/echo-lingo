@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 
 import { ROUTING_KEYS, USER_ID_HEADER } from '@echo-lingo/contracts';
 import type { EventEnvelope } from '@echo-lingo/contracts';
+import { OutboxRelay } from '@echo-lingo/nest-common/messaging';
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
 
-import { OutboxRelay } from '../src/events/outbox-relay';
 import { LlmError } from '../src/llm/llm-provider';
 import { StructuredLlm } from '../src/llm/structured-llm';
 import { ReportWorker } from '../src/reports/report.worker';

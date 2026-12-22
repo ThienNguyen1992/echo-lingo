@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { DeleteRecordings } from '@/components/conversation/delete-recordings';
+import { Pager } from '@/components/pager';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText, formatDuration, sessionLabel } from '@/lib/conversation/messages';
 import { cn } from '@/lib/utils';
@@ -101,40 +102,6 @@ function SessionRow({ session }: { session: SessionSummary }) {
         </Link>
       )}
     </li>
-  );
-}
-
-function Pager({
-  page,
-  pages,
-  onPage,
-}: {
-  page: number;
-  pages: number;
-  onPage: (page: number) => void;
-}) {
-  return (
-    <nav aria-label="Phân trang" className="flex items-center justify-between text-sm">
-      <button
-        type="button"
-        onClick={() => onPage(page - 1)}
-        disabled={page <= 1}
-        className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
-      >
-        Trang trước
-      </button>
-      <span>
-        Trang {page}/{pages}
-      </span>
-      <button
-        type="button"
-        onClick={() => onPage(page + 1)}
-        disabled={page >= pages}
-        className="rounded-lg border bg-card px-3 py-1.5 disabled:opacity-50"
-      >
-        Trang sau
-      </button>
-    </nav>
   );
 }
 

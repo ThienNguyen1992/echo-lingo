@@ -39,6 +39,7 @@ function readOnlyService(repo: FakeWeaknessHistoryRepository, words = new FakeRe
     untouched('topic generator'),
     untouched('topics'),
     untouched('sessions'),
+    untouched('session starter'),
   );
 }
 

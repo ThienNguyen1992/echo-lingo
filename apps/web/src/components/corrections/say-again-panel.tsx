@@ -1,17 +1,15 @@
 'use client';
 
 import type { Correction, CustomAssessmentResult } from '@echo-lingo/contracts';
-import { Loader2, Mic, Square } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import { useState } from 'react';
 
-import { RecordingIndicator } from '@/components/conversation/recording-indicator';
+import { RecordButton, RecordingProgress } from '@/components/pronunciation/record-controls';
 import { SentenceWords } from '@/components/pronunciation/sentence-words';
 import { BUTTON } from '@/components/pronunciation/styles';
 import { sayAgainOutcome } from '@/lib/corrections/say-again-outcome';
 import { useSayAgain } from '@/lib/corrections/use-say-again';
 import type { PracticeWord, WordResult } from '@/lib/pronunciation/api';
-import { MAX_RECORD_SECONDS } from '@/lib/pronunciation/labels';
-import { cn } from '@/lib/utils';
 
 /**
  * T056 (feature 012, FR-023 to FR-025): "Nói lại" on a card. The button only exists when the browser
@@ -70,67 +68,21 @@ function Panel({
         </span>
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <RecordButton attempt={attempt} />
+        <RecordButton attempt={attempt} againLabel="Thử lại" />
         <button type="button" className={BUTTON} onClick={onClose} disabled={attempt.scoring}>
           Đóng
         </button>
       </div>
-      <Status attempt={attempt} />
+      <RecordingProgress attempt={attempt}>
+        {attempt.notice && (
+          <p role="alert" data-testid="say-again-notice" className="text-sm">
+            {attempt.notice}
+          </p>
+        )}
+      </RecordingProgress>
       {attempt.result && <Answer result={attempt.result} />}
     </section>
   );
-}
-
-function RecordButton({ attempt }: { attempt: Attempt }) {
-  const { recorder, recording, scoring, toggle } = attempt;
-  const waiting = recorder.status === 'requesting';
-  const tried = attempt.result !== null || attempt.notice !== null;
-  const label = recording ? 'Dừng và chấm điểm' : tried ? 'Thử lại' : 'Ghi âm';
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={scoring || waiting}
-      aria-pressed={recording}
-      className={cn(BUTTON, recording && 'border-destructive bg-destructive text-white')}
-    >
-      {recording ? (
-        <Square className="size-4" aria-hidden />
-      ) : (
-        <Mic className="size-4" aria-hidden />
-      )}
-      {label}
-    </button>
-  );
-}
-
-function Status({ attempt }: { attempt: Attempt }) {
-  const { recording, scoring, notice } = attempt;
-  if (recording) {
-    return (
-      <RecordingIndicator
-        level={attempt.recorder.level}
-        seconds={attempt.recorder.seconds}
-        limitSeconds={MAX_RECORD_SECONDS}
-      />
-    );
-  }
-  if (scoring) {
-    return (
-      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
-        Đang chấm điểm…
-      </p>
-    );
-  }
-  if (notice) {
-    return (
-      <p role="alert" data-testid="say-again-notice" className="text-sm">
-        {notice}
-      </p>
-    );
-  }
-  return null;
 }
 
 /** The answer: confirmed with a score and coloured words, a different sentence, or no usable sound. */

@@ -61,12 +61,3 @@ export interface IdentityRecord {
   emailAtLink: string;
   linkedAt: Date;
 }
-
-/** A stored event waiting for (or past) publication, as in conversation-svc (feature 015). */
-export interface OutboxRecord {
-  eventId: string;
-  type: string;
-  envelope: unknown;
-  createdAt: Date;
-  publishedAt: Date | null;
-}

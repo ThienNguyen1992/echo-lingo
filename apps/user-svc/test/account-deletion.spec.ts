@@ -1,12 +1,12 @@
 import { ACCOUNT_ERROR_CODES, ERROR_CODES, ROUTING_KEYS, parseEvent } from '@echo-lingo/contracts';
 import type { DeleteAccountRequest } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
+import { OutboxRelay } from '@echo-lingo/nest-common/messaging';
 import { Logger } from '@nestjs/common';
 
 import { AccountDeletionService } from '../src/account/account-deletion.service';
 import { PasswordHasher } from '../src/auth/password-hasher';
 import { Email } from '../src/domain/email';
-import { OutboxRelay } from '../src/events/outbox-relay';
 
 import {
   InMemoryOutboxRepository,

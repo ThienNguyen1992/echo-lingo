@@ -1,9 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
 import { createEnvelope, ROUTING_KEYS } from '@echo-lingo/contracts';
+import { OutboxRelay } from '@echo-lingo/nest-common/messaging';
 
 import { Email } from '../src/domain/email';
-import { OutboxRelay } from '../src/events/outbox-relay';
 import { PrismaIdentityRepository } from '../src/persistence/identity.repository';
 import { PrismaOutboxRepository } from '../src/persistence/outbox.repository';
 import { PrismaService } from '../src/persistence/prisma.service';

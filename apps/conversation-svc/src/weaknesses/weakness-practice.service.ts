@@ -18,6 +18,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { LLM_ERROR_MESSAGES } from '../llm/llm-error-code';
 import { Clock } from '../mc/clock';
+import { SessionStarter } from '../sessions/session-starter.service';
 import { SessionsService } from '../sessions/sessions.service';
 import { GenerationLimit } from '../topics/generation-limit';
 import { TopicGenerator } from '../topics/topic-generator';
@@ -60,6 +61,7 @@ export class WeaknessPracticeService {
     private readonly generator: TopicGenerator,
     private readonly topics: TopicsService,
     private readonly sessions: SessionsService,
+    private readonly starter: SessionStarter,
   ) {}
 
   /** The learner's weaknesses, or the empty state saying how many more sessions are needed. */
@@ -151,7 +153,7 @@ export class WeaknessPracticeService {
     lengthMin: StartWeaknessPracticeRequest['lengthMin'],
   ): Promise<SessionDetail> {
     try {
-      return await this.sessions.create(
+      return await this.starter.create(
         userId,
         { mode: 'custom', topicId, lengthMin },
         { weaknessFocus },

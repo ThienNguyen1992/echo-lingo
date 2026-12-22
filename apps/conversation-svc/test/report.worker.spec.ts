@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import { createEnvelope, EVENTS_DLX, EVENTS_EXCHANGE, ROUTING_KEYS } from '@echo-lingo/contracts';
+import { OutboxRelay } from '@echo-lingo/nest-common/messaging';
 import { Logger } from '@nestjs/common';
 
-import { OutboxRelay } from '../src/events/outbox-relay';
 import { FakeStructuredLlm } from '../src/llm/fake-structured.llm';
 import { LlmError } from '../src/llm/llm-provider';
 import { StructuredLlm } from '../src/llm/structured-llm';
