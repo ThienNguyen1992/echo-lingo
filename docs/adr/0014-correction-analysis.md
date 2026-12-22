@@ -1,7 +1,6 @@
 # ADR-0014: Mistakes found by a parallel structured call, a closed list of categories, one policy per mode, the mode in the profile
 
-- **Status**: accepted (accuracy and timing on the real model still to measure, tasks T058 and T059; the
-  80 % rule of "Say it again" still to check on the real engine, task T054)
+- **Status**: accepted (accuracy and timing on the real model still to measure, tasks T058 and T059)
 - **Date**: 2026-12-16
 - **Related**: SD-20; feature `012-correction-modes` (FR-001–FR-028, SC-001–SC-009), research R1, R2, R3, R5, R8,
   tasks T013–T021, T054, T058, T059
@@ -58,8 +57,24 @@ hidden from the list. A failure anywhere in these steps ends in "no card", never
 
 **"Say it again".** `POST /assess/custom` of pronunciation-svc scores a recording against any sentence of 1–200
 characters with the feature 008 engine, keeps nothing and sends no progress event. It answers `matchesSentence`:
-true when the engine does not report a mismatch and at least 80 % of the words were heard. A different sentence
-gets no score.
+true when the engine does not report a mismatch, at least 80 % of the words were heard and the overall score is at
+least 30. A different sentence gets no score.
+
+*Checked on the real engine (T054, 2026-12-22)* with 10 corrected sentences of the keyed set read by the two offline
+Windows voices, so synthetic speech and not learners:
+
+| What was said | Confirmed with the 80 % rule alone | Confirmed with the minimum score too | Overall score |
+| --- | --- | --- | --- |
+| The corrected sentence | 10 of 10 | 10 of 10 | 74–82 |
+| Another sentence (every pair of the 10) | 20 of 90 | 0 of 90 | at most 18 |
+| The first 70 % of the sentence | 2 of 10 | 2 of 10 | 19–58 |
+| The first half | 0 of 10 | 0 of 10 | 10–43 |
+| Silence | 0 of 1 | 0 of 1 | 0 |
+| The sentence with the mistake still in it | 9 of 10 | 9 of 10 | 47–79 |
+
+The 80 % rule alone was not enough: the engine aligns any speech to the words asked for and often "hears" most of them.
+A clip with every final sound dropped scores 47, so 30 leaves room for a weak accent. The last row is a limit, not a
+fault of the threshold: a mistake of one word is a small difference, so repeating it is still confirmed.
 
 ## Alternatives considered (Phương án khác)
 
@@ -78,8 +93,9 @@ gets no score.
   scripted answers per sentence; the saved list needs no extra work for feature 010.
 - **Harder**: one more model call per learner turn, so the free-tier request limit is reached sooner (the
   measuring scripts wait between turns); the analysis is only as good as the model, so SC-001 is measured, not assumed.
-- **Limits**: the analysis time limit and the 80 % rule are defaults, not tuned on real learners.
+- **Limits**: the analysis time limit, the 80 % rule and the minimum score of 30 are not tuned on real learners; "Say it
+  again" checks that the sentence was said, not that the corrected word replaced the wrong one.
 - **Measured**: no real-model number yet. Task T058 (`scripts/eval-corrections.mjs`, 100 keyed sentences in
   `apps/conversation-svc/test/fixtures/correction-set.json`) records SC-001 and task T059
-  (`scripts/measure-corrections.mjs`) records SC-003, both in `docs/metrics.md`; task T054 records the engine
-  numbers of "Say it again" here.
+  (`scripts/measure-corrections.mjs`) records SC-003, both in `docs/metrics.md`. The engine
+  numbers of "Say it again" are above.

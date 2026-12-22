@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–9 đã push (còn T054, T058, T059, T065 cần owner).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–9 đã push (T054 xong 2026-12-22; còn T058, T059, T065 cần khoá Gemini).
 
 ## Các phase
 
@@ -19,8 +19,8 @@
 | 05 | US3: Ưu tiên trôi chảy (không thẻ, lưu mọi lỗi) | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | `da8d625` | 🟢 đã push |
 | 06 | US5: danh sách lỗi của buổi và "Đây không phải lỗi" | T039–T044 | `feature-12-correction-modes-phase-06-us5-saved-list` | `715517a` | 🟢 đã push |
 | 07 | US4: Ưu tiên chính xác (tối đa 3 thẻ, dòng "còn N lỗi đã lưu") | T045–T048 | `feature-12-correction-modes-phase-07-us4-accuracy` | `1b09fa7` | 🟢 đã push |
-| 08 | US6: "Nói lại" (chấm câu đã sửa) | T049–T053, T055–T056 (T054 là việc của owner, chưa làm) | `feature-12-correction-modes-phase-08-us6-say-again` | `127a13f` | 🟢 đã push |
-| 09 | Hoàn thiện: bộ 100 câu, script đo, ADR, smoke | T057, T060–T064 (T058, T059, T054, T065 cần owner và khoá Gemini) | `feature-12-correction-modes-phase-09-polish` | `058a821` | 🟢 đã push |
+| 08 | US6: "Nói lại" (chấm câu đã sửa) | T049–T053, T055–T056 (T054 xong 2026-12-22) | `feature-12-correction-modes-phase-08-us6-say-again` | `127a13f` | 🟢 đã push |
+| 09 | Hoàn thiện: bộ 100 câu, script đo, ADR, smoke | T057, T060–T064 (T058, T059, T065 cần owner và khoá Gemini) | `feature-12-correction-modes-phase-09-polish` | `058a821` | 🟢 đã push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -181,14 +181,14 @@
 
 **Checkpoint:** cả ba chế độ hoạt động; mọi lỗi của mọi chế độ nằm trong lịch sử. Đã chạy ngày 2026-12-16: conversation-svc 58 suite 582 test pass; web unit 184 pass; Playwright 127 pass (một lần chạy đầu có 1 test lỗi không rõ nguyên nhân, chạy lại toàn bộ thì pass hết); eslint 0 lỗi; prettier và typecheck sạch. Chưa chạy: Gemini thật, Docker CI.
 
-## Phase 8 — US6: "Nói lại" 🟡 (T049–T053, T055–T056; T054 chưa làm)
+## Phase 8 — US6: "Nói lại" ✅ (T049–T056)
 
 **Đã làm:**
-- pronunciation-svc: `POST /assess/custom` (multipart `audio` + `text` 1–200 ký tự có ít nhất một từ, sai thì 400 `TEXT_INVALID`). Dùng lại bộ chấm của feature 008 với một câu dựng tại chỗ (`custom_sentence`, từ viết tắt như "I'm" là một từ), không gửi sự kiện `pronunciation.assessed`, không lấy đường cao độ mẫu, không lưu và không log gì (FR-025). Kết quả có thêm `matchesSentence`: đúng khi bộ chấm không báo `mismatch` và nghe thấy ít nhất 80 % số từ; im lặng không bao giờ là khớp.
+- pronunciation-svc: `POST /assess/custom` (multipart `audio` + `text` 1–200 ký tự có ít nhất một từ, sai thì 400 `TEXT_INVALID`). Dùng lại bộ chấm của feature 008 với một câu dựng tại chỗ (`custom_sentence`, từ viết tắt như "I'm" là một từ), không gửi sự kiện `pronunciation.assessed`, không lấy đường cao độ mẫu, không lưu và không log gì (FR-025). Kết quả có thêm `matchesSentence`: đúng khi bộ chấm không báo `mismatch` và nghe thấy ít nhất 80 % số từ và điểm chung từ 30 trở lên (thêm sau T054); im lặng không bao giờ là khớp.
 - Contracts: schema zod `CustomAssessmentResult` và kiểu OpenAPI được sinh lại. Gateway chuyển `/api/pronunciation/assess/custom` với cùng giới hạn dung lượng và cùng bộ đếm 20 lượt/phút như `/assess`.
 - Web: nút "Nói lại" trên mỗi thẻ (chỉ khi trình duyệt ghi âm được). Panel nói câu đúng, ghi âm và trả lời: khớp thì hiện điểm và các từ tô màu như Luyện phát âm; câu khác thì không có điểm và có nút "Thử lại"; im lặng thì xin ghi lại; lỗi chấm hoặc micro bị chặn thì có thông báo. Đóng panel không đổi gì ở thẻ hay lỗi đã lưu.
 
-**Chưa làm:** T054 (owner) — chạy 3 đoạn ghi thật (đúng câu, câu khác, im lặng) qua bộ chấm thật bằng `scripts/spike-pronunciation.py --service-options` để xác nhận ngưỡng 80 % và ghi số liệu vào `docs/adr/0014-correction-analysis.md`. Cho đến lúc đó ngưỡng 80 % chưa được kiểm với bộ chấm thật.
+**T054 (2026-12-22, bộ chấm thật, giọng máy, 10 câu):** chỉ dùng ngưỡng 80 % thì 20/90 câu khác bị nhận nhầm; thêm điều kiện điểm chung ≥ 30 thì còn 0/90, câu đúng vẫn 10/10, im lặng 0/1, lâu nhất 2,18 giây. **Giới hạn:** chưa thử giọng người thật; đọc lại đúng câu còn lỗi vẫn được nhận 9/10. Bảng ở `docs/adr/0014-correction-analysis.md`.
 
 **Chuẩn bị:** như phase 4. Kiểm tay cần pronunciation-svc chạy với bộ chấm thật (hoặc `ASSESSOR_ENGINE=fake`) và micro.
 
@@ -206,7 +206,7 @@
 
 **Checkpoint:** vòng nói → sửa → nói lại → chấm điểm chạy được trên bộ chấm giả; chưa kiểm với bộ chấm thật. Đã chạy ngày 2026-12-16: pronunciation-svc 380 test pass (4 bỏ qua vì cần bộ chấm thật); gateway 81; contracts 147; conversation-svc 582; web unit 190; Playwright 133; ruff, eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, bộ chấm thật, Docker CI.
 
-## Phase 9 — Hoàn thiện 🟡 (T057, T060–T064; T058, T059, T054, T065 chưa làm)
+## Phase 9 — Hoàn thiện 🟡 (T057, T060–T064; T058, T059, T065 chưa làm)
 
 **Đã làm:**
 - Bộ câu có đáp án (`correction-set.json`): 100 câu, 50 câu có đúng một lỗi ngữ pháp hoặc dùng từ kèm mọi cách sửa chấp nhận được, 50 câu đúng; trình độ A1–B2. Test kiểm số lượng, không trùng câu và đủ các trình độ.
@@ -218,7 +218,7 @@
 **Chưa làm / lệch so với quickstart:**
 - T058 (owner): chạy `WRITE=1 node scripts/eval-corrections.mjs` với khoá Gemini, ghi SC-001 (≥ 80 % và ≤ 5 câu đúng bị sửa).
 - T059: chạy `measure-corrections.mjs` hai lần với mô hình thật rồi `--compare`, ghi SC-003. Trên mô hình giả các con số chỉ vài mili giây nên không ghi.
-- T054 (owner): ngưỡng 80 % của "Nói lại" chưa kiểm với bộ chấm thật. Bước 7 của quickstart cũng chưa chạy tay (cần pronunciation-svc và micro).
+- Bước 7 của quickstart chưa chạy tay (cần pronunciation-svc và micro).
 - Thử ở hành lang của SC-009 với 5 người chưa làm. Bước "Đây không phải lỗi" chỉ kiểm qua smoke và Playwright, không bấm tay trên trình duyệt.
 - T065: chạy `/speckit-converge` sau T058.
 

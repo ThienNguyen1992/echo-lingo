@@ -4,7 +4,7 @@
 > Mục tiêu: khi người học nói thẳng hoặc ngầm muốn xem video, đối tác AI hỏi trước, đồng ý thì hiện 1–3 thẻ video YouTube thật (tiếng Anh, nhúng được, an toàn, ≤ 20 phút) ngay trong hội thoại; xem xong được hỏi một câu mở. Việc nhận ra ý định do mô hình quyết bằng function calling, không dò từ khoá.
 > Phụ thuộc: 003 (hội thoại), 002 (cấp độ), 004–005 (giọng, socket), khung media-svc. Nên xong trước 007.
 > Xong khi: câu thường như “I like pho” không mở video; hỏi → đồng ý → thẻ thật; từ chối thì không thẻ; cùng chủ đề trong 24 giờ không tìm lại; lỗi thì đối tác nói nhẹ nhàng; đo trên 30 câu: recall ≥ 85 %, precision ≥ 90 %.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–8 đã push (còn T004, T058, T059, T063, T064 cần owner và khoá thật).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (64 task) analyze ✅ · implement: phase 1–8 đã push (converge xong 2026-12-22; còn T059, T063 cần khoá YouTube).
 
 ## Các phase
 
@@ -182,7 +182,7 @@
 
 **Checkpoint:** cùng một chủ đề hai lần chỉ tìm một lần. Đạt trên bản giả (chưa tìm bằng YouTube thật).
 
-## Phase 8 — Hoàn thiện 🟡 (T055–T057, T060–T062; T058, T059, T063, T064 cần owner)
+## Phase 8 — Hoàn thiện 🟡 (T055–T058, T060–T062, T064; T059, T063 cần khoá YouTube)
 
 **Đã làm:**
 - ADR-0015 và sáu dòng trong `docs/patterns.md`; comment pattern ở các bước follow-up và `VideoStore`.
@@ -208,7 +208,7 @@
 - T058: `WRITE=1 node scripts/eval-video-intent.mjs` (Gemini thật, `GEMINI_API_KEY` trong shell phải bỏ trống) → SC-001: recall ≥ 85 %, precision ≥ 90 %.
 - T059: `WRITE=1 SOURCE="YouTube Data API" node scripts/measure-videos.mjs` (Gemini + `YOUTUBE_API_KEY`; mười chủ đề mới tốn 1.010 đơn vị) → SC-005.
 - T063: chạy quickstart mục 4 với khoá YouTube riêng cho ngày demo, ghi số liệu `/videos/usage`.
-- T064: `/speckit-converge` sau T058.
+- T064: xong 2026-12-22, xem mục "Converge" ở cuối.
 - T062 (phần người): thử hành lang SC-010 với 5 người.
 
 **Chưa làm / chưa kiểm:** `test:int -- video` (cần cơ sở dữ liệu thử `CONVERSATION_DB_TEST_URL`); nút **Phát** và trình phát trong trình duyệt chỉ kiểm bằng gateway giả và YouTube giả (id của searcher giả không phải video thật); CSP vẫn chưa có trong `next.config.ts`; job Docker của CI chưa chạy.
@@ -233,3 +233,13 @@
 - T004: Gemini từ chối (400) lời gọi tool gửi lại mà thiếu `thoughtSignature`; app gửi lại nguyên phần gốc nên không bị.
 - T058 (SC-001): **đạt**, 17/18 câu muốn xem video có lời mời, 0 lời mời thừa. Bảng nằm trong `docs/metrics.md`.
 - Lỗi thật tìm được và đã sửa: khi người học xin video thẳng, Gemini gọi `offer_video` mà chưa viết chữ nào, lượt đó báo lỗi. Giờ app hỏi tiếp để lấy câu trả lời.
+
+## Converge (T064, 2026-12-22)
+
+Soát code với spec, plan và các task; có 3 điểm lệch, đã sửa cả 3:
+
+- T065 (FR-019): video kết thúc lúc bạn AI đang trả lời hoặc lúc mất mạng thì câu hỏi sau video bị mất hẳn. Giờ trang giữ lại và hỏi ngay khi rảnh.
+- T066 (FR-009): bỏ video YouTube đánh dấu giới hạn tuổi (trước đó chỉ dựa vào tìm kiếm an toàn).
+- T067: `docs/patterns.md` trỏ tới file không còn tồn tại.
+
+**Test:** `npx jest youtube-video` trong `apps/media-svc`; `npx playwright test e2e/videos.spec.ts` trong `apps/web` (case "a video that ends while the partner is answering"). Kết quả mong đợi: pass.

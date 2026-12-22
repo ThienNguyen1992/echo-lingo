@@ -1,5 +1,7 @@
 """`matches_sentence`, `custom_sentence` and `has_words` (T050, feature 012, research R7)."""
 
+from dataclasses import replace
+
 import pytest
 
 from pronunciation_svc.assessment.assessor import RawAssessment, RawWord
@@ -26,6 +28,11 @@ def test_less_than_eighty_percent_heard_does_not_match() -> None:
 
 def test_a_mismatch_reported_by_the_engine_never_matches_even_with_every_word_heard() -> None:
     assert not matches_sentence(_raw([False] * 5, reasons=("mismatch",)))
+
+
+def test_the_score_of_another_sentence_never_matches_even_with_every_word_heard() -> None:
+    assert not matches_sentence(replace(_raw([False] * 5), overall=18))
+    assert matches_sentence(replace(_raw([False] * 5), overall=47))
 
 
 def test_no_words_never_match() -> None:

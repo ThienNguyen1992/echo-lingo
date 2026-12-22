@@ -35,7 +35,11 @@ interface VideoItem {
     defaultAudioLanguage?: unknown;
     thumbnails?: Record<string, { url?: unknown } | undefined>;
   };
-  contentDetails?: { duration?: unknown; caption?: unknown };
+  contentDetails?: {
+    duration?: unknown;
+    caption?: unknown;
+    contentRating?: { ytRating?: unknown };
+  };
   status?: { embeddable?: unknown; privacyStatus?: unknown };
 }
 interface VideosListResponse {
@@ -151,9 +155,13 @@ function clean(value: unknown, max: number): string {
   return printable.replaceAll(/\s+/g, ' ').trim().slice(0, max);
 }
 
-/** Public, embeddable, and English or unlabelled (FR-009). */
+const isAgeRestricted = (item: VideoItem): boolean =>
+  item.contentDetails?.contentRating?.ytRating === 'ytAgeRestricted';
+
+/** Public, embeddable, for all ages, and English or unlabelled (FR-009). */
 function isAllowed(item: VideoItem): boolean {
   if (item.status?.embeddable !== true) return false;
+  if (isAgeRestricted(item)) return false;
   if (item.status.privacyStatus !== undefined && item.status.privacyStatus !== 'public')
     return false;
   const language = item.snippet?.defaultAudioLanguage ?? item.snippet?.defaultLanguage;

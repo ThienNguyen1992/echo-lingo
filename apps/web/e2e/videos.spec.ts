@@ -100,6 +100,7 @@ const sessionCopy = (suffix: string): SessionDetail => ({
 /** One copy per test that watches a video (the mock keeps its offers and asked questions per session). */
 const WATCH_SESSION = sessionCopy('35');
 const DONE_BUTTON_SESSION = sessionCopy('36');
+const BUSY_SESSION = sessionCopy('3e');
 const UNPLAYED_SESSION = sessionCopy('37');
 const BLOCKED_SESSION = sessionCopy('38');
 // T061: one copy per screenshot of the report.
@@ -223,6 +224,7 @@ async function signedInLearner(page: Page, context: BrowserContext): Promise<voi
       DECLINE_SESSION,
       WATCH_SESSION,
       DONE_BUTTON_SESSION,
+      BUSY_SESSION,
       UNPLAYED_SESSION,
       BLOCKED_SESSION,
       STORED_SESSION,
@@ -419,6 +421,28 @@ test('"Đã xem xong" does the same as the end of the video', async ({ page, con
 
   await expect(messages.getByText('What surprised you most about it?')).toBeVisible();
   await expect(first.getByRole('button', { name: 'Đã xem xong' })).toHaveCount(0);
+});
+
+// T065 (FR-019): the learner may talk while the video plays; its end must not be lost.
+test('a video that ends while the partner is answering gets its question afterwards', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await stubYouTubeApi(page);
+  await withCards(page, BUSY_SESSION);
+  const messages = page.getByRole('list', { name: 'Tin nhắn' });
+  const first = page.getByRole('list', { name: 'Video gợi ý' }).getByRole('listitem').first();
+  await first.getByRole('button', { name: 'Phát' }).click();
+  await expect(first.getByRole('button', { name: 'Đã xem xong' })).toBeVisible();
+
+  await send(page, 'Tell me a long story.');
+  await expect(page.getByRole('button', { name: 'Dừng' })).toBeVisible();
+  await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
+  await expect(messages.getByText('What surprised you most about it?')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Dừng' }).click();
+
+  await expect(messages.getByText('What surprised you most about it?')).toBeVisible();
 });
 
 test('a card that was never played gets no question and no "Đã xem xong"', async ({

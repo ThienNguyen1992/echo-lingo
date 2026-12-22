@@ -43,7 +43,7 @@ export interface ConversationSocket {
   interrupt(): boolean;
   /**
    * Feature 006: the learner watched a card's video (its end, or "Đã xem xong"): the partner asks
-   * one open question about it. The card is marked at once, so the report goes out once.
+   * one open question about it, as soon as nothing else is being said.
    */
   videoWatched(messageId: string, videoId: string): void;
   /**
@@ -171,20 +171,14 @@ export function useConversationSocket(
       advanceStep: true,
     });
   }, [socket, sessionId, store, partnerVoice, beginTurn]);
-  const videoWatched = useCallback(
-    (messageId: string, videoId: string) => {
-      if (!socket?.connected || store.getSnapshot().status !== 'ready') return;
-      beginTurn();
-      store.dispatch({ type: 'videoWatched', messageId, videoId });
-      socket.emit(CLIENT_EVENTS.VIDEO_WATCHED, {
-        sessionId,
-        messageId,
-        videoId,
-        voice: partnerVoice,
-      });
-    },
-    [socket, sessionId, store, partnerVoice, beginTurn],
-  );
+  const videoWatched = useWatchedVideos({
+    socket,
+    sessionId,
+    store,
+    partnerVoice,
+    beginTurn,
+    state,
+  });
   const skipWarmup = useCallback(() => {
     if (!socket?.connected) return;
     socket.emit(CLIENT_EVENTS.MC_ADVANCE, { sessionId, action: 'skip_warmup' });
@@ -468,6 +462,46 @@ function usePhotoPreviewBinding(
     [],
   );
   return { waiting, urls };
+}
+
+/**
+ * Feature 006 (FR-019): reports a watched video. A video can end while the partner is answering or the
+ * socket is down, and its card reports only once, so the report waits until the conversation is idle.
+ */
+function useWatchedVideos({
+  socket,
+  sessionId,
+  store,
+  partnerVoice,
+  beginTurn,
+  state,
+}: {
+  socket: Socket | null;
+  sessionId: string;
+  store: ConversationStore;
+  partnerVoice: boolean;
+  beginTurn: () => void;
+  state: ConversationState;
+}) {
+  const [waiting, setWaiting] = useState<{ messageId: string; videoId: string }[]>([]);
+  const { status, reconnecting, ending, ended, speech } = state;
+  const idle =
+    status === 'ready' && !reconnecting && !ending && !ended && (speech?.speaking ?? null) === null;
+
+  useEffect(() => {
+    const [video, ...rest] = waiting;
+    if (!video || !idle || !socket?.connected) return;
+    setWaiting(rest);
+    beginTurn();
+    store.dispatch({ type: 'videoWatched', ...video });
+    socket.emit(CLIENT_EVENTS.VIDEO_WATCHED, { sessionId, ...video, voice: partnerVoice });
+  }, [waiting, idle, socket, sessionId, store, partnerVoice, beginTurn]);
+
+  return useCallback(
+    (messageId: string, videoId: string) =>
+      setWaiting((videos) => [...videos, { messageId, videoId }]),
+    [],
+  );
 }
 
 /**

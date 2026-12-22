@@ -86,9 +86,9 @@ describe('YoutubeVideoSearcher', () => {
     }
   });
 
-  it('drops videos that cannot be embedded, are too long, are live, private or not English', async () => {
+  it('drops videos that cannot be embedded, are too long, are live, private, age-restricted or not English', async () => {
     const http = new ScriptedHttpClient([
-      searchAnswer('ok1', 'noembed', 'long', 'live', 'priv', 'viet', 'unlabelled', 'engb'),
+      searchAnswer('ok1', 'noembed', 'long', 'live', 'priv', 'adult', 'viet', 'unlabelled', 'engb'),
       json({
         items: [
           item('ok1'),
@@ -96,6 +96,13 @@ describe('YoutubeVideoSearcher', () => {
           item('long', { contentDetails: { duration: 'PT20M1S', caption: 'false' } }),
           item('live', { contentDetails: { duration: 'P0D', caption: 'false' } }),
           item('priv', { status: { embeddable: true, privacyStatus: 'private' } }),
+          item('adult', {
+            contentDetails: {
+              duration: 'PT5M',
+              caption: 'true',
+              contentRating: { ytRating: 'ytAgeRestricted' },
+            },
+          }),
           item('viet', {
             snippet: { title: 'Phở', channelTitle: 'c', defaultAudioLanguage: 'vi' },
           }),
