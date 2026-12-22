@@ -195,7 +195,7 @@ describe('Image talk session', () => {
     it('a description with a mistake gets the sentence back correctly, inside the question', async () => {
       const opened = await v.open({ mode: 'image', theme: 'markets' });
       const result = await v.turn(opened.id, 'There are many boat and people sell fruit.');
-      expect(result.text).toContain('Yes, there are many boats, and people sell fruit.');
+      expect(result.text).toContain('Yes, there are many boats, and people are selling fruit.');
       expect(result.text.trim().endsWith('?')).toBe(true);
     });
 

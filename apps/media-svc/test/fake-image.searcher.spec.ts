@@ -29,6 +29,15 @@ describe('FakeImageSearcher', () => {
     expect(outcome.candidates[0]?.reportUrl).toBeUndefined();
   });
 
+  it('gives different photos of the second service for subjects of the same length', async () => {
+    const fake = new FakeImageSearcher({ provider: 'pexels' });
+    const photos = [
+      ...(await fake.search('place 1', CONTEXT)).candidates,
+      ...(await fake.search('place 2', CONTEXT)).candidates,
+    ];
+    expect(new Set(photos.map((photo) => photo.imageId)).size).toBe(8);
+  });
+
   it('gives the same photos for the same subject however it is written', async () => {
     const fake = new FakeImageSearcher();
     const a = await fake.search('Da Nang!', CONTEXT);

@@ -45,7 +45,9 @@ export function fakeCandidate(provider: ImageProvider, subject: string, n: numbe
       reportUrl: `https://api.unsplash.com/photos/${imageId}/download`,
     };
   }
-  const numeric = 9_000_000 + n * 11 + slug.length;
+  // The photo service has numeric ids: a different subject must give different ones.
+  const hash = [...slug].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 1_000_000, 0);
+  const numeric = 9_000_000 + hash * 10 + n;
   return {
     provider,
     imageId: String(numeric),

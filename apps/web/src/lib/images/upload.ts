@@ -23,9 +23,10 @@ export const UPLOAD_COPY = {
   captionPlaceholder: 'Ví dụ: Đây là chuyến đi Đà Lạt của mình…',
   send: 'Gửi ảnh',
   cancel: 'Bỏ ảnh',
-  /** Shown once per conversation, before the first photo goes (FR-026). */
+  /** Shown before the first photo of a conversation goes; later ones keep it one click away (FR-028). */
   notice:
-    'Ảnh chỉ được gửi cho bạn AI trong cuộc trò chuyện này và không được lưu trên máy chủ. Khi bạn tải lại trang, ảnh sẽ không còn hiện.',
+    'Ảnh được gửi tới một mô hình AI để xem trong cuộc trò chuyện này và không được lưu trên máy chủ. Khi bạn tải lại trang, ảnh sẽ không còn hiện. Đừng gửi ảnh có người hoặc thông tin mà bạn không muốn chia sẻ.',
+  noticeAgain: 'Ảnh của bạn được dùng thế nào?',
   tooLarge: 'Ảnh lớn hơn 5 MB. Hãy chọn ảnh nhỏ hơn.',
   unsupported: 'Chỉ nhận ảnh jpg, png hoặc webp. Hãy chọn một ảnh khác.',
   empty: 'Không đọc được ảnh này. Hãy chọn một ảnh khác.',
@@ -47,7 +48,7 @@ export function refusalFor(file: { size: number; type: string }): string | null 
 /** Conversations in which the one-time notice was already shown (kept in this page only). */
 const noticed = new Set<string>();
 
-/** True until a photo has gone in this conversation: then the notice is shown before it (FR-026). */
+/** True until a photo has gone in this conversation: then the notice is shown before it (FR-028). */
 export function needsNotice(sessionId: string): boolean {
   return !noticed.has(sessionId);
 }

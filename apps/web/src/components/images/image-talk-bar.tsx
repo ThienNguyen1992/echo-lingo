@@ -29,7 +29,13 @@ export function ImageTalkBar({
   return (
     <div className="flex flex-col gap-2 rounded-lg border bg-card p-3" data-testid="image-talk-bar">
       {pinned.length > 0 && (
-        <div aria-label={STEP_COPY.pinned} role="group" data-testid="pinned-picture">
+        // Narrower on a low screen, so that the photo leaves room for the messages.
+        <div
+          aria-label={STEP_COPY.pinned}
+          role="group"
+          data-testid="pinned-picture"
+          className="max-w-[36dvh]"
+        >
           <ImageCards cards={pinned} />
         </div>
       )}

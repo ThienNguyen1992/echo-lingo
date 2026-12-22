@@ -253,6 +253,17 @@ test('the opening photo is pinned large with step 1 marked, and the old controls
   await expect(page.getByRole('button', { name: 'Sang bước tiếp' })).toBeEnabled();
 });
 
+test('on a small laptop the pinned photo leaves room to read the partner', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${STARTED.id}`);
+  await ready(page);
+  await expect(lastPartner(page).locator('p').first()).toBeInViewport({ ratio: 1 });
+});
+
 test('the indicator follows the talk: 1, 2, 3 and the closing', async ({ page, context }) => {
   await signedInLearner(page, context);
   await page.goto(`/talk/${STEPS.id}`);

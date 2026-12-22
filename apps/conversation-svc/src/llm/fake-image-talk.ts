@@ -46,7 +46,7 @@ function reply(request: LlmRequest, last: string): string {
 
 /** A recast of a mistake, or a kind pointer to what the picture does show, before the question. */
 function beforeQuestion(last: string, picture: LlmPicture | undefined): string {
-  if (MISTAKE.test(last)) return 'Yes, there are many boats, and people sell fruit. ';
+  if (MISTAKE.test(last)) return 'Yes, there are many boats, and people are selling fruit. ';
   const wrong = NOT_THERE.exec(last)?.[1];
   if (wrong && picture && !seenIn(picture).includes(wrong.toLowerCase())) {
     return `I don't see a ${wrong.toLowerCase()} in this picture, but I can see ${seenIn(picture)}. `;

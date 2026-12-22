@@ -4,7 +4,7 @@
 > Mục tiêu: đối tác AI đưa ảnh thật (Unsplash, dự phòng Pexels) khi ảnh giúp hiểu hơn; có chế độ "Image talk" dẫn 3 bước Mô tả → Đoán → Ý kiến như phần tả tranh IELTS; người học tự tải ảnh của mình lên (jpg/png/webp ≤ 5 MB, không lưu trên máy chủ); đối tác thực sự nhìn ảnh để hỏi và sửa câu mô tả.
 > Phụ thuộc: 006 (tool, media-svc, cache), 003–005 (lượt hội thoại, socket, chế độ), 012 (chế độ sửa lỗi), 002 (cấp độ).
 > Xong khi: ảnh chỉ hiện khi có ích (≤ 1 trong 20 câu thường); "Ảnh khác" không lặp; Image talk đi đủ 3 bước, chỉ báo khớp; ảnh tải lên không để lại bản sao nào; Unsplash lỗi thì sang Pexels; cùng chủ đề trong 24 giờ không tìm lại; đo trên 10 ảnh: câu hỏi mở đầu nhắc ≥ 9/10 chi tiết nhìn thấy, không bịa.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–9 đã commit (81/87 task; còn T006, T084–T087 cần owner và T082 chưa xác minh lại); đã có trên GitHub (kiểm 2026-12-22).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–9 đã commit (82/87 task; còn T006, T084–T087 cần owner); đã có trên GitHub (kiểm 2026-12-22).
 
 ## Quyết định đã chốt
 
@@ -198,7 +198,7 @@ Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T
 | 8.2 | Gateway chặn đường tìm ảnh (T070) | `cd apps/api-gateway; npx jest media-images-routes` | pass |
 | 8.3 | Báo cáo dùng ảnh (T071, T072) | `cd apps/conversation-svc; npx jest image-report` | pass |
 
-## Phase 9 — Hoàn thiện 🟡 (T075–T081, T083)
+## Phase 9 — Hoàn thiện 🟡 (T075–T083)
 
 **Đã làm:** bộ 10 ảnh và 30 câu đánh giá, script `eval-image-*`, `measure-images`, `smoke-images` (có bước CI), ngưỡng coverage 70 % cho `src/images`, ADR 0016, ảnh báo cáo `007-*.png`. Mới chạy trên mô hình giả.
 
@@ -208,7 +208,7 @@ Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T
 | 9.2 | Coverage | `cd apps/media-svc; npm run test:coverage` (và `apps/conversation-svc`) | trên 70 % |
 | 9.3 | Cổng cuối | `npm run typecheck; npx eslint .; npx prettier --check apps packages scripts docs .github compose.yml note/progress` | 0 lỗi, 31 cảnh báo (mức nền) |
 
-**Chưa làm / chưa kiểm chứng:** T082 (chạy quickstart) chưa tick vì nhật ký bên dưới do công cụ khác ghi và chưa được chạy lại; `smoke-images.mjs` chưa chạy (cần stack Docker); số liệu với Gemini, Unsplash, Pexels thật và bài thử hành lang (T084–T087) thuộc owner.
+**Chưa làm / chưa kiểm chứng:** số liệu với Gemini, Unsplash, Pexels thật và bài thử hành lang (T084–T087) thuộc owner.
 
 ## Hướng dẫn test
 
@@ -216,15 +216,21 @@ Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T
 
 ## Nhật ký chạy quickstart
 
-> Chưa được chạy lại và xác minh (T082): ghi bởi công cụ đã làm phần việc, cần owner hoặc một lượt chạy kiểm tra lại.
+Chạy lại từ đầu ngày 2026-12-22 (T082) cho mục 1–6: trình duyệt Chromium trên trang thật (`next dev`), gateway và các service bản build, database và Redis tạm trống, `LLM_PROVIDER=fake`, tìm ảnh giả. Ảnh của Unsplash/Pexels được thay bằng một tệp mẫu trong trình duyệt. **23/23 bước đạt** sau khi sửa các lỗi ở dưới. Bản ghi cũ (20/20, do công cụ khác ghi) được thay bằng bảng này.
 
-Chạy thủ công các mục 1–6 của `specs/007-image-discussion/quickstart.md` trên stack cục bộ (`user-svc`, `conversation-svc`, `media-svc`, `api-gateway` bản build `dist/`, PostgreSQL 5432, Redis/RabbitMQ/MinIO qua WSL; `LLM_PROVIDER=fake`, không đặt khoá ảnh thật): **20/20 bước kiểm tra đạt**, lưu ý hai script Phase 9 (`scripts/smoke-images.mjs` — T078 và `scripts/measure-images.mjs` — T077) chưa tạo ở giai đoạn này nên mục 4.5 và 6.1 được kiểm tra trực tiếp qua gateway + `GET http://localhost:4003/images/usage`.
+| Mục | Kiểm tra | Kết quả |
+|---|---|---|
+| 1 | Đà Nẵng → 1 ảnh, nhãn nguồn, link tác giả, phóng to; câu thường → 0 ảnh; Paris → 3 ảnh cạnh nhau; tải lại giữ nguyên 7 ảnh | Đạt |
+| 2 | **Ảnh khác** 2 lần không lặp; hết 4 ảnh thì gợi ý chủ đề khác; cả chủ đề chỉ 1 lượt tìm | Đạt |
+| 3 | Bước 1 → 2 → 3 → kết thúc; câu sửa mẫu; **Sang bước tiếp** chuyển ngay; **Ảnh khác** ở bước 3 quay về bước 1 | Đạt sau khi sửa |
+| 4 | Thông báo lần đầu; từ chối 9 MB, PDF (tại trang) và tệp chữ đổi tên (tại máy chủ, sau khi bấm gửi); Lịch sử chỉ còn dòng "không được lưu"; database chỉ giữ loại ảnh; MinIO, thư mục tạm và log không có ảnh | Đạt sau khi sửa |
+| 5 | Không có ảnh; tắt media-svc rồi nói tiếp; dịch vụ đầu lỗi → ảnh từ Pexels | Đạt |
+| 6 | `measure-images.mjs`: 0 lượt tìm khi hỏi lại; gateway trả 404; chủ đề thứ 21 bị từ chối nhẹ nhàng, người khác vẫn có ảnh; hết 45 lượt Unsplash trong giờ thì sang Pexels | Đạt sau khi sửa |
 
-| Mục | Nội dung kiểm tra | Kết quả | Ghi chú / lỗi (nếu có) |
-|---|---|---|---|
-| 1 | Thẻ ảnh khi có ích (`Da Nang` → 1 ảnh Unsplash, câu thường → 0 ảnh, `Paris` → 3 ảnh, tải lại giữ nguyên 4 thẻ) | Đạt | Đầy đủ trường `provider`, `photographerUrl`, không lộ `reportUrl`. |
-| 2 | Ảnh khác (`Ảnh khác` 2 lần không lặp, lần thứ 5 hết ảnh và gợi ý chủ đề khác, `GET /images/usage` tăng `searches=1`) | Đạt | 3 ảnh khác nhau từ cùng 1 lượt tìm trên media-svc. |
-| 3 | Image talk (`markets` bước 1 có ảnh, recast `"many boats"`, nhảy bước `advanceStep` 2→3, `Ảnh khác` đưa về bước 1) | Đạt | Bước được lưu trên tin nhắn đối tác và khớp với `Sang bước tiếp`. |
-| 4 | Tải ảnh của mình (`small.jpg` → `kind: 'upload', kept: false`, từ chối 9 MB `IMAGE_TOO_LARGE` / PDF `IMAGE_UNSUPPORTED` / `text-renamed.jpg` `IMAGE_UNSUPPORTED`, `with-gps.jpg` hợp lệ, kết thúc phiên & tải lại còn `kept: false`) | Đạt (riêng `smoke-images.mjs` chưa có) | Đã chạy trực tiếp `with-gps.jpg` qua `image:upload`; `scripts/smoke-images.mjs` thuộc Phase 9 (T078). `upload-privacy.spec.ts` xanh. |
-| 5 | Khi không tìm được ảnh (`nothing-found`, tắt `media-svc` → đối tác nói nhẹ nhàng và lượt sau vẫn chạy, bật `FAKE_IMAGE_FAIL_FIRST=1` → tự chuyển sang `pexels`) | Đạt | Không phát sinh lỗi SSE hay gián đoạn cuộc trò chuyện. |
-| 6 | Tái dùng cache & chặn gateway (hai phiên cùng chủ đề → `searches += 1`, `cacheHits += 1`; `GET /api/media/images/search?q=paris` trả `404`; lượt tìm thật thứ 21 trả lời từ chối nhẹ nhàng trong khi người học khác vẫn tìm được ảnh) | Đạt (riêng `measure-images.mjs` chưa có) | `scripts/measure-images.mjs` thuộc Phase 9 (T077); đã xác minh trực tiếp qua `/images/usage` và 2 tài khoản người học khác nhau. |
+Lỗi tìm thấy và đã sửa:
+
+1. Image talk ở màn hình 1366×768 và điện thoại: ảnh ghim chiếm hết chỗ, khung tin nhắn cao 0 px. Ảnh giờ nhỏ theo chiều cao màn hình, khung tin nhắn có chiều cao tối thiểu; có test e2e.
+2. Thông báo trước khi gửi ảnh thiếu ý "đừng gửi thứ không muốn chia sẻ" (FR-028) và không xem lại được sau ảnh đầu (US4, kịch bản 5).
+3. Ảnh giả của Pexels trùng mã giữa các chủ đề có tên dài bằng nhau; câu sửa mẫu của model giả lệch spec.
+
+`smoke-images.mjs` không đọc được ảnh mà model nhận, nên việc xoá EXIF/GPS (mục 4.5) do `image-upload.validator.spec.ts` chứng minh.

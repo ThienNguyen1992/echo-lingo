@@ -5,7 +5,7 @@ interface UploadPanelProps {
   previewUrl: string;
   caption: string;
   onCaption: (text: string) => void;
-  /** True the first time in a conversation: the notice is shown before the photo goes (FR-026). */
+  /** True the first time in a conversation: the notice is shown before the photo goes (FR-028). */
   notice: boolean;
   sending: boolean;
   onSend: () => void;
@@ -81,10 +81,15 @@ export function UploadPanel({
             onChange={(event) => onCaption(event.target.value)}
             className="rounded-md border bg-background px-2 py-1.5 text-sm"
           />
-          {notice && (
+          {notice ? (
             <p role="note" className="text-xs text-muted-foreground" data-testid="upload-notice">
               {UPLOAD_COPY.notice}
             </p>
+          ) : (
+            <details className="text-xs text-muted-foreground">
+              <summary className="cursor-pointer">{UPLOAD_COPY.noticeAgain}</summary>
+              {UPLOAD_COPY.notice}
+            </details>
           )}
         </div>
       </div>

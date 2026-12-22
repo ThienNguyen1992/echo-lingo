@@ -240,6 +240,9 @@ test('a second photo in the same conversation no longer shows the one-time notic
   await page.getByTestId('photo-input').setInputFiles(MARKET_PATH);
   await expect(page.getByTestId('upload-panel')).toBeVisible();
   await expect(page.getByTestId('upload-notice')).toHaveCount(0);
+  // It is not forced again, but it can still be read.
+  await page.getByText('Ảnh của bạn được dùng thế nào?').click();
+  await expect(page.getByText(/không muốn chia sẻ/)).toBeVisible();
 });
 
 test('a 9 MB jpeg and a pdf are refused locally with no network request and no image:upload', async ({

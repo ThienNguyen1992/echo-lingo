@@ -348,7 +348,7 @@ function MessageList({
   }, [state.messages.length, state.live, state.pending, state.repeat]);
 
   return (
-    <ol aria-label="Tin nhắn" className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1">
+    <ol aria-label="Tin nhắn" className="flex min-h-28 flex-1 flex-col gap-3 overflow-y-auto pr-1">
       {state.messages.length === 0 && state.live === null && (
         <li className="text-sm text-muted-foreground">
           {PARTNER_NAME} chưa kịp chào. Bạn hãy bắt đầu trước nhé!
