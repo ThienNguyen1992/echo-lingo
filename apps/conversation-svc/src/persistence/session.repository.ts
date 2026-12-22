@@ -12,6 +12,7 @@ import type {
 import { Injectable } from '@nestjs/common';
 
 import type { Prisma } from '../generated/prisma/client';
+import { DbNull } from '../generated/prisma/internal/prismaNamespace';
 
 import { PrismaService } from './prisma.service';
 import type { SessionPlanRecord, SessionRecord } from './records';
@@ -28,6 +29,8 @@ export interface NewSession {
   startedAt?: Date;
   /** Feature 007: the theme of an Image talk (a surprise is already the theme it became). */
   imageTheme?: ImageStoredTheme | null;
+  /** Feature 014: the 1-2 weak points a practice session was made for; absent for any other session. */
+  weaknessFocus?: WeaknessKey[];
   /** Feature 009: the plan the session starts with; absent only for sessions that are not guided. */
   plan?: NewSessionPlan | null;
 }
@@ -91,6 +94,11 @@ export abstract class SessionRepository {
   ): Promise<{ items: SessionRecord[]; total: number }>;
   /** Feature 007: the theme of the learner's newest Image talk, or null when there was none. */
   abstract lastImageTheme(userId: string): Promise<ImageStoredTheme | null>;
+  /**
+   * Feature 014 (research R9): the learner's newest open weakness practice started at or after
+   * `since`, so a repeated start finds the session already made.
+   */
+  abstract findRecentPractice(userId: string, since: Date): Promise<SessionRecord | null>;
   /** Adds one answered turn; returns the new `turnCount`. */
   abstract incrementTurnCount(id: string): Promise<number>;
   /**
@@ -224,6 +232,19 @@ export class PrismaSessionRepository extends SessionRepository {
       select: { imageTheme: true },
     });
     return (row?.imageTheme as ImageStoredTheme | null | undefined) ?? null;
+  }
+
+  async findRecentPractice(userId: string, since: Date): Promise<SessionRecord | null> {
+    const row = await this.prisma.session.findFirst({
+      where: {
+        userId,
+        status: 'open',
+        startedAt: { gte: since },
+        weaknessFocus: { not: DbNull },
+      },
+      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+    });
+    return row ? toRecord(row) : null;
   }
 
   async incrementTurnCount(id: string): Promise<number> {

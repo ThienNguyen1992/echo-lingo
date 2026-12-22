@@ -79,6 +79,9 @@ describe('Spaced review end-to-end (T012, SC-006)', () => {
       .set(USER_ID_HEADER, learnerA)
       .expect(200);
     expect(queue.body.cards).toHaveLength(2);
+    // Feature 014 (SC-005): a practice session reads this queue, and reading changes nothing.
+    const summaryRead = await request(http).get('/review/summary').set(USER_ID_HEADER, learnerA);
+    expect(summaryRead.body).toEqual(summaryBefore.body);
     const [firstCard, secondCard] = queue.body.cards as Array<{
       id: string;
       prompt: string;

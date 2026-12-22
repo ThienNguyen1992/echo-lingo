@@ -16,7 +16,9 @@ import { FakeSpeechClient } from '../../src/speech/fake-speech.client';
 import { SpeechClient } from '../../src/speech/speech-client';
 import { FakeVideoFinder } from '../../src/videos/fake-video.finder';
 import { VideoFinder } from '../../src/videos/video-finder';
+import { FakeReviewWordsClient } from '../../src/weaknesses/fake-review-words.client';
 import { FakeWeaknessHistoryRepository } from '../../src/weaknesses/fake-weakness-history.repository';
+import { ReviewWordsClient } from '../../src/weaknesses/review-words.client';
 import { WeaknessHistoryRepository } from '../../src/weaknesses/weakness-history.repository';
 
 import { FakeClock } from './fake-clock';
@@ -75,11 +77,27 @@ export interface TestApp {
   events: RecordingOutboxPublisher;
   /** Seeded history of the Weaknesses list (feature 014): `replace(entries)`. */
   weaknessHistory: FakeWeaknessHistoryRepository;
+  /** Review words of every learner (feature 014): set `available`, read `reads`. */
+  reviewWords: FakeReviewWordsClient;
   /** The clock the stage rules read (feature 009): `advance(seconds)` moves the session along. */
   clock: FakeClock;
   /** Every JSON log line written by the app. */
   logLines: string[];
   close(): Promise<void>;
+}
+
+/** What the weakness feature reads from outside (feature 014): its history and user-svc's words. */
+function weaknessFakes() {
+  const history = new FakeWeaknessHistoryRepository();
+  const words = new FakeReviewWordsClient();
+  return {
+    history,
+    words,
+    providers: [
+      [WeaknessHistoryRepository, history],
+      [ReviewWordsClient, words],
+    ] as const,
+  };
 }
 
 /**
@@ -106,7 +124,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const videos = new FakeVideoFinder();
   const images = new FakeImageFinder();
   const clock = new FakeClock();
-  const weaknessHistory = new FakeWeaknessHistoryRepository();
+  const weakness = weaknessFakes();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LearnerProfileClient)
     .useValue(learners)
@@ -122,12 +140,10 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     .useValue(events)
     .overrideProvider(Clock)
     .useValue(clock)
-    .overrideProvider(WeaknessHistoryRepository)
-    .useValue(weaknessHistory)
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
     .overrideProvider(AmqpConnectionManager)
     .useValue(new AmqpConnectionManager());
-  for (const [token, fake] of fakes.providers) {
+  for (const [token, fake] of [...fakes.providers, ...weakness.providers]) {
     builder = builder.overrideProvider(token).useValue(fake);
   }
   const app = (await builder.compile()).createNestApplication();
@@ -142,7 +158,8 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     videos,
     images,
     events,
-    weaknessHistory,
+    weaknessHistory: weakness.history,
+    reviewWords: weakness.words,
     clock,
     logLines,
     async close() {

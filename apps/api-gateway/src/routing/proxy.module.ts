@@ -26,6 +26,11 @@ export interface ProxyOptions {
    * conversation-svc), so it gets a longer budget than other routes.
    */
   sessionStartTimeoutMs: number;
+  /**
+   * Feature 014: `POST /api/weaknesses/practice` writes a topic (up to two model calls of 10 s) and
+   * then waits for the opener (15 s), so a shorter budget would answer 504 for a session that is made.
+   */
+  practiceStartTimeoutMs: number;
 }
 
 export const PROXY_OPTIONS = Symbol('PROXY_OPTIONS');
@@ -69,7 +74,6 @@ export class ProxyMiddleware implements NestMiddleware {
   }
 
   private createProxy(target: string): RequestHandler {
-    const { timeoutMs: defaultTimeoutMs, sessionStartTimeoutMs } = this.options;
     return createProxyMiddleware<ProxiedRequest, ServerResponse>({
       target,
       changeOrigin: true,
@@ -77,9 +81,7 @@ export class ProxyMiddleware implements NestMiddleware {
         proxyReq: (proxyReq: ClientRequest, req: ProxiedRequest) => {
           forwardUserId(proxyReq, req);
           proxyReq.setHeader(REQUEST_ID_HEADER, ensureRequestId(req));
-          const timeoutMs = isSessionStart(req.method, req.originalUrl ?? '')
-            ? sessionStartTimeoutMs
-            : defaultTimeoutMs;
+          const timeoutMs = budgetFor(req.method, req.originalUrl ?? '', this.options);
           proxyReq.setTimeout(timeoutMs, () => {
             req[TIMED_OUT] = true;
             proxyReq.destroy(new Error(`upstream timed out after ${timeoutMs} ms`));
@@ -143,8 +145,14 @@ const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/(?:turns(?:\/host)?|video-follow
  */
 const INTERNAL_MEDIA = /^\/api\/media\/(?:videos|images)(?:[/?].*)?$/;
 
-function isSessionStart(method: string | undefined, url: string): boolean {
-  return method === 'POST' && /^\/api\/sessions\/?(\?.*)?$/.test(url);
+const SESSION_START = /^\/api\/sessions\/?(\?.*)?$/;
+const PRACTICE_START = /^\/api\/weaknesses\/practice\/?(\?.*)?$/;
+
+/** How long the gateway waits for the upstream: longer for the two requests that wait for a model. */
+export function budgetFor(method: string | undefined, url: string, options: ProxyOptions): number {
+  if (method === 'POST' && SESSION_START.test(url)) return options.sessionStartTimeoutMs;
+  if (method === 'POST' && PRACTICE_START.test(url)) return options.practiceStartTimeoutMs;
+  return options.timeoutMs;
 }
 
 /** `POST /api/pronunciation/assess` takes one recording: 10 MB plus room for the form framing. */
@@ -171,7 +179,11 @@ export function isInternalOnly(method: string | undefined, url: string): boolean
     ProxyMiddleware,
     {
       provide: PROXY_OPTIONS,
-      useValue: { timeoutMs: 10_000, sessionStartTimeoutMs: 20_000 },
+      useValue: {
+        timeoutMs: 10_000,
+        sessionStartTimeoutMs: 20_000,
+        practiceStartTimeoutMs: 45_000,
+      },
     },
   ],
   exports: [ProxyMiddleware, PROXY_OPTIONS],

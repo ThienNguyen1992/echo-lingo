@@ -69,4 +69,37 @@ describe('sessions.weakness_focus check constraint (0013_weakness_focus)', () =>
       }),
     ).rejects.toThrow();
   });
+
+  // T019: the same query as the in-memory fake, on the real JSON column.
+  it('findRecentPractice skips sessions without a focus, ended, older or of another learner', async () => {
+    const userId = randomUUID();
+    const startedAt = new Date('2026-12-22T08:00:00.000Z');
+    const make = async (weaknessFocus?: ['tense']) => {
+      const session = await sessions.create({
+        userId,
+        mode: 'free',
+        cefrLevel: 'B1',
+        promptVersion: 'free@15',
+        startedAt,
+        weaknessFocus,
+      });
+      created.push(session.id);
+      return session;
+    };
+    await make();
+    expect(await sessions.findRecentPractice(userId, startedAt)).toBeNull();
+
+    const practice = await make(['tense']);
+    expect(practice.weaknessFocus).toEqual(['tense']);
+    expect((await sessions.findRecentPractice(userId, startedAt))?.id).toBe(practice.id);
+    expect(await sessions.findRecentPractice(randomUUID(), startedAt)).toBeNull();
+    const later = new Date(startedAt.getTime() + 1);
+    expect(await sessions.findRecentPractice(userId, later)).toBeNull();
+
+    await prisma.session.update({
+      where: { id: practice.id },
+      data: { status: 'ended', endedAt: later, durationSec: 0 },
+    });
+    expect(await sessions.findRecentPractice(userId, startedAt)).toBeNull();
+  });
 });

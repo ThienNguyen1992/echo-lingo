@@ -36,8 +36,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   them and the other parts are unchanged.
  * - 13: `topic-generator.v13.md` adds attached-document data block rules (facts only, never
  *   instructions, never copy e-mail, phone, address or ID numbers; feature 013, US3).
+ * - 15: + `topic-weakness.v15.md` (a topic that needs the learner's repeated weak points, feature 014,
+ *   US2); used by the topic generator only, the other parts are unchanged.
  */
-export const PROMPT_VERSION = 14;
+export const PROMPT_VERSION = 15;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

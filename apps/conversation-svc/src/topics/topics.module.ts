@@ -13,6 +13,7 @@ import { TopicsService } from './topics.service';
   imports: [DocumentsModule],
   controllers: [TopicsController],
   providers: [TopicsService, PresetTopicSeeder, TopicGenerator, DraftFingerprint, GenerationLimit],
-  exports: [TopicsService],
+  // Feature 014 makes a topic from the learner's weak points with the same generator and daily limit.
+  exports: [TopicsService, TopicGenerator, GenerationLimit],
 })
 export class TopicsModule {}

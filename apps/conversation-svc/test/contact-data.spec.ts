@@ -1,4 +1,8 @@
-import { draftHasContactData, findContactData } from '../src/documents/contact-data';
+import {
+  draftHasContactData,
+  findContactData,
+  redactContactData,
+} from '../src/documents/contact-data';
 
 describe('findContactData (FR-007)', () => {
   it.each([
@@ -74,5 +78,22 @@ describe('draftHasContactData', () => {
         },
       }),
     ).toBe(true);
+  });
+});
+
+// T014 (feature 014, FR-016): learner sentences are cleaned before the generator sees them.
+describe('redactContactData', () => {
+  it.each([
+    ['My email is lan.nguyen@example.com and I like tea.', 'My email is [removed] and I like tea.'],
+    ['Call me at +84 912 345 678 or 0901234567.', 'Call me at [removed] or [removed].'],
+    ['Reach me at 555-234-5678, a@b.co', 'Reach me at [removed], [removed]'],
+  ])('replaces every address and number in "%s"', (text, expected) => {
+    expect(redactContactData(text)).toBe(expected);
+    expect(findContactData(redactContactData(text))).toEqual([]);
+  });
+
+  it('keeps ordinary sentences, years and counts as they are', () => {
+    const text = 'I go to Da Nang in 2024 with 3 friends and spent 1,000,000 dong.';
+    expect(redactContactData(text)).toBe(text);
   });
 });

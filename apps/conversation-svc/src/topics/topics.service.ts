@@ -184,6 +184,14 @@ export class TopicsService {
     return toTopic(created);
   }
 
+  /**
+   * Saves a topic the server generated itself (feature 014) as an own topic of the learner. No edit
+   * review: no client touched the draft. `request` is the server's fixed line, never learner text.
+   */
+  async saveGenerated(userId: string, draft: TopicContent, request: string): Promise<Topic> {
+    return toTopic(await this.topics.createOwn(userId, { ...draft, request }));
+  }
+
   /** Replaces an own topic; reviews if content changed (FR-021, FR-022). */
   async updateOwn(userId: string, id: string, body: CreateTopicRequest): Promise<Topic> {
     const existing = Uuid.safeParse(id).success ? await this.topics.findVisible(id, userId) : null;

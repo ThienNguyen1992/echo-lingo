@@ -7,6 +7,8 @@ import {
   ROUTING_KEYS,
   SESSION_PAGE_SIZE,
   Uuid,
+  WEAKNESS_LIMITS,
+  WeaknessKey,
 } from '@echo-lingo/contracts';
 import type {
   CreateSessionRequest,
@@ -22,6 +24,7 @@ import type {
 } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
 import { Injectable, Logger } from '@nestjs/common';
+import { z } from 'zod';
 
 import { OutboxRelay } from '../events/outbox-relay';
 import { ImageFinder } from '../images/image-finder';
@@ -64,6 +67,23 @@ import { toDetail, toSessionReport, toSummary } from './session-view';
 /** FR-001: time the partner has to write the opener before the session starts without one. */
 export const OPENER_BUDGET_MS = 15_000;
 
+/** data-model.md `sessions.weakness_focus`: 1-2 closed names, no duplicates, never a sentence. */
+const WeaknessFocus = z
+  .array(WeaknessKey)
+  .min(1)
+  .max(WEAKNESS_LIMITS.maxFocusKeys)
+  .refine((keys) => new Set(keys).size === keys.length, 'weakness keys must be different');
+
+/** What only the server can set on a new session; `POST /sessions` never passes it. */
+export interface CreateSessionOptions {
+  /** Feature 014: the weak points this practice session was made for. */
+  weaknessFocus?: WeaknessKey[];
+}
+
+function checkedFocus(options?: CreateSessionOptions): WeaknessKey[] | undefined {
+  return WeaknessFocus.optional().parse(options?.weaknessFocus);
+}
+
 /** Starting and reading conversations (contracts/conversation-api.md "REST"). */
 @Injectable()
 export class SessionsService {
@@ -95,7 +115,12 @@ export class SessionsService {
    * the topic), then asks the partner for the opener (Message seq 1). If the model fails, the
    * session still starts and the answer carries `openerError`; the learner can write first.
    */
-  async create(userId: string, request: CreateSessionRequest): Promise<SessionDetail> {
+  async create(
+    userId: string,
+    request: CreateSessionRequest,
+    options?: CreateSessionOptions,
+  ): Promise<SessionDetail> {
+    const weaknessFocus = checkedFocus(options);
     const strategy = this.modes.get(request.mode);
     const level = await this.learners.level(userId);
     const topic = 'topicId' in request ? await this.topicFor(userId, request) : null;
@@ -108,6 +133,7 @@ export class SessionsService {
       cefrLevel: level,
       promptVersion: this.bundle.versionFor(request.mode),
       startedAt,
+      weaknessFocus,
       plan: newPlan(request, topicSnapshot, startedAt),
       ...(topic && topicSnapshot ? { topicId: topic.id, topicSnapshot } : {}),
       ...(imageTheme ? { imageTheme } : {}),
@@ -116,6 +142,12 @@ export class SessionsService {
     const wantsPicture = strategy.opensWithPicture && imageTheme !== null && imageTheme !== 'own';
     const opening = wantsPicture ? await this.openings.find(session.id, userId, imageTheme) : null;
     return this.writeOpener(session, strategy, openerContext(session, strategy, opening), opening);
+  }
+
+  /** Feature 014: the open practice session the learner started at or after `since`, if any (R9). */
+  async findRecentPractice(userId: string, since: Date): Promise<SessionDetail | null> {
+    const session = await this.sessions.findRecentPractice(userId, since);
+    return session ? this.get(userId, session.id) : null;
   }
 
   /** Asks the partner for the opener and stores it; a model failure still starts the session (FR-001). */

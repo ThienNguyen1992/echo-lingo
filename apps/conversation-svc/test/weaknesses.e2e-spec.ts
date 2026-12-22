@@ -1,10 +1,17 @@
 import { randomUUID } from 'node:crypto';
 
-import { USER_ID_HEADER, WeaknessProfile } from '@echo-lingo/contracts';
+import {
+  ErrorResponse,
+  PracticePreview,
+  SessionDetail,
+  USER_ID_HEADER,
+  WeaknessProfile,
+} from '@echo-lingo/contracts';
 import type { MistakeCategory } from '@echo-lingo/contracts';
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
 
+import { FAKE_STRUCTURED_TRIGGERS } from '../src/llm/fake-structured.llm';
 import type { FakeHistoryEntry } from '../src/weaknesses/fake-weakness-history.repository';
 
 import { createTestApp } from './support/test-app';
@@ -94,5 +101,94 @@ describe('GET /weaknesses', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+// T022 (feature 014, US2): the preview and the start over HTTP (contracts/rest-and-errors.md).
+describe('practice preview and start', () => {
+  let t: TestApp;
+
+  beforeAll(async () => {
+    t = await createTestApp({ TOPIC_GENERATIONS_PER_DAY: '1' });
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+  beforeEach(() => {
+    t.reviewWords.available = ['reserve'];
+    t.reviewWords.reads = [];
+  });
+
+  const http = () => request(t.app.getHttpServer());
+  const preview = (owner: string) =>
+    http().get('/weaknesses/practice/preview').set(USER_ID_HEADER, owner);
+  const start = (owner: string, body: object = {}) =>
+    http().post('/weaknesses/practice').set(USER_ID_HEADER, owner).send(body);
+
+  it('previews with the contract shape and no-store, and creates nothing', async () => {
+    const learner = randomUUID();
+    t.weaknessHistory.replace(sessions(learner, 3, 'tense'));
+    const res = await preview(learner).expect(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(PracticePreview.parse(res.body)).toMatchObject({
+      canStart: true,
+      focus: [{ key: 'tense', nameVi: 'Thì của động từ' }],
+      reviewWords: ['reserve'],
+    });
+    expect(t.store.sessions.size).toBe(0);
+    expect([...t.store.topics.values()].filter((row) => row.kind === 'own')).toHaveLength(0);
+    expect(t.store.topicGenerations).toHaveLength(0);
+
+    const empty = await preview(randomUUID()).expect(200);
+    expect(PracticePreview.parse(empty.body)).toMatchObject({ canStart: false, focus: [] });
+  });
+
+  it('starts with 201, repeats with 200, and keeps the practice to its owner (FR-024)', async () => {
+    const [learner, other] = [randomUUID(), randomUUID()];
+    t.weaknessHistory.replace(sessions(learner, 3, 'tense'));
+    const res = await start(learner, { lengthMin: 10 }).expect(201);
+    expect(res.headers['cache-control']).toBe('no-store');
+    const session = SessionDetail.parse(res.body);
+    expect(session).toMatchObject({ mode: 'custom', status: 'open' });
+
+    const repeat = await start(learner).expect(200);
+    expect(SessionDetail.parse(repeat.body).id).toBe(session.id);
+
+    const topicId = t.store.sessions.get(session.id)?.topicId;
+    await http().get(`/topics/${topicId}`).set(USER_ID_HEADER, learner).expect(200);
+    await http().get(`/topics/${topicId}`).set(USER_ID_HEADER, other).expect(404);
+    await http().get(`/sessions/${session.id}`).set(USER_ID_HEADER, other).expect(404);
+    await start(other).expect(409);
+  });
+
+  it('answers the error codes of the contract', async () => {
+    const codeOf = async (call: request.Test, status: number) =>
+      ErrorResponse.parse((await call.expect(status)).body).code;
+    const learner = randomUUID();
+    t.weaknessHistory.replace([]);
+    expect(await codeOf(start(learner), 409)).toBe('NO_WEAKNESS');
+
+    const refused = sessions(learner, 3, 'tense').map((entry) => ({
+      ...entry,
+      corrections: (entry.corrections ?? []).map((correction) => ({
+        ...correction,
+        original: `${FAKE_STRUCTURED_TRIGGERS.REJECT}hate`,
+      })),
+    }));
+    t.weaknessHistory.replace(refused);
+    expect(await codeOf(start(learner), 422)).toBe('TOPIC_REJECTED');
+    // The refusal used the only generation of the day.
+    expect(await codeOf(start(learner), 429)).toBe('TOPIC_LIMIT_REACHED');
+    expect([...t.store.sessions.values()].some((row) => row.userId === learner)).toBe(false);
+  });
+
+  it('refuses an unknown field, a wrong length and a request without a learner', async () => {
+    const learner = randomUUID();
+    t.weaknessHistory.replace(sessions(learner, 3, 'tense'));
+    await start(learner, { weaknessFocus: ['article'] }).expect(400);
+    await start(learner, { lengthMin: 7 }).expect(400);
+    await http().post('/weaknesses/practice').send({}).expect(401);
+    await http().get('/weaknesses/practice/preview').expect(401);
+    expect(t.reviewWords.reads).toEqual([]);
   });
 });

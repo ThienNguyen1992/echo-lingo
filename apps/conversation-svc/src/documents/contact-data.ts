@@ -39,6 +39,20 @@ export function findContactData(text: string): ContactDataMatch[] {
   return results;
 }
 
+/** What stands in for a removed address or number: no digits or `@`, so it never matches again. */
+const REDACTED = '[removed]';
+
+/**
+ * The text without its e-mail addresses and phone numbers (feature 014, FR-016): learner sentences
+ * are cleaned before a model sees them. Removes exactly what `findContactData` finds.
+ */
+export function redactContactData(text: string): string {
+  return [EMAIL_PATTERN, ...PHONE_PATTERNS].reduce(
+    (clean, pattern) => clean.replace(pattern, REDACTED),
+    text,
+  );
+}
+
 type DraftCheckFields = Pick<TopicDraft, 'title' | 'summaryVi' | 'scenario' | 'targetWords'>;
 
 /** True when any learner-facing field of a generated topic draft contains e-mail or phone data. */

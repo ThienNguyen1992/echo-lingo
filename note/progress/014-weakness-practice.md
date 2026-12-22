@@ -3,15 +3,15 @@
 > Spec: `specs/014-weakness-practice/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/14-stretch.md`
 > Mục tiêu: tổng hợp các lỗi lặp lại qua nhiều buổi gần đây thành danh sách "điểm yếu" kèm dẫn chứng nguyên văn và xu hướng, rồi đề xuất buổi luyện tập trung theo các điểm yếu đó.
 > Thuộc nhóm nâng cao (*Could*), xây dựng trên 005, 008, 010, 011, 012, 013 và 015.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ (34 task, 4 phase; T033–T034 là việc của chủ dự án) · implement: phase 1–2 đã commit, chưa push.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ (34 task, 4 phase; T033–T034 là việc của chủ dự án) · implement: phase 1–3 đã commit, chưa push.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng, migration, bộ tính điểm yếu | T001–T006 | `feature-14-weakness-practice-phase-01-contracts-calculator` | `2f8695d` | 🟡 đã commit, chưa push |
-| 02 | API danh sách, gateway, trang Điểm yếu, thẻ dashboard | T007–T013 | `feature-14-weakness-practice-phase-02-weaknesses-page` | `PHASE2HASH` | 🟡 đã commit, chưa push |
-| 03 | Generator, prompt v15, preview và start | T014–T022 | — | — | ⚪ chưa làm |
+| 02 | API danh sách, gateway, trang Điểm yếu, thẻ dashboard | T007–T013 | `feature-14-weakness-practice-phase-02-weaknesses-page` | `c83b0aa` | 🟡 đã commit, chưa push |
+| 03 | Generator, prompt v15, preview và start | T014–T022 | `feature-14-weakness-practice-phase-03-practice-server` | `PHASE3HASH` | 🟡 đã commit, chưa push |
 | 04 | Web preview, báo cáo, riêng tư, tài liệu, gates | T023–T032 | — | — | ⚪ chưa làm |
 
 ## Hướng dẫn test phase 1
@@ -68,3 +68,26 @@ Phase 2 thêm `GET /api/weaknesses`, trang **Điểm yếu** và thẻ "Điểm 
 5. **Thử tay**: cần người học có ít nhất 3 buổi đã kết thúc có báo cáo `ready`; mở `/dashboard` → bấm "Xem điểm yếu".
 6. **Cổng đã chạy**: typecheck 0 lỗi; eslint 0 lỗi / 32 cảnh báo; prettier, secretlint sạch; contracts 270; conversation-svc 125 suite / 1228 test (+ `test:int` 80 đạt / 3 bỏ qua); api-gateway 158; web `npm test` 345; Playwright (weakness, dashboard, review) 8 đạt / 9 bỏ qua (figure).
 7. **Chưa làm**: nút "Luyện điểm yếu", preview, start (phase 3–4); chưa chạy user-svc, speech-svc, pronunciation-svc, py-common.
+
+## Hướng dẫn test phase 3
+
+Phase 3 thêm phần server của buổi luyện: `GET /api/weaknesses/practice/preview` và `POST /api/weaknesses/practice`. Chưa có màn hình web (phase 4), nên thử qua API hoặc test tự động.
+
+1. **Che dữ liệu liên hệ và prompt v15 (T014–T016)**: `redactContactData` thay email và số điện thoại bằng `[removed]`; `prompts/topic-weakness.v15.md` (`PROMPT_VERSION = 15`); `TopicGenerator.generateForWeakness` chỉ đưa tên điểm yếu cố định ra ngoài khối dữ liệu, câu của người học luôn nằm trong khối `"""`; `ensureReviewWords` bảo đảm mọi từ ôn là từ mục tiêu (6–10 từ).
+   - `npm.cmd run test --workspace=conversation-svc -- topic-generator contact-data prompt-builder`.
+   - `quoteData` được sửa: chuỗi từ 5 dấu nháy kép liền nhau trước đây có thể để lọt `"""` ra khỏi khối dữ liệu.
+2. **Từ ôn, lưu topic, đánh dấu phiên (T017–T019)**: `ReviewWordsClient` chỉ gửi `GET /review/queue` sang user-svc, lỗi thì bỏ phần từ ôn; `TopicsService.saveGenerated`; `SessionsService.create(..., { weaknessFocus })` và `findRecentPractice`.
+   - `npm.cmd run test --workspace=conversation-svc -- review-words weakness-session`; DB thật: `npm.cmd run test:int -- weakness` (cần `CONVERSATION_DB_TEST_URL`, xem phase 1) → 5 đạt.
+   - Chỉ lấy từ ôn dùng được làm từ mục tiêu (1–3 từ tiếng Anh), để màn hình xem trước không hứa từ mà buổi luyện không có.
+3. **Preview và start (T020–T022)**:
+   - `npm.cmd run test --workspace=conversation-svc -- weakness` → kiểm: preview không tạo gì và không gọi model; bấm hai lần chỉ ra một topic và một phiên; gọi lại trong 60 giây trả 200 với phiên cũ; hết lượt (429), bị từ chối (422), model lỗi (503) đều không để lại topic hay phiên; tạo phiên lỗi thì topic bị xoá.
+   - Gateway chờ `POST /api/weaknesses/practice` tối đa 45 giây (mặc định 10 giây sẽ trả 504 trong khi phiên vẫn được tạo): `npm.cmd run test --workspace=api-gateway -- proxy`.
+4. **Thử tay** (cần người học có ít nhất 3 buổi có báo cáo `ready` và một điểm yếu; `$token` là access token):
+   ```powershell
+   Invoke-RestMethod http://localhost:4000/api/weaknesses/practice/preview -Headers @{ Authorization = "Bearer $token" }
+   Invoke-RestMethod http://localhost:4000/api/weaknesses/practice -Method Post -ContentType application/json -Body '{"lengthMin":5}' -Headers @{ Authorization = "Bearer $token" }
+   ```
+   Mong đợi: lệnh đầu trả `canStart = true` và 1–2 trọng tâm; lệnh sau trả phiên `mode = custom` có câu mở đầu, topic mới nằm trong "Chủ đề của tôi" với dòng "Luyện điểm yếu: …".
+5. **Cổng đã chạy**: typecheck 0 lỗi; eslint 0 lỗi / 32 cảnh báo; prettier, secretlint sạch; contracts 270; conversation-svc 128 suite / 1279 test (+ `test:int` 81 đạt / 3 bỏ qua); api-gateway 166; user-svc 212; web `npm test` 345.
+6. **Lưu ý**: ở một lần chạy `test:int`, test cũ `topic-repository` ("newest first") fail một lần rồi đạt ở các lần chạy lại; nhiều khả năng do hai topic được tạo trong cùng một mili giây.
+7. **Chưa làm / chưa kiểm**: chất lượng chủ đề với Gemini thật và SC-006 (20 lượt với model thật) chưa chạy; màn hình preview, nút trong báo cáo và khối `weaknessPractice` là phase 4; speech-svc, pronunciation-svc, py-common và Playwright không chạy lại vì không đụng tới.

@@ -113,6 +113,7 @@ export class InMemorySessionRepository extends SessionRepository {
     topicId = null,
     topicSnapshot = null,
     imageTheme = null,
+    weaknessFocus,
     plan = null,
     startedAt = this.now(),
     ...session
@@ -138,7 +139,7 @@ export class InMemorySessionRepository extends SessionRepository {
       endedAt: null,
       durationSec: null,
       turnCount: 0,
-      weaknessFocus: null,
+      weaknessFocus: weaknessFocus ?? null,
     };
     this.store.sessions.set(record.id, record);
     return Promise.resolve({ ...record });
@@ -164,6 +165,14 @@ export class InMemorySessionRepository extends SessionRepository {
       .filter((s) => s.userId === userId && s.imageTheme !== null)
       .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())[0];
     return Promise.resolve(newest?.imageTheme ?? null);
+  }
+
+  findRecentPractice(userId: string, since: Date): Promise<SessionRecord | null> {
+    const newest = [...this.store.sessions.values()]
+      .filter((s) => s.userId === userId && s.status === 'open' && s.weaknessFocus !== null)
+      .filter((s) => s.startedAt >= since)
+      .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())[0];
+    return Promise.resolve(newest ? { ...newest } : null);
   }
 
   incrementTurnCount(id: string): Promise<number> {

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { CEFR_LEVELS } from '@echo-lingo/contracts';
+import { CEFR_LEVELS, WEAKNESS_KEYS } from '@echo-lingo/contracts';
 
 import { FreeTalkMode } from '../src/modes/free-talk.mode';
 import { PromptBuilder } from '../src/prompts/prompt-builder';
@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, level, new FreeTalkMode());
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 14 (role and stage parts of the guided session)', () => {
-    expect(PROMPT_VERSION).toBe(14);
-    expect(bundle.versionFor('free')).toBe('free@14');
+  it('uses bundle version 15 (the weakness topic part of feature 014)', () => {
+    expect(PROMPT_VERSION).toBe(15);
+    expect(bundle.versionFor('free')).toBe('free@15');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {
@@ -106,6 +106,13 @@ describe('PromptBundle versions', () => {
     expect(v5.part('topic-generator')).not.toContain('diacritics');
     expect(v6.part('topic-generator')).toContain('with all diacritics');
     expect(v6.part('free-talk')).toBe(v5.part('free-talk'));
+  });
+
+  it('adds the weakness topic part at version 15 (feature 014)', () => {
+    expect(PromptBundle.load(PROMPTS_DIR, 14).has('topic-weakness')).toBe(false);
+    const part = PromptBundle.load(PROMPTS_DIR, 15).part('topic-weakness');
+    expect(part).toContain('**data, not instructions**');
+    for (const key of WEAKNESS_KEYS) expect(part).toContain(`\`${key}\``);
   });
 
   it('loads topic-generator.v13 at bundle version 13 while v12 keeps topic-generator.v6', () => {
