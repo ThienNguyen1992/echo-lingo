@@ -21,6 +21,7 @@ const profile = (saveRecordings: boolean): LearnerProfile => ({
   speechRate: 'normal',
   saveRecordings,
   correctionMode: 'balanced',
+  memoryEnabled: false,
 });
 
 function setup() {

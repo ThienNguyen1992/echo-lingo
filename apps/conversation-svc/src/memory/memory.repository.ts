@@ -37,8 +37,8 @@ export type MemoryChange = {
 );
 
 /**
- * Repository pattern for data-model.md memories (feature 016). Every method is limited to one
- * owner, so a learner can never reach another learner's memories (FR-016).
+ * Repository pattern for data-model.md memories (feature 016). Every method a learner's request
+ * reaches is limited to one owner, so nobody can reach another learner's memories (FR-016).
  */
 export abstract class MemoryRepository {
   /** Every memory of the learner, the one said last first. */
@@ -57,6 +57,11 @@ export abstract class MemoryRepository {
     changes: MemoryChange[],
     now: Date,
   ): Promise<boolean>;
+  /** Whether `saveForSession` was done for this session. */
+  abstract isDone(sessionId: string): Promise<boolean>;
+  /** Memories of any learner that still need a vector (research R10). */
+  abstract withoutVector(limit: number): Promise<{ id: string; text: string }[]>;
+  abstract setVector(id: string, vector: number[]): Promise<void>;
 }
 
 const toSql = (vector: number[]): string => JSON.stringify(vector);
@@ -122,6 +127,29 @@ export class PrismaMemoryRepository extends MemoryRepository {
       return true;
     });
   }
+
+  async isDone(sessionId: string): Promise<boolean> {
+    const where = { id: sessionId, memoriesMadeAt: { not: null } };
+    return (await this.prisma.session.count({ where })) > 0;
+  }
+
+  withoutVector(limit: number): Promise<{ id: string; text: string }[]> {
+    return this.prisma.$queryRaw`
+      SELECT id, text FROM memories WHERE embedding IS NULL ORDER BY created_at, id LIMIT ${limit}`;
+  }
+
+  setVector(id: string, vector: number[]): Promise<void> {
+    return saveVector(this.prisma, id, vector);
+  }
+}
+
+async function saveVector(
+  db: Prisma.TransactionClient,
+  id: string,
+  vector: number[],
+): Promise<void> {
+  await db.$executeRaw`
+    UPDATE memories SET embedding = ${toSql(vector)}::vector WHERE id = ${id}::uuid`;
 }
 
 async function apply(
@@ -153,8 +181,5 @@ async function apply(
     },
     select: { id: true },
   });
-  if (change.embedding) {
-    await tx.$executeRaw`
-      UPDATE memories SET embedding = ${toSql(change.embedding)}::vector WHERE id = ${id}::uuid`;
-  }
+  if (change.embedding) await saveVector(tx, id, change.embedding);
 }

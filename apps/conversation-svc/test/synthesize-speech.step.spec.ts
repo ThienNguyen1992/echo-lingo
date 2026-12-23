@@ -12,6 +12,7 @@ const PROFILE = {
   speechRate: 'slow',
   saveRecordings: false,
   correctionMode: 'balanced',
+  memoryEnabled: false,
 } as const;
 
 function context(voice = true): {

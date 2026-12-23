@@ -3,6 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { TOPIC_REFUSALS } from '@echo-lingo/contracts';
 
 import { fakeAnalysis } from './fake-analysis';
+import { fakeMemoryFacts } from './fake-memory-facts';
 import { LlmError } from './llm-provider';
 import { StructuredLlm } from './structured-llm';
 import type { StructuredRequest } from './structured-llm';
@@ -122,6 +123,7 @@ export class FakeStructuredLlm extends StructuredLlm {
     if (request.purpose === 'correction_analysis') return fakeAnalysis(request.input);
     if (request.purpose === 'report_analysis') return reportAnswer(text);
     if (request.purpose === 'report_practice') return practiceAnswer(text);
+    if (request.purpose === 'memory_facts') return fakeMemoryFacts(request.input);
     return topicAnswer(request, text);
   }
 

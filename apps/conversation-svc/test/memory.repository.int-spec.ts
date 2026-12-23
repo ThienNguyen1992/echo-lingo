@@ -178,6 +178,30 @@ describe('memory repository on PostgreSQL', () => {
     expect(await memories.search(userId, await vector(text), 3)).toEqual([]);
   });
 
+  it('says which sessions are done and fills in a missing vector (research R10)', async () => {
+    const userId = randomUUID();
+    const { sessionId, sourceMessageId } = await talk(userId);
+    await expect(memories.isDone(sessionId)).resolves.toBe(false);
+    const fact = { action: 'new', kind: 'other', text: 'Plays chess', embedding: null } as const;
+    await memories.saveForSession(
+      userId,
+      sessionId,
+      [{ ...fact, sourceMessageId, saidAt: NOW }],
+      NOW,
+    );
+    await expect(memories.isDone(sessionId)).resolves.toBe(true);
+
+    const id = (await memories.list(userId))[0]?.id ?? '';
+    await expect(memories.withoutVector(1000)).resolves.toContainEqual({ id, text: 'Plays chess' });
+    await memories.setVector(id, await vector('Plays chess'));
+    await expect(memories.withoutVector(1000)).resolves.not.toContainEqual(
+      expect.objectContaining({ id }),
+    );
+    await expect(memories.search(userId, await vector('chess'), 3)).resolves.toMatchObject([
+      { id },
+    ]);
+  });
+
   it('over the limit, the memory longest not said or used goes', async () => {
     const userId = randomUUID();
     const texts = Array.from({ length: MAX_MEMORIES }, (_, i) => `Fact ${i}`);

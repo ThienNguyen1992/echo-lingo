@@ -14,6 +14,7 @@ const PROFILE = {
   speechRate: 'normal',
   saveRecordings: false,
   correctionMode: 'balanced',
+  memoryEnabled: false,
 } as const;
 
 function context(recording: string): TurnContext {

@@ -9,6 +9,7 @@ import { EventsModule } from './events/events.module';
 import { healthIndicators } from './health/health.config';
 import { LearnersModule } from './learners/learners.module';
 import { LlmModule } from './llm/llm.module';
+import { MemoryModule } from './memory/memory.module';
 import { ModesModule } from './modes/modes.module';
 import { PersistenceModule } from './persistence/persistence.module';
 import { PromptsModule } from './prompts/prompts.module';
@@ -44,6 +45,7 @@ export const DEFAULT_PORT = 4002;
     ReportsModule,
     SessionsModule,
     WeaknessesModule,
+    MemoryModule,
     TurnsModule,
   ],
 })

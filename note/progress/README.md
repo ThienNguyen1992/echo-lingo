@@ -24,7 +24,7 @@
 | [013 custom-topic-documents](013-custom-topic-documents.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 3 / 3 | 17 / 19 | 🟡 phase 1–3 (`50c84aa`, `4cc2dfc`, `90da993`) đã push 2026-12-20; còn T018–T019 cần owner |
 | [014 weakness-practice](014-weakness-practice.md) | specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ | 4 / 4 | 32 / 34 | 🟡 phase 1 (`2f8695d`), phase 2 (`c83b0aa`), phase 3 (`8405ab2`), phase 4 (`8b610a1`) đã push 2026-12-22; đã chạy tay quickstart; còn T033–T034 của owner |
 | [015 account-deletion](015-account-deletion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 3 / 3 | 18 / 19 | 🟡 3 phase đã push 2026-12-20 (`ea2b14d`, `04aed09`, `7bed43f`); T018 xong 2026-12-22; còn T019 của owner |
-| [016 learner-memory](016-learner-memory.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 0 / 6 | 16 / 44 | 🟡 phase 1 (`c6716d9`) và phase 2 đã commit, chưa push; còn T009 (đo bằng `gemini-2.5-flash`) và T013 (sửa `.env` sang cổng 5434) |
+| [016 learner-memory](016-learner-memory.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 1 / 6 | 24 / 44 | 🟡 phase 1 (`c6716d9`), phase 2 (`65460fb`) và phase 3 đã commit, chưa push; còn T009 (đo bằng `gemini-2.5-flash`) và T013 (sửa `.env` sang cổng 5434) |
 
 Ký hiệu: ✅ xong và đã push · 🟡 đang làm · ⚪ chưa làm.
 

@@ -10,6 +10,8 @@ import { ImageFinder } from '../../src/images/image-finder';
 import { LearnerProfileClient } from '../../src/learners/learner-profile.client';
 import type { LearnerProfile } from '../../src/learners/learner-profile.client';
 import { Clock } from '../../src/mc/clock';
+import { FakeTextEmbedder } from '../../src/memory/fake-text-embedder';
+import { TextEmbedder } from '../../src/memory/text-embedder';
 import { MemoryRecordingStorage } from '../../src/recordings/memory-recording.storage';
 import { RecordingStorage } from '../../src/recordings/recording-storage';
 import { FakeSpeechClient } from '../../src/speech/fake-speech.client';
@@ -34,6 +36,7 @@ export class FakeLearnerProfileClient {
   speechRate: SpeechRate = 'normal';
   saveRecordings = false;
   correctionMode: CorrectionMode = 'balanced';
+  memoryEnabled = false;
 
   level(): Promise<CefrLevel> {
     return Promise.resolve(this.currentLevel);
@@ -46,6 +49,7 @@ export class FakeLearnerProfileClient {
       speechRate: this.speechRate,
       saveRecordings: this.saveRecordings,
       correctionMode: this.correctionMode,
+      memoryEnabled: this.memoryEnabled,
     });
   }
 }
@@ -140,6 +144,8 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     .useValue(events)
     .overrideProvider(Clock)
     .useValue(clock)
+    .overrideProvider(TextEmbedder)
+    .useValue(new FakeTextEmbedder())
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
     .overrideProvider(AmqpConnectionManager)
     .useValue(new AmqpConnectionManager());

@@ -1,6 +1,7 @@
 'use client';
 
 import { LogOut } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { ModePicker } from '@/components/corrections/mode-picker';
@@ -9,6 +10,7 @@ import { DeleteAccountSection } from '@/components/settings/delete-account-secti
 import { PasswordForm } from '@/components/settings/password-form';
 import { PreferencesForm } from '@/components/settings/preferences-form';
 import { useAuth } from '@/lib/auth/auth-provider';
+import { MEMORY_COPY } from '@/lib/memory/copy';
 
 /** T053: the learner's settings — preferences, password and sign-out. */
 export function SettingsView() {
@@ -35,6 +37,18 @@ export function SettingsView() {
           ngay trong lúc trò chuyện.
         </p>
         <ModePicker />
+      </section>
+      <section aria-labelledby="memories" className="flex flex-col gap-4 border-t pt-6">
+        <h2 id="memories" className="text-lg font-semibold">
+          {MEMORY_COPY.pageTitle}
+        </h2>
+        <p className="text-sm text-muted-foreground">{MEMORY_COPY.settingsHint}</p>
+        <Link
+          href="/settings/memories"
+          className="w-fit rounded-lg border bg-card px-4 py-2 text-sm hover:bg-accent"
+        >
+          {MEMORY_COPY.settingsLink}
+        </Link>
       </section>
       <section aria-labelledby="avatar-setting" className="flex flex-col gap-4 border-t pt-6">
         <h2 id="avatar-setting" className="text-lg font-semibold">

@@ -5,6 +5,8 @@ import type { ImageStoredTheme, ReportFailureKind } from '@echo-lingo/contracts'
 import { OutboxRepository } from '@echo-lingo/nest-common/messaging';
 import type { OutboxRecord } from '@echo-lingo/nest-common/messaging';
 
+import { MemoryRepository } from '../../src/memory/memory.repository';
+import type { FoundMemory, MemoryChange, MemoryRecord } from '../../src/memory/memory.repository';
 import { LearnerDataRepository } from '../../src/persistence/learner-data.repository';
 import type { ErasedRows } from '../../src/persistence/learner-data.repository';
 import {
@@ -71,6 +73,8 @@ import type { NewWordUse } from '../../src/vocabulary/word-use.repository';
  * `seq` per session, newest-first paging). Lets the HTTP tests run without PostgreSQL; the Prisma
  * adapters run against a real database in the compose stack (CI docker job).
  */
+type StoredMemory = MemoryRecord & { userId: string; embedding: number[] | null };
+
 export class InMemoryStore {
   sessions = new Map<string, SessionRecord>();
   messages: MessageRecord[] = [];
@@ -82,6 +86,9 @@ export class InMemoryStore {
   videos: MessageVideoRecord[] = [];
   images: MessageImageRecord[] = [];
   reports = new Map<string, SessionReportRecord>();
+  memories: StoredMemory[] = [];
+  /** Sessions whose memories were made (`sessions.memories_made_at`). */
+  remembered = new Set<string>();
 
   messagesOf(sessionId: string): MessageRecord[] {
     return this.messages.filter((m) => m.sessionId === sessionId).sort((a, b) => a.seq - b.seq);
@@ -847,8 +854,81 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [MessageImageRepository, new InMemoryMessageImageRepository(store)],
       [SessionReportRepository, new InMemorySessionReportRepository(store)],
       [LearnerDataRepository, new InMemoryLearnerDataRepository(store)],
+      [MemoryRepository, new InMemoryMemoryRepository(store)],
     ] as const,
   };
+}
+
+/** Feature 016: the rules of `PrismaMemoryRepository` without its search order and its limit of 100. */
+export class InMemoryMemoryRepository extends MemoryRepository {
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  list(userId: string): Promise<MemoryRecord[]> {
+    const own = this.store.memories.filter((m) => m.userId === userId);
+    return Promise.resolve(
+      own
+        .sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime())
+        .map(({ id, kind, text, sessionId, lastSeenAt, source }) => ({
+          id,
+          kind,
+          text,
+          sessionId,
+          lastSeenAt,
+          source,
+        })),
+    );
+  }
+
+  delete(userId: string, id: string): Promise<boolean> {
+    const before = this.store.memories.length;
+    this.store.memories = this.store.memories.filter((m) => m.id !== id || m.userId !== userId);
+    return Promise.resolve(this.store.memories.length < before);
+  }
+
+  async search(userId: string, _vector: number[], limit: number): Promise<FoundMemory[]> {
+    return (await this.list(userId)).slice(0, limit);
+  }
+
+  saveForSession(userId: string, sessionId: string, changes: MemoryChange[]): Promise<boolean> {
+    const { store } = this;
+    if (!store.sessions.has(sessionId) || store.remembered.has(sessionId)) {
+      return Promise.resolve(false);
+    }
+    store.remembered.add(sessionId);
+    for (const change of changes) {
+      const source = store.messages.find((m) => m.id === change.sourceMessageId)?.content ?? '';
+      const seen = { sessionId, source, lastSeenAt: change.saidAt };
+      if (change.action === 'repeat') {
+        store.memories = store.memories.map((m) =>
+          m.id === change.existingId ? { ...m, ...seen } : m,
+        );
+        continue;
+      }
+      if (change.action === 'replace') {
+        store.memories = store.memories.filter((m) => m.id !== change.existingId);
+      }
+      const { kind, text, embedding } = change;
+      store.memories.push({ id: randomUUID(), userId, kind, text, embedding, ...seen });
+    }
+    return Promise.resolve(true);
+  }
+
+  isDone(sessionId: string): Promise<boolean> {
+    return Promise.resolve(this.store.remembered.has(sessionId));
+  }
+
+  withoutVector(limit: number): Promise<{ id: string; text: string }[]> {
+    return Promise.resolve(this.store.memories.filter((m) => !m.embedding).slice(0, limit));
+  }
+
+  setVector(id: string, vector: number[]): Promise<void> {
+    this.store.memories = this.store.memories.map((m) =>
+      m.id === id ? { ...m, embedding: vector } : m,
+    );
+    return Promise.resolve();
+  }
 }
 
 /** Feature 015: the in-memory twin of `PrismaLearnerDataRepository`, with the same cascade. */
@@ -878,6 +958,7 @@ export class InMemoryLearnerDataRepository extends LearnerDataRepository {
     store.images = store.images.filter((i) => !messageIds.has(i.messageId));
     store.wordUses = store.wordUses.filter((w) => !sessionIds.has(w.sessionId));
     store.mistakes = store.mistakes.filter((m) => !sessionIds.has(m.sessionId));
+    store.memories = store.memories.filter((m) => !sessionIds.has(m.sessionId));
     const topicIds = [...store.topics.values()]
       .filter((t) => t.ownerId === userId)
       .map((t) => t.id);

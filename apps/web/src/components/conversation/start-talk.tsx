@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { SessionLengthPicker } from '@/components/conversation/session-length-picker';
 import { ModePicker } from '@/components/corrections/mode-picker';
 import { ImageTalkCard } from '@/components/images/image-talk-card';
+import { MemoryQuestion } from '@/components/memory/memory-question';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
 import { currentSessionLength } from '@/lib/mc/session-length';
@@ -23,6 +24,7 @@ export function StartTalk() {
         <h1 className="text-3xl font-bold tracking-tight">Luyện nói</h1>
         <p className="text-muted-foreground">Chọn cách bạn muốn trò chuyện với người bạn AI.</p>
       </header>
+      <MemoryQuestion />
       <ModePicker />
       <SessionLengthPicker />
       <div className="grid gap-4 md:grid-cols-3">

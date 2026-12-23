@@ -19,6 +19,8 @@ export interface LearnerProfile {
   saveRecordings: boolean;
   /** Feature 012: how the partner's corrections are shown, read on every turn (Balanced if unset). */
   correctionMode: CorrectionMode;
+  /** Feature 016: only a "yes" counts, so false while the learner was not asked. */
+  memoryEnabled: boolean;
 }
 
 /**
@@ -61,7 +63,7 @@ export class LearnerProfileClient {
     }
     const me = Me.safeParse(await response.json());
     if (!me.success) throw unavailable();
-    const { cefrLevel, preferredVoice, speechRate, saveRecordings, correctionMode } =
+    const { cefrLevel, preferredVoice, speechRate, saveRecordings, correctionMode, memoryEnabled } =
       me.data.profile;
     return {
       cefrLevel: cefrLevel ?? FALLBACK_LEVEL,
@@ -69,6 +71,7 @@ export class LearnerProfileClient {
       speechRate,
       saveRecordings,
       correctionMode,
+      memoryEnabled: memoryEnabled ?? false,
     };
   }
 }

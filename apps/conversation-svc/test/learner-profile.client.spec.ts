@@ -14,6 +14,7 @@ function me(
     speechRate?: string;
     saveRecordings?: boolean;
     correctionMode?: string;
+    memoryEnabled?: boolean | null;
   } = {},
 ) {
   return {
@@ -91,9 +92,24 @@ describe('LearnerProfileClient.profile (feature 004)', () => {
       speechRate: 'slow',
       saveRecordings: true,
       correctionMode: 'balanced',
+      memoryEnabled: false,
     });
     expect(requests).toHaveLength(1);
   });
+
+  it.each([
+    [true, true],
+    [false, false],
+    [null, false],
+  ])(
+    'memory %p in the profile counts as %p: never on without a yes (FR-015)',
+    async (saved, on) => {
+      const { client } = clientAnswering(() =>
+        Promise.resolve(Response.json(me('B1', { memoryEnabled: saved }))),
+      );
+      await expect(client.profile(USER_ID)).resolves.toMatchObject({ memoryEnabled: on });
+    },
+  );
 
   it('does not cache: a profile change applies to the next turn', async () => {
     let answer = me('B1', { speechRate: 'normal' });

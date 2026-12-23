@@ -17,8 +17,8 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
 
 describe('PromptBuilder.standard for each CEFR level', () => {
   it('uses bundle version 16 (a picture asked for, or a place first named, is shown)', () => {
-    expect(PROMPT_VERSION).toBe(16);
-    expect(bundle.versionFor('free')).toBe('free@16');
+    expect(PROMPT_VERSION).toBe(17);
+    expect(bundle.versionFor('free')).toBe('free@17');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {

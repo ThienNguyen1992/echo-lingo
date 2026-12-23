@@ -1,6 +1,7 @@
 import { OutboxRepository } from '@echo-lingo/nest-common/messaging';
 import { Global, Module } from '@nestjs/common';
 
+import { MemoryRepository, PrismaMemoryRepository } from '../memory/memory.repository';
 import { PrismaTopicGenerationRepository } from '../topics/prisma-topic-generation.repository';
 import { PrismaTopicRepository } from '../topics/prisma-topic.repository';
 import { TopicGenerationRepository } from '../topics/topic-generation.repository';
@@ -49,6 +50,8 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     { provide: LearnerDataRepository, useClass: PrismaLearnerDataRepository },
     // Feature 014.
     { provide: WeaknessHistoryRepository, useClass: PrismaWeaknessHistoryRepository },
+    // Feature 016.
+    { provide: MemoryRepository, useClass: PrismaMemoryRepository },
   ],
   exports: [
     SessionRepository,
@@ -63,6 +66,7 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     SessionReportRepository,
     LearnerDataRepository,
     WeaknessHistoryRepository,
+    MemoryRepository,
   ],
 })
 export class PersistenceModule {}
