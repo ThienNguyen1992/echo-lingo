@@ -8,6 +8,7 @@ export * from './errors.js';
 export * from './events/index.js';
 export * from './health.js';
 export * from './image.js';
+export * from './memory.js';
 export * from './pronunciation.js';
 export * from './report.js';
 export * from './review.js';

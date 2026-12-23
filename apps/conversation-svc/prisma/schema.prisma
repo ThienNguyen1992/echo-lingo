@@ -92,43 +92,46 @@ enum MessageState {
 
 /// data-model.md Session — one practice conversation of one learner.
 model Session {
-  id            String           @id @default(uuid()) @db.Uuid
-  userId        String           @map("user_id") @db.Uuid
-  mode          ConversationMode
-  status        SessionStatus    @default(open)
+  id               String           @id @default(uuid()) @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  mode             ConversationMode
+  status           SessionStatus    @default(open)
   /// Learner level when the session started; never changes (FR-009).
-  cefrLevel     CefrLevel        @map("cefr_level")
+  cefrLevel        CefrLevel        @map("cefr_level")
   /// Persona instructions bundle, e.g. `free-talk@1` (FR-013).
-  promptVersion String           @map("prompt_version")
-  startedAt     DateTime         @default(now()) @map("started_at") @db.Timestamptz(3)
-  endedAt       DateTime?        @map("ended_at") @db.Timestamptz(3)
-  durationSec   Int?             @map("duration_sec")
+  promptVersion    String           @map("prompt_version")
+  startedAt        DateTime         @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt          DateTime?        @map("ended_at") @db.Timestamptz(3)
+  durationSec      Int?             @map("duration_sec")
   /// Learner messages answered with a complete or stopped reply.
-  turnCount     Int              @default(0) @map("turn_count")
+  turnCount        Int              @default(0) @map("turn_count")
   /// Feature 005: the topic it was started from; null for free talk or once the topic is deleted.
-  topicId       String?          @map("topic_id") @db.Uuid
+  topicId          String?          @map("topic_id") @db.Uuid
   /// Feature 005: copy of the topic when the session started (TopicSnapshot); never changes.
-  topicSnapshot Json?            @map("topic_snapshot")
+  topicSnapshot    Json?            @map("topic_snapshot")
   /// Feature 007: the theme of an Image talk (a theme id or `own`; a surprise is stored as the theme it became);
   /// null for every other mode. Never changes.
-  imageTheme    String?          @map("image_theme") @db.VarChar(24)
+  imageTheme       String?          @map("image_theme") @db.VarChar(24)
   /// Feature 009 (data-model.md sessions): the guided plan. All of `lengthMin`, `partnerRole`, `mcStage`
   /// and `mcStageStartedAt` are null (a session from before the plan) or all are set (CHECK in 0012).
-  lengthMin         Int?      @map("length_min") @db.SmallInt
-  partnerRole       String?   @map("partner_role") @db.VarChar(16)
-  mcStage           String?   @map("mc_stage") @db.VarChar(12)
+  lengthMin        Int?             @map("length_min") @db.SmallInt
+  partnerRole      String?          @map("partner_role") @db.VarChar(16)
+  mcStage          String?          @map("mc_stage") @db.VarChar(12)
   /// Replies stored as complete in the current stage; back to 0 when the stage changes.
-  mcStageTurns      Int       @default(0) @map("mc_stage_turns") @db.SmallInt
-  mcStageStartedAt  DateTime? @map("mc_stage_started_at") @db.Timestamptz(3)
-  warmupSkipped     Boolean   @default(false) @map("warmup_skipped")
+  mcStageTurns     Int              @default(0) @map("mc_stage_turns") @db.SmallInt
+  mcStageStartedAt DateTime?        @map("mc_stage_started_at") @db.Timestamptz(3)
+  warmupSkipped    Boolean          @default(false) @map("warmup_skipped")
   /// Feature 014 (data-model.md sessions.weakness_focus): 1–2 closed WeaknessKey values when
   /// created for weakness practice; null elsewhere (CHECK in 0013_weakness_focus).
-  weaknessFocus     Json?     @map("weakness_focus")
-  topic         Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
-  messages      Message[]
-  wordUses      TargetWordUse[]
-  mistakes      Mistake[]
-  report        SessionReport?
+  weaknessFocus    Json?            @map("weakness_focus")
+  /// Feature 016: set once, together with the memories of this session, also when it had none.
+  memoriesMadeAt   DateTime?        @map("memories_made_at") @db.Timestamptz(3)
+  topic            Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  messages         Message[]
+  wordUses         TargetWordUse[]
+  mistakes         Mistake[]
+  report           SessionReport?
+  memories         Memory[]
 
   @@index([userId, startedAt(sort: Desc)])
   @@map("sessions")
@@ -162,6 +165,7 @@ model Message {
   mistakes        Mistake[]
   videos          MessageVideo[]
   images          MessageImage[]
+  memories        Memory[]
 
   @@unique([sessionId, seq])
   @@map("messages")
@@ -235,34 +239,72 @@ model TargetWordUse {
 /// Feature 012 data-model.md Mistake — one problem found in one learner message, whether or not a
 /// card was shown. Never logged (FR-028); removed with its session or message.
 model Mistake {
-  id             String          @id @default(uuid()) @db.Uuid
-  sessionId      String          @map("session_id") @db.Uuid
-  messageId      String          @map("message_id") @db.Uuid
+  id               String          @id @default(uuid()) @db.Uuid
+  sessionId        String          @map("session_id") @db.Uuid
+  messageId        String          @map("message_id") @db.Uuid
   /// Order inside the message, from 0.
-  position       Int
-  kind           MistakeKind
-  category       MistakeCategory
-  changesMeaning Boolean         @map("changes_meaning")
+  position         Int
+  kind             MistakeKind
+  category         MistakeCategory
+  changesMeaning   Boolean         @map("changes_meaning")
   /// The part of the message that is wrong (1–300 characters, checked in the application).
-  wrong          String
+  wrong            String
   /// The whole message corrected (1–1000).
-  corrected      String
+  corrected        String
   /// A more natural way to say it (1–1000).
-  natural        String
+  natural          String
   /// Why, in Vietnamese (1–400).
-  explanationVi  String          @map("explanation_vi")
+  explanationVi    String          @map("explanation_vi")
   /// The correction mode in force when the message was sent.
-  mode           CorrectionMode
-  cardShown      Boolean         @default(false) @map("card_shown")
-  dismissedAt    DateTime?       @map("dismissed_at") @db.Timestamptz(3)
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  session        Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  message        Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  mode             CorrectionMode
+  cardShown        Boolean         @default(false) @map("card_shown")
+  dismissedAt      DateTime?       @map("dismissed_at") @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Feature 016: name of the broken rule; null on older mistakes and when the model gave none.
+  rule             String?         @db.VarChar(80)
+  /// Feature 016: the learner's earlier mistake with the same rule, shown under the card.
+  similarMistakeId String?         @map("similar_mistake_id") @db.Uuid
+  session          Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  message          Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  similarMistake   Mistake?        @relation("SimilarMistake", fields: [similarMistakeId], references: [id], onDelete: SetNull)
+  similarTo        Mistake[]       @relation("SimilarMistake")
 
   @@unique([messageId, position])
   @@index([sessionId, createdAt])
   @@index([sessionId, category])
   @@map("mistakes")
+}
+
+enum MemoryKind {
+  interest
+  work_study
+  goal
+  person
+  plan
+  other
+}
+
+/// Feature 016 data-model.md Memory — one lasting fact the learner told the partner. The source
+/// sentence is read from the message, never copied.
+model Memory {
+  id              String                      @id @default(uuid()) @db.Uuid
+  userId          String                      @map("user_id") @db.Uuid
+  kind            MemoryKind
+  text            String                      @db.VarChar(160)
+  sessionId       String                      @map("session_id") @db.Uuid
+  sourceMessageId String                      @map("source_message_id") @db.Uuid
+  /// pgvector; null until speech-svc made it. Read and written with raw SQL only (memory.repository.ts).
+  embedding       Unsupported("vector(384)")?
+  createdAt       DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Last time the learner said it.
+  lastSeenAt      DateTime                    @map("last_seen_at") @db.Timestamptz(3)
+  /// Last time it was given to the partner.
+  lastUsedAt      DateTime?                   @map("last_used_at") @db.Timestamptz(3)
+  session         Session                     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sourceMessage   Message                     @relation(fields: [sourceMessageId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lastSeenAt(sort: Desc)])
+  @@map("memories")
 }
 
 /// Feature 006 data-model.md MessageVideo — one video card under one partner message, shown again

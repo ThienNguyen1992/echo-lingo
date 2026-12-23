@@ -27,3 +27,6 @@ GRANT CONNECT, TEMPORARY ON DATABASE conversation_db TO conversation_svc;
 ALTER SCHEMA public OWNER TO user_svc;
 \connect conversation_db
 ALTER SCHEMA public OWNER TO conversation_svc;
+-- Learner memory (feature 016, ADR-0022). Only a superuser can create it; on a volume made before
+-- this line run it once by hand (docs/adr/0022-learner-memory-and-vector-search.md).
+CREATE EXTENSION IF NOT EXISTS vector;

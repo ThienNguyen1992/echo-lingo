@@ -30,6 +30,7 @@ const LEARNER: Me = {
     speechRate: 'normal',
     saveRecordings: true,
     correctionMode: 'balanced',
+    memoryEnabled: false,
     nativeLanguage: 'vi',
     avatarUrl: null,
     onboardingCompleted: true,

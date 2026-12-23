@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Redis, RabbitMQ and MinIO in Docker for `npm run dev:local` (ADR-0001, compose.infra.yml).
-// PostgreSQL is not started: the one installed on the machine is used (see `npm run db:migrate:local`).
+// Redis, RabbitMQ, MinIO and PostgreSQL with pgvector in Docker for `npm run dev:local` (ADR-0001, compose.infra.yml).
+// This PostgreSQL (port 5434) holds conversation_db, which needs pgvector (ADR-0022); user_db stays in the
+// one installed on the machine (see `npm run db:migrate:local`).
 //   npm run infra:up | infra:down | infra:ps
 // On Windows the commands run in WSL (`wsl -d $WSL_DISTRO`, default Ubuntu) with Docker Engine,
 // so Docker Desktop is not needed. Ports published inside WSL are reachable on Windows localhost.
 import { spawnSync } from 'node:child_process';
 
-const SERVICES = ['redis', 'rabbitmq', 'minio'];
+const SERVICES = ['postgres', 'redis', 'rabbitmq', 'minio'];
 const COMPOSE = ['compose', '--env-file', '.env', '-f', 'compose.yml', '-f', 'compose.infra.yml'];
 const DISTRO = process.env.WSL_DISTRO ?? 'Ubuntu';
 
@@ -44,5 +45,7 @@ for (const args of steps[action]) {
   }
 }
 if (action === 'up') {
-  console.log('Redis :6379, RabbitMQ :5672 (UI :15672), MinIO :9000 (console :9001) are ready.');
+  console.log(
+    'PostgreSQL :5434, Redis :6379, RabbitMQ :5672 (UI :15672), MinIO :9000 (console :9001) are ready.',
+  );
 }

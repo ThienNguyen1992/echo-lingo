@@ -28,6 +28,7 @@ const LEARNER: Me = {
     speechRate: 'normal',
     saveRecordings: true,
     correctionMode: 'fluency_first',
+    memoryEnabled: false,
     nativeLanguage: 'vi',
     avatarUrl: null,
     onboardingCompleted: true,

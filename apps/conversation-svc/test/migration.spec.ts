@@ -65,6 +65,13 @@ const PLAN_COLUMNS = [
 ];
 // Feature 014: 0013_weakness_focus adds one nullable jsonb column on Session.
 const WEAKNESS_FOCUS_COLUMNS = ['"weakness_focus" JSONB'];
+// T016 (feature 016): 0014_learner_memory adds the memories table, one column of Session, two of Mistake.
+const MEMORY_COLUMNS = [
+  '"memories_made_at" TIMESTAMPTZ(3)',
+  '"rule" VARCHAR(80)',
+  '"similar_mistake_id" UUID',
+];
+const MEMORY_STATEMENT = /"memories"|"MemoryKind"|"mistakes_similar_mistake_id_fkey"/;
 const WITH_UNAVAILABLE = `'pending', 'ready', 'short', 'unavailable'`;
 const WITHOUT_UNAVAILABLE = `'pending', 'ready', 'short'`;
 const isColumn = (line: string, columns: string[]) =>
@@ -87,7 +94,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init … 0013_weakness_focus)', () => {
+describe('prisma/migrations (0001_init … 0014_learner_memory)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -109,7 +116,7 @@ describe('prisma/migrations (0001_init … 0013_weakness_focus)', () => {
             !isColumn(line, REPORT_PRACTICE_COLUMNS) &&
             !isColumn(line, REPORT_RECENT_ONLY_COLUMNS) &&
             !isColumn(line, PLAN_COLUMNS) &&
-            !isColumn(line, WEAKNESS_FOCUS_COLUMNS),
+            !isColumn(line, [...WEAKNESS_FOCUS_COLUMNS, ...MEMORY_COLUMNS]),
         )
         .join('\n'),
     ).filter(
@@ -118,7 +125,8 @@ describe('prisma/migrations (0001_init … 0013_weakness_focus)', () => {
         !MISTAKE_STATEMENT.test(statement) &&
         !VIDEO_STATEMENT.test(statement) &&
         !IMAGE_STATEMENT.test(statement) &&
-        !REPORT_STATEMENT.test(statement),
+        !REPORT_STATEMENT.test(statement) &&
+        !MEMORY_STATEMENT.test(statement),
     );
     expect(statements(migration('0001_init'))).toEqual(withoutLater);
   });
@@ -181,8 +189,12 @@ describe('prisma/migrations (0001_init … 0013_weakness_focus)', () => {
 
   it('0004 adds exactly the mistake statements of the schema, plus its check rules', () => {
     const [header, ...rest] = migration('0004_corrections').split('-- Rules Prisma cannot express');
-    const schemaStatements = statements(expected).filter((statement) =>
-      MISTAKE_STATEMENT.test(statement),
+    const withoutLater = normalise(expected)
+      .split('\n')
+      .filter((line) => !isColumn(line, MEMORY_COLUMNS))
+      .join('\n');
+    const schemaStatements = statements(withoutLater).filter(
+      (statement) => MISTAKE_STATEMENT.test(statement) && !MEMORY_STATEMENT.test(statement),
     );
     expect([...statements(header ?? '')].sort()).toEqual([...schemaStatements].sort());
     const checks = rest.join('');
@@ -352,6 +364,23 @@ describe('prisma/migrations (0001_init … 0013_weakness_focus)', () => {
     expect(script).toBe(`ALTER TABLE "sessions" ADD COLUMN ${WEAKNESS_FOCUS_COLUMNS[0]};`);
     expect(normalise(expected)).toContain(`${WEAKNESS_FOCUS_COLUMNS[0]},`);
     expect(rest.join('')).toContain('ADD CONSTRAINT "sessions_weakness_focus_check" CHECK');
+  });
+
+  it('0014 adds pgvector, the memory columns and exactly the memory statements of the schema', () => {
+    const generated = statements(migration('0014_learner_memory'));
+    const others = generated.filter((statement) => !MEMORY_STATEMENT.test(statement));
+    expect(others.map((statement) => statement.replace(/\s+/g, ' '))).toEqual([
+      'CREATE EXTENSION IF NOT EXISTS vector;',
+      `ALTER TABLE "sessions" ADD COLUMN ${MEMORY_COLUMNS[0]};`,
+      `ALTER TABLE "mistakes" ADD COLUMN ${MEMORY_COLUMNS.slice(1).join(', ADD COLUMN ')};`,
+    ]);
+    for (const column of MEMORY_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
+    const memoryStatements = (all: string[]) => all.filter((s) => MEMORY_STATEMENT.test(s)).sort();
+    expect(memoryStatements(generated)).toEqual(memoryStatements(statements(expected)));
+    // Memories go with their session or message; losing an earlier mistake only removes the link.
+    const sql = migration('0014_learner_memory');
+    expect(sql.match(/"memories_\w+_fkey".* ON DELETE CASCADE/g)).toHaveLength(2);
+    expect(sql).toMatch(/"mistakes_similar_mistake_id_fkey".* ON DELETE SET NULL/);
   });
 
   it('0010 adds the practice and goal result columns, plus its check rules', () => {

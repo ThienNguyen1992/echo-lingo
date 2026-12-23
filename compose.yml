@@ -41,7 +41,10 @@ services:
   # ---------------------------------------------------------------- infrastructure ----------
   postgres:
     <<: *restart
-    image: postgres:16-alpine
+    # PostgreSQL 16 with pgvector (feature 016, ADR-0022).
+    build:
+      context: infra/docker
+      dockerfile: postgres.Dockerfile
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       # Read by infra/postgres/init.sql (\getenv) on the first start of an empty volume.

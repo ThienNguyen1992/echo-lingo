@@ -74,6 +74,14 @@ export const Correction = z.object({
   explanationVi: text(MISTAKE_LIMITS.explanationVi),
   /** The learner said "this is not a mistake". */
   dismissed: z.boolean(),
+  /** Feature 016: the learner's latest mistake of an earlier session that broke the same rule. */
+  earlier: z
+    .object({
+      said: text(MISTAKE_LIMITS.said),
+      corrected: text(MISTAKE_LIMITS.corrected),
+      at: z.iso.datetime(),
+    })
+    .optional(),
 });
 export type Correction = z.infer<typeof Correction>;
 

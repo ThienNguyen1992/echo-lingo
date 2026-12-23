@@ -22,6 +22,7 @@ export function toMe(user: UserWithProfile): Me {
       speechRate: profile.speechRate,
       saveRecordings: profile.saveRecordings,
       correctionMode: profile.correctionMode,
+      memoryEnabled: profile.memoryEnabled,
       nativeLanguage: 'vi',
       avatarUrl: profile.avatarUrl,
       onboardingCompleted: profile.onboardingCompleted,

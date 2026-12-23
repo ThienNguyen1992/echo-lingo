@@ -138,6 +138,10 @@ export interface MistakeRecord {
   /** The correction mode in force when the message was sent. */
   mode: CorrectionMode;
   cardShown: boolean;
+  /** Feature 016: name of the broken rule; null on older mistakes and when the model gave none. */
+  rule?: string | null;
+  /** Feature 016: the learner's earlier mistake with the same rule. */
+  similarMistakeId?: string | null;
   dismissedAt: Date | null;
   createdAt: Date;
 }

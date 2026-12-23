@@ -79,6 +79,8 @@ model Profile {
   saveRecordings      Boolean        @default(true) @map("save_recordings")
   /// Feature 012: Balanced until the learner chooses another mode.
   correctionMode      CorrectionMode @default(balanced) @map("correction_mode")
+  /// Feature 016: null = not asked yet, false = off, true = on.
+  memoryEnabled       Boolean?       @map("memory_enabled")
   nativeLanguage      String         @default("vi") @map("native_language") @db.VarChar(8)
   avatarUrl           String?        @map("avatar_url")
   onboardingCompleted Boolean        @default(false) @map("onboarding_completed")

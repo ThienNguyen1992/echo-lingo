@@ -38,6 +38,9 @@ infrastructure in Docker Engine inside WSL** (Docker Desktop is postponed to the
 | 3 | `npm run infra:up` | Redis, RabbitMQ, MinIO via `compose.infra.yml` (ports 6379, 5672, 9000 published); on Windows it runs `wsl -d Ubuntu -- docker compose …` |
 | 4 | `npm run dev:local` | every app with a watcher |
 
+**Update 2026-12-23 (ADR-0022)**: `npm run infra:up` also starts a PostgreSQL with pgvector on port **5434**. Only
+`conversation_db` lives there (`CONVERSATION_DB_URL`); `user_db` stays in the PostgreSQL of the host.
+
 One-time WSL setup: `sudo usermod -aG docker $USER` in Ubuntu, then `wsl --shutdown`.
 
 ## Alternatives considered (Phương án khác)

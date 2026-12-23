@@ -144,6 +144,7 @@ export class InMemoryUserRepository extends UserRepository {
       speechRate: 'normal',
       saveRecordings: true,
       correctionMode: 'balanced',
+      memoryEnabled: null,
       nativeLanguage: 'vi',
       avatarUrl: input.avatarUrl ?? null,
       onboardingCompleted: false,

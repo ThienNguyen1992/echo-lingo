@@ -21,6 +21,7 @@ const SIGNED_IN: AuthResponse = {
       speechRate: 'normal',
       saveRecordings: true,
       correctionMode: 'balanced',
+      memoryEnabled: false,
       nativeLanguage: 'vi',
       avatarUrl: null,
       onboardingCompleted: true,

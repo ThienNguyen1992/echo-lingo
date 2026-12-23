@@ -14,6 +14,7 @@ export type ProfileChanges = Partial<
     | 'speechRate'
     | 'saveRecordings'
     | 'correctionMode'
+    | 'memoryEnabled'
     | 'avatarUrl'
     | 'onboardingCompleted'
   >

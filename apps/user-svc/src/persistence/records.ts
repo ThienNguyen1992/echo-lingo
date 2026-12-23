@@ -31,6 +31,7 @@ export interface ProfileRecord {
   saveRecordings: boolean;
   /** Feature 012: Balanced by default. */
   correctionMode: CorrectionMode;
+  memoryEnabled: boolean | null;
   nativeLanguage: string;
   avatarUrl: string | null;
   onboardingCompleted: boolean;

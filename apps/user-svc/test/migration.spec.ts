@@ -46,10 +46,11 @@ describe('prisma/migrations', () => {
       ],
       { cwd: root, encoding: 'utf8', env: { ...process.env, PRISMA_HIDE_UPDATE_MESSAGE: '1' } },
     );
-    // 0003, 0004 and the ALTER TABLE part of 0005 add columns to earlier tables, so the diff from
+    // 0003, 0004, 0008 and the ALTER TABLE part of 0005 add columns to earlier tables, so the diff from
     // empty puts them inside CREATE TABLE. Keep 0005's new table/index/FK in the comparison.
     const laterColumns = [
       '"correction_mode"',
+      '"memory_enabled"',
       '"minutes"',
       '"sessions"',
       '"wpm_avg"',
@@ -69,7 +70,12 @@ describe('prisma/migrations', () => {
           '',
         );
     const committed = migrationFolders()
-      .filter((folder) => !['0003_correction_mode', '0004_session_progress'].includes(folder))
+      .filter(
+        (folder) =>
+          !['0003_correction_mode', '0004_session_progress', '0008_memory_setting'].includes(
+            folder,
+          ),
+      )
       .map((folder) => {
         const sql = read(`prisma/migrations/${folder}/migration.sql`);
         if (folder === '0005_session_wpm') return stripAlterDaily(sql);
@@ -161,6 +167,13 @@ describe('prisma/migrations', () => {
     );
     expect(sql).toContain('"pronunciation_group_scores_user_id_fkey"');
     expect(sql).not.toContain('"processed_events_user_id_fkey"');
+  });
+
+  // T015 (feature 016): no default, so every learner counts as not asked yet.
+  it('0008_memory_setting adds the nullable setting', () => {
+    expect(statements(read('prisma/migrations/0008_memory_setting/migration.sql'))).toEqual([
+      'ALTER TABLE "profiles" ADD COLUMN "memory_enabled" BOOLEAN',
+    ]);
   });
 
   // T002 (feature 015): the outbox that carries `user.deleted` out of the deleting transaction.

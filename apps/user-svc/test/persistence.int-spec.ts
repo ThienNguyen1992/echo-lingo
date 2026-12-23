@@ -41,6 +41,7 @@ describe('Prisma repositories on PostgreSQL', () => {
       speechRate: 'normal',
       saveRecordings: true,
       correctionMode: 'balanced',
+      memoryEnabled: null,
       nativeLanguage: 'vi',
       onboardingCompleted: false,
     });

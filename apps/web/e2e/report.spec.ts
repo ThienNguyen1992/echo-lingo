@@ -33,6 +33,7 @@ const LEARNER: Me = {
     speechRate: 'slow',
     saveRecordings: true,
     correctionMode: 'balanced',
+    memoryEnabled: false,
     nativeLanguage: 'vi',
     avatarUrl: null,
     onboardingCompleted: true,

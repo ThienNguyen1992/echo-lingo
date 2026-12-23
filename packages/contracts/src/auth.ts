@@ -84,6 +84,8 @@ export const UpdateProfileRequest = z
     speechRate: SpeechRate,
     saveRecordings: z.boolean(),
     correctionMode: CorrectionMode,
+    /** Feature 016: "Bật" or "Tắt"; there is no way back to "not asked". */
+    memoryEnabled: z.boolean(),
   })
   .partial();
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
@@ -123,6 +125,8 @@ export const Me = z.object({
     saveRecordings: z.boolean(),
     /** Feature 012: Balanced when the learner never chose (and for older payloads). */
     correctionMode: CorrectionMode.default(DEFAULT_CORRECTION_MODE),
+    /** Feature 016: null = the learner was not asked yet (and for older payloads). */
+    memoryEnabled: z.boolean().nullable().default(null),
     nativeLanguage: z.literal('vi'),
     avatarUrl: z.url().nullable(),
     onboardingCompleted: z.boolean(),

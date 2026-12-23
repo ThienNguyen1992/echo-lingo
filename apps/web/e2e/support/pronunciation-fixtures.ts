@@ -28,6 +28,7 @@ export const LEARNER: Me = {
     speechRate: 'normal',
     saveRecordings: false,
     correctionMode: 'balanced',
+    memoryEnabled: false,
     nativeLanguage: 'vi',
     avatarUrl: null,
     onboardingCompleted: true,

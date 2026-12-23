@@ -101,7 +101,7 @@ requests/minute per client), `UPSTREAM_UNAVAILABLE` (503) or `UPSTREAM_TIMEOUT` 
 | `media-svc`         | NestJS          | 4003 | no                           |
 | `speech-svc`        | FastAPI         | 8001 | no                           |
 | `pronunciation-svc` | FastAPI         | 8002 | no                           |
-| `postgres`          | PostgreSQL 16   | 5432 | no                           |
+| `postgres`          | PG 16, pgvector | 5432 | no                           |
 | `redis`             | Redis 7         | 6379 | no                           |
 | `rabbitmq`          | RabbitMQ 4      | 5672 | no                           |
 | `minio`             | MinIO (S3 API)  | 9000 | no                           |

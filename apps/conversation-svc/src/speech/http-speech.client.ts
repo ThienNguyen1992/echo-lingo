@@ -3,11 +3,12 @@ import type { TtsRequest } from '@echo-lingo/contracts';
 import { APP_CONFIG, ApiException, HTTP_CLIENT } from '@echo-lingo/nest-common';
 import type { HttpClient, HttpRequest } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import CircuitBreaker from 'opossum';
+import type CircuitBreaker from 'opossum';
 import { z } from 'zod';
 
 import type { ConversationConfig } from '../config/env.schema';
 
+import { failureReason, speechBreaker } from './speech-breaker';
 import { SpeechClient } from './speech-client';
 import type { SpeechCallOptions, SynthesizedSpeech } from './speech-client';
 
@@ -15,16 +16,6 @@ type SpeechConfig = Pick<
   ConversationConfig,
   'SPEECH_SVC_URL' | 'STT_TIMEOUT_MS' | 'TTS_TIMEOUT_MS'
 >;
-
-/** A 5xx from speech-svc: counts against the breaker (a 4xx is the learner's audio, not an outage). */
-class SpeechServerError extends Error {
-  constructor(readonly status: number) {
-    super(`speech-svc answered ${status}`);
-  }
-}
-
-const isAbort = (error: unknown): boolean =>
-  (error as { name?: unknown } | null)?.name === 'AbortError';
 
 /**
  * Adapter pattern: `SpeechClient` on speech-svc's HTTP API, through the shared `HttpClient`
@@ -43,16 +34,7 @@ export class HttpSpeechClient extends SpeechClient {
     @Inject(APP_CONFIG) private readonly config: SpeechConfig,
   ) {
     super();
-    this.breaker = new CircuitBreaker((request: HttpRequest) => this.send(request), {
-      timeout: false,
-      volumeThreshold: 5,
-      errorThresholdPercentage: 50,
-      resetTimeout: 15_000,
-      allowWarmUp: false,
-      errorFilter: isAbort,
-    });
-    this.breaker.on('open', () => this.logger.warn('speech circuit breaker opened'));
-    this.breaker.on('close', () => this.logger.log('speech circuit breaker closed'));
+    this.breaker = speechBreaker(http, this.logger, 'speech');
   }
 
   async transcribe(
@@ -128,23 +110,12 @@ export class HttpSpeechClient extends SpeechClient {
     return z.array(Voice).parse(await response.json());
   }
 
-  private async send(request: HttpRequest): Promise<Response> {
-    const response = await this.http.send(request);
-    if (response.status >= 500) {
-      await response.body?.cancel();
-      throw new SpeechServerError(response.status);
-    }
-    return response;
-  }
-
   private url(path: string): URL {
     return new URL(path, this.config.SPEECH_SVC_URL);
   }
 
   private logFailure(call: 'stt' | 'tts', error: unknown): void {
-    const open = (error as { code?: unknown } | null)?.code === 'EOPENBREAKER';
-    const reason = open ? 'circuit open' : error instanceof Error ? error.name : 'error';
-    this.logger.warn(`speech-svc ${call} failed: ${reason}`);
+    this.logger.warn(`speech-svc ${call} failed: ${failureReason(error)}`);
   }
 }
 

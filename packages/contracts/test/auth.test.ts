@@ -159,6 +159,7 @@ describe('Me', () => {
         speechRate: 'normal',
         saveRecordings: true,
         correctionMode: 'balanced',
+        memoryEnabled: null,
         nativeLanguage: 'vi',
         avatarUrl: null,
         onboardingCompleted: false,
@@ -167,7 +168,7 @@ describe('Me', () => {
     expect(Me.parse(me)).toEqual(me);
   });
 
-  it('reads an older payload without correctionMode as Balanced (feature 012)', () => {
+  it('reads an older payload: Balanced (feature 012), memory not asked yet (feature 016)', () => {
     const profile = {
       displayName: 'an',
       cefrLevel: null,
@@ -188,6 +189,7 @@ describe('Me', () => {
       profile,
     });
     expect(parsed.profile.correctionMode).toBe('balanced');
+    expect(parsed.profile.memoryEnabled).toBeNull();
   });
 });
 
@@ -197,6 +199,16 @@ describe('UpdateProfileRequest.correctionMode (feature 012)', () => {
       expect(UpdateProfileRequest.safeParse({ correctionMode: mode }).success).toBe(true);
     }
     expect(UpdateProfileRequest.safeParse({ correctionMode: 'strict' }).success).toBe(false);
+  });
+});
+
+describe('UpdateProfileRequest.memoryEnabled (feature 016)', () => {
+  it('accepts on and off, and no way back to "not asked"', () => {
+    for (const memoryEnabled of [true, false]) {
+      expect(UpdateProfileRequest.parse({ memoryEnabled })).toEqual({ memoryEnabled });
+    }
+    expect(UpdateProfileRequest.safeParse({ memoryEnabled: null }).success).toBe(false);
+    expect(UpdateProfileRequest.safeParse({ memoryEnabled: 'true' }).success).toBe(false);
   });
 });
 
