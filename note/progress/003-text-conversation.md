@@ -381,7 +381,7 @@ có 1 test cũ lỗi ngay sau build; chạy lại 2 lần đều 28/28 pass). 8.
   watcher Nest biên dịch) nên user-svc và conversation-svc khởi động với lỗi TS7016. Hai script `dev` của
   contracts và nest-common giờ dùng `tsup --watch --no-clean`; chạy lại `dev:local` thấy 0 lỗi.
 - **T086 — converge (2026-12-09)**: Converged, không thêm task (mọi FR/SC đều có code và test hoặc số đo).
-- **T083 — đo Gemini thật (2026-12-09)**: `gemini-2.5-flash`, `scripts/measure-conversation.mjs` (2 cấp A2/C1 × 20
+- **T083 — đo Gemini thật (2026-12-09)**: `gemini-2.5-flash` (từ 2026-12-01 Google trả lời bằng `gemini-3.5-flash-lite`), `scripts/measure-conversation.mjs` (2 cấp A2/C1 × 20
   câu, cách nhau 7 giây). SC-002: 37/38 lượt có chữ đầu trong 3 giây (97,4 %, trung vị 0,9 giây) → đạt. SC-004:
   38/40 câu ≤ 3 câu (95 %), 36/40 kết thúc bằng câu hỏi (90 %) → đạt. SC-005: 17/20 có dạng đã sửa (85 %), 0
   giảng ngữ pháp → đạt. SC-006: A2 ngắn hơn C1 ở 9/10 cặp (10,5 so với 14,6 từ/câu) → đạt. Chạy dồn (1,5

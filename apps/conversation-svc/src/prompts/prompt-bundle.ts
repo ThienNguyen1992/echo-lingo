@@ -44,8 +44,11 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   partner uses them, only while memory is on), feature 016; the other parts are unchanged.
  * - 18: `correction-analysis.v18.md` also names the broken rule, copied from the learner's earlier rules
  *   when it is the same one (feature 016, US3); the other parts are unchanged.
+ * - 19: `memory.v19.md` says what a planted instruction looks like, to use a memory that clearly fits, and
+ *   when a plan is over, after the measurement with the real model (feature 016, SC-004, SC-010); the other
+ *   parts are unchanged.
  */
-export const PROMPT_VERSION = 18;
+export const PROMPT_VERSION = 19;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

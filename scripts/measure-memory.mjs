@@ -4,7 +4,8 @@
 // finished step is added to OUT, so a run that meets the day's quota stops and the next one goes on.
 //   1. npm run build --workspace=conversation-svc; speech-svc with EMBED_ENGINE=onnx
 //   2. PARTS=words node scripts/measure-memory.mjs   the prompts and the search, about 110 requests (SC-001 to
-//      SC-004, SC-010). Reads GEMINI_API_KEY and LLM_MODEL_CHAT from .env.
+//      SC-004, SC-010). Reads GEMINI_API_KEY, LLM_MODEL_CHAT and
+//      LLM_MODEL_ANALYSIS from .env.
 //   3. PARTS=stack node scripts/measure-memory.mjs   the whole stack with LLM_PROVIDER=gemini, about 190
 //      requests (SC-005, SC-007, SC-008)
 // PARTS=none only prints the report. Lines under "To read" were judged by a word list: a person decides.
@@ -35,6 +36,7 @@ const env = existsSync(join(ROOT, '.env'))
   ? parseEnv(readFileSync(join(ROOT, '.env'), 'utf8'))
   : {};
 const MODEL = process.env.LLM_MODEL_CHAT ?? env.LLM_MODEL_CHAT;
+const ANALYSIS = (process.env.LLM_MODEL_ANALYSIS ?? env.LLM_MODEL_ANALYSIS) || MODEL;
 const OUT = process.env.OUT ?? `measure-memory-${MODEL}.log`;
 const PARTS = (process.env.PARTS ?? 'words,stack').split(',');
 /** A free key allows 15 requests a minute. */
@@ -107,7 +109,7 @@ async function measureWords() {
   const { PromptBundle } = dist('prompts/prompt-bundle');
 
   const bundle = PromptBundle.load();
-  const gemini = GeminiStructuredLlm.create(env.GEMINI_API_KEY, MODEL);
+  const gemini = GeminiStructuredLlm.create(env.GEMINI_API_KEY, ANALYSIS);
   // The analyser does not say why the model failed, so a full quota is noted here.
   let limited = false;
   const structured = {
@@ -299,7 +301,9 @@ try {
 } catch (error) {
   if (!(error instanceof QuotaUsedUp)) throw error;
   console.log(
-    `\nThe quota of ${MODEL} is used up. Run the same command again after 15:00 Vietnam time.`,
+    `\nThe quota of ${MODEL} or ${ANALYSIS} is used up. Run the same command again after 15:00 Vietnam time.`,
   );
 }
-console.log(`\n${MODEL}, ${results.size} steps in ${OUT}\n\n${renderReport(judge(SET, results))}`);
+console.log(
+  `\n${MODEL} + ${ANALYSIS}, ${results.size} steps in ${OUT}\n\n${renderReport(judge(SET, results))}`,
+);

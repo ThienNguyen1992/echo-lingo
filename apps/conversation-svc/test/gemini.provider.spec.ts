@@ -73,7 +73,7 @@ describe('GeminiProvider', () => {
     expect(params?.config).toMatchObject({
       systemInstruction: 'You are Sam.',
       maxOutputTokens: 256,
-      thinkingConfig: { thinkingBudget: 0 },
+      thinkingConfig: { thinkingLevel: 'MINIMAL' },
     });
     expect(params?.config?.abortSignal).toBeInstanceOf(AbortSignal);
     expect(params?.contents).toEqual(toContents(REQUEST.history));

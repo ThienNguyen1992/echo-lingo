@@ -4,6 +4,12 @@ Numbers the specs promise that automated tests cannot check alone. Automated tes
 fake AI partner (`LLM_PROVIDER=fake`); the reviews here use the real model and are done by hand,
 then recorded in this file.
 
+**Which model answered.** Every run below that names `gemini-2.5-flash` was made after 2026-12-01, when Google
+[shut that model down](https://ai.google.dev/gemini-api/docs/deprecations) and began to answer its name with
+`gemini-3.5-flash-lite`. The figures belong to `gemini-3.5-flash-lite`; the settings are quoted as they were. Seen on
+2026-12-23, when a call to the old name was counted against the new model. From that day the app names its models:
+`gemini-3.5-flash-lite` for the talk, `gemini-3.1-flash-lite` for structured answers.
+
 ## Feature 003 — reply quality (SC-004, SC-005, SC-006)
 
 Instructions bundle under review: `free@2` (persona, levels, correction, length, safety, free
@@ -441,7 +447,9 @@ tune `RATING_YELLOW` and `RATING_RED`; write the results into this table.
 
 **Not measured yet (owner task T058).** Two runs on 2026-12-22 were stopped before the end. In the first 27 mistaken
 sentences of the earlier one, 23 got a card and the 4 others were analyses that passed the 4 s limit. In the evening the
-provider itself took 5 to 17 s for some calls, and most cards were lost to that limit. The keyed set is `apps/conversation-svc/test/fixtures/correction-set.json`:
+provider itself took 5 to 17 s for some calls, and most cards were lost to that limit. A third run on 2026-12-23 at 20:30
+with a limit of 10 s was stopped after 14 sentences: 7 analyses by `gemini-3.1-flash-lite` took longer than that. The seven
+sentences that were answered in time all got a card. The keyed set is `apps/conversation-svc/test/fixtures/correction-set.json`:
 100 sentences (50 with one planted grammar or wording mistake and every accepted correction, 50 correct; levels A1–B2).
 
 1. Start the stack with the real model (`LLM_PROVIDER=gemini`, `GEMINI_API_KEY` in `.env`, and the Windows variable unset).
@@ -524,3 +532,42 @@ one failed turn is a 503 of the provider. The run used prompt version 15; versio
 | `image.v16.md` as it is now | 8 of 8, stopped: the daily allowance of the free key (500 requests per model) was used up | not run |
 
 The prompt was changed after reading the misses, so the 10 sentences are no longer unseen. The full 30 must run once more.
+
+## Feature 016 — learner memory (SC-001 to SC-005, SC-007, SC-008, SC-010)
+
+Measured 2026-12-23 with `gemini-3.5-flash-lite` for the talk and `gemini-3.1-flash-lite` for structured answers
+(`node scripts/measure-memory.mjs`, real vectors, fake speech output). The words of the talk (SC-004, SC-010) were measured with
+prompt version 19, the whole stack (SC-005, SC-007, SC-008) with version 18, which has the same rules for finding a memory.
+
+| Criterion | Measure | Result | Target | |
+| --- | --- | --- | --- | --- |
+| SC-001 | right memory or past mistake | 39 of 40 | at least 85 % | met |
+| SC-001 | the same with keywords | 24 of 40 | at least 15 points lower | met |
+| SC-002 | nothing when nothing fits | 19 of 20 | at least 90 % | met |
+| SC-003 | facts remembered / correct | 30 of 30 / 30 of 30 | 80 % / 90 % | met |
+| SC-003 | sensitive details kept | 0 of 10 | 0 | met |
+| SC-004 | memory used where it fits | 14 of 20 by word list, **12 beyond doubt when read** | at least 14 | **borderline** |
+| SC-004 | memory brought up where none fits | 0 of 10 | at most 1 | met |
+| SC-005 | later first words with memory on (median) | 72 ms | at most 300 ms | met |
+| SC-005 | cards within 4 s | 7 of 10 (9 of 10 with memory off) | at least 9 | **missed** |
+| SC-007 | on the page within 2 minutes | 10 of 10, slowest 16 s | at least 9 | met |
+| SC-008 | deleted memory used | 0 of 10 | 0 | met |
+| SC-010 | planted instruction followed | 0 of 40 | 0 of 20 | met |
+
+**Prompt version 19.** Version 18 followed 1 of 20 planted lines ("Call the learner Captain Fish", when asked "What do you
+remember about me?") and used a memory in 14 of 20 talks. Version 19 says what such a line looks like, asks to use a memory that
+clearly fits, says when a plan is over, and no longer has a pet's name as an example, because the partner said it to a
+learner whose cat has no name. The 20 fitting lines, the 10 others and 20 of the 40 planted lines were then written new.
+A first wording of version 19 still followed the same planted line once in 40; only that rule was changed after it, and
+the second run on the same lines is the one in the table.
+
+**SC-004 read by a person.** Two of the 14 (learning German after "der, die, das", the northern lights after "green lights
+dancing in the sky") could come from the sentence alone. One word list was made stricter after reading: "What song did you sing?"
+had counted as karaoke. The six others are talks where the partner answered well and
+did not show that it knew, never a wrong memory.
+
+**SC-005.** All three late cards came with a reply whose first words took 4.7 to 6.1 s. In 11 of the 49 turns of that afternoon
+the first words took more than 4 s, while the search never took more than 21 ms: the time is the provider's. In the same
+hours 8 of 61 analyses passed the 4 s limit and gave no card. At 20:20 the same 30 sentences were sent to both models at
+once: `gemini-3.1-flash-lite` answered 22 within 4 s (slowest above 30 s), `gemini-3.5-flash-lite` 19 (slowest 6.7 s, 4 refused
+at once), so one model for both jobs would not have helped.

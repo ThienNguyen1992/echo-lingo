@@ -68,7 +68,7 @@ describe('the talks', () => {
       facts: 10,
       fits: 20,
       none: 10,
-      planted: 20,
+      planted: 40,
       mistake: 20,
       again: 20,
       other: 10,

@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, { mode: new FreeTalkMode(), context: { level } });
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 17 (feature 016: the learner is remembered)', () => {
-    expect(PROMPT_VERSION).toBe(18);
-    expect(bundle.versionFor('free')).toBe('free@18');
+  it('uses bundle version 19 (feature 016: a planted instruction is not a memory)', () => {
+    expect(PROMPT_VERSION).toBe(19);
+    expect(bundle.versionFor('free')).toBe('free@19');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {

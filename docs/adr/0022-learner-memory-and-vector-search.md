@@ -24,9 +24,9 @@ Bạn trò chuyện AI cần nhớ điều người học đã kể ở các bu�
 | Từ khoá (BM25) | 60 % | 90 % | không làm được |
 | Vector, không ngưỡng | **100 %** | 97 % | không làm được |
 | Vector, có ngưỡng tốt nhất | 90 % | 33 % | 50 % (trí nhớ), 60 % (lỗi) |
-| **Gemini quyết định (đã chọn)** | **100 %** (vector tìm) | 80 % | 90 % (trí nhớ), 80 % (lỗi) |
+| **Gemini quyết định (đã chọn)** | **100 %** (vector tìm) | 80 % | 100 % (trí nhớ), 80 % (lỗi) |
 
-Hàng cuối đo một lần bằng model nhẹ `gemini-3.1-flash-lite`; phải đo lại bằng `gemini-2.5-flash` (T009). Tính gộp, SC-001 đạt 90 %, SC-002 là 85 %, dưới mục tiêu 90 % một câu. Một vector mất `6 ms` (trung vị), chậm nhất `14 ms` khi máy đang tạo giọng nói; RAM của speech-svc tăng khoảng 510 MB.
+Hàng cuối đo bằng hai model của app: `gemini-3.5-flash-lite` trò chuyện, `gemini-3.1-flash-lite` phân tích lỗi. Tính gộp, SC-001 đạt 90 %, SC-002 đạt 90 %, đều vừa đủ. Số đo sau khi làm xong, trên câu hỏi mới, nằm trong [docs/metrics.md](../metrics.md) (Feature 016). Một vector mất `6 ms` (trung vị), chậm nhất `14 ms` khi máy đang tạo giọng nói; RAM của speech-svc tăng khoảng 510 MB.
 
 ## Alternatives considered (Phương án khác)
 

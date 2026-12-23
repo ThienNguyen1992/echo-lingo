@@ -127,7 +127,7 @@ if (useReal && !process.env.GEMINI_API_KEY) {
   process.exit(2);
 }
 
-const model = useReal ? process.env.LLM_MODEL_CHAT || 'gemini-2.5-flash' : 'fake-llm (no key)';
+const model = useReal ? process.env.LLM_MODEL_CHAT || 'gemini-3.5-flash-lite' : 'fake-llm (no key)';
 const llm = useReal
   ? GeminiProvider.create(process.env.GEMINI_API_KEY, {
       model,

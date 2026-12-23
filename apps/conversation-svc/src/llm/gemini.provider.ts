@@ -1,7 +1,8 @@
-import { ApiError, FinishReason, GoogleGenAI, Type } from '@google/genai';
+import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type {
   Content,
   FunctionDeclaration,
+  GenerateContentConfig,
   GenerateContentParameters,
   GenerateContentResponse,
   Part,
@@ -41,12 +42,21 @@ export const BLOCKED: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * As little thinking as a Flash model allows: a short answer needs none, and it costs latency.
+ * shortcut: gemini-3.8-flash does not know "minimal" and answers 400, choose per model when one is used.
+ */
+export function withoutThinking(model: string): Pick<GenerateContentConfig, 'thinkingConfig'> {
+  return model.includes('flash')
+    ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } }
+    : {};
+}
+
+/**
  * Adapter pattern (https://refactoring.guru/design-patterns/adapter): Gemini's streaming API
  * (`models.generateContentStream`) behind `LlmProvider` (research R4). Learner turns are `user`,
  * partner turns `model`; consecutive turns of one side are joined, and a conversation that starts
- * with the partner's opener gets a short `user` turn first, as the API expects. Thinking is off
- * on Flash models (a short chat reply needs none, and it costs latency). Token counts are logged,
- * never the text.
+ * with the partner's opener gets a short `user` turn first, as the API expects. Token counts are
+ * logged, never the text.
  */
 export class GeminiProvider extends LlmProvider {
   private readonly logger = new Logger(GeminiProvider.name);
@@ -127,7 +137,7 @@ export class GeminiProvider extends LlmProvider {
           : {}),
         maxOutputTokens: this.options.maxOutputTokens,
         abortSignal: signal,
-        ...(this.options.model.includes('flash') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        ...withoutThinking(this.options.model),
       },
     };
   }

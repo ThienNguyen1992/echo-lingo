@@ -43,18 +43,18 @@ describe('GeminiStructuredLlm', () => {
           return Promise.resolve(geminiAnswer());
         },
       },
-      'gemini-2.5-flash',
+      'gemini-3.5-flash-lite',
     );
 
     await expect(llm.generateObject(REQUEST, signal())).resolves.toEqual({ ok: true });
     const params = calls[0];
-    expect(params?.model).toBe('gemini-2.5-flash');
+    expect(params?.model).toBe('gemini-3.5-flash-lite');
     expect(params?.contents).toEqual([{ role: 'user', parts: [{ text: REQUEST.input }] }]);
     expect(params?.config).toMatchObject({
       systemInstruction: 'Write a topic.',
       responseMimeType: 'application/json',
       responseJsonSchema: { type: 'object' },
-      thinkingConfig: { thinkingBudget: 0 },
+      thinkingConfig: { thinkingLevel: 'MINIMAL' },
     });
   });
 
@@ -88,7 +88,7 @@ describe('GeminiStructuredLlm', () => {
       {
         generateContent: () => Promise.reject(new ApiError({ message: 'quota', status: 429 })),
       },
-      'gemini-2.5-flash',
+      'gemini-3.5-flash-lite',
     );
     const error = await llm.generateObject(REQUEST, signal()).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(LlmError);
@@ -258,7 +258,7 @@ describe('structured model, purpose correction_analysis (feature 012)', () => {
           return Promise.resolve(geminiAnswer());
         },
       },
-      'gemini-2.5-flash',
+      'gemini-3.5-flash-lite',
     );
     const schema = { type: 'object', properties: { mistakes: { type: 'array' } } };
     await llm.generateObject(
@@ -284,7 +284,7 @@ describe('createStructuredLlm', () => {
         ...base,
         LLM_PROVIDER: 'gemini',
         GEMINI_API_KEY: 'key',
-        LLM_MODEL_CHAT: 'gemini-2.5-flash',
+        LLM_MODEL_CHAT: 'gemini-3.5-flash-lite',
         LLM_MODEL_ANALYSIS: 'gemini-2.5-pro',
       }),
     ).toBeInstanceOf(TimedStructuredLlm);

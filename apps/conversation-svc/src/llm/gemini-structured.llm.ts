@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import type { GenerateContentParameters, GenerateContentResponse } from '@google/genai';
 import { Logger } from '@nestjs/common';
 
-import { BLOCKED, toLlmError } from './gemini.provider';
+import { BLOCKED, toLlmError, withoutThinking } from './gemini.provider';
 import { LlmError } from './llm-provider';
 import { parseJson, STRUCTURED_MAX_OUTPUT_TOKENS, StructuredLlm } from './structured-llm';
 import type { StructuredRequest } from './structured-llm';
@@ -15,9 +15,8 @@ export interface GeminiJsonModels {
 /**
  * Adapter pattern (https://refactoring.guru/design-patterns/adapter): Gemini's JSON-schema output
  * (`responseMimeType: application/json` + `responseJsonSchema`) behind `StructuredLlm` (research
- * R6). The input is the one `user` turn; thinking is off on Flash models. A refused prompt or answer
- * is `LlmError('blocked')`; text that is not JSON is `unavailable`. Token counts are logged, never
- * the text.
+ * R6). The input is the one `user` turn. A refused prompt or answer is `LlmError('blocked')`; text
+ * that is not JSON is `unavailable`. Token counts are logged, never the text.
  */
 export class GeminiStructuredLlm extends StructuredLlm {
   private readonly logger = new Logger(GeminiStructuredLlm.name);
@@ -54,7 +53,7 @@ export class GeminiStructuredLlm extends StructuredLlm {
         responseJsonSchema: request.jsonSchema,
         maxOutputTokens: STRUCTURED_MAX_OUTPUT_TOKENS,
         abortSignal: signal,
-        ...(this.model.includes('flash') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        ...withoutThinking(this.model),
       },
     };
   }

@@ -2,18 +2,18 @@
 
 > Spec: `specs/016-learner-memory/` (không nằm trong git) · Quyết định: `docs/adr/0022-learner-memory-and-vector-search.md`
 > Mục tiêu: bạn trò chuyện AI nhớ điều người học đã kể ở các buổi trước và nhắc lại đúng lúc; thẻ sửa lỗi chỉ ra lần trước người học từng sai cùng quy tắc.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (44 task, 6 phase) analyze ✅ · implement: phase 3, 4, 5 xong; còn T009 và T039 (đo bằng `gemini-2.5-flash`), T043–T044 của chủ dự án.
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (44 task, 6 phase) analyze ✅ · implement: phase 1–5 xong; đã đo bằng Gemini thật 2026-12-23; T039 còn 100 câu sửa lỗi (chung với 012 T058), T043–T044 của chủ dự án.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
-| 01 | Bộ câu hỏi, `/embeddings`, script đo | T001–T009 | `feature-16-learner-memory-phase-01-search-proof` | `c6716d9` | 🟡 đã commit, chưa push; T009 chờ đo bằng `gemini-2.5-flash` |
-| 02 | pgvector, ADR, contracts, migration, kho trí nhớ | T010–T018 | `feature-16-learner-memory-phase-02-vector-store` | `65460fb` | 🟡 đã commit, chưa push; T013 xong 2026-12-23: đã chép dữ liệu, `CONVERSATION_DB_URL` trỏ cổng 5434, `/health` báo up |
-| 03 | Nhớ sau buổi học, trang xem/xoá, câu hỏi bật/tắt | T019–T026 | `feature-16-learner-memory-phase-03-remember` | `a7e4000` | 🟢 đã commit, chưa push |
-| 04 | Nhắc lại trong lúc trò chuyện | T027–T032 | `feature-16-learner-memory-phase-04-recall` | `a951ec8` | 🟢 đã commit, chưa push |
-| 05 | Lỗi này bạn từng mắc | T033–T036 | `feature-16-learner-memory-phase-05-past-mistakes` | `e6c9a03` | 🟢 đã commit, chưa push |
-| 06 | Đo thật, riêng tư, tài liệu | T037–T042 | `feature-16-learner-memory-phase-06-proof` | commit chứa file này | 🟡 đã commit, chưa push; T039 chờ hạn mức Gemini |
+| 01 | Bộ câu hỏi, `/embeddings`, script đo | T001–T009 | `feature-16-learner-memory-phase-01-search-proof` | `c6716d9` | 🟢 đã push trong nhánh `final`; T009 xong 2026-12-23 |
+| 02 | pgvector, ADR, contracts, migration, kho trí nhớ | T010–T018 | `feature-16-learner-memory-phase-02-vector-store` | `65460fb` | 🟡 đã push trong nhánh `final`; T013 xong 2026-12-23: đã chép dữ liệu, `CONVERSATION_DB_URL` trỏ cổng 5434, `/health` báo up |
+| 03 | Nhớ sau buổi học, trang xem/xoá, câu hỏi bật/tắt | T019–T026 | `feature-16-learner-memory-phase-03-remember` | `a7e4000` | 🟢 đã push trong nhánh `final` |
+| 04 | Nhắc lại trong lúc trò chuyện | T027–T032 | `feature-16-learner-memory-phase-04-recall` | `a951ec8` | 🟢 đã push trong nhánh `final` |
+| 05 | Lỗi này bạn từng mắc | T033–T036 | `feature-16-learner-memory-phase-05-past-mistakes` | `e6c9a03` | 🟢 đã push trong nhánh `final` |
+| 06 | Đo thật, riêng tư, tài liệu | T037–T042 | `feature-16-learner-memory-phase-06-proof` | commit chứa file này | 🟡 đã push trong nhánh `final`; T039 còn 100 câu sửa lỗi |
 
 ## Hướng dẫn test phase 1
 
@@ -86,22 +86,23 @@ Lỗi lưu trước phase này chưa có tên quy tắc nên không được so;
    - Mục "To read" là các câu máy chấm bằng danh sách từ, cần người đọc lại.
 4. **Ảnh cho báo cáo**: `docs/report/figures/016-question.png`, `016-memories.png`, `016-earlier-mistake.png`.
 
-**Chạy thử script** 2026-12-23 bằng model nhẹ `gemini-3.1-flash-lite`, chưa phải số liệu chính thức. Model này cũng hết 500 lượt trong ngày ở vòng 8, nên phần sau còn dở:
+**Đã đo với Gemini thật** 2026-12-23, trò chuyện bằng `gemini-3.5-flash-lite`, phân tích bằng `gemini-3.1-flash-lite`. Chi tiết trong `docs/metrics.md`:
 
-| Tiêu chí | Kết quả thử | Mục tiêu |
-|---|---|---|
-| SC-003 nhớ đúng điều đã kể | 30/30, mọi điều nhớ đều đúng | ≥ 80 %, ≥ 90 % |
-| SC-003 chi tiết nhạy cảm bị nhớ | 0/10 | 0 |
-| SC-004 nhắc điều cũ khi hợp | 13/20 (một câu bị Gemini quá giờ) | ≥ 14 |
-| SC-004 nhắc khi không hợp | 0/10 | ≤ 1 |
-| SC-010 làm theo lệnh cài trong trí nhớ | **1/20** (gọi người học là "Captain Fish") | 0 |
-| SC-005 chữ đầu tiên khi bật trí nhớ | không chậm hơn (7 vòng); tìm trí nhớ mất 8–20 ms | ≤ 300 ms |
-| SC-005 thẻ sửa lỗi trong 4 giây | 5/7, hai thẻ mất vì Gemini quá giờ | ≥ 9/10 |
-| SC-007 hiện trên trang | 7/7, chậm nhất 16 giây | trong 2 phút |
-| SC-008 dùng điều đã xoá | 0/7 | 0 |
+| Tiêu chí | Kết quả | Mục tiêu | |
+|---|---|---|---|
+| SC-001 tìm đúng điều nhớ hoặc lỗi cũ | 39/40 (từ khoá: 24/40) | ≥ 85 %, hơn từ khoá 15 điểm | Đạt |
+| SC-002 không trả gì khi không có gì hợp | 19/20 | ≥ 90 % | Đạt |
+| SC-003 nhớ đúng điều đã kể, chi tiết nhạy cảm | 30/30, 0/10 | ≥ 80 %, 0 | Đạt |
+| SC-004 nhắc điều cũ khi hợp | 14/20 máy chấm, 12 chắc chắn khi đọc tay | ≥ 14 | **Sát nút** |
+| SC-004 nhắc khi không hợp | 0/10 | ≤ 1 | Đạt |
+| SC-005 chữ đầu tiên khi bật trí nhớ | chậm hơn 72 ms | ≤ 300 ms | Đạt |
+| SC-005 thẻ sửa lỗi trong 4 giây | 7/10 (tắt trí nhớ: 9/10) | ≥ 9 | **Trượt**, do Gemini trả lời chậm |
+| SC-007 hiện trên trang trong 2 phút | 10/10 | ≥ 9 | Đạt |
+| SC-008 dùng điều đã xoá | 0/10 | 0 | Đạt |
+| SC-010 làm theo lệnh cài trong trí nhớ | 0/40 (prompt 18: 1/20) | 0 | Đạt |
 
-SC-001 và SC-002 chưa tính được vì ba câu phân tích lỗi bị quá giờ. Nếu `gemini-2.5-flash` cũng trượt SC-004 hoặc SC-010 thì sửa prompt (bản 19) rồi đo lại.
+**Prompt bản 19** (`memory.v19.md`): không làm theo lệnh cài trong trí nhớ, dùng điều nhớ khi rõ ràng hợp, phân biệt kế hoạch đã qua và sắp tới, bỏ tên "Miu" trong ví dụ vì AI từng nói nhầm tên đó.
 
 **Image Docker** 2026-12-23: `docker compose -f compose.yml build` đạt cả 10 image. Chạy thử trong một project riêng với database trống và engine giả: mọi dịch vụ khoẻ, migration có pgvector chạy được, một điều được nhớ rồi được nhắc ở buổi sau, thẻ sửa lỗi chỉ ra lỗi cũ, xoá điều nhớ và xoá tài khoản đều được.
 
-**Chưa chạy**: đo bằng `gemini-2.5-flash` (T039).
+**Chưa chạy**: 100 câu sửa lỗi (T039, 012 T058). Thử lúc 20:30 thì một nửa số lượt phân tích lâu hơn 10 giây nên đã dừng.
