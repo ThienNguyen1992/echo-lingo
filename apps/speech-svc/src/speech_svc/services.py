@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 
+from speech_svc.embed.engine import EmbeddingEngine
 from speech_svc.errors import not_ready, timed_out
 from speech_svc.health import WarmUp
 from speech_svc.settings import SpeechSettings
@@ -21,6 +22,8 @@ class Services:
     warm_up: WarmUp
     stt: SttEngine
     tts: CachingTts
+    # None when the text model could not be loaded: speech goes on without it (feature 016).
+    embedder: EmbeddingEngine | None
 
     def speed_rate(self, speed: str) -> float:
         return self.settings.TTS_SLOW_SPEED if speed == "slow" else self.settings.TTS_NORMAL_SPEED

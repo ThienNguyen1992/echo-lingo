@@ -31,6 +31,10 @@ def not_ready() -> SpeechError:
     return SpeechError(503, "UPSTREAM_UNAVAILABLE", "The speech models are still loading")
 
 
+def text_model_unavailable() -> SpeechError:
+    return SpeechError(503, "UPSTREAM_UNAVAILABLE", "The text model could not be loaded")
+
+
 def timed_out(what: str) -> SpeechError:
     return SpeechError(504, "UPSTREAM_TIMEOUT", f"{what} took too long")
 

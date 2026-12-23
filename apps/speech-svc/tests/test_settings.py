@@ -64,7 +64,7 @@ def test_engine_defaults(monkeypatch) -> None:
 
 def test_empty_engine_values_use_the_defaults(monkeypatch) -> None:
     _clear(monkeypatch)
-    for key in ("STT_ENGINE", "TTS_ENGINE", "TTS_SLOW_SPEED", "TTS_CACHE_ENTRIES"):
+    for key in ("STT_ENGINE", "TTS_ENGINE", "EMBED_ENGINE", "TTS_SLOW_SPEED", "TTS_CACHE_ENTRIES"):
         monkeypatch.setenv(key, "")
     settings = load_settings(SpeechSettings, "speech-svc")
     assert (settings.STT_ENGINE, settings.TTS_ENGINE, settings.TTS_SLOW_SPEED) == (

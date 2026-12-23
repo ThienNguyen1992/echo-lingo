@@ -1,7 +1,7 @@
 [project]
 name = "speech-svc"
 version = "0.1.0"
-description = "EchoLingo speech service: speech-to-text and text-to-speech"
+description = "EchoLingo speech service: speech-to-text, text-to-speech and text vectors"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",
@@ -10,6 +10,9 @@ dependencies = [
   "faster-whisper>=1.1",
   "kokoro-onnx>=0.4",
   "numpy>=2.0",
+  "onnxruntime>=1.20",
+  "tokenizers>=0.20",
+  "huggingface-hub>=0.26",
   "python-multipart>=0.0.18",
 ]
 

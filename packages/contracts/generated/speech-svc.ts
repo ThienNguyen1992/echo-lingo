@@ -52,6 +52,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/embeddings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Texts to vectors */
+        post: operations["text_to_vectors_embeddings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -97,6 +114,18 @@ export interface components {
             latencyMs?: number | null;
             /** Error */
             error?: string | null;
+        };
+        /** EmbeddingsIn */
+        EmbeddingsIn: {
+            /** Texts */
+            texts: string[];
+        };
+        /** EmbeddingsOut */
+        EmbeddingsOut: {
+            /** Vectors */
+            vectors: number[][];
+            /** Dimensions */
+            dimensions: number;
         };
         /** ServiceHealth */
         ServiceHealth: {
@@ -296,6 +325,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VoiceOut"][];
                 };
+            };
+        };
+    };
+    text_to_vectors_embeddings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmbeddingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingsOut"];
+                };
+            };
+            /** @description VALIDATION_FAILED: no text, more than 32, or one empty or too long */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UPSTREAM_UNAVAILABLE: loading, or the text model could not be loaded */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UPSTREAM_TIMEOUT: it took longer than the limit */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

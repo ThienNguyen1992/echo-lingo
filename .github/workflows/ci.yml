@@ -121,6 +121,7 @@ jobs:
         env:
           STT_ENGINE: fake
           TTS_ENGINE: fake
+          EMBED_ENGINE: fake
           ASSESSOR_ENGINE: fake
         run: docker compose -f compose.yml up -d --wait
       - name: Only web and gateway are published, everything healthy

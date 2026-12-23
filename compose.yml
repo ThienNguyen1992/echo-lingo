@@ -310,6 +310,7 @@ services:
       STT_ENGINE: ${STT_ENGINE:-faster-whisper}
       STT_MODEL: ${STT_MODEL:-base.en}
       TTS_ENGINE: ${TTS_ENGINE:-kokoro}
+      EMBED_ENGINE: ${EMBED_ENGINE:-onnx}
       TTS_SLOW_SPEED: ${TTS_SLOW_SPEED:-0.8}
       TTS_NORMAL_SPEED: ${TTS_NORMAL_SPEED:-1.0}
       TTS_CACHE_ENTRIES: ${TTS_CACHE_ENTRIES:-256}

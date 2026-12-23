@@ -1,0 +1,865 @@
+{
+  "description": "Questions with known right answers for the search by meaning (feature 016, FR-025, SC-001, SC-002). Invented learners. `tuning` chooses the thresholds, `test` is only reported. `right` is the id of the item that fits, null when nothing does. For mistakes `right` means the same problem, not only the same category.",
+  "memories": {
+    "tuning": {
+      "items": [
+        { "id": "t01", "text": "Studies economics at university." },
+        { "id": "t02", "text": "Has two dogs." },
+        { "id": "t03", "text": "Wants to become a flight attendant." },
+        { "id": "t04", "text": "Plays football with friends on Sundays." },
+        { "id": "t05", "text": "Is learning to cook Italian food." },
+        { "id": "t06", "text": "Father is a farmer." },
+        { "id": "t07", "text": "Likes painting landscapes." },
+        { "id": "t08", "text": "Has a job interview next week." },
+        { "id": "t09", "text": "Is planning to visit Singapore in the summer." },
+        { "id": "t10", "text": "Lives with a roommate called Linh." },
+        { "id": "t11", "text": "Watches science fiction films." },
+        { "id": "t12", "text": "Works part-time in a bookshop." },
+        { "id": "t13", "text": "Is writing a blog about travel." },
+        { "id": "t14", "text": "Practises yoga in the evening." },
+        { "id": "t15", "text": "Wants to improve pronunciation." },
+        { "id": "t16", "text": "Grandmother lives in Can Tho." },
+        { "id": "t17", "text": "Loves milk tea." },
+        { "id": "t18", "text": "Is afraid of flying." },
+        { "id": "t19", "text": "Plays video games with a cousin." },
+        { "id": "t20", "text": "Wants to run a marathon." }
+      ],
+      "questions": [
+        { "text": "My dogs ate my shoes.", "right": "t02" },
+        { "text": "We lost the football game.", "right": "t04" },
+        { "text": "I made a pizza but the dough was too hard.", "right": "t05" },
+        { "text": "I don't know what to wear for the interview.", "right": "t08" },
+        { "text": "My hotel in Singapore is near the sea.", "right": "t09" },
+        { "text": "My roommate never washes the dishes.", "right": "t10" },
+        { "text": "The harvest was bad because of the storm.", "right": "t06" },
+        { "text": "I stretched for an hour and felt calm.", "right": "t14" },
+        { "text": "I was scared when the plane shook.", "right": "t18" },
+        { "text": "A customer asked me for a novel that we did not have.", "right": "t12" },
+        { "text": "I ran twenty kilometres this weekend.", "right": "t20" },
+        { "text": "I used too much blue for the sky in my picture.", "right": "t07" },
+        { "text": "That is a good idea.", "right": null },
+        { "text": "How do you say this in English?", "right": null },
+        { "text": "I woke up late today.", "right": null },
+        { "text": "My phone battery is dead.", "right": null },
+        { "text": "There was a traffic jam on the way home.", "right": null },
+        { "text": "I don't understand your question.", "right": null },
+        { "text": "It is my birthday today.", "right": null },
+        { "text": "The water was cut off this morning.", "right": null }
+      ]
+    },
+    "test": {
+      "items": [
+        { "id": "m01", "text": "Has a cat called Miu." },
+        { "id": "m02", "text": "Works as a nurse at a children's hospital." },
+        { "id": "m03", "text": "Is preparing for the IELTS test in June." },
+        { "id": "m04", "text": "Wants to study in Canada." },
+        { "id": "m05", "text": "Plays badminton every Saturday morning." },
+        { "id": "m06", "text": "Has a younger brother who studies engineering." },
+        { "id": "m07", "text": "Is learning to play the guitar." },
+        { "id": "m08", "text": "Is planning a trip to Da Lat in March." },
+        { "id": "m09", "text": "Loves spicy food." },
+        { "id": "m10", "text": "Does not eat meat." },
+        { "id": "m11", "text": "Is afraid of speaking in front of people." },
+        { "id": "m12", "text": "Best friend Hoa lives in Japan." },
+        { "id": "m13", "text": "Grows vegetables on the balcony." },
+        { "id": "m14", "text": "Watches Korean dramas at night." },
+        { "id": "m15", "text": "Is saving money to buy a motorbike." },
+        { "id": "m16", "text": "Mother runs a small noodle shop." },
+        { "id": "m17", "text": "Goes running along the river before work." },
+        { "id": "m18", "text": "Likes reading detective novels." },
+        { "id": "m19", "text": "Is moving to a new apartment next month." },
+        { "id": "m20", "text": "Grew up in a village near Hue." },
+        { "id": "m21", "text": "Is learning to drive a car." },
+        { "id": "m22", "text": "Sister is getting married in December." },
+        { "id": "m23", "text": "Collects old coins." },
+        { "id": "m24", "text": "Wants to open a coffee shop one day." },
+        { "id": "m25", "text": "Takes photos of old buildings." },
+        { "id": "m26", "text": "Is a fan of Manchester United." },
+        { "id": "m27", "text": "Volunteers at an animal shelter on Sundays." },
+        { "id": "m28", "text": "Has a daughter who is five years old." },
+        { "id": "m29", "text": "Wants to wake up earlier." },
+        { "id": "m30", "text": "Is trying to spend less time on the phone." },
+        { "id": "m31", "text": "Husband is a chef." },
+        { "id": "m32", "text": "Likes hiking in the mountains." },
+        { "id": "m33", "text": "Is taking an online course about design." },
+        { "id": "m34", "text": "Dreams of seeing snow." },
+        { "id": "m35", "text": "Bakes cakes at the weekend." },
+        { "id": "m36", "text": "Boss is very strict." },
+        { "id": "m37", "text": "Plays chess with grandfather." },
+        { "id": "m38", "text": "Does not like crowded places." },
+        { "id": "m39", "text": "Is learning to swim." },
+        { "id": "m40", "text": "Enjoys listening to jazz." }
+      ],
+      "questions": [
+        { "text": "My cat slept on my keyboard all day.", "right": "m01" },
+        { "text": "The hospital was very busy this week.", "right": "m02" },
+        { "text": "I did an IELTS practice test yesterday and it was hard.", "right": "m03" },
+        { "text": "We won our badminton match!", "right": "m05" },
+        { "text": "My fingers hurt because I practised guitar for two hours.", "right": "m07" },
+        { "text": "I booked the bus to Da Lat.", "right": "m08" },
+        { "text": "I ate a very spicy soup at lunch.", "right": "m09" },
+        { "text": "My brother failed a subject at university.", "right": "m06" },
+        { "text": "I gave some vegetables to my neighbour.", "right": "m13" },
+        { "text": "The noodle shop had many customers today.", "right": "m16" },
+        { "text": "I finished a new detective story last night.", "right": "m18" },
+        { "text": "I packed the boxes for my new apartment.", "right": "m19" },
+        { "text": "We chose flowers for my sister's wedding.", "right": "m22" },
+        { "text": "Manchester United lost again.", "right": "m26" },
+        { "text": "My daughter drew a picture of me.", "right": "m28" },
+        { "text": "My husband cooked something new yesterday.", "right": "m31" },
+        { "text": "I found an old coin in the market.", "right": "m23" },
+        { "text": "I baked an apple cake and it was burned.", "right": "m35" },
+        { "text": "I had a video call with someone in Tokyo.", "right": "m12" },
+        { "text": "Tomorrow I must give a presentation and I feel nervous.", "right": "m11" },
+        { "text": "I cannot afford a Honda yet.", "right": "m15" },
+        { "text": "My alarm rang at five but I stayed in bed.", "right": "m29" },
+        { "text": "The last episode made me cry.", "right": "m14" },
+        { "text": "I went jogging and it started to rain.", "right": "m17" },
+        { "text": "My teacher shouted because I did not stop at the red light.", "right": "m21" },
+        { "text": "I scroll TikTok for hours and feel bad after that.", "right": "m30" },
+        { "text": "I was angry with my manager this morning.", "right": "m36" },
+        { "text": "The festival had too many visitors so I went home.", "right": "m38" },
+        { "text": "I gave dinner to some homeless puppies.", "right": "m27" },
+        { "text": "Winter in Europe must be beautiful and white.", "right": "m34" },
+        { "text": "Yes, I think you are right.", "right": null },
+        { "text": "Can you repeat that, please?", "right": null },
+        { "text": "What does this word mean?", "right": null },
+        { "text": "The weather is very hot today.", "right": null },
+        { "text": "I bought a new pair of shoes.", "right": null },
+        { "text": "My internet was slow this morning.", "right": null },
+        { "text": "I lost my umbrella on the bus.", "right": null },
+        { "text": "Let's talk about something else.", "right": null },
+        { "text": "I had a headache yesterday.", "right": null },
+        { "text": "The price of gas is going up.", "right": null }
+      ]
+    }
+  },
+  "mistakes": {
+    "tuning": {
+      "items": [
+        {
+          "id": "k01",
+          "category": "tense",
+          "wrong": "He has went",
+          "corrected": "He has gone",
+          "explanationVi": "Sau has dùng quá khứ phân từ gone."
+        },
+        {
+          "id": "k02",
+          "category": "subject_verb_agreement",
+          "wrong": "People is kind",
+          "corrected": "People are kind",
+          "explanationVi": "People là số nhiều nên đi với are."
+        },
+        {
+          "id": "k03",
+          "category": "article",
+          "wrong": "an university",
+          "corrected": "a university",
+          "explanationVi": "University bắt đầu bằng âm /j/ nên dùng a."
+        },
+        {
+          "id": "k04",
+          "category": "preposition",
+          "wrong": "at the morning",
+          "corrected": "in the morning",
+          "explanationVi": "Buổi trong ngày dùng in the morning."
+        },
+        {
+          "id": "k05",
+          "category": "word_order",
+          "wrong": "enough big",
+          "corrected": "big enough",
+          "explanationVi": "Enough đứng sau tính từ."
+        },
+        {
+          "id": "k06",
+          "category": "plural_noun",
+          "wrong": "every days",
+          "corrected": "every day",
+          "explanationVi": "Sau every là danh từ số ít."
+        },
+        {
+          "id": "k07",
+          "category": "pronoun",
+          "wrong": "He hurt him by accident",
+          "corrected": "He hurt himself by accident",
+          "explanationVi": "Khi người làm và người nhận là một thì dùng himself."
+        },
+        {
+          "id": "k08",
+          "category": "word_choice",
+          "wrong": "Can you borrow me a pen?",
+          "corrected": "Can you lend me a pen?",
+          "explanationVi": "Cho mượn là lend, đi mượn là borrow."
+        },
+        {
+          "id": "k09",
+          "category": "collocation",
+          "wrong": "make a photo",
+          "corrected": "take a photo",
+          "explanationVi": "Chụp ảnh nói là take a photo."
+        },
+        {
+          "id": "k10",
+          "category": "modal_verb",
+          "wrong": "I can run fast when I was young",
+          "corrected": "I could run fast when I was young",
+          "explanationVi": "Nói về khả năng trong quá khứ dùng could."
+        },
+        {
+          "id": "k11",
+          "category": "comparison",
+          "wrong": "more good",
+          "corrected": "better",
+          "explanationVi": "Good có dạng so sánh đặc biệt là better."
+        },
+        {
+          "id": "k12",
+          "category": "question_form",
+          "wrong": "Why you didn't come?",
+          "corrected": "Why didn't you come?",
+          "explanationVi": "Trợ động từ did phải đứng trước chủ ngữ trong câu hỏi."
+        }
+      ],
+      "questions": [
+        {
+          "category": "tense",
+          "wrong": "I have saw it",
+          "corrected": "I have seen it",
+          "explanationVi": "Have đi với quá khứ phân từ: seen.",
+          "right": "k01"
+        },
+        {
+          "category": "subject_verb_agreement",
+          "wrong": "The police is coming",
+          "corrected": "The police are coming",
+          "explanationVi": "Police luôn chia như số nhiều.",
+          "right": "k02"
+        },
+        {
+          "category": "article",
+          "wrong": "an European city",
+          "corrected": "a European city",
+          "explanationVi": "European đọc là /j/ ở đầu nên không dùng an.",
+          "right": "k03"
+        },
+        {
+          "category": "preposition",
+          "wrong": "at the evening",
+          "corrected": "in the evening",
+          "explanationVi": "Nói về buổi tối thì giới từ là in.",
+          "right": "k04"
+        },
+        {
+          "category": "word_order",
+          "wrong": "enough old",
+          "corrected": "old enough",
+          "explanationVi": "Phải nói old enough, tính từ nằm trước enough.",
+          "right": "k05"
+        },
+        {
+          "category": "plural_noun",
+          "wrong": "each students",
+          "corrected": "each student",
+          "explanationVi": "Each chỉ từng người một nên không thêm s.",
+          "right": "k06"
+        },
+        {
+          "category": "pronoun",
+          "wrong": "She taught her to cook alone",
+          "corrected": "She taught herself to cook",
+          "explanationVi": "Tự học thì phải là taught herself.",
+          "right": "k07"
+        },
+        {
+          "category": "word_choice",
+          "wrong": "He lent money from me",
+          "corrected": "He borrowed money from me",
+          "explanationVi": "Lấy tạm của người khác là borrow.",
+          "right": "k08"
+        },
+        {
+          "category": "collocation",
+          "wrong": "make a selfie",
+          "corrected": "take a selfie",
+          "explanationVi": "Tự chụp mình cũng dùng take.",
+          "right": "k09"
+        },
+        {
+          "category": "modal_verb",
+          "wrong": "When I was five I can swim",
+          "corrected": "When I was five I could swim",
+          "explanationVi": "Lúc nhỏ biết bơi thì phải nói could.",
+          "right": "k10"
+        },
+        {
+          "category": "comparison",
+          "wrong": "more bad",
+          "corrected": "worse",
+          "explanationVi": "Bad đổi thành worse khi so sánh.",
+          "right": "k11"
+        },
+        {
+          "category": "question_form",
+          "wrong": "Where you went?",
+          "corrected": "Where did you go?",
+          "explanationVi": "Câu hỏi quá khứ cần did trước you.",
+          "right": "k12"
+        },
+        {
+          "category": "preposition",
+          "wrong": "discuss about the plan",
+          "corrected": "discuss the plan",
+          "explanationVi": "Discuss không cần about.",
+          "right": null
+        },
+        {
+          "category": "tense",
+          "wrong": "I buy a house next year",
+          "corrected": "I am going to buy a house next year",
+          "explanationVi": "Nói về dự định trong tương lai dùng be going to.",
+          "right": null
+        },
+        {
+          "category": "word_order",
+          "wrong": "a silk red dress",
+          "corrected": "a red silk dress",
+          "explanationVi": "Màu sắc đứng trước chất liệu.",
+          "right": null
+        },
+        {
+          "category": "pronoun",
+          "wrong": "None of my two brothers",
+          "corrected": "Neither of my two brothers",
+          "explanationVi": "Dùng neither khi chỉ có hai.",
+          "right": null
+        },
+        {
+          "category": "conjunction",
+          "wrong": "unless you don't hurry",
+          "corrected": "unless you hurry",
+          "explanationVi": "Unless đã có nghĩa phủ định.",
+          "right": null
+        },
+        {
+          "category": "other",
+          "wrong": "I use to smoke",
+          "corrected": "I used to smoke",
+          "explanationVi": "Used to nói về thói quen cũ nay đã bỏ.",
+          "right": null
+        },
+        {
+          "category": "comparison",
+          "wrong": "very better",
+          "corrected": "much better",
+          "explanationVi": "Nhấn mạnh so sánh hơn dùng much, không dùng very.",
+          "right": null
+        },
+        {
+          "category": "question_form",
+          "wrong": "I am late, amn't I?",
+          "corrected": "I am late, aren't I?",
+          "explanationVi": "Câu hỏi đuôi của I am là aren't I.",
+          "right": null
+        }
+      ]
+    },
+    "test": {
+      "items": [
+        {
+          "id": "e01",
+          "category": "tense",
+          "wrong": "I go to the cinema yesterday",
+          "corrected": "I went to the cinema yesterday",
+          "explanationVi": "Dùng quá khứ đơn (went) vì việc đã xảy ra hôm qua."
+        },
+        {
+          "id": "e02",
+          "category": "subject_verb_agreement",
+          "wrong": "She have a car",
+          "corrected": "She has a car",
+          "explanationVi": "Chủ ngữ she là ngôi thứ ba số ít nên dùng has, không dùng have."
+        },
+        {
+          "id": "e03",
+          "category": "article",
+          "wrong": "a apple",
+          "corrected": "an apple",
+          "explanationVi": "Dùng an trước từ bắt đầu bằng nguyên âm."
+        },
+        {
+          "id": "e04",
+          "category": "preposition",
+          "wrong": "in Monday",
+          "corrected": "on Monday",
+          "explanationVi": "Trước tên ngày trong tuần dùng on."
+        },
+        {
+          "id": "e05",
+          "category": "word_order",
+          "wrong": "a car red",
+          "corrected": "a red car",
+          "explanationVi": "Tính từ đứng trước danh từ trong tiếng Anh."
+        },
+        {
+          "id": "e06",
+          "category": "plural_noun",
+          "wrong": "two book",
+          "corrected": "two books",
+          "explanationVi": "Sau số đếm lớn hơn một, danh từ phải thêm s."
+        },
+        {
+          "id": "e07",
+          "category": "pronoun",
+          "wrong": "Me and Nam went out",
+          "corrected": "Nam and I went out",
+          "explanationVi": "Làm chủ ngữ thì dùng I, không dùng me."
+        },
+        {
+          "id": "e08",
+          "category": "word_choice",
+          "wrong": "I am boring",
+          "corrected": "I am bored",
+          "explanationVi": "Bored nói về cảm xúc của mình, boring nói về vật gây chán."
+        },
+        {
+          "id": "e09",
+          "category": "collocation",
+          "wrong": "do a mistake",
+          "corrected": "make a mistake",
+          "explanationVi": "Mistake đi với make, không đi với do."
+        },
+        {
+          "id": "e10",
+          "category": "conjunction",
+          "wrong": "Although it rained, but we went out",
+          "corrected": "Although it rained, we went out",
+          "explanationVi": "Đã có although thì không dùng thêm but."
+        },
+        {
+          "id": "e11",
+          "category": "modal_verb",
+          "wrong": "I can to swim",
+          "corrected": "I can swim",
+          "explanationVi": "Sau can dùng động từ nguyên mẫu không có to."
+        },
+        {
+          "id": "e12",
+          "category": "comparison",
+          "wrong": "more taller",
+          "corrected": "taller",
+          "explanationVi": "Tính từ ngắn thêm er, không dùng more."
+        },
+        {
+          "id": "e13",
+          "category": "question_form",
+          "wrong": "Where you live?",
+          "corrected": "Where do you live?",
+          "explanationVi": "Câu hỏi cần trợ động từ do trước chủ ngữ."
+        },
+        {
+          "id": "e14",
+          "category": "tense",
+          "wrong": "I live here since 2010",
+          "corrected": "I have lived here since 2010",
+          "explanationVi": "Dùng hiện tại hoàn thành với since vì việc còn kéo dài đến nay."
+        },
+        {
+          "id": "e15",
+          "category": "preposition",
+          "wrong": "good in math",
+          "corrected": "good at math",
+          "explanationVi": "Good đi với giới từ at."
+        },
+        {
+          "id": "e16",
+          "category": "article",
+          "wrong": "Please open window",
+          "corrected": "Please open the window",
+          "explanationVi": "Dùng the khi người nghe đã biết đang nói đến vật nào."
+        },
+        {
+          "id": "e17",
+          "category": "tense",
+          "wrong": "if it will rain",
+          "corrected": "if it rains",
+          "explanationVi": "Trong mệnh đề if dùng hiện tại đơn, không dùng will."
+        },
+        {
+          "id": "e18",
+          "category": "word_choice",
+          "wrong": "I learn law at university",
+          "corrected": "I study law at university",
+          "explanationVi": "Study là học một ngành ở trường, learn là học được một kỹ năng."
+        },
+        {
+          "id": "e19",
+          "category": "plural_noun",
+          "wrong": "informations",
+          "corrected": "information",
+          "explanationVi": "Information là danh từ không đếm được nên không thêm s."
+        },
+        {
+          "id": "e20",
+          "category": "word_order",
+          "wrong": "I go always by bus",
+          "corrected": "I always go by bus",
+          "explanationVi": "Trạng từ chỉ tần suất đứng trước động từ thường."
+        },
+        {
+          "id": "e21",
+          "category": "pronoun",
+          "wrong": "she book",
+          "corrected": "her book",
+          "explanationVi": "Trước danh từ dùng tính từ sở hữu her, không dùng she."
+        },
+        {
+          "id": "e22",
+          "category": "comparison",
+          "wrong": "the most big city",
+          "corrected": "the biggest city",
+          "explanationVi": "So sánh nhất của tính từ ngắn là the cộng đuôi est."
+        },
+        {
+          "id": "e23",
+          "category": "modal_verb",
+          "wrong": "I must went home early",
+          "corrected": "I had to go home early",
+          "explanationVi": "Must không có dạng quá khứ, dùng had to."
+        },
+        {
+          "id": "e24",
+          "category": "conjunction",
+          "wrong": "because of it rained",
+          "corrected": "because it rained",
+          "explanationVi": "Because of đi với danh từ, because đi với cả câu."
+        },
+        {
+          "id": "e25",
+          "category": "tense",
+          "wrong": "I am knowing him",
+          "corrected": "I know him",
+          "explanationVi": "Know chỉ trạng thái nên không dùng thì tiếp diễn."
+        },
+        {
+          "id": "e26",
+          "category": "other",
+          "wrong": "I enjoy to swim",
+          "corrected": "I enjoy swimming",
+          "explanationVi": "Sau enjoy dùng động từ thêm ing."
+        },
+        {
+          "id": "e27",
+          "category": "subject_verb_agreement",
+          "wrong": "There is many people",
+          "corrected": "There are many people",
+          "explanationVi": "Danh từ phía sau là số nhiều nên dùng there are."
+        },
+        {
+          "id": "e28",
+          "category": "preposition",
+          "wrong": "I listen music",
+          "corrected": "I listen to music",
+          "explanationVi": "Listen cần giới từ to trước tân ngữ."
+        },
+        {
+          "id": "e29",
+          "category": "collocation",
+          "wrong": "strong rain",
+          "corrected": "heavy rain",
+          "explanationVi": "Mưa to nói là heavy rain."
+        },
+        {
+          "id": "e30",
+          "category": "question_form",
+          "wrong": "Do you can swim?",
+          "corrected": "Can you swim?",
+          "explanationVi": "Với can, đảo can lên trước chủ ngữ, không thêm do."
+        }
+      ],
+      "questions": [
+        {
+          "category": "tense",
+          "wrong": "I buy a bag two days ago",
+          "corrected": "I bought a bag two days ago",
+          "explanationVi": "Chuyện cũ rồi nên buy phải đổi thành bought.",
+          "right": "e01"
+        },
+        {
+          "category": "subject_verb_agreement",
+          "wrong": "My brother don't like fish",
+          "corrected": "My brother doesn't like fish",
+          "explanationVi": "Với he, she, it phải dùng doesn't.",
+          "right": "e02"
+        },
+        {
+          "category": "article",
+          "wrong": "a hour",
+          "corrected": "an hour",
+          "explanationVi": "Hour có âm đầu là nguyên âm nên đi với an.",
+          "right": "e03"
+        },
+        {
+          "category": "preposition",
+          "wrong": "in Sunday",
+          "corrected": "on Sunday",
+          "explanationVi": "Nói về thứ Bảy, Chủ nhật thì giới từ đúng là on.",
+          "right": "e04"
+        },
+        {
+          "category": "word_order",
+          "wrong": "a shirt blue",
+          "corrected": "a blue shirt",
+          "explanationVi": "Phải nói màu sắc rồi mới đến tên đồ vật.",
+          "right": "e05"
+        },
+        {
+          "category": "plural_noun",
+          "wrong": "three cat",
+          "corrected": "three cats",
+          "explanationVi": "Có nhiều con mèo nên phải viết cats.",
+          "right": "e06"
+        },
+        {
+          "category": "pronoun",
+          "wrong": "Him and I are friends",
+          "corrected": "He and I are friends",
+          "explanationVi": "Chủ ngữ phải là he, không dùng him.",
+          "right": "e07"
+        },
+        {
+          "category": "word_choice",
+          "wrong": "I am very exciting",
+          "corrected": "I am very excited",
+          "explanationVi": "Muốn nói mình thấy hào hứng thì chọn excited.",
+          "right": "e08"
+        },
+        {
+          "category": "collocation",
+          "wrong": "I make my homework",
+          "corrected": "I do my homework",
+          "explanationVi": "Làm bài tập về nhà là do homework.",
+          "right": "e09"
+        },
+        {
+          "category": "conjunction",
+          "wrong": "Because I was tired, so I slept",
+          "corrected": "Because I was tired, I slept",
+          "explanationVi": "Đã có because thì bỏ so.",
+          "right": "e10"
+        },
+        {
+          "category": "modal_verb",
+          "wrong": "She must to study",
+          "corrected": "She must study",
+          "explanationVi": "Sau must là động từ nguyên mẫu, bỏ to.",
+          "right": "e11"
+        },
+        {
+          "category": "comparison",
+          "wrong": "more cheap",
+          "corrected": "cheaper",
+          "explanationVi": "Cheap chỉ có một âm tiết nên so sánh là cheaper.",
+          "right": "e12"
+        },
+        {
+          "category": "question_form",
+          "wrong": "When the film starts?",
+          "corrected": "When does the film start?",
+          "explanationVi": "Thiếu does sau when.",
+          "right": "e13"
+        },
+        {
+          "category": "tense",
+          "wrong": "I know her for five years",
+          "corrected": "I have known her for five years",
+          "explanationVi": "For five years là khoảng thời gian tới bây giờ, phải nói have known.",
+          "right": "e14"
+        },
+        {
+          "category": "preposition",
+          "wrong": "bad in cooking",
+          "corrected": "bad at cooking",
+          "explanationVi": "Nói giỏi hay kém việc gì dùng giới từ at.",
+          "right": "e15"
+        },
+        {
+          "category": "article",
+          "wrong": "I closed door",
+          "corrected": "I closed the door",
+          "explanationVi": "Cánh cửa này cả hai người đều đã biết nên cần the.",
+          "right": "e16"
+        },
+        {
+          "category": "tense",
+          "wrong": "When I will arrive, I will call you",
+          "corrected": "When I arrive, I will call you",
+          "explanationVi": "Sau when nói về tương lai, dùng hiện tại đơn thay cho will.",
+          "right": "e17"
+        },
+        {
+          "category": "word_choice",
+          "wrong": "I learn medicine at university",
+          "corrected": "I study medicine at university",
+          "explanationVi": "Học một ngành ở đại học thì dùng study.",
+          "right": "e18"
+        },
+        {
+          "category": "plural_noun",
+          "wrong": "many advices",
+          "corrected": "a lot of advice",
+          "explanationVi": "Advice luôn ở dạng số ít.",
+          "right": "e19"
+        },
+        {
+          "category": "word_order",
+          "wrong": "She eats never meat",
+          "corrected": "She never eats meat",
+          "explanationVi": "Never phải nằm giữa she và eats.",
+          "right": "e20"
+        },
+        {
+          "category": "pronoun",
+          "wrong": "he car",
+          "corrected": "his car",
+          "explanationVi": "Xe của anh ấy là his car.",
+          "right": "e21"
+        },
+        {
+          "category": "comparison",
+          "wrong": "the most old house",
+          "corrected": "the oldest house",
+          "explanationVi": "Old là tính từ ngắn, so sánh nhất là the oldest.",
+          "right": "e22"
+        },
+        {
+          "category": "modal_verb",
+          "wrong": "Yesterday I must work",
+          "corrected": "Yesterday I had to work",
+          "explanationVi": "Quá khứ của must là had to.",
+          "right": "e23"
+        },
+        {
+          "category": "conjunction",
+          "wrong": "because of I was sick",
+          "corrected": "because I was sick",
+          "explanationVi": "Sau because of phải là danh từ, ở đây là cả câu nên dùng because.",
+          "right": "e24"
+        },
+        {
+          "category": "tense",
+          "wrong": "I am liking this song",
+          "corrected": "I like this song",
+          "explanationVi": "Like chỉ cảm xúc nên không dùng dạng tiếp diễn.",
+          "right": "e25"
+        },
+        {
+          "category": "other",
+          "wrong": "I avoid to eat sugar",
+          "corrected": "I avoid eating sugar",
+          "explanationVi": "Phải nói avoid eating.",
+          "right": "e26"
+        },
+        {
+          "category": "subject_verb_agreement",
+          "wrong": "There is three rooms",
+          "corrected": "There are three rooms",
+          "explanationVi": "Three rooms là số nhiều nên phải là there are.",
+          "right": "e27"
+        },
+        {
+          "category": "preposition",
+          "wrong": "I wait my friend",
+          "corrected": "I wait for my friend",
+          "explanationVi": "Thiếu for sau wait.",
+          "right": "e28"
+        },
+        {
+          "category": "collocation",
+          "wrong": "big wind",
+          "corrected": "strong wind",
+          "explanationVi": "Gió to nói là strong wind.",
+          "right": "e29"
+        },
+        {
+          "category": "question_form",
+          "wrong": "Do you will come?",
+          "corrected": "Will you come?",
+          "explanationVi": "Với will, đưa will lên đầu câu hỏi, không thêm do.",
+          "right": "e30"
+        },
+        {
+          "category": "tense",
+          "wrong": "When you called, I cooked dinner",
+          "corrected": "When you called, I was cooking dinner",
+          "explanationVi": "Dùng quá khứ tiếp diễn cho việc đang làm thì có việc khác xen vào.",
+          "right": null
+        },
+        {
+          "category": "article",
+          "wrong": "I love the music",
+          "corrected": "I love music",
+          "explanationVi": "Nói chung chung thì bỏ the.",
+          "right": null
+        },
+        {
+          "category": "preposition",
+          "wrong": "I live at Hanoi",
+          "corrected": "I live in Hanoi",
+          "explanationVi": "Trước tên thành phố dùng in.",
+          "right": null
+        },
+        {
+          "category": "word_order",
+          "wrong": "I very like it",
+          "corrected": "I like it very much",
+          "explanationVi": "Very much đứng cuối câu, không đứng trước động từ.",
+          "right": null
+        },
+        {
+          "category": "plural_noun",
+          "wrong": "two childs",
+          "corrected": "two children",
+          "explanationVi": "Số nhiều bất quy tắc của child là children.",
+          "right": null
+        },
+        {
+          "category": "pronoun",
+          "wrong": "the man which called",
+          "corrected": "the man who called",
+          "explanationVi": "Nói về người thì dùng who.",
+          "right": null
+        },
+        {
+          "category": "word_choice",
+          "wrong": "I said him the truth",
+          "corrected": "I told him the truth",
+          "explanationVi": "Tell đi với người nghe, say thì không.",
+          "right": null
+        },
+        {
+          "category": "comparison",
+          "wrong": "as tall than me",
+          "corrected": "as tall as me",
+          "explanationVi": "So sánh bằng dùng as ở cả hai bên.",
+          "right": null
+        },
+        {
+          "category": "question_form",
+          "wrong": "Do you know where is it?",
+          "corrected": "Do you know where it is?",
+          "explanationVi": "Câu hỏi gián tiếp không đảo ngữ.",
+          "right": null
+        },
+        {
+          "category": "other",
+          "wrong": "The house built in 1990",
+          "corrected": "The house was built in 1990",
+          "explanationVi": "Câu bị động cần was trước quá khứ phân từ.",
+          "right": null
+        }
+      ]
+    }
+  }
+}

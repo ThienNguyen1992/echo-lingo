@@ -15,6 +15,7 @@ def fake_engines(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("STT_ENGINE", "fake")
     monkeypatch.setenv("TTS_ENGINE", "fake")
+    monkeypatch.setenv("EMBED_ENGINE", "fake")
 
 
 def _make_wav(

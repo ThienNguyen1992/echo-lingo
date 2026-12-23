@@ -68,6 +68,50 @@
         "title": "DependencyCheck",
         "type": "object"
       },
+      "EmbeddingsIn": {
+        "properties": {
+          "texts": {
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Texts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "texts"
+        ],
+        "title": "EmbeddingsIn",
+        "type": "object"
+      },
+      "EmbeddingsOut": {
+        "properties": {
+          "dimensions": {
+            "title": "Dimensions",
+            "type": "integer"
+          },
+          "vectors": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Vectors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "vectors",
+          "dimensions"
+        ],
+        "title": "EmbeddingsOut",
+        "type": "object"
+      },
       "ServiceHealth": {
         "properties": {
           "checks": {
@@ -261,6 +305,43 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/embeddings": {
+      "post": {
+        "operationId": "text_to_vectors_embeddings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmbeddingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "VALIDATION_FAILED: no text, more than 32, or one empty or too long"
+          },
+          "503": {
+            "description": "UPSTREAM_UNAVAILABLE: loading, or the text model could not be loaded"
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT: it took longer than the limit"
+          }
+        },
+        "summary": "Texts to vectors"
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
