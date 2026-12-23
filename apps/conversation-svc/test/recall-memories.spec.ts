@@ -13,6 +13,7 @@ import { RecallMemoriesStep } from '../src/turns/steps/recall-memories.step';
 import { newTurnContext } from '../src/turns/turn-step';
 import type { TurnContext } from '../src/turns/turn-step';
 
+import { FakeClock } from './support/fake-clock';
 import { InMemoryMemoryRepository, InMemoryStore } from './support/in-memory-repositories';
 
 // T030 (feature 016, US4): the search for memories never delays or breaks a reply (FR-008, FR-011).
@@ -48,7 +49,7 @@ async function setup() {
     new ImageTalkMode(),
     new LibraryTopicMode(),
   ]);
-  const step = new RecallMemoriesStep(modes, embedder, memories, {
+  const step = new RecallMemoriesStep(modes, embedder, memories, new FakeClock(), {
     MEMORY_RECALL_TIMEOUT_MS: LIMIT_MS,
   });
   const embed = jest.spyOn(embedder, 'embed');

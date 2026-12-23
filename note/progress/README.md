@@ -2,8 +2,9 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-22**, sau khi rà lại code: gộp phần trùng và tách lớp quá lớn (R-015 đến
-> R-021 trong `docs/refactoring-log.md`), không đổi hành vi.
+> Cập nhật lần cuối: **2026-12-23**, sau khi rà lại design pattern (nhánh `refactor-pattern-review`, R-023
+> đến R-029 trong `docs/refactoring-log.md`): tách `SessionStarter`, đưa luật của từng mode vào lớp mode,
+> sửa một lỗi nhỏ (xuống dòng trong câu của người học bị hiểu thành câu của người khác khi làm báo cáo).
 
 ## Tổng quan
 
@@ -24,7 +25,7 @@
 | [013 custom-topic-documents](013-custom-topic-documents.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 3 / 3 | 17 / 19 | 🟡 phase 1–3 (`50c84aa`, `4cc2dfc`, `90da993`) đã push 2026-12-20; còn T018–T019 cần owner |
 | [014 weakness-practice](014-weakness-practice.md) | specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ | 4 / 4 | 32 / 34 | 🟡 phase 1 (`2f8695d`), phase 2 (`c83b0aa`), phase 3 (`8405ab2`), phase 4 (`8b610a1`) đã push 2026-12-22; đã chạy tay quickstart; còn T033–T034 của owner |
 | [015 account-deletion](015-account-deletion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 3 / 3 | 18 / 19 | 🟡 3 phase đã push 2026-12-20 (`ea2b14d`, `04aed09`, `7bed43f`); T018 xong 2026-12-22; còn T019 của owner |
-| [016 learner-memory](016-learner-memory.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 3 / 6 | 39 / 44 | 🟡 phase 1 (`c6716d9`), phase 2 (`65460fb`), phase 3 (`a7e4000`), phase 4 (`a951ec8`), phase 5 (`e6c9a03`) và phase 6 đã commit, chưa push; còn T009, T039 (đo bằng `gemini-2.5-flash`), T013 (sửa `.env` sang cổng 5434), T043–T044 của chủ dự án |
+| [016 learner-memory](016-learner-memory.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 3 / 6 | 40 / 44 | 🟡 phase 1 (`c6716d9`), phase 2 (`65460fb`), phase 3 (`a7e4000`), phase 4 (`a951ec8`), phase 5 (`e6c9a03`) và phase 6 đã commit, chưa push; còn T009, T039 (đo bằng `gemini-2.5-flash`), T043–T044 của chủ dự án |
 
 Ký hiệu: ✅ xong và đã push · 🟡 đang làm · ⚪ chưa làm.
 

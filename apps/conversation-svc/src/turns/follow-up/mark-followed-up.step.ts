@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { Clock } from '../../mc/clock';
 import { MessageVideoRepository } from '../../persistence/message-video.repository';
 import { TurnStep } from '../turn-step';
 import type { TurnContext } from '../turn-step';
@@ -16,7 +17,10 @@ import type { TurnContext } from '../turn-step';
 export class MarkFollowedUpStep extends TurnStep {
   readonly name = 'mark-followed-up';
 
-  constructor(private readonly cards: MessageVideoRepository) {
+  constructor(
+    private readonly cards: MessageVideoRepository,
+    private readonly clock: Clock,
+  ) {
     super();
   }
 
@@ -25,7 +29,7 @@ export class MarkFollowedUpStep extends TurnStep {
       await next();
     } finally {
       if (context.followUp && context.partnerMessage) {
-        await this.cards.markFollowedUp(context.followUp.id, new Date());
+        await this.cards.markFollowedUp(context.followUp.id, this.clock.now());
       }
     }
   }

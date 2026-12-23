@@ -1,3 +1,4 @@
+import type { PartnerRole } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { ConversationModeStrategy } from './conversation-mode.strategy';
@@ -12,6 +13,10 @@ export class FreeTalkMode extends ConversationModeStrategy {
   readonly mode = 'free' as const;
   readonly promptParts = ['free-talk'] as const;
   override readonly usesMemory = true;
+
+  override partnerRole(): PartnerRole {
+    return 'partner';
+  }
 
   openingInstruction({ level, memories }: ModeContext): string {
     return (

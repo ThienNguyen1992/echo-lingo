@@ -139,15 +139,11 @@ async function measureWords() {
 
   const reply = async (texts, said) => {
     const memories = texts.map((text) => ({ id: text, text, lastSeenAt: new Date('2026-12-10') }));
-    const systemInstruction = PromptBuilder.standard(
-      bundle,
-      'B1',
+    const systemInstruction = PromptBuilder.standard(bundle, {
       mode,
-      { level: 'B1', memories },
-      undefined,
-      undefined,
-      { role: 'partner', stage: 'main' },
-    );
+      context: { level: 'B1', memories },
+      stage: { role: 'partner', stage: 'main' },
+    });
     const history = [
       { role: 'partner', text: "Hi, I'm Sam! What's new?" },
       { role: 'learner', text: said },

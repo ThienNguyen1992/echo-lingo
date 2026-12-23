@@ -94,10 +94,9 @@ describe('ImageTalkMode', () => {
   });
 
   it('in the whole instruction, the prompt part and the step come after the shared rules', () => {
-    const text = PromptBuilder.standard(bundle, 'B1', mode, {
-      level: 'B1',
-      hasPicture: true,
-      imageStep: { step: 3, question: 1 },
+    const text = PromptBuilder.standard(bundle, {
+      mode,
+      context: { level: 'B1', hasPicture: true, imageStep: { step: 3, question: 1 } },
     });
     expect(text.indexOf('## Image talk')).toBeGreaterThan(text.indexOf('How to speak at B1'));
     expect(text.indexOf('Image talk step 3 of 4')).toBeGreaterThan(text.indexOf('## Image talk'));
@@ -114,18 +113,16 @@ describe('ImageTalkMode', () => {
       },
       cannotSee: true,
     };
-    const text = PromptBuilder.standard(
-      bundle,
-      'B1',
+    const text = PromptBuilder.standard(bundle, {
       mode,
-      { level: 'B1', hasPicture: true },
-      undefined,
-      picture,
-    );
+      context: { level: 'B1', hasPicture: true },
+      images: picture,
+    });
     expect(text).toMatch(/You cannot see these pictures right now/);
-    const clean = PromptBuilder.standard(bundle, 'B1', mode, { level: 'B1' }, undefined, {
-      state: NO_IMAGE_STATE,
-      cannotSee: false,
+    const clean = PromptBuilder.standard(bundle, {
+      mode,
+      context: { level: 'B1' },
+      images: { state: NO_IMAGE_STATE, cannotSee: false },
     });
     expect(clean).not.toMatch(/You cannot see these pictures right now/);
   });

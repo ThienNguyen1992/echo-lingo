@@ -1,12 +1,13 @@
 import { FreeTalkMode } from '../src/modes/free-talk.mode';
 import { PromptBuilder } from '../src/prompts/prompt-builder';
+import type { StandardPrompt } from '../src/prompts/prompt-builder';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
 
 // T024 (feature 006): the video part of the partner's instruction and the state lines.
 
 const bundle = PromptBundle.load();
-const build = (videos?: Parameters<typeof PromptBuilder.standard>[4]) =>
-  PromptBuilder.standard(bundle, 'B1', new FreeTalkMode(), { level: 'B1' }, videos);
+const build = (videos?: StandardPrompt['videos']) =>
+  PromptBuilder.standard(bundle, { mode: new FreeTalkMode(), context: { level: 'B1' }, videos });
 
 describe('video part of the instruction', () => {
   it('is left out when no video state is given (the opener has no tools)', () => {

@@ -1,6 +1,7 @@
 import { buildImageState, NO_IMAGE_STATE } from '../src/images/image-state';
 import { FreeTalkMode } from '../src/modes/free-talk.mode';
 import { PromptBuilder } from '../src/prompts/prompt-builder';
+import type { StandardPrompt } from '../src/prompts/prompt-builder';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
 import { NO_VIDEO_STATE } from '../src/videos/video-state';
 
@@ -8,8 +9,13 @@ import { NO_VIDEO_STATE } from '../src/videos/video-state';
 
 const bundle = PromptBundle.load();
 const mode = new FreeTalkMode();
-const build = (images?: Parameters<typeof PromptBuilder.standard>[5]) =>
-  PromptBuilder.standard(bundle, 'B1', mode, undefined, NO_VIDEO_STATE, images);
+const build = (images?: StandardPrompt['images']) =>
+  PromptBuilder.standard(bundle, {
+    mode,
+    context: { level: 'B1' },
+    videos: NO_VIDEO_STATE,
+    images,
+  });
 
 describe('the picture part of the instruction', () => {
   it('is not there when no picture state is given (an opener has no tools)', () => {

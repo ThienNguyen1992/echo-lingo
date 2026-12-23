@@ -159,7 +159,6 @@ export const NOTHING_TO_COMPARE =
   'Chưa nghe thấy từ này nên chưa so sánh được từng âm. Hãy đọc lại cả câu rõ hơn.';
 export const ENCOURAGEMENT =
   'Tuyệt vời! Mọi từ đều rõ ràng, chưa có gợi ý nào cần sửa. Hãy thử câu khác hoặc đọc lại để giữ phong độ.';
-export const NO_DRAWING = 'Chưa có hình minh họa cho nhóm âm này.';
 export const GROUP_EMPTY = 'Nhóm âm này đang được soạn câu luyện. Bạn quay lại sau nhé.';
 
 export const COMPARE_TITLE = 'So sánh với bản mẫu';

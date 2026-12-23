@@ -17,6 +17,7 @@ import { OwnTopicMode } from '../src/modes/own-topic.mode';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
 import { REPORT_QUEUE } from '../src/reports/report.worker';
 
+import { FakeClock } from './support/fake-clock';
 import {
   InMemoryMemoryRepository,
   InMemoryMessageRepository,
@@ -52,6 +53,7 @@ function setup() {
       new LibraryTopicMode(),
       new OwnTopicMode(),
     ]),
+    new FakeClock(),
     0,
   );
 

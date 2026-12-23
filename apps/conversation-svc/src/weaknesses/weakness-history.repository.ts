@@ -14,7 +14,7 @@ export interface HistoryQuery {
 }
 
 /**
- * Repository pattern (https://refactoring.guru/design-patterns/repository) cho feature 014
+ * Repository pattern (https://martinfowler.com/eaaCatalog/repository.html) cho feature 014
  * (research R1, R2). Mọi truy vấn đều lọc theo `userId` của chủ sở hữu, chỉ lấy các buổi đã kết
  * thúc (`ended`) có báo cáo `ready`, không bao giờ đọc chéo dữ liệu người học khác.
  */

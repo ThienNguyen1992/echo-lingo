@@ -19,7 +19,7 @@ const SIMILAR = {
 } as const;
 
 /**
- * Repository pattern (https://refactoring.guru/design-patterns/repository) for data-model.md
+ * Repository pattern (https://martinfowler.com/eaaCatalog/repository.html) for data-model.md
  * mistakes (feature 012). Every read and write that comes from a request is filtered by the
  * session's owner, so a learner can never reach another learner's mistakes (FR-020).
  */

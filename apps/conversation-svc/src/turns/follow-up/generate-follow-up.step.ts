@@ -34,9 +34,10 @@ export class GenerateFollowUpStep extends TurnStep {
     if (!followUp) throw new Error('a follow-up needs its card');
     const systemInstruction = PromptBuilder.followUp(
       this.bundle,
-      session.cefrLevel,
-      this.modes.get(session.mode),
-      { level: session.cefrLevel, topic: session.topicSnapshot },
+      {
+        mode: this.modes.get(session.mode),
+        context: { level: session.cefrLevel, topic: session.topicSnapshot },
+      },
       followUp,
     );
     const stream = this.llm.streamChat(

@@ -3,7 +3,7 @@ import type { VideoCandidate } from '@echo-lingo/contracts';
 import { NO_IMAGE_STATE } from '../src/images/image-state';
 import type { ToolContext } from '../src/tools/conversation-tool';
 import { OfferVideoTool } from '../src/tools/offer-video.tool';
-import { quoted, SuggestYoutubeVideoTool } from '../src/tools/suggest-youtube-video.tool';
+import { SuggestYoutubeVideoTool } from '../src/tools/suggest-youtube-video.tool';
 import { FakeVideoFinder } from '../src/videos/fake-video.finder';
 
 // T019 (feature 006, FR-003, FR-004, FR-008, FR-026): the two tools the partner may call.
@@ -107,11 +107,5 @@ describe('suggest_youtube_video', () => {
       const outcome = await tool.execute({}, context('pho'));
       expect(outcome).toEqual({ result: { status: 'unavailable' }, continueWithResult: true });
     }
-  });
-});
-
-describe('quoted', () => {
-  it('strips quote marks and line breaks', () => {
-    expect(quoted(' a "b"\r\nc ')).toBe('"a b c"');
   });
 });

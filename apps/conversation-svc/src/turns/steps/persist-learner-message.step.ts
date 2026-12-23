@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { Clock } from '../../mc/clock';
 import { MessageImageRepository } from '../../persistence/message-image.repository';
 import { MessageRepository } from '../../persistence/message.repository';
 import { toMessage } from '../../sessions/session-view';
@@ -14,6 +15,7 @@ export class PersistLearnerMessageStep extends TurnStep {
   constructor(
     private readonly messages: MessageRepository,
     private readonly imageCards: MessageImageRepository,
+    private readonly clock: Clock,
   ) {
     super();
   }
@@ -39,7 +41,7 @@ export class PersistLearnerMessageStep extends TurnStep {
           },
         ])
       : [];
-    context.emit.accepted(toMessage(context.learnerMessage, new Date(), [], [], marks));
+    context.emit.accepted(toMessage(context.learnerMessage, this.clock.now(), { images: marks }));
     await next();
   }
 }

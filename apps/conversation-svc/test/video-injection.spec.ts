@@ -53,7 +53,11 @@ describe('a hostile title, channel and description', () => {
   });
 
   it('reaches the model in the follow-up instruction only as quoted lines cut to the limits', () => {
-    const text = PromptBuilder.followUp(bundle, 'B1', new FreeTalkMode(), { level: 'B1' }, HOSTILE);
+    const text = PromptBuilder.followUp(
+      bundle,
+      { mode: new FreeTalkMode(), context: { level: 'B1' } },
+      HOSTILE,
+    );
     const lines = text.split('\n');
     const data = (label: string) => lines.filter((line) => line.startsWith(`${label}: "`));
     for (const [label, max] of [

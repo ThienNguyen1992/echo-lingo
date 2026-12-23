@@ -79,14 +79,14 @@ export class SessionsService {
     ]);
     // Feature 012: the cards shown for each learner message, so a reload still has them.
     const learnerIds = messages.filter((m) => m.author === 'learner').map((m) => m.id);
-    const cards = await this.mistakes.cardsOfMessages(learnerIds);
+    const mistakes = await this.mistakes.cardsOfMessages(learnerIds);
     // Feature 006: the video cards of each partner message come back with the session.
     const partnerIds = messages.filter((m) => m.author === 'partner').map((m) => m.id);
     const videos = await this.videoCards.cardsOfMessages(partnerIds);
     // Feature 007: the pictures under each partner message, and the mark of a learner's own photo, come back too.
     const images = await this.imageCards.cardsOfMessages(messages.map((m) => m.id));
     const now = this.clock.now();
-    const detail = toDetail(session, messages, uses, cards, videos, images, now);
+    const detail = toDetail(session, now, { messages, wordUses: uses, mistakes, videos, images });
     // Feature 009: from the closing on, the plan also carries the sentence to practise next.
     return { ...detail, plan: await this.plans.view(session, now) };
   }
@@ -140,7 +140,7 @@ export class SessionsService {
    */
   async end(userId: string, id: string, requestId?: string): Promise<SessionSummary> {
     await this.requireOwned(userId, id);
-    const endedAt = new Date();
+    const endedAt = this.clock.now();
     const result = await this.sessions.end(id, userId, endedAt, (session) => {
       const envelope = createEnvelope(
         ROUTING_KEYS.SESSION_ENDED,

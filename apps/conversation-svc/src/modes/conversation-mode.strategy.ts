@@ -1,4 +1,10 @@
-import type { CefrLevel, ConversationMode, TopicSnapshot } from '@echo-lingo/contracts';
+import type {
+  CefrLevel,
+  ConversationMode,
+  PartnerRole,
+  TopicKind,
+  TopicSnapshot,
+} from '@echo-lingo/contracts';
 
 import type { ImageStepState } from '../images/image-step';
 import type { FoundMemory } from '../memory/memory.repository';
@@ -45,7 +51,8 @@ export abstract class ConversationModeStrategy {
 
   /**
    * Feature 007: the mode begins with a picture the server chooses (Image talk), so the opener request
-   * carries one. A mode never has to be named to know this (Principle III).
+   * carries one and the picture takes the place of the warm-up (feature 009, R13). A mode never has to be
+   * named to know this (Principle III).
    */
   readonly opensWithPicture: boolean = false;
   /** Feature 007: the partner moves through the steps of a picture talk and the page shows them. */
@@ -55,6 +62,17 @@ export abstract class ConversationModeStrategy {
    * was remembered may be used. Off by default: on a topic they may play a role.
    */
   readonly usesMemory: boolean = false;
+
+  /** Feature 005: the kind of topic a conversation in this mode is about; null when it has none. */
+  readonly topicKind: TopicKind | null = null;
+
+  /**
+   * Feature 009 (research R5): the partner's role, a fixed rule from the mode and the topic's scenario,
+   * never from learner text. It is stored on the session and never changes.
+   */
+  partnerRole(_scenario?: TopicSnapshot['scenario']): PartnerRole {
+    return 'tutor';
+  }
 
   /** Model tools the mode allows (video, image… in later features). */
   enabledTools(): readonly string[] {

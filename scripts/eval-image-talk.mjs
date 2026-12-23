@@ -73,11 +73,14 @@ async function evaluateOne(item, { llm, mode, bundle, PromptBuilder }, useReal) 
       llm.streamChat(
         {
           purpose: 'opener',
-          systemInstruction: PromptBuilder.standard(bundle, 'B1', mode, {
-            level: 'B1',
-            opener: 'picture',
-            hasPicture: true,
-            imageStep: { step: 1, question: 1 },
+          systemInstruction: PromptBuilder.standard(bundle, {
+            mode,
+            context: {
+              level: 'B1',
+              opener: 'picture',
+              hasPicture: true,
+              imageStep: { step: 1, question: 1 },
+            },
           }),
           history: [],
           instruction: mode.openingInstruction({ level: 'B1', opener: 'picture' }),
@@ -90,11 +93,14 @@ async function evaluateOne(item, { llm, mode, bundle, PromptBuilder }, useReal) 
       llm.streamChat(
         {
           purpose: 'reply',
-          systemInstruction: PromptBuilder.standard(bundle, 'B1', mode, {
-            level: 'B1',
-            opener: 'picture',
-            hasPicture: true,
-            imageStep: { step: 1, question: 2 },
+          systemInstruction: PromptBuilder.standard(bundle, {
+            mode,
+            context: {
+              level: 'B1',
+              opener: 'picture',
+              hasPicture: true,
+              imageStep: { step: 1, question: 2 },
+            },
           }),
           history: [
             { role: 'partner', text: opener },

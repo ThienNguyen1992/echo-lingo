@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 
 import { llmErrorCode } from '../../llm/llm-error-code';
 import { LlmError } from '../../llm/llm-provider';
+import { Clock } from '../../mc/clock';
 import { MessageImageRepository, newStockImage } from '../../persistence/message-image.repository';
 import { MessageVideoRepository } from '../../persistence/message-video.repository';
 import { MessageRepository } from '../../persistence/message.repository';
@@ -32,6 +33,7 @@ export class PersistPartnerMessageStep extends TurnStep {
     private readonly sessions: SessionRepository,
     private readonly videoCards: MessageVideoRepository,
     private readonly imageCards: MessageImageRepository,
+    private readonly clock: Clock,
   ) {
     super();
   }
@@ -43,12 +45,12 @@ export class PersistPartnerMessageStep extends TurnStep {
     if (context.signal.aborted && !content) return next();
     if (!content) throw new LlmError('unavailable', 'the model returned no text');
     context.partnerMessage = await this.store(context, content, stopped);
-    const cards = stopped ? [] : await this.saveVideos(context);
-    const pictures = stopped ? [] : await this.saveImages(context);
+    const videos = stopped ? [] : await this.saveVideos(context);
+    const images = stopped ? [] : await this.saveImages(context);
     if (!stopped && answersLearner(context))
       context.turnCount = await this.sessions.incrementTurnCount(context.session.id);
     context.emit.done(
-      toMessage(context.partnerMessage, new Date(), [], cards, pictures),
+      toMessage(context.partnerMessage, this.clock.now(), { videos, images }),
       context.turnCount,
     );
     if (failure !== undefined) throw failure;

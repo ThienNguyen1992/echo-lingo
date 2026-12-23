@@ -71,7 +71,7 @@ export type ApplyRatingOutcome =
   | { outcome: 'conflict'; card: ReviewCardRecord };
 
 /**
- * Repository pattern (https://refactoring.guru/design-patterns/repository): persistence port
+ * Repository pattern (https://martinfowler.com/eaaCatalog/repository.html): persistence port
  * for FSRS flashcards and review logs owned by `user-svc`.
  */
 export abstract class ReviewCardRepository {

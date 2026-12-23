@@ -68,7 +68,10 @@ describe('PromptBundle and PromptBuilder', () => {
   });
 
   it('builds persona → level → length → safety → mode, in that order', () => {
-    const text = PromptBuilder.standard(bundle, 'B1', new FreeTalkMode());
+    const text = PromptBuilder.standard(bundle, {
+      mode: new FreeTalkMode(),
+      context: { level: 'B1' },
+    });
     const order = [
       bundle.part('persona'),
       'B1 on the CEFR scale',
@@ -82,20 +85,19 @@ describe('PromptBundle and PromptBuilder', () => {
 
   it('adds the mode text after its prompt parts; free talk adds none (T016, feature 005)', () => {
     const scenario = new ScenarioMode();
-    const text = PromptBuilder.standard(bundle, 'B1', scenario, {
-      level: 'C2',
-      unusedWords: ['passport', 'key card'],
+    const text = PromptBuilder.standard(bundle, {
+      mode: scenario,
+      context: { level: 'B1', unusedWords: ['passport', 'key card'] },
     });
-    // The level section and the mode text follow the session level, whatever the context says.
     expect(text).toContain('### How to speak at B1');
     expect(text.endsWith('SCENARIO for B1\n\nUNUSED passport, key card')).toBe(true);
     expect(text.indexOf(bundle.part('free-talk'))).toBeLessThan(text.indexOf('SCENARIO'));
 
     const free = new FreeTalkMode();
+    const standard = (context: ModeContext) =>
+      PromptBuilder.standard(bundle, { mode: free, context });
     expect(free.instructions({ level: 'B1', unusedWords: ['x'] })).toEqual([]);
-    expect(PromptBuilder.standard(bundle, 'B1', free, { level: 'B1', unusedWords: ['x'] })).toBe(
-      PromptBuilder.standard(bundle, 'B1', free),
-    );
+    expect(standard({ level: 'B1', unusedWords: ['x'] })).toBe(standard({ level: 'B1' }));
   });
 
   it('lets a caller pick only some steps', () => {

@@ -3,6 +3,7 @@ import type { Mistake, MistakeList } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
 import { Injectable } from '@nestjs/common';
 
+import { Clock } from '../mc/clock';
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';
 import type { MistakeRecord } from '../persistence/records';
@@ -19,6 +20,7 @@ export class MistakesService {
     private readonly sessions: SessionsService,
     private readonly messages: MessageRepository,
     private readonly mistakes: MistakeRepository,
+    private readonly clock: Clock,
   ) {}
 
   /** Every mistake of the learner's session in every mode, by message then position. */
@@ -43,7 +45,8 @@ export class MistakesService {
   async dismiss(userId: string, sessionId: string, mistakeId: string): Promise<void> {
     await this.sessions.requireOwned(userId, sessionId);
     if (!Uuid.safeParse(mistakeId).success) throw notFound();
-    const found = await this.mistakes.dismiss(userId, sessionId, mistakeId, new Date());
+    const now = this.clock.now();
+    const found = await this.mistakes.dismiss(userId, sessionId, mistakeId, now);
     if (!found) throw notFound();
   }
 }

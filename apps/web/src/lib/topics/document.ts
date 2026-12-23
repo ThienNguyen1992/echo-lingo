@@ -4,7 +4,6 @@
  */
 
 export const DOCUMENT_MAX_BYTES = 2_097_152;
-export const DOCUMENT_MAX_CHARS = 6000;
 export const DOCUMENT_ACCEPT = '.pdf,.docx,.txt';
 export const DOCUMENT_ALLOWED_EXTENSIONS = ['pdf', 'docx', 'txt'] as const;
 

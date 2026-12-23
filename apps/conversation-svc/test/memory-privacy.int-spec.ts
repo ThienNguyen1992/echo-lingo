@@ -15,6 +15,8 @@ import { PrismaMistakeRepository } from '../src/persistence/mistake.repository';
 import { PrismaService } from '../src/persistence/prisma.service';
 import { PrismaSessionRepository } from '../src/persistence/session.repository';
 
+import { FakeClock } from './support/fake-clock';
+
 // T037 (feature 016, FR-016, FR-017, SC-009): two learners through every query of this feature, and
 // nothing left after an account is deleted. CONVERSATION_DB_TEST_URL is required.
 
@@ -192,6 +194,7 @@ describe('memories and past mistakes of two learners', () => {
       { extract } as unknown as FactExtractor,
       embedder,
       new ConversationModeRegistry([new FreeTalkMode()]),
+      new FakeClock(),
       0,
     );
     const { userId } = anna;

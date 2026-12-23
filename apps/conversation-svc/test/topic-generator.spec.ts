@@ -8,7 +8,6 @@ import { PromptBundle } from '../src/prompts/prompt-bundle';
 import {
   ensureReviewWords,
   hasVietnameseLetters,
-  quoteData,
   TopicGenerator,
 } from '../src/topics/topic-generator';
 import type { WeaknessTopicInput } from '../src/topics/topic-generator';
@@ -20,18 +19,6 @@ const bundle = PromptBundle.load();
 function makeGenerator(llm: StructuredLlm) {
   return new TopicGenerator(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 500 });
 }
-
-describe('quoteData', () => {
-  it('strips control characters, backticks and triple quotes but keeps line breaks and tabs', () => {
-    expect(quoteData('  a\u0000b\u0007c\u001bd\u007fe\u0085f `g` """h"""\n\ti  ')).toBe(
-      'a b c d e f  g  " " "h" " "\n\ti',
-    );
-  });
-
-  it.each([3, 4, 5, 6, 7, 11])('leaves no triple quote from a run of %d quotes', (count) => {
-    expect(quoteData(`x${'"'.repeat(count)}y`)).not.toContain('"""');
-  });
-});
 
 describe('TopicGenerator', () => {
   it('parses and validates a generated draft at the requested level and quotes learner text as data', async () => {

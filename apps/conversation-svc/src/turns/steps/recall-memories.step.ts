@@ -3,6 +3,7 @@ import { APP_CONFIG } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type { ConversationConfig } from '../../config/env.schema';
+import { Clock } from '../../mc/clock';
 import { MemoryRepository } from '../../memory/memory.repository';
 import type { FoundMemory } from '../../memory/memory.repository';
 import { TextEmbedder } from '../../memory/text-embedder';
@@ -31,6 +32,7 @@ export class RecallMemoriesStep extends TurnStep {
     private readonly modes: ConversationModeRegistry,
     private readonly embedder: TextEmbedder,
     private readonly memories: MemoryRepository,
+    private readonly clock: Clock,
     @Inject(APP_CONFIG)
     private readonly config: Pick<ConversationConfig, 'MEMORY_RECALL_TIMEOUT_MS'>,
   ) {
@@ -81,6 +83,6 @@ export class RecallMemoriesStep extends TurnStep {
   /** The reply does not wait for this; a lost mark only changes which memory an opener takes next. */
   private markUsed(userId: string, found: readonly FoundMemory[]): void {
     const ids = found.map((memory) => memory.id);
-    void this.memories.markUsed(userId, ids, new Date()).catch(() => undefined);
+    void this.memories.markUsed(userId, ids, this.clock.now()).catch(() => undefined);
   }
 }

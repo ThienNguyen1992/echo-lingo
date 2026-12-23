@@ -120,7 +120,7 @@ export function prepareSessionReport(item: NewSessionReport): NewSessionReport {
 }
 
 /**
- * Repository pattern (https://refactoring.guru/design-patterns/repository) for feature 010
+ * Repository pattern (https://martinfowler.com/eaaCatalog/repository.html) for feature 010
  * `session_reports`. Learner-facing reads filter by `userId` through `session` so no learner can
  * read another learner's report.
  */

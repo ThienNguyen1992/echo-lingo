@@ -1,16 +1,12 @@
 import { VIDEO_LIMITS } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
+import { quoted } from '../common/quote-data';
 import type { LlmToolDeclaration } from '../llm/llm-provider';
-import { quoteData } from '../videos/quote-data';
 import { VideoFinder } from '../videos/video-finder';
 
 import { ConversationTool } from './conversation-tool';
 import type { ToolContext, ToolOutcome } from './conversation-tool';
-
-/** A title or channel as quoted data, cut to `max` characters (feature 006, FR-026). */
-export const quoted = (text: string, max: number = VIDEO_LIMITS.TITLE_MAX): string =>
-  quoteData(text, max);
 
 /**
  * `suggest_youtube_video()`: the learner agreed to the offer. The topic is the one stored with the

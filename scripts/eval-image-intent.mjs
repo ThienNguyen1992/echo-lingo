@@ -41,9 +41,11 @@ async function runFake(set) {
     let calledShowImage = false;
     const req = {
       purpose: 'reply',
-      systemInstruction: PromptBuilder.standard(bundle, 'B1', mode, undefined, NO_VIDEO_STATE, {
-        state: NO_IMAGE_STATE,
-        cannotSee: false,
+      systemInstruction: PromptBuilder.standard(bundle, {
+        mode,
+        context: { level: 'B1' },
+        videos: NO_VIDEO_STATE,
+        images: { state: NO_IMAGE_STATE, cannotSee: false },
       }),
       history: [{ role: 'learner', text: item.sentence }],
       tools,

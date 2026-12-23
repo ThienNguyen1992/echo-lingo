@@ -2,14 +2,14 @@
 
 > Spec: `specs/016-learner-memory/` (không nằm trong git) · Quyết định: `docs/adr/0022-learner-memory-and-vector-search.md`
 > Mục tiêu: bạn trò chuyện AI nhớ điều người học đã kể ở các buổi trước và nhắc lại đúng lúc; thẻ sửa lỗi chỉ ra lần trước người học từng sai cùng quy tắc.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (44 task, 6 phase) analyze ✅ · implement: phase 3, 4, 5 xong; còn T009 và T039 (đo bằng `gemini-2.5-flash`), T013 (sửa `.env`), T043–T044 của chủ dự án.
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (44 task, 6 phase) analyze ✅ · implement: phase 3, 4, 5 xong; còn T009 và T039 (đo bằng `gemini-2.5-flash`), T043–T044 của chủ dự án.
 
 ## Các phase
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
 | 01 | Bộ câu hỏi, `/embeddings`, script đo | T001–T009 | `feature-16-learner-memory-phase-01-search-proof` | `c6716d9` | 🟡 đã commit, chưa push; T009 chờ đo bằng `gemini-2.5-flash` |
-| 02 | pgvector, ADR, contracts, migration, kho trí nhớ | T010–T018 | `feature-16-learner-memory-phase-02-vector-store` | `65460fb` | 🟡 đã commit, chưa push; T013: đã chép và đối chiếu dữ liệu 2026-12-23, chờ chủ dự án sửa `CONVERSATION_DB_URL` |
+| 02 | pgvector, ADR, contracts, migration, kho trí nhớ | T010–T018 | `feature-16-learner-memory-phase-02-vector-store` | `65460fb` | 🟡 đã commit, chưa push; T013 xong 2026-12-23: đã chép dữ liệu, `CONVERSATION_DB_URL` trỏ cổng 5434, `/health` báo up |
 | 03 | Nhớ sau buổi học, trang xem/xoá, câu hỏi bật/tắt | T019–T026 | `feature-16-learner-memory-phase-03-remember` | `a7e4000` | 🟢 đã commit, chưa push |
 | 04 | Nhắc lại trong lúc trò chuyện | T027–T032 | `feature-16-learner-memory-phase-04-recall` | `a951ec8` | 🟢 đã commit, chưa push |
 | 05 | Lỗi này bạn từng mắc | T033–T036 | `feature-16-learner-memory-phase-05-past-mistakes` | `e6c9a03` | 🟢 đã commit, chưa push |

@@ -8,6 +8,7 @@ import type { OnApplicationBootstrap } from '@nestjs/common';
 
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { LlmError } from '../llm/llm-provider';
+import { Clock } from '../mc/clock';
 import { ConversationModeRegistry } from '../modes/mode.registry';
 import { MessageRepository } from '../persistence/message.repository';
 import { SessionRepository } from '../persistence/session.repository';
@@ -47,6 +48,7 @@ export class MemoryWorker implements OnApplicationBootstrap {
     private readonly extractor: FactExtractor,
     private readonly embedder: TextEmbedder,
     private readonly modes: ConversationModeRegistry,
+    private readonly clock: Clock,
     @Optional() @Inject(MEMORY_RETRY_DELAY_MS) private readonly retryDelayMs = 5000,
   ) {}
 
@@ -107,7 +109,7 @@ export class MemoryWorker implements OnApplicationBootstrap {
       userId,
       sessionId,
       await this.withVectors(changes),
-      new Date(),
+      this.clock.now(),
     );
     this.logger.log({ sessionId, changes: changes.length, saved }, 'session remembered');
   }

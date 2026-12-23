@@ -3,6 +3,7 @@ import { APP_CONFIG } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 
+import { quoteLine } from '../common/quote-data';
 import type { ConversationConfig } from '../config/env.schema';
 import { normaliseText } from '../corrections/analysis-schema';
 import { findContactData } from '../documents/contact-data';
@@ -10,7 +11,6 @@ import { LlmError } from '../llm/llm-provider';
 import { StructuredLlm } from '../llm/structured-llm';
 import type { MessageRecord } from '../persistence/records';
 import { PromptBundle } from '../prompts/prompt-bundle';
-import { quoteData } from '../topics/topic-generator';
 
 import type { MemoryChange, MemoryRecord } from './memory.repository';
 
@@ -97,7 +97,7 @@ export class FactExtractor {
 /** One line each, so a line break in a message cannot look like the next number. */
 function numbered(texts: readonly string[]): string[] {
   if (texts.length === 0) return ['(none)'];
-  return texts.map((text, i) => `${i + 1}. ${quoteData(text).replace(/\s+/g, ' ')}`);
+  return texts.map((text, i) => `${i + 1}. ${quoteLine(text)}`);
 }
 
 function allowed({ text, sensitive }: Fact): boolean {

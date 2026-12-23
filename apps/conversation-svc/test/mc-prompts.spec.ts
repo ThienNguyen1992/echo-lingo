@@ -12,7 +12,7 @@ import { PromptBundle } from '../src/prompts/prompt-bundle';
 const bundle = PromptBundle.load();
 const mode = new FreeTalkMode();
 const build = (stage?: StagePromptInput) =>
-  PromptBuilder.standard(bundle, 'B1', mode, { level: 'B1' }, undefined, undefined, stage);
+  PromptBuilder.standard(bundle, { mode, context: { level: 'B1' }, stage });
 
 describe('role and stage parts', () => {
   it('has a prompt part for every role and stage', () => {
@@ -21,7 +21,7 @@ describe('role and stage parts', () => {
   });
 
   it('is unchanged for a session without a plan', () => {
-    expect(build()).toBe(PromptBuilder.standard(bundle, 'B1', mode, { level: 'B1' }));
+    expect(build()).toBe(PromptBuilder.standard(bundle, { mode, context: { level: 'B1' } }));
     expect(build()).not.toContain('Your role in this session');
     expect(build()).not.toContain('Stage:');
   });

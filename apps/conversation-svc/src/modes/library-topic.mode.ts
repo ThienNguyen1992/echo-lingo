@@ -7,6 +7,7 @@ import { RolePlayMode } from './role-play.mode';
 @Injectable()
 export class LibraryTopicMode extends RolePlayMode {
   readonly mode = 'topic' as const;
+  override readonly topicKind = 'library';
   readonly promptParts = ['role-play', 'library-topic'] as const;
 
   openingInstruction({ level }: ModeContext): string {

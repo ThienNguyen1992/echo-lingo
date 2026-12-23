@@ -78,9 +78,5 @@ export const REPORT_ANALYSIS_JSON_SCHEMA = z.toJSONSchema(ReportAnalysisSchema) 
   unknown
 >;
 
-/** Readiness states of an asynchronous session report. */
-export const SESSION_REPORT_STATUSES = ['pending', 'ready', 'short'] as const;
-export const SessionReportStatusSchema = z.enum(SESSION_REPORT_STATUSES);
-
 /** `GET /api/sessions/:id/report` answers 200 with this once the report is `ready` or `short`. */
 export type SessionReportPayload = ReadySessionReport;

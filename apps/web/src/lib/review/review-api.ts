@@ -19,8 +19,6 @@ export type {
 } from '@echo-lingo/contracts';
 
 export const reviewSummaryKey = ['review', 'summary'] as const;
-export const reviewQueueKey = (limit = REVIEW_LIMITS.roundSize) =>
-  ['review', 'queue', limit] as const;
 
 export function getReviewSummary(): Promise<ReviewSummary> {
   return apiAuthed('/api/review/summary', ReviewSummary);

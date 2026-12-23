@@ -1,7 +1,7 @@
 import type { TopicSnapshot } from '@echo-lingo/contracts';
 
 import { LibraryTopicMode } from '../src/modes/library-topic.mode';
-import { scenarioBlock, scenarioText } from '../src/modes/role-play.mode';
+import { scenarioBlock } from '../src/modes/role-play.mode';
 import { PromptBuilder } from '../src/prompts/prompt-builder';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
 import { loadPresets } from '../src/topics/preset-topics';
@@ -21,7 +21,7 @@ function snapshotOf(slug: string): TopicSnapshot {
 
 const restaurant = snapshotOf('ordering-food-at-a-restaurant');
 const build = (level: 'A2' | 'B1' | 'C1', topic = restaurant, unusedWords?: string[]) =>
-  PromptBuilder.standard(bundle, level, mode, { level, topic, unusedWords });
+  PromptBuilder.standard(bundle, { mode, context: { level, topic, unusedWords } });
 
 describe('library topic instruction', () => {
   it('matches the snapshot', () => {
@@ -110,10 +110,5 @@ describe('text inside the scenario stays inside the block (research R5)', () => 
     expect(block).toContain('- order food');
     expect(block).toContain('- say thanks');
     expect(block).toContain('target_words: menu s');
-  });
-
-  it('scenarioText trims, collapses spaces and removes control characters', () => {
-    expect(scenarioText('  a \t b \u0007c ', 20)).toBe('a b c');
-    expect(scenarioText('abcdef', 3)).toBe('abc');
   });
 });

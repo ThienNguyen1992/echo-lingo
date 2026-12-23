@@ -67,11 +67,9 @@ export class GenerateReplyStep extends TurnStep {
     const videoState = context.videoState ?? NO_VIDEO_STATE;
     const imageState = context.imageState ?? NO_IMAGE_STATE;
     const looked = await this.pictures.load(session.id, toLoad(imageState), context.signal);
-    const systemInstruction = PromptBuilder.standard(
-      this.bundle,
-      session.cefrLevel,
-      this.modes.get(session.mode),
-      {
+    const systemInstruction = PromptBuilder.standard(this.bundle, {
+      mode: this.modes.get(session.mode),
+      context: {
         level: session.cefrLevel,
         topic: session.topicSnapshot,
         unusedWords: context.unusedWords,
@@ -79,10 +77,10 @@ export class GenerateReplyStep extends TurnStep {
         hasPicture: imageState.current.length > 0 || imageState.upload !== null,
         memories: context.memories,
       },
-      videoState,
-      { state: imageState, cannotSee: !looked.complete },
-      context.stage,
-    );
+      videos: videoState,
+      images: { state: imageState, cannotSee: !looked.complete },
+      stage: context.stage,
+    });
     return {
       purpose: 'reply',
       systemInstruction,

@@ -13,7 +13,7 @@ import { PROMPT_VERSION, PROMPTS_DIR, PromptBundle } from '../src/prompts/prompt
 
 const bundle = PromptBundle.load();
 const build = (level: (typeof CEFR_LEVELS)[number]) =>
-  PromptBuilder.standard(bundle, level, new FreeTalkMode());
+  PromptBuilder.standard(bundle, { mode: new FreeTalkMode(), context: { level } });
 
 describe('PromptBuilder.standard for each CEFR level', () => {
   it('uses bundle version 17 (feature 016: the learner is remembered)', () => {
@@ -96,15 +96,11 @@ describe('PromptBuilder memories', () => {
 
   it('comes after the mode and before the stage, and only while memory is in use', () => {
     expect(build('B1')).not.toContain(HEADING);
-    const text = PromptBuilder.standard(
-      bundle,
-      'B1',
-      new FreeTalkMode(),
-      { level: 'B1', memories: [memory('Likes tea')] },
-      undefined,
-      undefined,
-      { role: 'partner', stage: 'main' },
-    );
+    const text = PromptBuilder.standard(bundle, {
+      mode: new FreeTalkMode(),
+      context: { level: 'B1', memories: [memory('Likes tea')] },
+      stage: { role: 'partner', stage: 'main' },
+    });
     const at = text.indexOf(HEADING);
     expect(at).toBeGreaterThan(text.indexOf('## This conversation: free talk'));
     expect(at).toBeLessThan(text.indexOf(bundle.part('stage-main')));

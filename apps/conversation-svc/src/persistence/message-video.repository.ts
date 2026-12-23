@@ -10,7 +10,7 @@ export type NewMessageVideo = Omit<MessageVideoRecord, 'id' | 'followedUpAt' | '
 };
 
 /**
- * Repository pattern (https://refactoring.guru/design-patterns/repository) for data-model.md
+ * Repository pattern (https://martinfowler.com/eaaCatalog/repository.html) for data-model.md
  * message_videos (feature 006). Reads that come from a request go through the session's owner, so
  * a learner can never reach another learner's cards or start a follow-up on them.
  */

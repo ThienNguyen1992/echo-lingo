@@ -4,6 +4,8 @@ import type { ImageCandidate, ImageThemeId } from '@echo-lingo/contracts';
 import { Injectable, Logger } from '@nestjs/common';
 
 import type { LlmPicture } from '../llm/llm-provider';
+import { MessageImageRepository, newStockImage } from '../persistence/message-image.repository';
+import type { MessageImageRecord } from '../persistence/records';
 
 import { ImageFinder } from './image-finder';
 import { pickSubject } from './image-themes';
@@ -27,8 +29,8 @@ export interface OpeningPicture {
  * or the bytes cannot be had (the model must not speak about a picture it cannot see), the answer is `null`
  * and the talk opens without a picture, as 006's opener does when its model fails.
  *
- * Facade pattern (https://refactoring.guru/design-patterns/facade): coordinates theme selection,
- * `ImageFinder` search, and byte loading behind one call for `ImageTalkMode`.
+ * Facade pattern (https://refactoring.guru/design-patterns/facade): theme selection, `ImageFinder`
+ * search, byte loading and the saved card behind two calls for `OpenerWriter`.
  */
 @Injectable()
 export class OpeningPictureFinder {
@@ -37,6 +39,7 @@ export class OpeningPictureFinder {
   constructor(
     private readonly finder: ImageFinder,
     private readonly loader: PictureLoader,
+    private readonly cards: MessageImageRepository,
   ) {}
 
   async find(
@@ -60,5 +63,13 @@ export class OpeningPictureFinder {
       this.logger.warn('the opening picture could not be found');
       return null;
     }
+  }
+
+  /** Saves the photo under the opener with the id its bytes were kept under, and tells Unsplash. */
+  async save(messageId: string, opening: OpeningPicture): Promise<MessageImageRecord[]> {
+    const saved = await this.cards.saveAll([newStockImage(messageId, 0, opening)]);
+    const { reportUrl } = opening.photo;
+    if (reportUrl) void this.finder.report(reportUrl).catch(() => undefined);
+    return saved;
   }
 }

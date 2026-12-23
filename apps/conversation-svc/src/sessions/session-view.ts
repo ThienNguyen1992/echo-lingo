@@ -94,12 +94,17 @@ export function toImageCard(record: MessageImageRecord): ImageCard | null {
   return stock.success ? stock.data : null;
 }
 
+/** The cards under one message. */
+export interface MessageCards {
+  mistakes?: readonly MistakeRecord[];
+  videos?: readonly MessageVideoRecord[];
+  images?: readonly MessageImageRecord[];
+}
+
 export function toMessage(
   record: MessageRecord,
-  now = new Date(),
-  cards: readonly MistakeRecord[] = [],
-  videos: readonly MessageVideoRecord[] = [],
-  images: readonly MessageImageRecord[] = [],
+  now: Date,
+  { mistakes = [], videos = [], images = [] }: MessageCards = {},
 ): Message {
   return {
     id: record.id,
@@ -111,7 +116,7 @@ export function toMessage(
     hasRecording:
       record.audioKey !== null && now.getTime() - record.createdAt.getTime() < RECORDING_TTL_MS,
     audioDurationMs: record.audioDurationMs,
-    corrections: cards.map((card) => toCorrection(card, record.content)),
+    corrections: mistakes.map((card) => toCorrection(card, record.content)),
     videos: videos.map(toVideoCard),
     videoOffer: record.videoOfferTopic,
     images: [...images]
@@ -150,25 +155,28 @@ function planSummary({ plan }: SessionRecord): Pick<SessionSummary, 'lengthMin' 
   return { lengthMin: plan?.lengthMin ?? null, role: plan?.partnerRole ?? null };
 }
 
+/** What was said in a session, with the cards of each message by its id. */
+export interface SessionContent {
+  messages?: readonly MessageRecord[];
+  wordUses?: readonly WordUseRecord[];
+  mistakes?: ReadonlyMap<string, MistakeRecord[]>;
+  videos?: ReadonlyMap<string, MessageVideoRecord[]>;
+  images?: ReadonlyMap<string, MessageImageRecord[]>;
+}
+
 export function toDetail(
   session: SessionRecord,
-  messages: MessageRecord[],
-  wordUses: WordUseRecord[] = [],
-  cards: ReadonlyMap<string, MistakeRecord[]> = new Map(),
-  videos: ReadonlyMap<string, MessageVideoRecord[]> = new Map(),
-  images: ReadonlyMap<string, MessageImageRecord[]> = new Map(),
-  now: Date = new Date(),
+  now: Date,
+  { messages = [], wordUses = [], mistakes, videos, images }: SessionContent = {},
 ): SessionDetail {
   return {
     ...toSummary(session, wordUses.length),
     messages: messages.map((message) =>
-      toMessage(
-        message,
-        new Date(),
-        cards.get(message.id),
-        videos.get(message.id),
-        images.get(message.id),
-      ),
+      toMessage(message, now, {
+        mistakes: mistakes?.get(message.id),
+        videos: videos?.get(message.id),
+        images: images?.get(message.id),
+      }),
     ),
     topic: session.topicSnapshot,
     usedWords: wordUses.map(({ word, messageId }) => ({ word, messageId })),

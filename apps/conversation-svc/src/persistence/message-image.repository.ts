@@ -148,7 +148,7 @@ function prepareStock(item: NewStockImage): NewStockImage {
 }
 
 /**
- * Repository pattern (https://refactoring.guru/design-patterns/repository) for data-model.md
+ * Repository pattern (https://martinfowler.com/eaaCatalog/repository.html) for data-model.md
  * message_images (feature 007). Every read goes through a message or session id the caller
  * already got from an owned session, so a learner can never reach another learner's pictures.
  */
