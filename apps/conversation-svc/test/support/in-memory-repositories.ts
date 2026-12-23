@@ -18,7 +18,7 @@ import { MessageVideoRepository } from '../../src/persistence/message-video.repo
 import type { NewMessageVideo } from '../../src/persistence/message-video.repository';
 import type { NewMessage } from '../../src/persistence/message.repository';
 import { MessageRepository } from '../../src/persistence/message.repository';
-import { MistakeRepository } from '../../src/persistence/mistake.repository';
+import { MAX_EARLIER_RULES, MistakeRepository } from '../../src/persistence/mistake.repository';
 import type { NewMistake } from '../../src/persistence/mistake.repository';
 import type {
   MessageImageRecord,
@@ -29,6 +29,7 @@ import type {
   SessionReportRecord,
   TopicRecord,
   WordUseRecord,
+  SimilarMistake,
 } from '../../src/persistence/records';
 import {
   InvalidSessionReport,
@@ -521,15 +522,57 @@ export class InMemoryMistakeRepository extends MistakeRepository {
       this.store.mistakes
         .filter((m) => m.sessionId === sessionId)
         .sort((a, b) => seq(a.messageId) - seq(b.messageId) || a.position - b.position)
-        .map((m) => ({ ...m })),
+        .map((m) => this.withSimilar(m)),
     );
+  }
+
+  private withSimilar(m: MistakeRecord): MistakeRecord {
+    const similar = this.store.mistakes.find((x) => x.id === m.similarMistakeId);
+    return { ...m, similarMistake: similar ? this.asSimilar(similar) : null };
+  }
+
+  private asSimilar({ id, corrected, dismissedAt, createdAt, messageId }: MistakeRecord) {
+    const content = this.store.messages.find((x) => x.id === messageId)?.content ?? '';
+    return { id, corrected, dismissedAt, createdAt, message: { content } };
+  }
+
+  /** Not dismissed mistakes with a rule from the learner's other sessions, latest first. */
+  private earlier(userId: string, sessionId: string): MistakeRecord[] {
+    return this.store.mistakes
+      .filter(
+        (m) =>
+          m.rule &&
+          !m.dismissedAt &&
+          m.sessionId !== sessionId &&
+          this.store.sessions.get(m.sessionId)?.userId === userId,
+      )
+      .reverse();
+  }
+
+  earlierRules(userId: string, sessionId: string): Promise<string[]> {
+    const rules = this.earlier(userId, sessionId).flatMap((m) => m.rule ?? []);
+    return Promise.resolve([...new Set(rules)].slice(0, MAX_EARLIER_RULES));
+  }
+
+  findSameRule(
+    userId: string,
+    sessionId: string,
+    rules: string[],
+  ): Promise<Map<string, SimilarMistake>> {
+    const found = new Map<string, SimilarMistake>();
+    for (const m of this.earlier(userId, sessionId)) {
+      if (m.rule && rules.includes(m.rule) && !found.has(m.rule)) {
+        found.set(m.rule, this.asSimilar(m));
+      }
+    }
+    return Promise.resolve(found);
   }
 
   cardsOfMessages(messageIds: string[]): Promise<Map<string, MistakeRecord[]>> {
     const cards = new Map<string, MistakeRecord[]>();
     for (const m of this.store.mistakes) {
       if (!m.cardShown || !messageIds.includes(m.messageId)) continue;
-      cards.set(m.messageId, [...(cards.get(m.messageId) ?? []), { ...m }]);
+      cards.set(m.messageId, [...(cards.get(m.messageId) ?? []), this.withSimilar(m)]);
     }
     for (const list of cards.values()) list.sort((a, b) => a.position - b.position);
     return Promise.resolve(cards);

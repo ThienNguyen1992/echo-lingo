@@ -94,7 +94,14 @@ interface Mocks {
 async function openHistory(page: Page, context: BrowserContext): Promise<Mocks> {
   const mocks: Mocks = { dismissed: [], failDismiss: false };
   const stored = [
-    mistake(1),
+    // Fluency First: no card was shown, so the earlier sentence is only here (feature 016, FR-021).
+    mistake(1, {
+      earlier: {
+        said: 'Last week I meet my friend.',
+        corrected: 'Last week I met my friend.',
+        at: '2026-12-01T08:00:00.000Z',
+      },
+    }),
     mistake(2, { kind: 'wording', category: 'word_choice', wrong: 'a apple', cardShown: true }),
     mistake(3, { kind: 'pronunciation', category: 'other' }),
   ];
@@ -147,6 +154,10 @@ test('lists every mistake of the session with its kind, also those no card was s
   await expect(items.nth(0)).toContainText('Ngữ pháp');
   await expect(items.nth(0)).toContainText('Yesterday I went to the supermarket.');
   await expect(items.nth(0)).toContainText('Dùng quá khứ đơn khi nói về việc đã xảy ra.');
+  await expect(items.nth(0).getByTestId('earlier-mistake')).toContainText(
+    'Last week I meet my friend.',
+  );
+  await expect(page.getByText('Lỗi này bạn từng mắc')).toHaveCount(1);
   await expect(items.nth(1)).toContainText('Cách dùng từ');
   await expect(items.nth(2)).toContainText('Phát âm');
   await expect(items.nth(0).locator('[data-line="corrected"]')).toHaveAttribute('lang', 'en');

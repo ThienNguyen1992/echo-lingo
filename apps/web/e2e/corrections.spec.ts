@@ -245,6 +245,50 @@ test('the card is still under the message after a reload', async ({ page, contex
   ).toHaveText('Yesterday I went to the supermarket.');
 });
 
+// T036 (feature 016, US3): the learner's own earlier sentence with the same problem.
+const EARLIER = {
+  said: 'Last week I meet my friend.',
+  corrected: 'Last week I met my friend.',
+  at: '2026-12-01T08:00:00.000Z',
+};
+
+test('a mistake made before shows the earlier sentence under the card; a new one does not', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, SAID);
+  await expect(page.getByTestId('correction-card')).toHaveCount(1);
+  await expect(page.getByText('Lỗi này bạn từng mắc')).toHaveCount(0);
+
+  await send(page, 'Yesterday I go to the market.');
+  const cards = page.getByTestId('correction-card');
+  await expect(cards).toHaveCount(2);
+  const earlier = cards.last().getByTestId('earlier-mistake');
+  await expect(earlier).toContainText('Lỗi này bạn từng mắc');
+  await expect(earlier.locator('time')).toContainText('1/12/26');
+  await expect(earlier.getByText(EARLIER.said)).toHaveAttribute('lang', 'en');
+  await expect(earlier.getByText(EARLIER.corrected)).toHaveAttribute('lang', 'en');
+  await expect(cards.first().getByTestId('earlier-mistake')).toHaveCount(0);
+});
+
+test('the earlier sentence is still on the card after a reload', async ({ page, context }) => {
+  const again: SessionDetail = {
+    ...STORED_SESSION,
+    id: '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c25',
+    messages: STORED_SESSION.messages.map((message) => ({
+      ...message,
+      corrections: message.corrections.map((card) => ({ ...card, earlier: EARLIER })),
+    })),
+  };
+  await signedInLearner(page, context, [again]);
+  await page.goto(`/talk/${again.id}`);
+  await expect(page.getByTestId('earlier-mistake')).toContainText(EARLIER.said);
+  await page.reload();
+  await expect(page.getByTestId('earlier-mistake')).toContainText(EARLIER.corrected);
+});
+
 test('Fluency First shows no card, even for a mistake that changes the meaning', async ({
   page,
   context,

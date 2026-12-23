@@ -14,6 +14,7 @@ const mistake = (category: MistakeCategory, changesMeaning: boolean): AnalysedMi
   explanationVi: 'x',
   kind: 'grammar',
   category,
+  rule: null,
   changesMeaning,
 });
 

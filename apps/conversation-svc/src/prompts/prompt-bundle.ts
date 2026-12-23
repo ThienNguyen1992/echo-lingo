@@ -42,8 +42,10 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   measurement with the real model (feature 007, SC-002); the Image talk opener names one visible thing.
  * - 17: + `memory-extraction.v17.md` (the lasting facts of a finished session) and `memory.v17.md` (how the
  *   partner uses them, only while memory is on), feature 016; the other parts are unchanged.
+ * - 18: `correction-analysis.v18.md` also names the broken rule, copied from the learner's earlier rules
+ *   when it is the same one (feature 016, US3); the other parts are unchanged.
  */
-export const PROMPT_VERSION = 17;
+export const PROMPT_VERSION = 18;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

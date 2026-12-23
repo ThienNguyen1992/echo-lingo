@@ -319,6 +319,7 @@ function emitScriptedVocab(room, sessionId, text) {
 /**
  * Feature 012: a message that says "Yesterday I go" gets one correction card, sent after the reply
  * text and before `reply:done` like the real stream; "She don't like" gets two; any other none.
+ * Feature 016: "Yesterday I go to the market" is a mistake the learner made before.
  */
 function scriptedCorrections(sessionId, learner) {
   const card = (n, wrong, corrected, natural, category) => ({
@@ -371,7 +372,18 @@ function scriptedCorrections(sessionId, learner) {
           'I went grocery shopping yesterday.',
           'tense',
         ),
-      ],
+      ].map((one) =>
+        learner.content.includes('to the market')
+          ? {
+              ...one,
+              earlier: {
+                said: 'Last week I meet my friend.',
+                corrected: 'Last week I met my friend.',
+                at: '2026-12-01T08:00:00.000Z',
+              },
+            }
+          : one,
+      ),
     };
   }
   return null;

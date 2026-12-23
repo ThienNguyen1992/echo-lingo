@@ -142,8 +142,18 @@ export interface MistakeRecord {
   rule?: string | null;
   /** Feature 016: the learner's earlier mistake with the same rule. */
   similarMistakeId?: string | null;
+  similarMistake?: SimilarMistake | null;
   dismissedAt: Date | null;
   createdAt: Date;
+}
+
+/** Feature 016: what a card needs of an earlier mistake; the sentence is the saved message (SC-011). */
+export interface SimilarMistake {
+  id: string;
+  corrected: string;
+  dismissedAt: Date | null;
+  createdAt: Date;
+  message: { content: string };
 }
 
 /** Feature 006 data-model.md message_videos: one video card under one partner message. */

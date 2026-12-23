@@ -3,6 +3,7 @@
 import type { Mistake } from '@echo-lingo/contracts';
 import { useQuery } from '@tanstack/react-query';
 
+import { EarlierMistake } from '@/components/corrections/earlier-mistake';
 import { ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
 import { getSessionMistakes, sessionMistakesKey } from '@/lib/corrections/api';
@@ -89,6 +90,7 @@ function MistakeItem({ mistake }: { mistake: Mistake }) {
           </div>
         ))}
       </dl>
+      <EarlierMistake earlier={mistake.earlier} />
     </li>
   );
 }

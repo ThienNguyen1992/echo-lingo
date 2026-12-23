@@ -39,6 +39,19 @@ export function toCorrection(record: MistakeRecord, said: string): Correction {
     natural: record.natural,
     explanationVi: record.explanationVi,
     dismissed: record.dismissedAt !== null,
+    ...earlierOf(record),
+  };
+}
+
+/** Feature 016 (FR-020): the earlier mistake as saved, unless the learner dismissed it later. */
+function earlierOf({ similarMistake: earlier }: MistakeRecord): Pick<Correction, 'earlier'> {
+  if (!earlier || earlier.dismissedAt) return {};
+  return {
+    earlier: {
+      said: earlier.message.content,
+      corrected: earlier.corrected,
+      at: earlier.createdAt.toISOString(),
+    },
   };
 }
 

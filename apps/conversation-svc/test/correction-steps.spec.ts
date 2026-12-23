@@ -6,7 +6,7 @@ import { AnalysisFailed } from '../src/corrections/mistake-analyser';
 import type { MistakeAnalyser } from '../src/corrections/mistake-analyser';
 import { BalancedPolicy } from '../src/corrections/policies/balanced.policy';
 import { PolicyRegistry } from '../src/corrections/policies/policy-registry';
-import type { MessageRecord } from '../src/persistence/records';
+import type { MessageRecord, MistakeRecord, SessionRecord } from '../src/persistence/records';
 import { SpeakingEmitter } from '../src/turns/speaking-emitter';
 import { DeliverCorrectionsStep } from '../src/turns/steps/deliver-corrections.step';
 import { StartAnalysisStep } from '../src/turns/steps/start-analysis.step';
@@ -28,14 +28,18 @@ const TENSE: AnalysedMistake = {
   explanationVi: 'Dùng quá khứ đơn.',
   kind: 'grammar',
   category: 'tense',
+  rule: 'past simple for finished actions',
   changesMeaning: true,
 };
 const ARTICLE: AnalysedMistake = {
   ...TENSE,
   wrong: 'a apple',
   category: 'article',
+  rule: null,
   changesMeaning: false,
 };
+const EARLIER_SESSION = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c12';
+const EARLIER_SAID = 'Last week I meet my friend.';
 
 function emitter(events: string[]): TurnEmitter & { cards: CorrectionsEvent[] } {
   const cards: CorrectionsEvent[] = [];
@@ -65,7 +69,7 @@ function setup(analyse: MistakeAnalyser['analyse']) {
   const mistakes = new InMemoryMistakeRepository(store);
   const policies = new PolicyRegistry([new BalancedPolicy()]);
   const analyser = { analyse: jest.fn(analyse) } as unknown as MistakeAnalyser;
-  const start = new StartAnalysisStep(analyser, policies);
+  const start = new StartAnalysisStep(analyser, policies, mistakes);
   const deliver = new DeliverCorrectionsStep(policies, mistakes);
   const events: string[] = [];
   const emit = emitter(events);
@@ -99,7 +103,8 @@ describe('StartAnalysisStep', () => {
       return Promise.resolve();
     });
     expect(order).toEqual(['next']); // the chain went on while the analysis is still pending
-    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', t.context.signal);
+    await new Promise(setImmediate);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', t.context.signal, []);
     finish([TENSE]);
     await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE] });
   });
@@ -109,6 +114,31 @@ describe('StartAnalysisStep', () => {
     await t.start.handle(t.context, () => Promise.resolve());
     await expect(t.context.analysis).resolves.toEqual({ ok: false });
     expect(logged.join('\n')).toContain('timeout');
+    expect(logged.join('\n')).not.toContain('supermarket');
+  });
+
+  it('gives the analysis the rules of earlier sessions (feature 016)', async () => {
+    const t = setup(() => Promise.resolve([]));
+    const read = jest.spyOn(t.mistakes, 'earlierRules').mockResolvedValue(['a before a noun']);
+    await t.start.handle(t.context, () => Promise.resolve());
+    await t.context.analysis;
+    expect(read).toHaveBeenCalledWith('u1', SESSION_ID);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', t.context.signal, [
+      'a before a noun',
+    ]);
+  });
+
+  it.each([
+    ['fail', () => Promise.reject(new Error(`db down for ${SAID}`))],
+    ['are late', () => new Promise<never>(() => undefined)],
+  ])('analyses without the earlier rules when they %s', async (_name, rules) => {
+    const t = setup(() => Promise.resolve([TENSE]));
+    jest.spyOn(t.mistakes, 'earlierRules').mockImplementation(rules);
+    const started = Date.now();
+    await t.start.handle(t.context, () => Promise.resolve());
+    await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE] });
+    expect(Date.now() - started).toBeLessThan(300);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', t.context.signal, []);
     expect(logged.join('\n')).not.toContain('supermarket');
   });
 
@@ -213,6 +243,77 @@ describe('DeliverCorrectionsStep', () => {
     ]);
     await run(t);
     expect(t.emit.cards[0]?.cards.map((c) => c.category)).toEqual(['article']);
+  });
+});
+
+describe('the earlier mistake on a card (feature 016, US3)', () => {
+  /** A mistake of `rule` saved in another session of the same learner. */
+  async function withEarlier(t: ReturnType<typeof setup>, rule = TENSE.rule) {
+    const messageId = '1a1b1c1d-1e1f-4a1b-8c1d-1e1f1a1b1c1d';
+    t.store.sessions.set(EARLIER_SESSION, { id: EARLIER_SESSION, userId: 'u1' } as SessionRecord);
+    t.store.messages.push({
+      id: messageId,
+      sessionId: EARLIER_SESSION,
+      seq: 2,
+      content: EARLIER_SAID,
+    } as MessageRecord);
+    const [saved] = await t.mistakes.saveAll([
+      {
+        ...TENSE,
+        rule,
+        wrong: 'meet',
+        corrected: 'Last week I met my friend.',
+        sessionId: EARLIER_SESSION,
+        messageId,
+        position: 0,
+        mode: 'balanced',
+        cardShown: true,
+      },
+    ]);
+    return saved as MistakeRecord;
+  }
+  async function cardOf(t: ReturnType<typeof setup>) {
+    await t.start.handle(t.context, () => Promise.resolve());
+    await t.deliver.handle(t.context, () => Promise.resolve());
+    expect(t.emit.cards[0]?.cards).toHaveLength(1);
+    return t.emit.cards[0]?.cards[0];
+  }
+
+  it('shows the saved sentence word for word and keeps which one it was', async () => {
+    const t = setup(() => Promise.resolve([TENSE]));
+    const earlier = await withEarlier(t);
+    expect((await cardOf(t))?.earlier).toEqual({
+      said: EARLIER_SAID,
+      corrected: 'Last week I met my friend.',
+      at: earlier.createdAt.toISOString(),
+    });
+    expect([...t.store.mistakes].at(-1)).toMatchObject({
+      rule: TENSE.rule,
+      similarMistakeId: earlier.id,
+    });
+  });
+
+  it.each([
+    ['the model named no rule', { ...TENSE, rule: null }, TENSE.rule],
+    ['the old mistake has no rule (FR-023)', TENSE, null],
+    ['it was another rule', TENSE, 'will for a decision made now'],
+  ])('shows the same card without the line when %s', async (_name, mistake, oldRule) => {
+    const t = setup(() => Promise.resolve([mistake]));
+    await withEarlier(t, oldRule);
+    expect(await cardOf(t)).not.toHaveProperty('earlier');
+  });
+
+  it.each([
+    ['fails', () => Promise.reject(new Error(`db down for ${SAID}`))],
+    ['is late', () => new Promise<never>(() => undefined)],
+  ])('shows the same card without the line when the look-up %s (FR-022)', async (_name, lookup) => {
+    const t = setup(() => Promise.resolve([TENSE]));
+    await withEarlier(t);
+    jest.spyOn(t.mistakes, 'findSameRule').mockImplementation(lookup);
+    const started = Date.now();
+    expect(await cardOf(t)).not.toHaveProperty('earlier');
+    expect(Date.now() - started).toBeLessThan(300);
+    expect(logged.join('\n')).not.toContain('supermarket');
   });
 });
 

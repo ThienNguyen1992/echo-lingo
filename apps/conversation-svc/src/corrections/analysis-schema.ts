@@ -25,6 +25,8 @@ export const AnalysedMistake = z.object({
   explanationVi: text(MISTAKE_LIMITS.explanationVi),
   kind: z.enum(TEXT_MISTAKE_KINDS),
   category: MistakeCategory,
+  /** Feature 016: name of the broken rule; a missing or bad one never loses the mistake. */
+  rule: z.string().trim().min(2).max(80).nullable().catch(null),
   /** True when the mistake changes what the learner means. */
   changesMeaning: z.boolean(),
 });

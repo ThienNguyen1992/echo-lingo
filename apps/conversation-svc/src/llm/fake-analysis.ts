@@ -10,6 +10,7 @@ interface FakeMistake {
   explanationVi: string;
   kind: 'grammar' | 'wording';
   category: string;
+  rule: string;
   changesMeaning: boolean;
 }
 
@@ -25,6 +26,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: PAST_SIMPLE,
       kind: 'grammar',
       category: 'tense',
+      rule: 'past simple for finished actions',
       changesMeaning: true,
     },
   ],
@@ -37,6 +39,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: 'Với she/he/it dùng doesn’t, không dùng don’t.',
       kind: 'grammar',
       category: 'subject_verb_agreement',
+      rule: 'he, she, it takes -s',
       changesMeaning: false,
     },
   ],
@@ -48,6 +51,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: 'Dùng interested để nói mình thấy hứng thú.',
       kind: 'wording',
       category: 'word_choice',
+      rule: '-ed or -ing adjective',
       changesMeaning: false,
     },
   ],
@@ -60,6 +64,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: PAST_SIMPLE,
       kind: 'grammar',
       category: 'tense',
+      rule: 'past simple for finished actions',
       changesMeaning: true,
     },
     {
@@ -69,6 +74,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: 'Dùng an trước từ bắt đầu bằng nguyên âm.',
       kind: 'grammar',
       category: 'article',
+      rule: 'an before a vowel sound',
       changesMeaning: false,
     },
   ],
@@ -81,6 +87,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: PAST_SIMPLE,
       kind: 'grammar',
       category: 'tense',
+      rule: 'past simple for finished actions',
       changesMeaning: true,
     },
     {
@@ -90,6 +97,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: 'Việc đã xảy ra dùng quá khứ đơn: saw.',
       kind: 'grammar',
       category: 'tense',
+      rule: 'past simple for finished actions',
       changesMeaning: true,
     },
     {
@@ -99,6 +107,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: 'Trước danh từ dùng his (của anh ấy), không dùng he.',
       kind: 'grammar',
       category: 'pronoun',
+      rule: 'possessive before a noun',
       changesMeaning: false,
     },
     {
@@ -108,6 +117,7 @@ const TABLE: Record<string, FakeMistake[]> = {
       explanationVi: 'Dùng an trước từ bắt đầu bằng nguyên âm.',
       kind: 'grammar',
       category: 'article',
+      rule: 'an before a vowel sound',
       changesMeaning: false,
     },
   ],

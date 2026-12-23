@@ -18,6 +18,7 @@ const mistake = (
   explanationVi: 'x',
   kind: 'grammar',
   category,
+  rule: null,
   changesMeaning,
 });
 const earlier = (counts: Partial<Record<MistakeCategory, number>> = {}) =>

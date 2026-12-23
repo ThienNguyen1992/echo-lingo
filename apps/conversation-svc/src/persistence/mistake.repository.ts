@@ -2,10 +2,21 @@ import type { MistakeCategory } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from './prisma.service';
-import type { MistakeRecord } from './records';
+import type { MistakeRecord, SimilarMistake } from './records';
 
 /** What a turn saves for one mistake (the repository adds `id`, `dismissedAt` and `createdAt`). */
-export type NewMistake = Omit<MistakeRecord, 'id' | 'dismissedAt' | 'createdAt'>;
+export type NewMistake = Omit<MistakeRecord, 'id' | 'dismissedAt' | 'createdAt' | 'similarMistake'>;
+
+/** Rules given to one analysis (feature 016, research R6). */
+export const MAX_EARLIER_RULES = 40;
+
+const SIMILAR = {
+  id: true,
+  corrected: true,
+  dismissedAt: true,
+  createdAt: true,
+  message: { select: { content: true } },
+} as const;
 
 /**
  * Repository pattern (https://refactoring.guru/design-patterns/repository) for data-model.md
@@ -30,6 +41,17 @@ export abstract class MistakeRepository {
     sessionId: string,
     beforeSeq: number,
   ): Promise<Map<MistakeCategory, number>>;
+  /**
+   * Feature 016 (FR-019): the different rules the learner broke in other sessions, latest first, at most
+   * `MAX_EARLIER_RULES`; mistakes they dismissed do not count.
+   */
+  abstract earlierRules(userId: string, sessionId: string): Promise<string[]>;
+  /** The learner's latest not dismissed mistake of another session for each of `rules`, by rule. */
+  abstract findSameRule(
+    userId: string,
+    sessionId: string,
+    rules: string[],
+  ): Promise<Map<string, SimilarMistake>>;
   /** Marks a mistake dismissed once; false when it is not in this learner's session. */
   abstract dismiss(
     userId: string,
@@ -38,6 +60,12 @@ export abstract class MistakeRepository {
     now: Date,
   ): Promise<boolean>;
 }
+
+const otherSessions = (userId: string, sessionId: string) => ({
+  sessionId: { not: sessionId },
+  session: { userId },
+  dismissedAt: null,
+});
 
 /** Adapter pattern: MistakeRepository on the Prisma client. */
 @Injectable()
@@ -59,6 +87,7 @@ export class PrismaMistakeRepository extends MistakeRepository {
   listBySession(userId: string, sessionId: string): Promise<MistakeRecord[]> {
     return this.prisma.mistake.findMany({
       where: { sessionId, session: { userId } },
+      include: { similarMistake: { select: SIMILAR } },
       orderBy: [{ message: { seq: 'asc' } }, { position: 'asc' }],
     });
   }
@@ -68,6 +97,7 @@ export class PrismaMistakeRepository extends MistakeRepository {
     if (messageIds.length === 0) return cards;
     const rows = await this.prisma.mistake.findMany({
       where: { messageId: { in: messageIds }, cardShown: true },
+      include: { similarMistake: { select: SIMILAR } },
       orderBy: [{ messageId: 'asc' }, { position: 'asc' }],
     });
     for (const row of rows) cards.set(row.messageId, [...(cards.get(row.messageId) ?? []), row]);
@@ -84,6 +114,32 @@ export class PrismaMistakeRepository extends MistakeRepository {
       _count: { _all: true },
     });
     return new Map(rows.map((row) => [row.category, row._count._all]));
+  }
+
+  async earlierRules(userId: string, sessionId: string): Promise<string[]> {
+    const rows = await this.prisma.mistake.groupBy({
+      by: ['rule'],
+      where: { ...otherSessions(userId, sessionId), rule: { not: null } },
+      orderBy: { _max: { createdAt: 'desc' } },
+      take: MAX_EARLIER_RULES,
+    });
+    return rows.flatMap((row) => row.rule ?? []);
+  }
+
+  async findSameRule(
+    userId: string,
+    sessionId: string,
+    rules: string[],
+  ): Promise<Map<string, SimilarMistake>> {
+    if (rules.length === 0) return new Map();
+    // shortcut: Prisma reads every mistake with these rules, use DISTINCT ON when a learner has thousands.
+    const rows = await this.prisma.mistake.findMany({
+      where: { ...otherSessions(userId, sessionId), rule: { in: rules } },
+      select: { ...SIMILAR, rule: true },
+      orderBy: { createdAt: 'desc' },
+      distinct: ['rule'],
+    });
+    return new Map(rows.flatMap(({ rule, ...found }) => (rule ? [[rule, found]] : [])));
   }
 
   async dismiss(userId: string, sessionId: string, mistakeId: string, now: Date): Promise<boolean> {

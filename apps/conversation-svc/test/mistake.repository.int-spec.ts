@@ -27,8 +27,7 @@ describe('mistake repository on PostgreSQL', () => {
   });
 
   /** A session with `count` learner messages (seq 1..count, the opener is not needed here). */
-  async function setup(count = 2) {
-    const userId = randomUUID();
+  async function setup(count = 2, userId: string = randomUUID()) {
     const session = await sessions.create({
       userId,
       mode: 'free',
@@ -169,6 +168,84 @@ describe('mistake repository on PostgreSQL', () => {
     ).toBe(true);
     expect((await mistakes.listBySession(userId, sessionId))[0]?.dismissedAt).toEqual(first);
     expect(await mistakes.dismiss(userId, sessionId, randomUUID(), first)).toBe(false);
+  });
+
+  // T033 (feature 016): FR-019, FR-024.
+  describe('mistakes of the same rule in earlier sessions', () => {
+    const PAST = 'past simple for finished actions';
+    /** A new session of `userId` with one mistake of `rule`; its message is `message 0`. */
+    async function past(userId: string, rule: string | null, corrected = 'x') {
+      const { sessionId, messageIds } = await setup(1, userId);
+      const row = mistake(sessionId, messageIds[0] as string, 0, { rule, corrected });
+      const [saved] = await mistakes.saveAll([row]);
+      return { sessionId, id: saved?.id as string };
+    }
+
+    it("lists the learner's different rules, latest first, without this session's", async () => {
+      const userId = randomUUID();
+      await past(userId, PAST);
+      await past(userId, 'an before a vowel sound');
+      await past(userId, PAST);
+      await past(userId, null);
+      const dismissed = await past(userId, 'dismissed rule');
+      await mistakes.dismiss(userId, dismissed.sessionId, dismissed.id, new Date());
+      await past(randomUUID(), 'rule of someone else');
+      const now = await past(userId, 'rule of this session');
+      expect(await mistakes.earlierRules(userId, now.sessionId)).toEqual([
+        PAST,
+        'an before a vowel sound',
+      ]);
+    });
+
+    it('gives at most 40 rules', async () => {
+      const userId = randomUUID();
+      const { sessionId, messageIds } = await setup(1, userId);
+      await mistakes.saveAll(
+        Array.from({ length: 45 }, (_, i) =>
+          mistake(sessionId, messageIds[0] as string, i, { rule: `rule ${i}` }),
+        ),
+      );
+      expect(await mistakes.earlierRules(userId, randomUUID())).toHaveLength(40);
+    });
+
+    it('finds the latest mistake of each rule, never of another learner or this session', async () => {
+      const userId = randomUUID();
+      await past(userId, PAST, 'oldest');
+      const latest = await past(userId, PAST, 'latest');
+      const dismissed = await past(userId, PAST, 'dismissed');
+      await mistakes.dismiss(userId, dismissed.sessionId, dismissed.id, new Date());
+      await past(randomUUID(), PAST, 'someone else');
+      const now = await past(userId, PAST, 'this session');
+      const found = await mistakes.findSameRule(userId, now.sessionId, [PAST, 'never broken']);
+      expect([...found.keys()]).toEqual([PAST]);
+      expect(found.get(PAST)).toMatchObject({
+        id: latest.id,
+        corrected: 'latest',
+        message: { content: 'message 0' },
+      });
+      expect((await mistakes.findSameRule(userId, now.sessionId, [])).size).toBe(0);
+    });
+
+    it('reads the chosen one with the list and the cards; its deletion only removes the link', async () => {
+      const userId = randomUUID();
+      const before = await past(userId, PAST, 'before');
+      const { sessionId, messageIds } = await setup(1, userId);
+      const messageId = messageIds[0] as string;
+      await mistakes.saveAll([
+        mistake(sessionId, messageId, 0, {
+          rule: PAST,
+          similarMistakeId: before.id,
+          cardShown: true,
+        }),
+      ]);
+      const read = async () => [
+        (await mistakes.listBySession(userId, sessionId))[0]?.similarMistake?.id,
+        (await mistakes.cardsOfMessages([messageId])).get(messageId)?.[0]?.similarMistake?.id,
+      ];
+      expect(await read()).toEqual([before.id, before.id]);
+      await prisma.session.delete({ where: { id: before.sessionId } });
+      expect(await read()).toEqual([undefined, undefined]);
+    });
   });
 
   it('removes the mistakes with their session', async () => {
