@@ -16,7 +16,7 @@ export interface MemoryRecord {
   source: string;
 }
 
-export type FoundMemory = Pick<MemoryRecord, 'id' | 'kind' | 'text'>;
+export type FoundMemory = Pick<MemoryRecord, 'id' | 'text' | 'lastSeenAt'>;
 
 interface NewFact {
   kind: MemoryKind;
@@ -47,6 +47,10 @@ export abstract class MemoryRepository {
   abstract delete(userId: string, id: string): Promise<boolean>;
   /** The memories closest in meaning, closest first; the partner decides whether one fits. */
   abstract search(userId: string, vector: number[], limit: number): Promise<FoundMemory[]>;
+  /** The memory not given to the partner for the longest time, one never given first (FR-009). */
+  abstract longestUnused(userId: string): Promise<FoundMemory | null>;
+  /** The partner was given these memories. */
+  abstract markUsed(userId: string, ids: string[], now: Date): Promise<void>;
   /**
    * Saves what a session taught, once: false, and nothing changed, when it was done before or the
    * session is gone. Over the limit, the memories longest not said or used go (FR-005).
@@ -98,10 +102,29 @@ export class PrismaMemoryRepository extends MemoryRepository {
 
   search(userId: string, vector: number[], limit: number): Promise<FoundMemory[]> {
     return this.prisma.$queryRaw<FoundMemory[]>`
-      SELECT id, kind::text AS kind, text FROM memories
+      SELECT id, text, last_seen_at AS "lastSeenAt" FROM memories
       WHERE user_id = ${userId}::uuid AND embedding IS NOT NULL
       ORDER BY embedding <=> ${toSql(vector)}::vector, id
       LIMIT ${limit}`;
+  }
+
+  longestUnused(userId: string): Promise<FoundMemory | null> {
+    return this.prisma.memory.findFirst({
+      where: { userId },
+      orderBy: [
+        { lastUsedAt: { sort: 'asc', nulls: 'first' } },
+        { lastSeenAt: 'desc' },
+        { id: 'desc' },
+      ],
+      select: { id: true, text: true, lastSeenAt: true },
+    });
+  }
+
+  async markUsed(userId: string, ids: string[], now: Date): Promise<void> {
+    await this.prisma.memory.updateMany({
+      where: { userId, id: { in: ids } },
+      data: { lastUsedAt: now },
+    });
   }
 
   saveForSession(

@@ -22,6 +22,21 @@ describe('CORRECTION_ANALYSIS_TIMEOUT_MS', () => {
   });
 });
 
+// T029 (feature 016): the most a reply waits for memories (FR-011).
+describe('MEMORY_RECALL_TIMEOUT_MS', () => {
+  const parse = (extra: Record<string, string>) =>
+    conversationEnvSchema.safeParse({ ...TEST_ENV, ...extra });
+
+  it('defaults to 300 ms and may be 1, to try the slow case', () => {
+    expect(parse({}).data?.MEMORY_RECALL_TIMEOUT_MS).toBe(300);
+    expect(parse({ MEMORY_RECALL_TIMEOUT_MS: '1' }).data?.MEMORY_RECALL_TIMEOUT_MS).toBe(1);
+  });
+
+  it.each(['0', '1001', 'soon'])('refuses %s', (value) => {
+    expect(parse({ MEMORY_RECALL_TIMEOUT_MS: value }).success).toBe(false);
+  });
+});
+
 // T003 (feature 006): where the videos come from, and how long the video tool waits for them.
 describe('video settings', () => {
   const parse = (extra: Record<string, string>) =>

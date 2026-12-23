@@ -82,7 +82,7 @@ describe('POST /sessions and GET /sessions/:id', () => {
   it('503 UPSTREAM_UNAVAILABLE when the learner level cannot be read, and no session', async () => {
     const before = t.store.sessions.size;
     jest
-      .spyOn(t.learners, 'level')
+      .spyOn(t.learners, 'profile')
       .mockRejectedValueOnce(new ApiException(503, 'UPSTREAM_UNAVAILABLE', 'down'));
     const res = await create({ mode: 'free' }).expect(503);
     expect(ErrorResponse.parse(res.body).code).toBe('UPSTREAM_UNAVAILABLE');

@@ -164,9 +164,9 @@ export class TurnsService {
       this.logger.warn(`turn failed in session ${session.id}: ${code} (${String(error)})`);
       sse.send(TURN_STREAM_EVENTS.ERROR, { code, message: LLM_ERROR_MESSAGES[code] });
     } finally {
-      // A spoken turn reports where its time went (counts and milliseconds only, FR-028, FR-029).
+      // A turn with speech or memories reports where its time went (milliseconds only, FR-028, FR-029).
       timer.mark('totalMs');
-      if (timer.has('sttMs') || timer.has('firstAudioMs')) {
+      if (timer.has('sttMs') || timer.has('firstAudioMs') || timer.has('recallMs')) {
         this.logger.log(`turn timings ${timer.toLogLine()}`);
       }
       this.active.finish(session.id, controller);

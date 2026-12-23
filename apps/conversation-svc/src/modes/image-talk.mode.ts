@@ -49,6 +49,7 @@ export class ImageTalkMode extends ConversationModeStrategy {
   readonly promptParts = ['image-talk'] as const;
   override readonly opensWithPicture = true;
   override readonly usesImageSteps = true;
+  override readonly usesMemory = true;
 
   openingInstruction(context: ModeContext): string {
     const { level, opener = 'picture' } = context;

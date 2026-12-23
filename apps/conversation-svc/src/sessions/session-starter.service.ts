@@ -21,10 +21,13 @@ import { chooseTheme } from '../images/image-themes';
 import { OpeningPictureFinder } from '../images/opening-picture';
 import type { OpeningPicture } from '../images/opening-picture';
 import { LearnerProfileClient } from '../learners/learner-profile.client';
+import type { LearnerProfile } from '../learners/learner-profile.client';
 import { llmErrorCode } from '../llm/llm-error-code';
 import { collectText, LlmError, LlmProvider } from '../llm/llm-provider';
 import { Clock } from '../mc/clock';
 import { roleFor } from '../mc/role-rule';
+import { MemoryRepository } from '../memory/memory.repository';
+import type { FoundMemory } from '../memory/memory.repository';
 import type { ConversationModeStrategy, ModeContext } from '../modes/conversation-mode.strategy';
 import { ConversationModeRegistry } from '../modes/mode.registry';
 import { MessageImageRepository, newStockImage } from '../persistence/message-image.repository';
@@ -76,6 +79,7 @@ export class SessionStarter {
     private readonly openings: OpeningPictureFinder,
     private readonly finder: ImageFinder,
     private readonly clock: Clock,
+    private readonly memories: MemoryRepository,
   ) {}
 
   /**
@@ -90,7 +94,7 @@ export class SessionStarter {
   ): Promise<SessionDetail> {
     const weaknessFocus = checkedFocus(options);
     const strategy = this.modes.get(request.mode);
-    const level = await this.learners.level(userId);
+    const learner = await this.learners.profile(userId);
     const topic = 'topicId' in request ? await this.topicFor(userId, request) : null;
     const imageTheme = 'theme' in request ? await this.themeOf(userId, request.theme) : null;
     const topicSnapshot = topic ? toSnapshot(topic) : null;
@@ -98,7 +102,7 @@ export class SessionStarter {
     const session = await this.sessions.create({
       userId,
       mode: request.mode,
-      cefrLevel: level,
+      cefrLevel: learner.cefrLevel,
       promptVersion: this.bundle.versionFor(request.mode),
       startedAt,
       weaknessFocus,
@@ -109,7 +113,9 @@ export class SessionStarter {
     // Feature 007 (research R9): a mode that opens with a picture gets one the server chose.
     const wantsPicture = strategy.opensWithPicture && imageTheme !== null && imageTheme !== 'own';
     const opening = wantsPicture ? await this.openings.find(session.id, userId, imageTheme) : null;
-    return this.writeOpener(session, strategy, openerContext(session, strategy, opening), opening);
+    const context = openerContext(session, strategy, opening);
+    context.memories = await this.openingMemory(userId, learner, strategy);
+    return this.writeOpener(session, strategy, context, opening);
   }
 
   /** Asks the partner for the opener and stores it; a model failure still starts the session (FR-001). */
@@ -157,6 +163,26 @@ export class SessionStarter {
         ...toDetail(session, [], [], new Map(), new Map(), new Map(), this.clock.now()),
         openerError: code,
       };
+    }
+  }
+
+  /** Feature 016 (FR-009): one memory to open with, a different one each time; none is today's opener. */
+  private async openingMemory(
+    userId: string,
+    { memoryEnabled }: LearnerProfile,
+    strategy: ConversationModeStrategy,
+  ): Promise<FoundMemory[] | undefined> {
+    // A mode that opens with a picture has its subject already.
+    if (!memoryEnabled || !strategy.usesMemory || strategy.opensWithPicture) return undefined;
+    try {
+      const memory = await this.memories.longestUnused(userId);
+      if (!memory) return undefined;
+      await this.memories.markUsed(userId, [memory.id], this.clock.now());
+      return [memory];
+    } catch (error) {
+      const reason = error instanceof Error ? error.name : typeof error;
+      this.logger.warn(`no memory for the opener: ${reason}`);
+      return undefined;
     }
   }
 

@@ -1,5 +1,8 @@
-/** The stages of a spoken turn that feature 004 measures (FR-029, success criteria SC-001/SC-002). */
-export const STAGES = ['sttMs', 'firstTokenMs', 'firstAudioMs', 'totalMs'] as const;
+/**
+ * The stages of a spoken turn that feature 004 measures (FR-029, success criteria SC-001/SC-002), and how
+ * long the search for memories took (feature 016, FR-011).
+ */
+export const STAGES = ['sttMs', 'recallMs', 'firstTokenMs', 'firstAudioMs', 'totalMs'] as const;
 export type Stage = (typeof STAGES)[number];
 
 export type Timings = Partial<Record<Stage, number>>;

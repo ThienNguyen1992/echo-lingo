@@ -9,6 +9,11 @@ import { LlmError } from '../src/llm/llm-provider';
 import { FactExtractor } from '../src/memory/fact-extractor';
 import { FakeTextEmbedder } from '../src/memory/fake-text-embedder';
 import { MEMORY_QUEUE, MemoryWorker } from '../src/memory/memory.worker';
+import { FreeTalkMode } from '../src/modes/free-talk.mode';
+import { ImageTalkMode } from '../src/modes/image-talk.mode';
+import { LibraryTopicMode } from '../src/modes/library-topic.mode';
+import { ConversationModeRegistry } from '../src/modes/mode.registry';
+import { OwnTopicMode } from '../src/modes/own-topic.mode';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
 import { REPORT_QUEUE } from '../src/reports/report.worker';
 
@@ -41,6 +46,12 @@ function setup() {
     memories,
     new FactExtractor(llm, PromptBundle.load(), { TOPIC_GENERATION_TIMEOUT_MS: 5000 }),
     embedder,
+    new ConversationModeRegistry([
+      new FreeTalkMode(),
+      new ImageTalkMode(),
+      new LibraryTopicMode(),
+      new OwnTopicMode(),
+    ]),
     0,
   );
 

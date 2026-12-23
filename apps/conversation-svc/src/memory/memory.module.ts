@@ -16,5 +16,6 @@ import { TextEmbedder } from './text-embedder';
     MemoryWorker,
     { provide: TextEmbedder, useClass: HttpTextEmbedder },
   ],
+  exports: [TextEmbedder],
 })
 export class MemoryModule {}

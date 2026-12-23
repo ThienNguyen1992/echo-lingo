@@ -40,8 +40,8 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   US2); used by the topic generator only, the other parts are unchanged.
  * - 16: `image.v16.md` (a picture asked for, or a place first named, is shown in that reply) after the first
  *   measurement with the real model (feature 007, SC-002); the Image talk opener names one visible thing.
- * - 17: + `memory-extraction.v17.md` (the lasting facts of a finished session, feature 016); the parts the
- *   partner uses are unchanged.
+ * - 17: + `memory-extraction.v17.md` (the lasting facts of a finished session) and `memory.v17.md` (how the
+ *   partner uses them, only while memory is on), feature 016; the other parts are unchanged.
  */
 export const PROMPT_VERSION = 17;
 

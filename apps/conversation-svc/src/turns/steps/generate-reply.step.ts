@@ -77,6 +77,7 @@ export class GenerateReplyStep extends TurnStep {
         unusedWords: context.unusedWords,
         imageStep: context.imageStep,
         hasPicture: imageState.current.length > 0 || imageState.upload !== null,
+        memories: context.memories,
       },
       videoState,
       { state: imageState, cannotSee: !looked.complete },

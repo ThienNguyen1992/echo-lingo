@@ -85,6 +85,8 @@ export interface TestApp {
   reviewWords: FakeReviewWordsClient;
   /** The clock the stage rules read (feature 009): `advance(seconds)` moves the session along. */
   clock: FakeClock;
+  /** Text vectors (feature 016): set `failing`. */
+  embedder: FakeTextEmbedder;
   /** Every JSON log line written by the app. */
   logLines: string[];
   close(): Promise<void>;
@@ -128,6 +130,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const videos = new FakeVideoFinder();
   const images = new FakeImageFinder();
   const clock = new FakeClock();
+  const embedder = new FakeTextEmbedder();
   const weakness = weaknessFakes();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LearnerProfileClient)
@@ -145,7 +148,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     .overrideProvider(Clock)
     .useValue(clock)
     .overrideProvider(TextEmbedder)
-    .useValue(new FakeTextEmbedder())
+    .useValue(embedder)
     // No RabbitMQ: an empty connection manager, so nothing connects and shutdown is instant.
     .overrideProvider(AmqpConnectionManager)
     .useValue(new AmqpConnectionManager());
@@ -167,6 +170,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     weaknessHistory: weakness.history,
     reviewWords: weakness.words,
     clock,
+    embedder,
     logLines,
     async close() {
       await app.close();

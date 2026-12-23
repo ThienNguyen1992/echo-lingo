@@ -1,6 +1,7 @@
 import type { CefrLevel, ConversationMode, TopicSnapshot } from '@echo-lingo/contracts';
 
 import type { ImageStepState } from '../images/image-step';
+import type { FoundMemory } from '../memory/memory.repository';
 
 /** What a mode may use to shape the partner. */
 export interface ModeContext {
@@ -15,6 +16,11 @@ export interface ModeContext {
   hasPicture?: boolean;
   /** Feature 007: how an Image talk opens: with a stock photo, with none found, or inviting the learner's own. */
   opener?: 'picture' | 'none' | 'own';
+  /**
+   * Feature 016: earlier facts the partner may bring up, maybe none. Unset when memory is not in use:
+   * the partner then gets no word about it.
+   */
+  memories?: readonly FoundMemory[];
 }
 
 /**
@@ -44,6 +50,11 @@ export abstract class ConversationModeStrategy {
   readonly opensWithPicture: boolean = false;
   /** Feature 007: the partner moves through the steps of a picture talk and the page shows them. */
   readonly usesImageSteps: boolean = false;
+  /**
+   * Feature 016 (FR-004): the learner speaks as themself here, so what they say is remembered and what
+   * was remembered may be used. Off by default: on a topic they may play a role.
+   */
+  readonly usesMemory: boolean = false;
 
   /** Model tools the mode allows (video, image… in later features). */
   enabledTools(): readonly string[] {

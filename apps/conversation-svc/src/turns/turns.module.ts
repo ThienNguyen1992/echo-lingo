@@ -4,6 +4,7 @@ import { CorrectionsModule } from '../corrections/corrections.module';
 import { ImageUploadValidator } from '../images/image-upload.validator';
 import { ImagesModule } from '../images/images.module';
 import { McModule } from '../mc/mc.module';
+import { MemoryModule } from '../memory/memory.module';
 import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
 import { ToolsModule } from '../tools/tools.module';
@@ -27,6 +28,7 @@ import { McProgressStep } from './steps/mc-progress.step';
 import { McStageStep } from './steps/mc-stage.step';
 import { PersistLearnerMessageStep } from './steps/persist-learner-message.step';
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
+import { RecallMemoriesStep } from './steps/recall-memories.step';
 import { ResolveCorrectionModeStep } from './steps/resolve-correction-mode.step';
 import { StartAnalysisStep } from './steps/start-analysis.step';
 import { StoreRecordingStep } from './steps/store-recording.step';
@@ -53,6 +55,7 @@ const STEPS = [
   PersistLearnerMessageStep,
   ResolveCorrectionModeStep,
   StartAnalysisStep,
+  RecallMemoriesStep,
   TrackTargetWordsStep,
   McStageStep,
   SynthesizeSpeechStep,
@@ -70,6 +73,7 @@ const AUDIO_STEPS = [
   PersistLearnerMessageStep,
   ResolveCorrectionModeStep,
   StartAnalysisStep,
+  RecallMemoriesStep,
   TrackTargetWordsStep,
   StoreRecordingStep,
   McStageStep,
@@ -113,7 +117,7 @@ const HOST_TURN = [
 ];
 
 @Module({
-  imports: [SessionsModule, CorrectionsModule, ToolsModule, ImagesModule, McModule],
+  imports: [SessionsModule, CorrectionsModule, ToolsModule, ImagesModule, McModule, MemoryModule],
   controllers: [
     TurnsController,
     AudioTurnsController,

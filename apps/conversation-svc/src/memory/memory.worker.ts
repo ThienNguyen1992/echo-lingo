@@ -8,8 +8,8 @@ import type { OnApplicationBootstrap } from '@nestjs/common';
 
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { LlmError } from '../llm/llm-provider';
+import { ConversationModeRegistry } from '../modes/mode.registry';
 import { MessageRepository } from '../persistence/message.repository';
-import type { SessionRecord } from '../persistence/records';
 import { SessionRepository } from '../persistence/session.repository';
 
 import { FactExtractor } from './fact-extractor';
@@ -46,6 +46,7 @@ export class MemoryWorker implements OnApplicationBootstrap {
     private readonly memories: MemoryRepository,
     private readonly extractor: FactExtractor,
     private readonly embedder: TextEmbedder,
+    private readonly modes: ConversationModeRegistry,
     @Optional() @Inject(MEMORY_RETRY_DELAY_MS) private readonly retryDelayMs = 5000,
   ) {}
 
@@ -93,7 +94,7 @@ export class MemoryWorker implements OnApplicationBootstrap {
 
   private async remember(userId: string, sessionId: string): Promise<void> {
     const session = await this.sessions.findOwned(sessionId, userId);
-    if (!session || !tellsAboutLearner(session)) return;
+    if (!session || !this.modes.get(session.mode).usesMemory) return;
     // Saving checks it again; this saves the model call of a repeated event.
     if (await this.memories.isDone(sessionId)) return;
     const said = (await this.messages.listBySession(sessionId)).filter(
@@ -121,9 +122,4 @@ export class MemoryWorker implements OnApplicationBootstrap {
       change.action === 'repeat' ? change : { ...change, embedding: vectors?.[next++] ?? null },
     );
   }
-}
-
-/** FR-004: a role may be played on a topic, so what is said there is not about the learner. */
-function tellsAboutLearner({ mode }: SessionRecord): boolean {
-  return mode === 'free' || mode === 'image';
 }

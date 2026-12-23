@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { imageTalkText } from './fake-image-talk';
+import { fakeRecall } from './fake-memory-facts';
 import { FAKE_LOOK, lookAt, ownPhotoText } from './fake-pictures';
 import { FOLLOW_UP_MARK, scriptedToolStep, textAfterTool } from './fake-tools';
 import { LlmError, LlmProvider } from './llm-provider';
@@ -92,6 +93,8 @@ export class FakeLlmProvider extends LlmProvider {
     if (tool) return { text: tool.text, slow: false, call: tool.call };
     const talk = imageTalkText(request, last);
     if (talk !== null) return { text: talk, slow: false };
+    const recall = fakeRecall(request, last);
+    if (recall !== null) return { text: recall, slow: false };
     return this.script(request.purpose, last);
   }
 

@@ -258,6 +258,8 @@ services:
       IMAGE_TOOL_TIMEOUT_MS: ${IMAGE_TOOL_TIMEOUT_MS:-6000}
       PICTURE_MEMORY_TTL_SEC: ${PICTURE_MEMORY_TTL_SEC:-7200}
       PICTURE_MEMORY_MAX_BYTES: ${PICTURE_MEMORY_MAX_BYTES:-67108864}
+      # Feature 016: what the learner told the partner before.
+      MEMORY_RECALL_TIMEOUT_MS: ${MEMORY_RECALL_TIMEOUT_MS:-300}
       TOPIC_DRAFT_SECRET: ${TOPIC_DRAFT_SECRET}
     healthcheck:
       test: *node-health

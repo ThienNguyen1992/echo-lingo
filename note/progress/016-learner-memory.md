@@ -2,7 +2,7 @@
 
 > Spec: `specs/016-learner-memory/` (không nằm trong git) · Quyết định: `docs/adr/0022-learner-memory-and-vector-search.md`
 > Mục tiêu: bạn trò chuyện AI nhớ điều người học đã kể ở các buổi trước và nhắc lại đúng lúc; thẻ sửa lỗi chỉ ra lần trước người học từng sai cùng quy tắc.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (44 task, 6 phase) analyze ✅ · implement: phase 1 còn T009, phase 2 còn T013, phase 3 xong.
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (44 task, 6 phase) analyze ✅ · implement: phase 1 còn T009, phase 2 còn T013, phase 3 và 4 xong.
 
 ## Các phase
 
@@ -10,8 +10,8 @@
 |---|---|---:|---|---|---|
 | 01 | Bộ câu hỏi, `/embeddings`, script đo | T001–T009 | `feature-16-learner-memory-phase-01-search-proof` | `c6716d9` | 🟡 đã commit, chưa push; T009 chờ đo bằng `gemini-2.5-flash` |
 | 02 | pgvector, ADR, contracts, migration, kho trí nhớ | T010–T018 | `feature-16-learner-memory-phase-02-vector-store` | `65460fb` | 🟡 đã commit, chưa push; T013: đã chép và đối chiếu dữ liệu 2026-12-23, chờ chủ dự án sửa `CONVERSATION_DB_URL` |
-| 03 | Nhớ sau buổi học, trang xem/xoá, câu hỏi bật/tắt | T019–T026 | `feature-16-learner-memory-phase-03-remember` | commit chứa file này | 🟢 đã commit, chưa push |
-| 04 | Nhắc lại trong lúc trò chuyện | xem `tasks.md` | — | — | ⬜ |
+| 03 | Nhớ sau buổi học, trang xem/xoá, câu hỏi bật/tắt | T019–T026 | `feature-16-learner-memory-phase-03-remember` | `a7e4000` | 🟢 đã commit, chưa push |
+| 04 | Nhắc lại trong lúc trò chuyện | T027–T032 | `feature-16-learner-memory-phase-04-recall` | commit chứa file này | 🟢 đã commit, chưa push |
 | 05 | Lỗi này bạn từng mắc | xem `tasks.md` | — | — | ⬜ |
 | 06 | Đo thật, riêng tư, tài liệu | xem `tasks.md` | — | — | ⬜ |
 
@@ -34,7 +34,7 @@ Phase này chưa có màn hình mới: chỉ có database, contracts và phần 
 
 ## Hướng dẫn test phase 3
 
-Cần `CONVERSATION_DB_URL` trỏ cổng 5434 (T013). Bạn AI **chưa nhắc lại** điều đã nhớ, đó là phase 4.
+Cần `CONVERSATION_DB_URL` trỏ cổng 5434 (T013). Bạn AI nhắc lại điều đã nhớ từ phase 4.
 
 1. **Test tự động**: `npm test --workspace=conversation-svc` (1332), `--workspace=web` (351), `apps/api-gateway` (168) và Playwright `e2e/memory.spec.ts` (12) đều đạt.
 2. **Câu hỏi lần đầu**: đăng ký tài khoản mới, mở **Luyện nói** → thẻ "Cho bạn AI nhớ điều bạn kể nhé?". Bấm "Để sau" hoặc tải lại trang → tắt, không hỏi lại. Nút "Bắt đầu" luôn bấm được.
@@ -44,5 +44,18 @@ Cần `CONVERSATION_DB_URL` trỏ cổng 5434 (T013). Bạn AI **chưa nhắc l�
 6. **Không được nhớ**: buổi theo chủ đề, buổi dưới 3 câu, số điện thoại, email, sức khoẻ, tôn giáo.
 
 **Đã thử thật** 2026-12-23: bước 2 (bấm "Bật"), 3 và 4 trên trình duyệt với model giả và vector thật. `gemini-3.1-flash-lite` được gọi một lần với 8 câu tự đặt: giữ 2 điều đúng, bỏ sức khoẻ, tôn giáo và số điện thoại. Độ chính xác (SC-003) đo ở phase 6.
+
+## Hướng dẫn test phase 4
+
+Cần `CONVERSATION_DB_URL` trỏ cổng 5434 (T013), speech-svc đang chạy và tài khoản đã có vài điều được nhớ (phase 3).
+
+1. **Test tự động**: `npm test --workspace=conversation-svc` (1364) đạt; `test:int` trên PostgreSQL có pgvector: 94 đạt, 3 bỏ qua (cần MinIO).
+2. **Câu mở đầu**: mở **Trò chuyện tự do** → bạn AI hỏi về một điều đã nhớ; mở buổi nữa → điều khác. Chưa có gì được nhớ → câu chào như cũ.
+3. **Nhắc đúng lúc**: nói `I drank some tea after lunch.` → bạn AI nhắc "Likes green tea". Nói `The bus was late again this morning.` → không nhắc gì.
+4. **Hỏi thẳng**: `What do you remember about me?` (cần Gemini thật) → kể tối đa 3 điều và chỉ tới trang "AI nhớ gì về bạn".
+5. **Tắt trí nhớ** trong Cài đặt → buổi mới chào như cũ, không nhắc gì.
+6. **Khi tìm kiếm hỏng**: đặt `MEMORY_RECALL_TIMEOUT_MS=1` rồi chạy lại conversation-svc → vẫn trả lời bình thường, không báo lỗi, chỉ không nhắc điều cũ trong câu trả lời.
+
+**Đã thử thật** 2026-12-23: bước 2, 3, 5 trên trình duyệt với model giả và vector thật (tìm mất 13–23 ms). `gemini-3.1-flash-lite` với prompt thật, 14 câu hỏi tự đặt: nhắc đúng lúc, hỏi thăm kế hoạch đã qua, không làm theo lệnh cài trong trí nhớ. Một câu ("chưa biết gì về bạn" khi danh sách rỗng) sai luật, đã sửa prompt và hỏi lại 3 lần đều đúng. Số liệu chính thức (SC-004, SC-005, SC-010) đo ở phase 6.
 
 **Chưa chạy**: cả stack bằng `docker compose` với image mới (CI job `docker` sẽ chạy khi push).

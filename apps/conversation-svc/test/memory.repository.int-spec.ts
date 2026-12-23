@@ -75,6 +75,25 @@ describe('memory repository on PostgreSQL', () => {
     await remember(userId, ['Likes football', 'Studies nursing', 'Plays football with a brother']);
     const found = await memories.search(userId, await vector('likes football'), 2);
     expect(found.map((m) => m.text)).toEqual(['Likes football', 'Plays football with a brother']);
+    expect(found[0]?.lastSeenAt).toEqual(NOW);
+  });
+
+  it('offers for an opener the one unused the longest, never used first (FR-009)', async () => {
+    const [userId, other] = [randomUUID(), randomUUID()];
+    const list = await remember(userId, ['Oldest', 'Middle', 'Newest']);
+    const [theirs] = await remember(other, ['Theirs']);
+    const offered: (string | undefined)[] = [];
+    for (let i = 1; i <= 4; i += 1) {
+      const memory = await memories.longestUnused(userId);
+      offered.push(memory?.text);
+      // Another learner's id changes nothing.
+      await memories.markUsed(userId, [memory?.id ?? '', theirs?.id ?? ''], at(i));
+    }
+    expect(offered).toEqual(['Newest', 'Middle', 'Oldest', 'Newest']);
+    expect(list).toHaveLength(3);
+    const row = await prisma.memory.findUnique({ where: { id: theirs?.id ?? '' } });
+    expect(row?.lastUsedAt).toBeNull();
+    await expect(memories.longestUnused(randomUUID())).resolves.toBeNull();
   });
 
   it("never finds, lists, changes or deletes another learner's memories", async () => {

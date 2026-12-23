@@ -74,6 +74,10 @@ export const conversationEnvSchema = z.object({
   PICTURE_MEMORY_TTL_SEC: env.int({ min: 60, max: 7200, default: 7200 }),
   /** All photos in temporary memory together, in bytes, 1 MB–512 MB (default 64 MB); the oldest leave first. */
   PICTURE_MEMORY_MAX_BYTES: env.int({ min: 1_048_576, max: 536_870_912, default: 67_108_864 }),
+
+  // Feature 016 (specs/016-learner-memory/research.md R8).
+  /** Most a reply waits for the learner's memories, in ms, 1–1000 (default 300, FR-011). */
+  MEMORY_RECALL_TIMEOUT_MS: env.int({ min: 1, max: 1000, default: 300 }),
 });
 
 export type ConversationConfig = AppConfig<typeof conversationEnvSchema>;

@@ -73,7 +73,11 @@ import type { NewWordUse } from '../../src/vocabulary/word-use.repository';
  * `seq` per session, newest-first paging). Lets the HTTP tests run without PostgreSQL; the Prisma
  * adapters run against a real database in the compose stack (CI docker job).
  */
-type StoredMemory = MemoryRecord & { userId: string; embedding: number[] | null };
+type StoredMemory = MemoryRecord & {
+  userId: string;
+  embedding: number[] | null;
+  lastUsedAt?: Date;
+};
 
 export class InMemoryStore {
   sessions = new Map<string, SessionRecord>();
@@ -859,7 +863,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
   };
 }
 
-/** Feature 016: the rules of `PrismaMemoryRepository` without its search order and its limit of 100. */
+/** Feature 016: the rules of `PrismaMemoryRepository` without its limit of 100. */
 export class InMemoryMemoryRepository extends MemoryRepository {
   constructor(private readonly store: InMemoryStore) {
     super();
@@ -887,8 +891,31 @@ export class InMemoryMemoryRepository extends MemoryRepository {
     return Promise.resolve(this.store.memories.length < before);
   }
 
-  async search(userId: string, _vector: number[], limit: number): Promise<FoundMemory[]> {
-    return (await this.list(userId)).slice(0, limit);
+  search(userId: string, vector: number[], limit: number): Promise<FoundMemory[]> {
+    // The fake vectors have length 1, so the dot product is the closeness.
+    const closeness = (m: StoredMemory) =>
+      (m.embedding ?? []).reduce((sum, value, i) => sum + value * (vector[i] ?? 0), 0);
+    return Promise.resolve(
+      this.store.memories
+        .filter((m) => m.userId === userId && m.embedding)
+        .sort((a, b) => closeness(b) - closeness(a))
+        .slice(0, limit)
+        .map(({ id, text, lastSeenAt }) => ({ id, text, lastSeenAt })),
+    );
+  }
+
+  async longestUnused(userId: string): Promise<FoundMemory | null> {
+    const usedAt = ({ id }: MemoryRecord) =>
+      this.store.memories.find((m) => m.id === id)?.lastUsedAt?.getTime() ?? 0;
+    const [first] = (await this.list(userId)).sort((a, b) => usedAt(a) - usedAt(b));
+    return first ? { id: first.id, text: first.text, lastSeenAt: first.lastSeenAt } : null;
+  }
+
+  markUsed(userId: string, ids: string[], now: Date): Promise<void> {
+    this.store.memories = this.store.memories.map((m) =>
+      m.userId === userId && ids.includes(m.id) ? { ...m, lastUsedAt: now } : m,
+    );
+    return Promise.resolve();
   }
 
   saveForSession(userId: string, sessionId: string, changes: MemoryChange[]): Promise<boolean> {

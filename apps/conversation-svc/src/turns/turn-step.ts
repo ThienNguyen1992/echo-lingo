@@ -18,6 +18,7 @@ import type { ImageState } from '../images/image-state';
 import type { ImageStepState } from '../images/image-step';
 import type { LearnerProfile } from '../learners/learner-profile.client';
 import type { ChatTurn } from '../llm/llm-provider';
+import type { FoundMemory } from '../memory/memory.repository';
 import type { MessageRecord, MessageVideoRecord, SessionRecord } from '../persistence/records';
 import type { StagePromptInput } from '../prompts/prompt-builder';
 import type { VideoState } from '../videos/video-state';
@@ -97,6 +98,8 @@ export interface TurnContext {
   correctionMode?: CorrectionMode;
   /** Feature 012: the analysis of the learner message, started early and awaited after the reply. Never rejects. */
   analysis?: Promise<AnalysisOutcome>;
+  /** Feature 016: earlier facts the partner may bring up, maybe none; unset while memory is not in use. */
+  memories?: readonly FoundMemory[];
   /** Feature 006: what the history says about video offers (LoadHistoryStep). */
   videoState?: VideoState;
   /** Feature 006: the topic the partner offered in this reply, stored with the message. */
