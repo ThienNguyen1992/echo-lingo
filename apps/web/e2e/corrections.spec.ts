@@ -386,3 +386,12 @@ figure('figure: three cards and the saved-mistakes line', async ({ page, context
   await expect(page.getByTestId('hidden-cards')).toBeVisible();
   await page.screenshot({ path: `${FIGURES}/012-three-cards.png` });
 });
+
+figure('figure: a mistake made before', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await signedInLearner(page, context);
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, 'Yesterday I go to the market.');
+  await expect(page.getByTestId('earlier-mistake')).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/016-earlier-mistake.png` });
+});

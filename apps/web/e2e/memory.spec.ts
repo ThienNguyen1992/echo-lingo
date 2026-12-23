@@ -284,3 +284,24 @@ test.describe('"AI nhớ gì về bạn" (FR-013, FR-014)', () => {
     release();
   });
 });
+
+// T040 (feature 016): screenshots for the report, written only with CAPTURE_FIGURES=1:
+//   CAPTURE_FIGURES=1 npx playwright test e2e/memory e2e/corrections.spec.ts --workers=1 -g "figure"
+const FIGURES = '../../docs/report/figures';
+const figure = process.env.CAPTURE_FIGURES ? test : test.skip;
+
+figure('figure: the question before the first talk', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await setup(page, context, null);
+  await page.goto('/talk');
+  await expect(question(page)).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/016-question.png` });
+});
+
+figure('figure: what the partner remembers', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await setup(page, context, true, [CAT, NURSE]);
+  await page.goto('/settings/memories');
+  await expect(rows(page)).toHaveCount(2);
+  await page.screenshot({ path: `${FIGURES}/016-memories.png` });
+});

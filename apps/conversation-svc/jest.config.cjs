@@ -16,10 +16,12 @@ module.exports = {
   // layers. Persistence adapters are covered by `test:int` on PostgreSQL instead; Nest modules
   // are wiring only.
   collectCoverageFrom: [
-    'src/{sessions,turns,modes,prompts,llm,speech,recordings,topics,vocabulary,corrections,tools,videos,images}/**/*.ts',
+    'src/{sessions,turns,modes,prompts,llm,speech,recordings,topics,vocabulary,corrections,tools,videos,images,memory}/**/*.ts',
     '!src/**/*.module.ts',
     // The MinIO adapter runs against a real server in test:int (minio-recording.int-spec.ts).
     '!src/recordings/minio-recording.storage.ts',
+    // The pgvector adapter runs against a real database in test:int (memory.repository.int-spec.ts).
+    '!src/memory/memory.repository.ts',
     '!src/**/index.ts',
   ],
   // T061 (feature 012): the correction analyser and policies are held to 70 % on their own, so the
@@ -32,5 +34,7 @@ module.exports = {
     './src/videos/': { statements: 70, branches: 70, functions: 70, lines: 70 },
     // T079 (feature 007): the image services, steps and validators are held to 70 % on their own too.
     './src/images/': { statements: 70, branches: 70, functions: 70, lines: 70 },
+    // T041 (feature 016): the memory services, worker and extractor are held to 70 % on their own too.
+    './src/memory/': { statements: 70, branches: 70, functions: 70, lines: 70 },
   },
 };
