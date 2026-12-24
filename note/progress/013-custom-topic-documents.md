@@ -2,7 +2,7 @@
 
 > Spec: `specs/013-custom-topic-documents/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Nguồn: `note/FEATURES.md` mục 18, `note/PLAN.md` dòng 39 và 013.
 > Mục tiêu: cho phép người học đính kèm một tài liệu (PDF, DOCX hoặc TXT, tối đa 2 MB) cùng mô tả khi tạo chủ đề tuỳ chỉnh; nội dung chỉ đọc trong bộ nhớ và không lưu hay ghi log.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1–3 đã push 2026-12-20; còn T018–T019 của owner.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (4 câu) plan ✅ tasks ✅ (19 task, 3 phase) · implement: phase 1–3 đã push 2026-12-20; T018 đo xong 2026-12-24; còn T019 của owner.
 
 ## Các phase
 
@@ -10,7 +10,7 @@
 |---|---|---:|---|---|---|
 | 01 | Hợp đồng chung và đọc nội dung tài liệu | T001–T005 | `feature-13-custom-topic-documents-phase-01-contracts-reading` | `50c84aa` | 🟡 đã push 2026-12-20 |
 | 02 | Prompt, bộ sinh bản nháp và endpoint | T006–T010 | `feature-13-custom-topic-documents-phase-02-draft-endpoint` | `4cc2dfc` | 🟡 đã push 2026-12-20 |
-| 03 | Web, smoke, ADR, ảnh, cổng chất lượng, việc của owner | T011–T017 | `feature-13-custom-topic-documents-phase-03-web-verification` | `90da993` | 🟡 đã push 2026-12-20 (T018–T019 của owner) |
+| 03 | Web, smoke, ADR, ảnh, cổng chất lượng, việc của owner | T011–T017 | `feature-13-custom-topic-documents-phase-03-web-verification` | `90da993` | 🟡 đã push 2026-12-20 (T019 của owner) |
 
 ## Hướng dẫn test phase 3
 
@@ -37,7 +37,8 @@
 4. **Chưa chạy / việc của owner**:
    - `scripts/smoke-topic-document.mjs` chưa chạy trên stack Docker thật (không bật Docker Desktop).
    - Chưa chạy với model Gemini thật hay PostgreSQL thật (`test:int`) ở Phase 3.
-   - Còn `T018` (chạy model thật trên 5 tài liệu mẫu `SC-001`/`SC-002`, đo `SC-004` trên stack local, tìm tay DB/log cho `SC-005`) và `T019` (test 5 người học cho `SC-007` rồi merge) của owner.
+   - `T018` xong 2026-12-24 bằng Gemini thật: 5/5 bản nháp dùng thông tin trong tài liệu, không bản nào lộ email hay số điện thoại, tài liệu 2 MB mất 2,2 giây, database và log không giữ nội dung. Sửa một lỗi: gateway cắt ở 10 giây trước khi service kịp gửi thông báo thử lại.
+   - Còn `T019` (test 5 người học cho `SC-007` rồi merge) của owner.
 
 ## Hướng dẫn test phase 2
 

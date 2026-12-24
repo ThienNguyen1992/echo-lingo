@@ -4,7 +4,7 @@
 > Mục tiêu: đối tác AI đưa ảnh thật (Unsplash, dự phòng Pexels) khi ảnh giúp hiểu hơn; có chế độ "Image talk" dẫn 3 bước Mô tả → Đoán → Ý kiến như phần tả tranh IELTS; người học tự tải ảnh của mình lên (jpg/png/webp ≤ 5 MB, không lưu trên máy chủ); đối tác thực sự nhìn ảnh để hỏi và sửa câu mô tả.
 > Phụ thuộc: 006 (tool, media-svc, cache), 003–005 (lượt hội thoại, socket, chế độ), 012 (chế độ sửa lỗi), 002 (cấp độ).
 > Xong khi: ảnh chỉ hiện khi có ích (≤ 1 trong 20 câu thường); "Ảnh khác" không lặp; Image talk đi đủ 3 bước, chỉ báo khớp; ảnh tải lên không để lại bản sao nào; Unsplash lỗi thì sang Pexels; cùng chủ đề trong 24 giờ không tìm lại; đo trên 10 ảnh: câu hỏi mở đầu nhắc ≥ 9/10 chi tiết nhìn thấy, không bịa.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–9 đã commit (82/87 task; còn T006, T084–T087 cần owner); đã có trên GitHub (kiểm 2026-12-22).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ (87 task) analyze ✅ · implement: phase 1–9 đã commit (85/87 task; còn T084 cần khoá Unsplash và Pexels, T087 cần 5 người thử); đã có trên GitHub (kiểm 2026-12-22).
 
 ## Quyết định đã chốt
 
@@ -31,7 +31,7 @@
 | 08 | US6: cùng chủ đề không tìm lại, giới hạn theo người học, chặn `/api/media/images` | T069–T074 | `feature-07-image-discussion-phase-08-us6-reuse-private` | `dff6ea0` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
 | 09 | Hoàn thiện: bộ 10 ảnh và 30 câu, script đo, ADR, smoke, coverage, ảnh báo cáo, converge | T075–T087 | `feature-07-image-discussion-phase-09-polish` | `ce84ad5` | 🟡 đã có trên GitHub (kiểm 2026-12-22) |
 
-Task cần owner (khoá thật, người dùng thử): T006, T084, T085, T086, T087.
+Task cần owner (khoá thật, người dùng thử): T084, T087. T006, T085, T086 đã đo xong.
 
 ## Phase 1 — Setup 🟡 (T001–T005, T007)
 
@@ -240,4 +240,4 @@ Lỗi tìm thấy và đã sửa:
 
 - T006: Gemini nhận ảnh ở lượt thường và ở lượt có kết quả tool.
 - T085 (SC-001): **đạt**, 9/10 câu mở đầu nhắc điều thấy được, 9/10 lần chỉ ra chi tiết sai, 0 lần bịa; 1 ảnh hỏng do Google trả 503. Lần đo đầu chỉ được 1/10 câu mở đầu, đã sửa lời dặn; vài nhãn của bộ ảnh ghi sai cũng đã sửa.
-- T086 (SC-002): **chưa xong**. Prompt cũ 7/10 (cần 8/10). `image.v16.md` được 8/8 rồi khoá miễn phí hết 500 lượt trong ngày; phải chạy lại đủ 30 câu.
+- T086 (SC-002): **đạt sát nút** ngày 2026-12-24, đủ 30 câu: 8/10 câu cần ảnh có ảnh (cần 8), 0/20 câu thường có ảnh. Prompt cũ 7/10.

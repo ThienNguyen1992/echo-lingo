@@ -2,7 +2,7 @@
 
 > Spec: `specs/016-learner-memory/` (không nằm trong git) · Quyết định: `docs/adr/0022-learner-memory-and-vector-search.md`
 > Mục tiêu: bạn trò chuyện AI nhớ điều người học đã kể ở các buổi trước và nhắc lại đúng lúc; thẻ sửa lỗi chỉ ra lần trước người học từng sai cùng quy tắc.
-> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (44 task, 6 phase) analyze ✅ · implement: phase 1–5 xong; đã đo bằng Gemini thật 2026-12-23; T039 còn 100 câu sửa lỗi (chung với 012 T058), T043–T044 của chủ dự án.
+> Trạng thái: 🟡 specify ✅ clarify ✅ plan ✅ tasks ✅ (44 task, 6 phase) analyze ✅ · implement: phase 1–5 xong; đã đo bằng Gemini thật 2026-12-23; T039 xong 2026-12-24; còn T043–T044 của chủ dự án.
 
 ## Các phase
 
@@ -13,7 +13,7 @@
 | 03 | Nhớ sau buổi học, trang xem/xoá, câu hỏi bật/tắt | T019–T026 | `feature-16-learner-memory-phase-03-remember` | `a7e4000` | 🟢 đã push trong nhánh `final` |
 | 04 | Nhắc lại trong lúc trò chuyện | T027–T032 | `feature-16-learner-memory-phase-04-recall` | `a951ec8` | 🟢 đã push trong nhánh `final` |
 | 05 | Lỗi này bạn từng mắc | T033–T036 | `feature-16-learner-memory-phase-05-past-mistakes` | `e6c9a03` | 🟢 đã push trong nhánh `final` |
-| 06 | Đo thật, riêng tư, tài liệu | T037–T042 | `feature-16-learner-memory-phase-06-proof` | commit chứa file này | 🟡 đã push trong nhánh `final`; T039 còn 100 câu sửa lỗi |
+| 06 | Đo thật, riêng tư, tài liệu | T037–T042 | `feature-16-learner-memory-phase-06-proof` | commit chứa file này | 🟢 đã push trong nhánh `final`; T039 xong 2026-12-24 |
 
 ## Hướng dẫn test phase 1
 
@@ -105,4 +105,4 @@ Lỗi lưu trước phase này chưa có tên quy tắc nên không được so;
 
 **Image Docker** 2026-12-23: `docker compose -f compose.yml build` đạt cả 10 image. Chạy thử trong một project riêng với database trống và engine giả: mọi dịch vụ khoẻ, migration có pgvector chạy được, một điều được nhớ rồi được nhắc ở buổi sau, thẻ sửa lỗi chỉ ra lỗi cũ, xoá điều nhớ và xoá tài khoản đều được.
 
-**Chưa chạy**: 100 câu sửa lỗi (T039, 012 T058). Thử lúc 20:30 thì một nửa số lượt phân tích lâu hơn 10 giây nên đã dừng.
+**100 câu sửa lỗi** (T039, 012 T058) đo 2026-12-24: 47/50 câu sai được sửa đúng, 0/50 câu đúng bị sửa (`docs/metrics.md`).

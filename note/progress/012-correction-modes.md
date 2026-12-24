@@ -4,7 +4,7 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–9 đã push (T054 xong 2026-12-22; còn T058, T059, T065 cần khoá Gemini).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–9 đã push (T054 xong 2026-12-22; T058, T059 đo xong 2026-12-24; còn T065 chạy converge).
 
 ## Các phase
 
@@ -20,7 +20,7 @@
 | 06 | US5: danh sách lỗi của buổi và "Đây không phải lỗi" | T039–T044 | `feature-12-correction-modes-phase-06-us5-saved-list` | `715517a` | 🟢 đã push |
 | 07 | US4: Ưu tiên chính xác (tối đa 3 thẻ, dòng "còn N lỗi đã lưu") | T045–T048 | `feature-12-correction-modes-phase-07-us4-accuracy` | `1b09fa7` | 🟢 đã push |
 | 08 | US6: "Nói lại" (chấm câu đã sửa) | T049–T053, T055–T056 (T054 xong 2026-12-22) | `feature-12-correction-modes-phase-08-us6-say-again` | `127a13f` | 🟢 đã push |
-| 09 | Hoàn thiện: bộ 100 câu, script đo, ADR, smoke | T057, T060–T064 (T058, T059, T065 cần owner và khoá Gemini) | `feature-12-correction-modes-phase-09-polish` | `058a821` | 🟢 đã push |
+| 09 | Hoàn thiện: bộ 100 câu, script đo, ADR, smoke | T057, T060–T064 (T058, T059 đo xong 2026-12-24; còn T065) | `feature-12-correction-modes-phase-09-polish` | `058a821` | 🟢 đã push |
 | 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
 | 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
 | 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
@@ -206,7 +206,7 @@
 
 **Checkpoint:** vòng nói → sửa → nói lại → chấm điểm chạy được trên bộ chấm giả; chưa kiểm với bộ chấm thật. Đã chạy ngày 2026-12-16: pronunciation-svc 380 test pass (4 bỏ qua vì cần bộ chấm thật); gateway 81; contracts 147; conversation-svc 582; web unit 190; Playwright 133; ruff, eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, bộ chấm thật, Docker CI.
 
-## Phase 9 — Hoàn thiện 🟡 (T057, T060–T064; T058, T059, T065 chưa làm)
+## Phase 9 — Hoàn thiện 🟡 (T057–T064; T065 chưa làm)
 
 **Đã làm:**
 - Bộ câu có đáp án (`correction-set.json`): 100 câu, 50 câu có đúng một lỗi ngữ pháp hoặc dùng từ kèm mọi cách sửa chấp nhận được, 50 câu đúng; trình độ A1–B2. Test kiểm số lượng, không trùng câu và đủ các trình độ.
@@ -216,8 +216,8 @@
 - Chạy quickstart mục 1–2 trên stack cục bộ với mô hình giả: cài đặt, thẻ Cân bằng, đổi sang Chính xác ở thanh trên, hai thẻ, danh sách "Lỗi trong buổi này", tải lại.
 
 **Chưa làm / lệch so với quickstart:**
-- T058 (owner): chạy `WRITE=1 node scripts/eval-corrections.mjs` với khoá Gemini, ghi SC-001 (≥ 80 % và ≤ 5 câu đúng bị sửa).
-- T059: chạy `measure-corrections.mjs` hai lần với mô hình thật rồi `--compare`, ghi SC-003. Trên mô hình giả các con số chỉ vài mili giây nên không ghi.
+- T058: xong 2026-12-24. Sửa đúng 47/50 câu sai, 0/50 câu đúng bị sửa: SC-001 **đạt** khi Gemini có trả lời. Lần đầu 29/100 lượt phân tích quá 10 giây nên phải hỏi lại; nếu tính cả các lượt mất thì chỉ 37/50.
+- T059: xong 2026-12-24. Câu trả lời không chậm hơn (1,51 giây so với 1,82), nhưng chỉ 7/10 tin nhắn có thẻ trong 4 giây (cần 9): SC-003 **trượt** vì Gemini trả lời chậm.
 - Bước 7 của quickstart chưa chạy tay (cần pronunciation-svc và micro).
 - Thử ở hành lang của SC-009 với 5 người chưa làm. Bước "Đây không phải lỗi" chỉ kiểm qua smoke và Playwright, không bấm tay trên trình duyệt.
 - T065: chạy `/speckit-converge` sau T058.

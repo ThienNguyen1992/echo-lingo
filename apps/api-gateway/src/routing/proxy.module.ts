@@ -29,6 +29,8 @@ export interface ProxyOptions {
   /**
    * Feature 014: `POST /api/weaknesses/practice` writes a topic (up to two model calls of 10 s) and
    * then waits for the opener (15 s), so a shorter budget would answer 504 for a session that is made.
+   * Writing a topic (feature 005) waits for the same calls: conversation-svc must answer first, because
+   * its 503 has the message and the retry the learner needs.
    */
   practiceStartTimeoutMs: number;
 }
@@ -147,11 +149,15 @@ const INTERNAL_MEDIA = /^\/api\/media\/(?:videos|images)(?:[/?].*)?$/;
 
 const SESSION_START = /^\/api\/sessions\/?(\?.*)?$/;
 const PRACTICE_START = /^\/api\/weaknesses\/practice\/?(\?.*)?$/;
+const TOPIC_WRITE = /^\/api\/topics(?:[/?].*)?$/;
 
-/** How long the gateway waits for the upstream: longer for the two requests that wait for a model. */
+/** How long the gateway waits for the upstream: longer for the requests that wait for a model. */
 export function budgetFor(method: string | undefined, url: string, options: ProxyOptions): number {
   if (method === 'POST' && SESSION_START.test(url)) return options.sessionStartTimeoutMs;
   if (method === 'POST' && PRACTICE_START.test(url)) return options.practiceStartTimeoutMs;
+  if ((method === 'POST' || method === 'PATCH') && TOPIC_WRITE.test(url)) {
+    return options.practiceStartTimeoutMs;
+  }
   return options.timeoutMs;
 }
 

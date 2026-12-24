@@ -95,7 +95,7 @@ fault of the threshold: a mistake of one word is a small difference, so repeatin
   measuring scripts wait between turns); the analysis is only as good as the model, so SC-001 is measured, not assumed.
 - **Limits**: the analysis time limit, the 80 % rule and the minimum score of 30 are not tuned on real learners; "Say it
   again" checks that the sentence was said, not that the corrected word replaced the wrong one.
-- **Measured**: no real-model number yet. Task T058 (`scripts/eval-corrections.mjs`, 100 keyed sentences in
-  `apps/conversation-svc/test/fixtures/correction-set.json`) records SC-001 and task T059
-  (`scripts/measure-corrections.mjs`) records SC-003, both in `docs/metrics.md`. The engine
-  numbers of "Say it again" are above.
+- **Measured** on 2026-12-24 with `gemini-3.1-flash-lite` (`docs/metrics.md`): 47 of 50 mistaken sentences corrected and no
+  correct one touched (SC-001 met, when the provider answers); the reply is not slower, but only 7 of 10 messages had
+  their card within 4 s (SC-003 missed, slow provider). A lost card is not a lost mistake: the report of the session
+  still lists it. The engine numbers of "Say it again" are above.

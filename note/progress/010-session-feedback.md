@@ -3,7 +3,7 @@
 > Spec: `specs/010-session-feedback/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/11-session-feedback.md`
 > Mục tiêu: Kết thúc phiên → hệ thống tạo báo cáo (lỗi đã sửa, từ vựng mới, tốc độ nói, điểm phát âm) **bất đồng bộ qua event**; dashboard hiển thị tiến độ, streak.
 > Phụ thuộc: feature 004 (mốc thời gian từng từ), feature 008 (event điểm phát âm).
-> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–7 đã push (2026-12-19); còn T070–T073 của owner.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (3 câu) plan ✅ tasks ✅ analyze ✅ converge ✅ · implement: phase 1–7 đã push (2026-12-19); T070, T072 đo xong bằng Gemini thật 2026-12-24; còn T071, T073 của owner.
 
 ## Các phase
 
@@ -62,7 +62,7 @@
    - Playwright (`CAPTURE_FIGURES` tắt): toàn bộ `--workers=2` đạt 175, skip 40 (figure), 1 timeout ở `e2e/images.spec.ts:234`; chạy riêng `e2e/report.spec.ts e2e/dashboard.spec.ts --workers=2` đạt 11/11 (8 figure skip); chạy `e2e/images.spec.ts --workers=1` đạt 9/9 (2 figure skip).
 5. **Chưa chạy / cần owner**:
    - Stack Docker chưa bật (Docker Desktop tắt): `scripts/smoke-report.mjs` **chưa chạy trên stack thật**; ảnh RabbitMQ management UI (`docs/report/figures/010-rabbitmq-report-queues.png`) **chưa chụp, cần stack** (không tạo ảnh giả).
-   - Gemini thật, đo thực tế T070–T072 và merge T073 của owner.
+   - T071 (5 người thử) và merge T073 của owner. Đo bằng Gemini thật 2026-12-24 (`docs/metrics.md`): 27/27 báo cáo xong trong 60 giây (chậm nhất 26,4), 61/61 lỗi là câu người học đã nói, 58/61 lời giải thích đúng, 10 chủ đề chấm mục tiêu đúng 31/33. Khi Gemini chậm, 7/27 báo cáo thiếu bài tập (3 báo cáo thiếu cả phần mục tiêu).
 
 ## Hướng dẫn test phase 5 (web cho các phần mới)
 

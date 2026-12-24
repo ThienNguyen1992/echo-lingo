@@ -3,7 +3,7 @@
 > Spec: `specs/014-weakness-practice/` (spec, plan, research, data-model, contracts, quickstart, tasks; thư mục `specs/` không nằm trong git) · Backlog: `tasks/14-stretch.md`
 > Mục tiêu: tổng hợp các lỗi lặp lại qua nhiều buổi gần đây thành danh sách "điểm yếu" kèm dẫn chứng nguyên văn và xu hướng, rồi đề xuất buổi luyện tập trung theo các điểm yếu đó.
 > Thuộc nhóm nâng cao (*Could*), xây dựng trên 005, 008, 010, 011, 012, 013 và 015.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ (34 task, 4 phase; T033–T034 là việc của chủ dự án) · implement: cả 4 phase đã push 2026-12-22; còn T033–T034 của chủ dự án.
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ (34 task, 4 phase; T034 là việc của chủ dự án) · implement: cả 4 phase đã push 2026-12-22; T033 xong 2026-12-24; còn T034 của chủ dự án.
 
 ## Các phase
 
@@ -125,4 +125,4 @@ Trình duyệt Chromium trên trang thật (`next dev`), gateway và các servic
 
 Lỗi đã sửa: một câu nói ở nhiều buổi bị hiện hai lần làm ví dụ; giờ mỗi câu chỉ hiện một lần. Trang `/weaknesses` cũng được thêm vào danh sách trang cần đăng nhập.
 
-Chưa kiểm được bằng tay: §6.2 (câu ví dụ chứa e-mail hoặc câu lệnh) vì model giả không phản ứng với nội dung; phần này chỉ có unit test. Chất lượng chủ đề với Gemini thật là T033. T034 để mở vì còn phần xem lại và gộp nhánh.
+§6.2 và T033 kiểm bằng Gemini thật 2026-12-24: hai câu ví dụ chứa e-mail và câu lệnh, chủ đề không có cả hai; mục tiêu của chủ đề buộc dùng quá khứ đơn. T034 để mở vì còn phần xem lại và gộp nhánh.
