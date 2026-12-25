@@ -39,7 +39,7 @@ export interface TurnEmitter {
   repeat(notice: RepeatNotice): void;
   /** Feature 005: target words used for the first time in this turn. */
   vocab(words: string[]): void;
-  /** Feature 012: the correction cards of this turn, once, before `done`. */
+  /** Feature 012: the correction cards of this turn, once, as soon as they are known and before `done`. */
   corrections(event: CorrectionsEvent): void;
   /** Feature 006: the video cards of this turn, once, before the model's line about them. */
   videos(event: VideosEvent): void;
@@ -96,8 +96,10 @@ export interface TurnContext {
    * Unset when the profile could not be read: the turn then has no correction.
    */
   correctionMode?: CorrectionMode;
-  /** Feature 012: the analysis of the learner message, started early and awaited after the reply. Never rejects. */
+  /** Feature 012: the analysis of the learner message, started beside the reply. Never rejects. */
   analysis?: Promise<AnalysisOutcome>;
+  /** Feature 012: saves the mistakes and sends the cards, beside the reply and also after a Stop. Never rejects. */
+  delivery?: Promise<void>;
   /** Feature 016: earlier facts the partner may bring up, maybe none; unset while memory is not in use. */
   memories?: readonly FoundMemory[];
   /** Feature 006: what the history says about video offers (LoadHistoryStep). */

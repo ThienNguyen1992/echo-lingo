@@ -152,6 +152,9 @@ test('lists every mistake of the session with its kind, also those no card was s
   const items = page.getByTestId('mistake-item');
   await expect(items).toHaveCount(3);
   await expect(items.nth(0)).toContainText('Ngữ pháp');
+  await expect(items.nth(0)).toContainText('Không hiện thẻ');
+  await expect(items.nth(1)).toContainText('Đã hiện thẻ');
+  await expect(items.nth(2)).toContainText('Không hiện thẻ');
   await expect(items.nth(0)).toContainText('Yesterday I went to the supermarket.');
   await expect(items.nth(0)).toContainText('Dùng quá khứ đơn khi nói về việc đã xảy ra.');
   await expect(items.nth(0).getByTestId('earlier-mistake')).toContainText(

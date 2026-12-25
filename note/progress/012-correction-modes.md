@@ -4,11 +4,11 @@
 > Mục tiêu: người học chọn 3 chế độ sửa lỗi (Fluency First, Balanced, Accuracy First); thẻ sửa lỗi 4 dòng; mọi lỗi được lưu theo buổi để feature 010 dùng; nút "Nói lại" chấm phát âm câu đã sửa.
 > Phụ thuộc: 002 (hồ sơ), 003–005 (hội thoại, `StructuredLlm`), 008 (chấm phát âm). Phải xong trước 010.
 > Xong khi: Balanced chỉ hiện thẻ cho lỗi đổi nghĩa hoặc lặp lại (tối đa 1/lượt); Fluency First không hiện thẻ nhưng lưu hết; Accuracy First hiện thẻ cho mọi lỗi (tối đa 3/lượt); chế độ được nhớ; đo độ chính xác sửa lỗi trên bộ 100 câu có đáp án.
-> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–9 đã push (T054 xong 2026-12-22; T058, T059 đo xong 2026-12-24; còn T065 chạy converge).
+> Trạng thái: 🟡 specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ · implement: phase 1–9 đã push; converge 2026-12-25 ra 7 việc (phase 10), đã sửa hết và kiểm lại; SC-001, SC-003 đạt bằng Gemini thật. Còn SC-009 (thử với người dùng).
 
 ## Các phase
 
-65 task, 9 phase (`specs/012-correction-modes/tasks.md`). MVP = phase 1, 2, 3, 4.
+72 task, 10 phase (`specs/012-correction-modes/tasks.md`). MVP = phase 1, 2, 3, 4.
 
 | Phase | Nội dung | Task | Branch | Commit | Trạng thái |
 |---|---|---:|---|---|---|
@@ -20,14 +20,8 @@
 | 06 | US5: danh sách lỗi của buổi và "Đây không phải lỗi" | T039–T044 | `feature-12-correction-modes-phase-06-us5-saved-list` | `715517a` | 🟢 đã push |
 | 07 | US4: Ưu tiên chính xác (tối đa 3 thẻ, dòng "còn N lỗi đã lưu") | T045–T048 | `feature-12-correction-modes-phase-07-us4-accuracy` | `1b09fa7` | 🟢 đã push |
 | 08 | US6: "Nói lại" (chấm câu đã sửa) | T049–T053, T055–T056 (T054 xong 2026-12-22) | `feature-12-correction-modes-phase-08-us6-say-again` | `127a13f` | 🟢 đã push |
-| 09 | Hoàn thiện: bộ 100 câu, script đo, ADR, smoke | T057, T060–T064 (T058, T059 đo xong 2026-12-24; còn T065) | `feature-12-correction-modes-phase-09-polish` | `058a821` | 🟢 đã push |
-| 03 | US2 Chọn và nhớ chế độ sửa lỗi | T015–T021 | `feature-12-correction-modes-phase-03-us2-choose-mode` | — | ⚪ |
-| 04 | US1 Thẻ sửa lỗi ở chế độ Balanced | T022–T034 | `feature-12-correction-modes-phase-04-us1-balanced-card` | — | ⚪ |
-| 05 | US3 Fluency First: không ngắt, lưu hết | T035–T038 | `feature-12-correction-modes-phase-05-us3-fluency` | — | ⚪ |
-| 06 | US5 Danh sách lỗi của buổi trong Lịch sử | T039–T044 | `feature-12-correction-modes-phase-06-us5-saved-list` | — | ⚪ |
-| 07 | US4 Accuracy First: thẻ cho mọi lỗi | T045–T048 | `feature-12-correction-modes-phase-07-us4-accuracy` | — | ⚪ |
-| 08 | US6 Nói lại câu đã sửa (cần engine thật cho T054) | T049–T056 | `feature-12-correction-modes-phase-08-us6-say-again` | — | ⚪ |
-| 09 | Polish: bộ 100 câu, đo, ADR, ảnh, converge | T057–T065 | `feature-12-correction-modes-phase-09-polish` | — | ⚪ |
+| 09 | Hoàn thiện: bộ 100 câu, script đo, ADR, smoke | T057–T065 (T058, T059 đo 2026-12-24; T065 converge 2026-12-25) | `feature-12-correction-modes-phase-09-polish` | `058a821` | 🟢 đã push |
+| 10 | Converge: lưu lỗi khi ngắt lời, thẻ ra sớm, giới hạn chờ | T066–T072 | `final` | (commit này) | 🟡 đã commit, chưa push |
 
 ## Phase 1 — Setup 🟡 (T001–T004)
 
@@ -206,7 +200,7 @@
 
 **Checkpoint:** vòng nói → sửa → nói lại → chấm điểm chạy được trên bộ chấm giả; chưa kiểm với bộ chấm thật. Đã chạy ngày 2026-12-16: pronunciation-svc 380 test pass (4 bỏ qua vì cần bộ chấm thật); gateway 81; contracts 147; conversation-svc 582; web unit 190; Playwright 133; ruff, eslint 0 lỗi, prettier và typecheck sạch. Chưa chạy: Gemini thật, bộ chấm thật, Docker CI.
 
-## Phase 9 — Hoàn thiện 🟡 (T057–T064; T065 chưa làm)
+## Phase 9 — Hoàn thiện ✅ (T057–T065)
 
 **Đã làm:**
 - Bộ câu có đáp án (`correction-set.json`): 100 câu, 50 câu có đúng một lỗi ngữ pháp hoặc dùng từ kèm mọi cách sửa chấp nhận được, 50 câu đúng; trình độ A1–B2. Test kiểm số lượng, không trùng câu và đủ các trình độ.
@@ -217,10 +211,10 @@
 
 **Chưa làm / lệch so với quickstart:**
 - T058: xong 2026-12-24. Sửa đúng 47/50 câu sai, 0/50 câu đúng bị sửa: SC-001 **đạt** khi Gemini có trả lời. Lần đầu 29/100 lượt phân tích quá 10 giây nên phải hỏi lại; nếu tính cả các lượt mất thì chỉ 37/50.
-- T059: xong 2026-12-24. Câu trả lời không chậm hơn (1,51 giây so với 1,82), nhưng chỉ 7/10 tin nhắn có thẻ trong 4 giây (cần 9): SC-003 **trượt** vì Gemini trả lời chậm.
+- T059: xong 2026-12-24. Câu trả lời không chậm hơn (1,51 giây so với 1,82), nhưng chỉ 7/10 tin nhắn có thẻ trong 4 giây (cần 9): SC-003 **trượt**; đã sửa và đo lại đạt ở phase 10.
 - Bước 7 của quickstart chưa chạy tay (cần pronunciation-svc và micro).
 - Thử ở hành lang của SC-009 với 5 người chưa làm. Bước "Đây không phải lỗi" chỉ kiểm qua smoke và Playwright, không bấm tay trên trình duyệt.
-- T065: chạy `/speckit-converge` sau T058.
+- T065: chạy `/speckit-converge` ngày 2026-12-25, ra 7 việc, làm ở phase 10.
 
 **Chuẩn bị:** `npm run infra:up`, rồi chạy user-svc, conversation-svc, api-gateway với `LLM_PROVIDER=fake` (hoặc `npm run dev:local`). Với WSL, giữ một tiến trình WSL đang chạy để cổng 5672, 6379, 9000 mở trên Windows.
 
@@ -237,3 +231,29 @@
 | 9.7 | Đo thời gian thật (T059) | xem mục SC-003 trong `docs/metrics.md` | chênh ≤ 0,5 s, thẻ trong 4 s ở ≥ 9/10 |
 
 **Checkpoint:** tính năng chạy đủ ba chế độ, danh sách lỗi và "Nói lại" trên mô hình và bộ chấm giả; hai con số mô hình thật (SC-001, SC-003) và ngưỡng của bộ chấm thật còn chờ owner. Đã chạy ngày 2026-12-16: conversation-svc 585 test, script 51, Playwright 133 (22 bỏ qua), eslint 0 lỗi, prettier và typecheck sạch, smoke 18/18. Chưa chạy: Gemini thật, bộ chấm thật, Docker CI.
+
+## Phase 10 — Converge ✅ (T066–T072)
+
+Chạy `/speckit-converge` ngày 2026-12-25: 28 FR, 9 SC, 27 kịch bản nghiệm thu; không thiếu gì, 7 chỗ mới làm một phần. Đã sửa cả 7.
+
+**Đã làm:**
+- T066: bấm Dừng, nói chen, mất mạng hoặc Gemini lỗi trước chữ đầu thì lỗi của tin nhắn vẫn được lưu. Việc phân tích chạy tiếp phía sau (giới hạn riêng 4 giây), không giữ chỗ của tin nhắn kế tiếp; tải lại trang thì thấy thẻ.
+- T067: thẻ gửi ngay khi phân tích xong, không chờ hết câu trả lời và tiếng nói. Bước mới `AwaitCorrectionsStep` giữ `done` lại để thẻ luôn tới trước `done`.
+- T068: đo lại 2026-12-25 bằng Gemini thật, 20 tin nhắn: 19/20 có thẻ trong 4 giây (giữa 1,14 giây, chậm nhất 1,68), câu trả lời lệch 0,28 giây: SC-003 **đạt**. Lần 2026-12-24 trượt (7/10) không chỉ do Gemini: một trong ba thẻ trễ là do code chờ hết câu trả lời mới gửi. Cũng trên stack thật: bấm Dừng trước chữ đầu rồi nhắn tiếp ngay thì không bị chặn, tải lại vẫn có thẻ.
+- T069: câu đã sửa dài quá 200 ký tự thì không có nút "Nói lại" (dịch vụ chấm chỉ nhận 200). Trang luyện câu mở từ báo cáo cũng dùng chung giới hạn này; trước đây nhận tới 300 rồi báo lỗi khi chấm.
+- T070: danh sách "Lỗi trong buổi này" ghi "Đã hiện thẻ" hoặc "Không hiện thẻ" ở mỗi lỗi.
+- T071: user-svc treo thì tin nhắn gõ chỉ chờ chế độ sửa lỗi tối đa 1 giây (trước là 5). Lượt đó không có thẻ và không dùng trí nhớ.
+- T072: kịch bản 10 tin nhắn có lỗi chạy ở cả ba chế độ.
+
+**Giới hạn:** việc lưu sau khi ngắt lời nằm trong bộ nhớ, nên tắt conversation-svc đúng lúc đó thì mất lỗi của tin nhắn ấy. Bấm Dừng thì thẻ chỉ hiện sau khi tải lại trang.
+
+**Test những gì → cách test → kết quả mong đợi**
+
+| # | Kiểm tra gì (yêu cầu) | Lệnh | Mong đợi |
+|---|---|---|---|
+| 10.1 | Thẻ ra sớm, dừng và lỗi vẫn lưu, 10 tin nhắn ở ba chế độ, user-svc treo (T066, T067, T071, T072) | `cd apps/conversation-svc; npx jest correction` | pass |
+| 10.2 | Gateway chuyển thẻ giữa câu trả lời (T067) | `cd apps/api-gateway; npx jest conversation-corrections` | 1 test pass |
+| 10.3 | Nút "Nói lại" và nhãn thẻ (T069, T070) | `cd apps/web; npx playwright test corrections --workers=3` | pass, 6 test chụp ảnh bỏ qua |
+| 10.4 | Thử tay | Gõ "Yesterday I go to the supermarket.", bấm Dừng ngay, chờ 4 giây rồi tải lại trang | Thẻ sửa lỗi nằm dưới tin nhắn |
+
+**Checkpoint:** đã chạy ngày 2026-12-25: conversation-svc 1.393 test, api-gateway 174, contracts 278, web unit 351, script 95, Playwright 230 pass ở lần chạy đủ; 5 test lỗi do máy quá tải (chạy lại riêng thì pass hết); eslint 0 lỗi, typecheck sạch. Chưa chạy: test cần PostgreSQL (không đổi truy vấn nào, CI sẽ chạy), Docker CI.

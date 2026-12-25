@@ -1,5 +1,6 @@
 'use client';
 
+import { CUSTOM_SENTENCE_MAX_LENGTH } from '@echo-lingo/contracts';
 import type { Correction, CustomAssessmentResult } from '@echo-lingo/contracts';
 import { Mic } from 'lucide-react';
 import { useState } from 'react';
@@ -13,9 +14,10 @@ import type { PracticeWord, WordResult } from '@/lib/pronunciation/api';
 
 /**
  * T056 (feature 012, FR-023 to FR-025): "Nói lại" on a card. The button only exists when the browser
- * can record. The panel says the corrected sentence, records it, and answers: confirmed with the
- * score and the coloured words of Pronunciation Practice, or "a different sentence" with no score
- * and a chance to try again. Closing it leaves the card and the saved mistake as they were.
+ * can record and the sentence is short enough to be scored. The panel says the corrected sentence,
+ * records it, and answers: confirmed with the score and the coloured words of Pronunciation Practice,
+ * or "a different sentence" with no score and a chance to try again. Closing it leaves the card and
+ * the saved mistake as they were.
  */
 export function SayAgain({
   card,
@@ -27,6 +29,7 @@ export function SayAgain({
   const [open, setOpen] = useState(false);
   const attempt = useSayAgain(card.corrected);
   if (attempt.recorder.supported !== true) return null;
+  if (card.corrected.length > CUSTOM_SENTENCE_MAX_LENGTH) return null;
   if (!open) {
     return (
       <button

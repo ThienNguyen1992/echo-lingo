@@ -35,6 +35,9 @@ export const PronunciationProgress = z.strictObject({
 });
 export type PronunciationProgress = z.infer<typeof PronunciationProgress>;
 
+/** Longest sentence `POST /api/pronunciation/assess/custom` scores; the page offers no longer one. */
+export const CUSTOM_SENTENCE_MAX_LENGTH = 200;
+
 /**
  * Feature 012, Say it again: what `POST /api/pronunciation/assess/custom` answers. The service
  * owns the full shape (generated types in `generated/pronunciation-svc.ts`); this schema holds what

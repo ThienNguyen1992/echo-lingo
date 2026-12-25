@@ -597,9 +597,8 @@ const extrasOf = (video) => ({
   imageStep: video?.imageStep ?? null,
 });
 
-/** The last events of a reply: the correction cards, then the stored message. */
-function finishReply(room, sessionId, text, corrections, video) {
-  if (corrections) room.emit('reply:corrections', corrections);
+/** The last events of a reply: the stored message. */
+function finishReply(room, sessionId, text, video) {
   const guided = announceGuidedReply(room, sessionId);
   room.emit('reply:done', {
     sessionId,
@@ -628,6 +627,8 @@ async function streamReply(
 ) {
   const sentences = sentencesOf(text);
   const progress = newProgress();
+  // Feature 012: the cards do not wait for the reply.
+  if (corrections) room.emit('reply:corrections', corrections);
   for (const word of text.split(/(?<= )/)) {
     await new Promise((resolve) => setTimeout(resolve, delayMs));
     if (stopped()) return;
@@ -636,7 +637,7 @@ async function streamReply(
     sendVideosAt(room, sessionId, video, progress);
     speakSentenceAt(room, sentences, speech, progress);
   }
-  finishReply(room, sessionId, text, corrections, video);
+  finishReply(room, sessionId, text, video);
 }
 
 const UPLOAD_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);

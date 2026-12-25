@@ -21,6 +21,7 @@ import { ValidateHostTurnStep } from './host/validate-host-turn.step';
 import { ImageTurnsController } from './image-turns.controller';
 import { AcceptUploadStep } from './steps/accept-upload.step';
 import { AutoEndStep } from './steps/auto-end.step';
+import { AwaitCorrectionsStep } from './steps/await-corrections.step';
 import { DeliverCorrectionsStep } from './steps/deliver-corrections.step';
 import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
@@ -55,12 +56,13 @@ const STEPS = [
   PersistLearnerMessageStep,
   ResolveCorrectionModeStep,
   StartAnalysisStep,
+  DeliverCorrectionsStep,
   RecallMemoriesStep,
   TrackTargetWordsStep,
   McStageStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
-  DeliverCorrectionsStep,
+  AwaitCorrectionsStep,
   McProgressStep,
   PersistPartnerMessageStep,
   AutoEndStep,
@@ -73,13 +75,14 @@ const AUDIO_STEPS = [
   PersistLearnerMessageStep,
   ResolveCorrectionModeStep,
   StartAnalysisStep,
+  DeliverCorrectionsStep,
   RecallMemoriesStep,
   TrackTargetWordsStep,
   StoreRecordingStep,
   McStageStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
-  DeliverCorrectionsStep,
+  AwaitCorrectionsStep,
   McProgressStep,
   PersistPartnerMessageStep,
   AutoEndStep,

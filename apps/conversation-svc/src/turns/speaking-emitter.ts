@@ -31,8 +31,7 @@ export interface SpeakingOptions {
  * is still writing (FR-012). Speech is sent as `audio` strictly in sentence order.
  *
  * `done` is held back until `finish()` has sent the last sentence's audio, so the stream ends
- * with the audio and not before it (contracts/voice-api.md); the `corrections` event is held with
- * it and goes out just before it.
+ * with the audio and not before it (contracts/voice-api.md).
  */
 export class SpeakingEmitter implements TurnEmitter {
   private readonly chunker = new SentenceChunker();
@@ -40,7 +39,6 @@ export class SpeakingEmitter implements TurnEmitter {
   private readonly texts: string[] = [];
   private firstAudioSent = false;
   private held: { message: Message; turnCount: number } | null = null;
-  private heldCorrections: CorrectionsEvent | null = null;
   private heldMc: McStreamEvent | null = null;
   private heldEnded: McEndedEvent | null = null;
 
@@ -93,12 +91,11 @@ export class SpeakingEmitter implements TurnEmitter {
     this.inner.vocab(words);
   }
 
-  /** Held like `done`: the cards go after the last audio and right before it. */
   corrections(event: CorrectionsEvent): void {
-    this.heldCorrections = event;
+    this.inner.corrections(event);
   }
 
-  /** Held with `done`: the plan goes out after the corrections and right before it. */
+  /** Held with `done`: the plan goes out right before it. */
   mc(event: McStreamEvent): void {
     this.heldMc = event;
   }
@@ -123,13 +120,10 @@ export class SpeakingEmitter implements TurnEmitter {
     }
     const held = this.held;
     this.held = null;
-    const cards = this.heldCorrections;
-    this.heldCorrections = null;
     const plan = this.heldMc;
     this.heldMc = null;
     const ended = this.heldEnded;
     this.heldEnded = null;
-    if (cards) this.inner.corrections(cards);
     if (plan) this.inner.mc(plan);
     if (held) this.inner.done(held.message, held.turnCount);
     if (ended) this.inner.ended(ended);

@@ -10,15 +10,17 @@ import { TurnStep } from '../turn-step';
 import type { TurnContext } from '../turn-step';
 
 /**
- * Feature 012 (FR-009, FR-013, FR-019): once the reply is written, waits for the analysis started
- * by `StartAnalysisStep` (it is bounded by its own time limit, so this is only the part of it the
- * reply did not cover), lets the learner's mode decide which mistakes get a card, saves every
+ * Feature 012 (FR-013, FR-016, FR-019): beside the reply, as soon as the analysis started by
+ * `StartAnalysisStep` answers, lets the learner's mode decide which mistakes get a card, saves every
  * mistake (with `cardShown`) and sends the cards as one `corrections` event.
  *
- * It sits before the reply is stored because that step sends `done`, and the cards must come
- * before it (contracts/rest-and-events.md). A stopped turn delivers nothing. Whatever goes wrong
- * here is logged without text and the turn goes on with no card: corrections never break a reply
- * (FR-026).
+ * The turn goes on at once; `AwaitCorrectionsStep` holds `done` back for `context.delivery`. When the
+ * reply is stopped or fails, the delivery still finishes: the stream is closed, so nothing is sent, but
+ * the mistakes are saved and a reload shows the cards. Whatever goes wrong here is logged without text:
+ * corrections never break a reply (FR-026).
+ *
+ * shortcut: the delivery lives in memory, so a service stopped within the analysis limit loses the
+ * mistakes of that message; a queue when that matters.
  *
  * Feature 016 (FR-019): each mistake is saved with the learner's latest mistake of another session that
  * broke the same rule, and its card shows it; a late or failed look-up only leaves that out.
@@ -40,22 +42,20 @@ export class DeliverCorrectionsStep extends TurnStep {
   }
 
   async handle(context: TurnContext, next: () => Promise<void>): Promise<void> {
-    try {
-      await this.deliver(context);
-    } catch (error) {
+    context.delivery = this.deliver(context).catch((error: unknown) => {
       this.logger.warn(
         `corrections not delivered: ${error instanceof Error ? error.name : 'error'}`,
       );
-    }
+    });
     await next();
   }
 
   private async deliver(context: TurnContext): Promise<void> {
     const { analysis, learnerMessage: message, correctionMode: mode } = context;
     const policy = this.policies.find(mode);
-    if (!analysis || !message || !mode || !policy || context.signal.aborted) return;
+    if (!analysis || !message || !mode || !policy) return;
     const outcome = await analysis;
-    if (!outcome.ok || outcome.mistakes.length === 0 || context.signal.aborted) return;
+    if (!outcome.ok || outcome.mistakes.length === 0) return;
 
     const { id: sessionId, userId } = context.session;
     const rules = outcome.mistakes.flatMap(({ rule }) => rule ?? []);

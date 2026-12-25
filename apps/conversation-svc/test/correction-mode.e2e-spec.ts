@@ -97,11 +97,20 @@ describe('correction mode of a turn', () => {
     const id = await startSession();
     jest
       .spyOn(t.learners, 'profile')
-      .mockRejectedValue(new ApiException(503, 'UPSTREAM_UNAVAILABLE', 'down'));
+      .mockRejectedValueOnce(new ApiException(503, 'UPSTREAM_UNAVAILABLE', 'down'));
     const res = await postTurn(baseUrl, userId, id, { text: 'Hello again', voice: false });
     const body = await res.text();
     expect(res.status).toBe(200);
     expect(body).toContain('event: done');
+    expect(seen).toEqual([undefined]);
+  });
+
+  it('does not hold the reply for a profile that never comes (T071)', async () => {
+    const id = await startSession();
+    jest.spyOn(t.learners, 'profile').mockReturnValueOnce(new Promise(() => undefined));
+    const started = Date.now();
+    await say(id, 'Hello again');
+    expect(Date.now() - started).toBeLessThan(2000);
     expect(seen).toEqual([undefined]);
   });
 });

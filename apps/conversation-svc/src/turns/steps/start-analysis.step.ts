@@ -11,9 +11,10 @@ import type { TurnContext } from '../turn-step';
 /**
  * Feature 012 (FR-008, FR-009, FR-026): right after the learner message is stored, starts the
  * analysis of its mistakes and goes on at once, so the partner's reply never waits for it. The
- * promise goes in `context.analysis`; `DeliverCorrectionsStep` awaits it after the reply. The
- * analysis is aborted with the turn (Stop) and by its own time limit, and it never rejects: a
- * failure becomes `{ ok: false }` and the turn simply has no correction.
+ * promise goes in `context.analysis`, which `DeliverCorrectionsStep` works from. Only its own time
+ * limit ends the analysis: a stopped or failed reply does not, because the learner's message is
+ * stored and its mistakes count (FR-006, FR-019). It never rejects: a failure becomes `{ ok: false }`
+ * and the turn simply has no correction.
  *
  * Feature 016: the analysis first gets the rules the learner broke in other sessions; when they are late
  * or cannot be read, it runs without them.
@@ -38,11 +39,11 @@ export class StartAnalysisStep extends TurnStep {
     // A photo with no caption has no words of the learner to check (feature 007).
     const noWords = context.photoId !== undefined && context.input === UPLOAD_PLACEHOLDER;
     if (!noWords && context.learnerMessage && this.policies.find(context.correctionMode)) {
-      const { learnerMessage, session, signal } = context;
+      const { learnerMessage, session } = context;
       const rules = this.mistakes.earlierRules(session.userId, session.id);
       context.analysis = withoutDelay(rules, [], this.logger)
         .then((earlier) =>
-          this.analyser.analyse(learnerMessage.content, session.cefrLevel, signal, earlier),
+          this.analyser.analyse(learnerMessage.content, session.cefrLevel, earlier),
         )
         .then((mistakes) => ({ ok: true as const, mistakes }))
         .catch((error: unknown) => {

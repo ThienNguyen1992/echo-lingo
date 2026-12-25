@@ -17,7 +17,7 @@ import { configureApp } from '../src/setup';
 import { gatewayTestEnv, signTestToken, withMemoryRateLimit } from './test-env';
 
 // T025 (feature 012, US1): the gateway relays the `corrections` stream event as `reply:corrections`
-// to every tab of the session, in order: after the reply text, before `reply:done`.
+// to every tab of the session when it comes, here while the partner is still writing (T067).
 
 const OWNER = randomUUID();
 const SESSION = randomUUID();
@@ -73,8 +73,9 @@ describe('Socket.IO /conversation corrections relay (T025)', () => {
         send('accepted', {
           learnerMessage: message(2, 'learner', CARD.said, LEARNER_MESSAGE),
         });
-        send('delta', { text: 'Oh, nice!' });
+        send('delta', { text: 'Oh, ' });
         send('corrections', { messageId: LEARNER_MESSAGE, cards: [CARD], hiddenCount: 0 });
+        send('delta', { text: 'nice!' });
         send('done', { message: message(3, 'partner', 'Oh, nice!'), turnCount: 1 });
         res.end();
       });
@@ -133,7 +134,7 @@ describe('Socket.IO /conversation corrections relay (T025)', () => {
     return seen;
   }
 
-  it('sends reply:corrections to every tab, after the text and before reply:done', async () => {
+  it('sends reply:corrections to every tab, in the middle of the reply', async () => {
     const token = await signTestToken({ sub: OWNER });
     const [tab1, tab2] = [await connected(token), await connected(token)];
     await tab1.emitWithAck('session:join', { sessionId: SESSION });
@@ -154,7 +155,13 @@ describe('Socket.IO /conversation corrections relay (T025)', () => {
     }
     await done;
     for (const order of [order1, order2]) {
-      expect(order).toEqual(['turn:accepted', 'reply:delta', 'reply:corrections', 'reply:done']);
+      expect(order).toEqual([
+        'turn:accepted',
+        'reply:delta',
+        'reply:corrections',
+        'reply:delta',
+        'reply:done',
+      ]);
     }
   });
 });

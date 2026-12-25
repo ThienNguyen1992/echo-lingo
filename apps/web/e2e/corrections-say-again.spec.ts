@@ -1,3 +1,4 @@
+import { CUSTOM_SENTENCE_MAX_LENGTH } from '@echo-lingo/contracts';
 import type { AuthResponse, Me, SessionDetail } from '@echo-lingo/contracts';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page, Route } from '@playwright/test';
@@ -148,8 +149,22 @@ async function answerRecording(route: Route, calls: Calls, next: Next): Promise<
   return route.fulfill({ status: 200, headers: CORS, json: reply });
 }
 
+/** The conversation, with another corrected sentence on its card. */
+const sessionWith = (corrected: string): SessionDetail => ({
+  ...SESSION,
+  messages: SESSION.messages.map((message) => ({
+    ...message,
+    corrections: message.corrections.map((card) => ({ ...card, corrected })),
+  })),
+});
+
 /** Opens the conversation; each recording is answered by `next()` (an object, or a status code). */
-async function openCard(page: Page, context: BrowserContext, next: Next): Promise<Calls> {
+async function openCard(
+  page: Page,
+  context: BrowserContext,
+  next: Next,
+  corrected = CORRECTED,
+): Promise<Calls> {
   const calls: Calls = { posted: [] };
   await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
   await page.route('http://gateway.test/socket.io/**', async (route) => {
@@ -165,7 +180,7 @@ async function openCard(page: Page, context: BrowserContext, next: Next): Promis
       return route.fulfill({ status: 200, headers: CORS, json: body });
     }
     if (pathname === `/api/sessions/${SESSION.id}`) {
-      return route.fulfill({ status: 200, headers: CORS, json: SESSION });
+      return route.fulfill({ status: 200, headers: CORS, json: sessionWith(corrected) });
     }
     if (pathname === '/api/pronunciation/assess/custom' && req.method() === 'POST') {
       return answerRecording(route, calls, next);
@@ -296,6 +311,20 @@ test('a browser that cannot record has no "Nói lại" button', async ({ page, c
   await expect(page.getByRole('button', { name: 'Nói lại' })).toHaveCount(0);
   await expect(page.getByTestId('correction-card')).toBeVisible();
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+test('a sentence too long to be scored has no "Nói lại" button (T069)', async ({
+  page,
+  context,
+}) => {
+  const longest = `${'word '.repeat(39)}word.`;
+  expect(longest).toHaveLength(CUSTOM_SENTENCE_MAX_LENGTH);
+  await openCard(page, context, () => answer(), longest);
+  await expect(page.getByRole('button', { name: 'Nói lại' })).toBeVisible();
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await openCard(page, context, () => answer(), `${longest}.`);
+  await expect(page.getByTestId('correction-card')).toContainText(`${longest}.`);
+  await expect(page.getByRole('button', { name: 'Nói lại' })).toHaveCount(0);
 });
 
 // T062 (feature 012): screenshots for the report, written only with CAPTURE_FIGURES=1:

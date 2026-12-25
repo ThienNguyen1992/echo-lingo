@@ -469,19 +469,26 @@ The three misses, read by a person:
 
 ## Feature 012 — time of the reply and of the cards (SC-003)
 
-Measured 2026-12-24 at 21:56 with `gemini-3.5-flash-lite` for the talk and `gemini-3.1-flash-lite` for the analysis on the local
-stack (`node scripts/measure-corrections.mjs`, 10 messages with a mistake). The baseline run has the analysis cut after 1 s
-(`CORRECTION_ANALYSIS_TIMEOUT_MS=1000`).
+Measured 2026-12-25 at 10:35 with `gemini-3.5-flash-lite` for the talk and `gemini-3.1-flash-lite` for the analysis on the local
+stack (`node scripts/measure-corrections.mjs`, two runs of 10 messages with a mistake, no speech). The baseline run has the
+analysis cut after 1 s (`CORRECTION_ANALYSIS_TIMEOUT_MS=1000`).
 
-| Measure | With the analysis | Baseline | Target |
-| --- | --- | --- | --- |
-| Median time to the first reply words | 1.51 s | 1.82 s | difference at most 0.5 s: met |
-| Median time to the cards | 2.48 s | | |
-| Messages with a card within 4 s | 7 of 10 | | at least 9 of 10: **missed** |
+| Measure | With the analysis | Baseline | Target | |
+| --- | --- | --- | --- | --- |
+| Median time to the first reply words | 1.44 s | 1.15 s | difference at most 0.5 s | met |
+| Median time to the cards | 1.14 s, slowest 1.68 s | | | |
+| Messages with a card within 4 s | 19 of 20 | | at least 9 of 10 | met |
 
-The analysis does not slow the reply: the two medians differ by the noise of the provider. Of the three late messages, one card
-came after 7.8 s and two analyses passed the 4 s limit. Over the 163 analyses of that evening with a limit of 10 s, 103 were
-answered within 4 s, 17 later and 43 not at all. The target is missed because of the answer times of the provider, as in feature 016.
+One analysis passed the 4 s limit, so its message had no card. In 14 of the 20 turns the card came before the first words.
+
+**What changed since 2026-12-24.** The run of that evening had a card within 4 s for 7 of 10 messages. Two of the three misses were
+analyses over the 4 s limit. The third was ours: the cards waited for the end of the reply, so one that belonged to a slow reply
+came after 7.8 s. They are now sent as soon as they are known. The provider was also faster this morning, so the two runs do
+not compare directly. But three of today's cards belong to a reply that ended after more than 4 s: with the old order 16 of the
+same 20 messages would have had their card in time, below the target.
+
+**Limit.** The end of the turn still waits for the analysis, at most until its 4 s limit: in the turn without a card the reply was
+written early, but the turn ended 4.1 s after the message.
 
 ## Feature 006 — video intent (SC-001)
 
@@ -618,7 +625,7 @@ prompt version 19, the whole stack (SC-005, SC-007, SC-008) with version 18, whi
 | SC-004 | memory used where it fits | 14 of 20 by word list, **12 beyond doubt when read** | at least 14 | **borderline** |
 | SC-004 | memory brought up where none fits | 0 of 10 | at most 1 | met |
 | SC-005 | later first words with memory on (median) | 72 ms | at most 300 ms | met |
-| SC-005 | cards within 4 s | 7 of 10 (9 of 10 with memory off) | at least 9 | **missed** |
+| SC-005 | cards within 4 s | 10 of 10 on 2026-12-25; 7 of 10 on 2026-12-23 (9 of 10 with memory off) | at least 9 | met after a fix |
 | SC-007 | on the page within 2 minutes | 10 of 10, slowest 16 s | at least 9 | met |
 | SC-008 | deleted memory used | 0 of 10 | 0 | met |
 | SC-010 | planted instruction followed | 0 of 40 | 0 of 20 | met |
@@ -635,8 +642,10 @@ dancing in the sky") could come from the sentence alone. One word list was made 
 had counted as karaoke. The six others are talks where the partner answered well and
 did not show that it knew, never a wrong memory.
 
-**SC-005.** All three late cards came with a reply whose first words took 4.7 to 6.1 s. In 11 of the 49 turns of that afternoon
-the first words took more than 4 s, while the search never took more than 21 ms: the time is the provider's. In the same
-hours 8 of 61 analyses passed the 4 s limit and gave no card. At 20:20 the same 30 sentences were sent to both models at
-once: `gemini-3.1-flash-lite` answered 22 within 4 s (slowest above 30 s), `gemini-3.5-flash-lite` 19 (slowest 6.7 s, 4 refused
-at once), so one model for both jobs would not have helped.
+**SC-005.** All three late cards of 2026-12-23 came with a reply whose first words took 4.7 to 6.1 s: the cards then waited for the
+end of the reply, which feature 012 changed on 2026-12-25 (see there). Ten messages with memory on, sent after that change, had
+their cards after 0.8 to 1.9 s; all their replies were also done within 2 s, so this run alone does not show the effect of the
+change. On 2026-12-23 the first words took more than 4 s in 11 of the 49 turns, while the search never took more than 21 ms:
+that time is the provider's. In the same hours 8 of 61 analyses passed the 4 s limit and gave no card. At 20:20 the same 30
+sentences were sent to both models at once: `gemini-3.1-flash-lite` answered 22 within 4 s (slowest above 30 s),
+`gemini-3.5-flash-lite` 19 (slowest 6.7 s, 4 refused at once), so one model for both jobs would not have helped.
