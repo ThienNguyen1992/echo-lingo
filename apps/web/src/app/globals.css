@@ -1,0 +1,149 @@
+@import 'tailwindcss';
+
+/* shadcn/ui design tokens, re-coloured with the Skillbridge palette. Components added with `npx shadcn add` use them. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Skillbridge palette (Figma style guide): orange 50 #FF9500, greys 10-60, whites 90-99. */
+  --radius: 0.75rem;
+  --background: #f7f7f7;
+  --foreground: #191919;
+  --card: #ffffff;
+  --card-foreground: #191919;
+  /* Orange carries dark text: white on #FF9500 is only 2.2:1, #191919 on it is 8.7:1. */
+  --primary: #ff9500;
+  --primary-foreground: #191919;
+  --secondary: #f1f1f1;
+  --secondary-foreground: #191919;
+  --muted: #f1f1f1;
+  --muted-foreground: #5c5c5c;
+  --accent: #fff1dc;
+  --accent-foreground: #7a4100;
+  --destructive: #d92d20;
+  --border: #e6e6e6;
+  --input: #dcdcdc;
+  --ring: #ff9500;
+  /* Orange tints and the darker orange used for text on light backgrounds (4.6:1 on white). */
+  --brand-soft: #fff3e0;
+  --brand-ink: #b45f00;
+}
+
+.dark {
+  --background: #121212;
+  --foreground: #f7f7f7;
+  --card: #1c1c1c;
+  --card-foreground: #f7f7f7;
+  --primary: #ff9500;
+  --primary-foreground: #191919;
+  --secondary: #2a2a2a;
+  --secondary-foreground: #f7f7f7;
+  --muted: #2a2a2a;
+  --muted-foreground: #b3b3b3;
+  --accent: #3a2a14;
+  --accent-foreground: #ffc677;
+  --destructive: #f97066;
+  --border: #ffffff1a;
+  --input: #ffffff26;
+  --ring: #ff9500;
+  --brand-soft: #3a2a14;
+  --brand-ink: #ffb54d;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --font-sans:
+    var(--font-be-vietnam), ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  /* Keyboard focus is always visible, in the brand colour. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Feature 009: chuyển động nhẹ nhàng cho nhân vật 2D (tắt hoàn toàn khi người học giảm chuyển động). */
+@keyframes avatar-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes avatar-nod {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  40% {
+    transform: translateY(2px) rotate(1.5deg);
+  }
+  70% {
+    transform: translateY(0.5px) rotate(-0.5deg);
+  }
+}
+
+@keyframes avatar-think {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+}
+
+.avatar-breathe {
+  animation: avatar-breathe 3.4s ease-in-out infinite;
+  transform-origin: 48px 52px;
+}
+
+.avatar-nod {
+  animation: avatar-nod 1.15s ease-in-out infinite;
+  transform-origin: 48px 64px;
+}
+
+.avatar-think {
+  animation: avatar-think 2.4s ease-in-out infinite;
+  transform-origin: 48px 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-breathe,
+  .avatar-nod,
+  .avatar-think {
+    animation: none;
+  }
+}

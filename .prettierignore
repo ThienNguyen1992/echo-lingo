@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.next/
+coverage/
+package-lock.json
+uv.lock
+**/generated/**
+packages/contracts/schemas/
+playwright-report/
+test-results/
+.specify/
+.claude/
+specs/
+tasks/
+*.md

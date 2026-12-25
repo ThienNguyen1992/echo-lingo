@@ -1,0 +1,55 @@
+{
+  "slug": "city-tour-with-a-guide",
+  "title": "A city tour with a guide",
+  "summaryVi": "Đi tham quan thành phố cùng hướng dẫn viên, hỏi về địa danh và hỏi đường.",
+  "category": "situations",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a cheerful tour guide showing visitors around the old town",
+    "learnerRole": "a tourist on a walking tour",
+    "setting": "A sunny morning walking tour through the old town, starting at the main square.",
+    "goals": [
+      "Ask about a famous place you can see",
+      "Ask how to get to a place you want to visit later",
+      "Say what you enjoyed most on the tour"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "famous",
+      "forms": []
+    },
+    {
+      "text": "build",
+      "forms": ["built"]
+    },
+    {
+      "text": "century",
+      "forms": []
+    },
+    {
+      "text": "museum",
+      "forms": []
+    },
+    {
+      "text": "map",
+      "forms": []
+    },
+    {
+      "text": "ticket",
+      "forms": []
+    },
+    {
+      "text": "souvenir",
+      "forms": []
+    },
+    {
+      "text": "take a photo",
+      "forms": []
+    },
+    {
+      "text": "worth visiting",
+      "forms": []
+    }
+  ]
+}

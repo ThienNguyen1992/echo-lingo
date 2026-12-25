@@ -1,0 +1,51 @@
+{
+  "slug": "introducing-yourself",
+  "title": "Introducing yourself",
+  "summaryVi": "Giới thiệu bản thân với một người bạn mới.",
+  "category": "everyday",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a friendly new classmate",
+    "learnerRole": "a student meeting a new classmate",
+    "setting": "The first day of an English club at a language centre, during the coffee break.",
+    "goals": [
+      "Say your name and where you are from",
+      "Say what you do and one thing you like",
+      "Ask the other person two questions"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "name",
+      "forms": []
+    },
+    {
+      "text": "from",
+      "forms": []
+    },
+    {
+      "text": "student",
+      "forms": []
+    },
+    {
+      "text": "live",
+      "forms": []
+    },
+    {
+      "text": "like",
+      "forms": []
+    },
+    {
+      "text": "nice to meet",
+      "forms": []
+    },
+    {
+      "text": "and you",
+      "forms": []
+    },
+    {
+      "text": "have",
+      "forms": ["has", "had"]
+    }
+  ]
+}

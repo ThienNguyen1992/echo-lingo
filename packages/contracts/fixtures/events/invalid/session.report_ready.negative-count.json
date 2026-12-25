@@ -1,0 +1,13 @@
+{
+  "eventId": "5f1c3a9e-2b4d-4c6e-8f0a-9b8c7d6e5f4a",
+  "type": "session.report_ready",
+  "version": 1,
+  "occurredAt": "2026-12-03T15:05:12.456Z",
+  "payload": {
+    "userId": "7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10",
+    "sessionId": "2b6f1f63-1e8a-4f5d-8c8e-6b0e4f1f2a77",
+    "wpm": 96.5,
+    "correctionCount": -1,
+    "pronunciationAvg": null
+  }
+}

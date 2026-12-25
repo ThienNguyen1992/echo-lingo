@@ -1,0 +1,1175 @@
+{
+  "components": {
+    "schemas": {
+      "AssessmentResult": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "durationSec": {
+            "minimum": 0,
+            "title": "Durationsec",
+            "type": "number"
+          },
+          "fluency": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fluency"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "overall": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall"
+          },
+          "pitch": {
+            "$ref": "#/components/schemas/Pitch"
+          },
+          "prosody": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prosody"
+          },
+          "quality": {
+            "enum": [
+              "ok",
+              "warning",
+              "unusable"
+            ],
+            "title": "Quality",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "sentenceId": {
+            "title": "Sentenceid",
+            "type": "string"
+          },
+          "timingsMs": {
+            "$ref": "#/components/schemas/Timings"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordResult"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sentenceId",
+          "quality",
+          "reasons",
+          "overall",
+          "accuracy",
+          "fluency",
+          "prosody",
+          "words",
+          "hints",
+          "pitch",
+          "durationSec",
+          "timingsMs"
+        ],
+        "title": "AssessmentResult",
+        "type": "object"
+      },
+      "Body_assess_assess_post": {
+        "properties": {
+          "audio": {
+            "contentMediaType": "application/octet-stream",
+            "description": "opus in webm/ogg, wav, mp4/aac or mp3",
+            "title": "Audio",
+            "type": "string"
+          },
+          "sentenceId": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Sentenceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audio",
+          "sentenceId"
+        ],
+        "title": "Body_assess_assess_post",
+        "type": "object"
+      },
+      "Body_assess_custom_assess_custom_post": {
+        "properties": {
+          "audio": {
+            "contentMediaType": "application/octet-stream",
+            "description": "opus in webm/ogg, wav, mp4/aac or mp3",
+            "title": "Audio",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence to say, 1 to 200 characters",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "audio"
+        ],
+        "title": "Body_assess_custom_assess_custom_post",
+        "type": "object"
+      },
+      "CategoriesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeCategory"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CategoriesOut",
+        "type": "object"
+      },
+      "CustomAssessmentResult": {
+        "description": "A scoring of the learner's own sentence (Say it again): it also says whether the words\nheard are the sentence asked for, so a score is only shown for the right sentence.",
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "durationSec": {
+            "minimum": 0,
+            "title": "Durationsec",
+            "type": "number"
+          },
+          "fluency": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fluency"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "matchesSentence": {
+            "title": "Matchessentence",
+            "type": "boolean"
+          },
+          "overall": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall"
+          },
+          "pitch": {
+            "$ref": "#/components/schemas/Pitch"
+          },
+          "prosody": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prosody"
+          },
+          "quality": {
+            "enum": [
+              "ok",
+              "warning",
+              "unusable"
+            ],
+            "title": "Quality",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "sentenceId": {
+            "title": "Sentenceid",
+            "type": "string"
+          },
+          "timingsMs": {
+            "$ref": "#/components/schemas/Timings"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordResult"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sentenceId",
+          "quality",
+          "reasons",
+          "overall",
+          "accuracy",
+          "fluency",
+          "prosody",
+          "words",
+          "hints",
+          "pitch",
+          "durationSec",
+          "timingsMs",
+          "matchesSentence"
+        ],
+        "title": "CustomAssessmentResult",
+        "type": "object"
+      },
+      "DependencyCheck": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "latencyMs": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latencyms"
+          },
+          "name": {
+            "enum": [
+              "postgres",
+              "redis",
+              "rabbitmq",
+              "minio",
+              "models"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "title": "DependencyCheck",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Hint": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "messageVi": {
+            "title": "Messagevi",
+            "type": "string"
+          },
+          "severity": {
+            "minimum": 1,
+            "title": "Severity",
+            "type": "integer"
+          },
+          "titleVi": {
+            "title": "Titlevi",
+            "type": "string"
+          },
+          "wordIndexes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Wordindexes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "group",
+          "severity",
+          "wordIndexes",
+          "messageVi",
+          "titleVi"
+        ],
+        "title": "Hint",
+        "type": "object"
+      },
+      "MinimalPair": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/PairWord"
+          },
+          "b": {
+            "$ref": "#/components/schemas/PairWord"
+          },
+          "category": {
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*-pair-\\d{2}$",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "a",
+          "b"
+        ],
+        "title": "MinimalPair",
+        "type": "object"
+      },
+      "PairWord": {
+        "additionalProperties": false,
+        "properties": {
+          "ipa": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Ipa",
+            "type": "string"
+          },
+          "meaningVi": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Meaningvi",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 20,
+            "minLength": 1,
+            "pattern": "^[a-z]+$",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "ipa",
+          "meaningVi"
+        ],
+        "title": "PairWord",
+        "type": "object"
+      },
+      "PairsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MinimalPair"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PairsOut",
+        "type": "object"
+      },
+      "PhoneResult": {
+        "properties": {
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          },
+          "heard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heard"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "wrong",
+              "missing",
+              "extra"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected",
+          "heard",
+          "status"
+        ],
+        "title": "PhoneResult",
+        "type": "object"
+      },
+      "Pitch": {
+        "properties": {
+          "learner": {
+            "items": {
+              "$ref": "#/components/schemas/PitchPoint"
+            },
+            "maxItems": 80,
+            "title": "Learner",
+            "type": "array"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PitchPoint"
+                },
+                "maxItems": 80,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          }
+        },
+        "required": [
+          "learner",
+          "reference"
+        ],
+        "title": "Pitch",
+        "type": "object"
+      },
+      "PitchPoint": {
+        "properties": {
+          "hz": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hz"
+          },
+          "t": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "T",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t",
+          "hz"
+        ],
+        "title": "PitchPoint",
+        "type": "object"
+      },
+      "PracticeCategory": {
+        "additionalProperties": false,
+        "properties": {
+          "descriptionVi": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Descriptionvi",
+            "type": "string"
+          },
+          "exampleSound": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Examplesound",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "illustration": {
+            "maxLength": 80,
+            "minLength": 5,
+            "pattern": "^[A-Za-z0-9._-]+\\.svg$",
+            "title": "Illustration",
+            "type": "string"
+          },
+          "mouthVi": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Mouthvi",
+            "type": "string"
+          },
+          "nameVi": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Namevi",
+            "type": "string"
+          },
+          "order": {
+            "maximum": 9,
+            "minimum": 1,
+            "title": "Order",
+            "type": "integer"
+          },
+          "tipVi": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Tipvi",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nameVi",
+          "descriptionVi",
+          "exampleSound",
+          "tipVi",
+          "mouthVi",
+          "illustration",
+          "order"
+        ],
+        "title": "PracticeCategory",
+        "type": "object"
+      },
+      "PracticeSentence": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Category",
+            "type": "string"
+          },
+          "focus": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Focus",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*-\\d{2}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 120,
+            "minLength": 10,
+            "title": "Text",
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeWord"
+            },
+            "maxItems": 12,
+            "minItems": 3,
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "text",
+          "words"
+        ],
+        "title": "PracticeSentence",
+        "type": "object"
+      },
+      "PracticeWord": {
+        "additionalProperties": false,
+        "properties": {
+          "focus": {
+            "title": "Focus",
+            "type": "boolean"
+          },
+          "ipa": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Ipa",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "ipa",
+          "focus"
+        ],
+        "title": "PracticeWord",
+        "type": "object"
+      },
+      "SentencesOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeSentence"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "items"
+        ],
+        "title": "SentencesOut",
+        "type": "object"
+      },
+      "ServiceHealth": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/DependencyCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "service": {
+            "enum": [
+              "web",
+              "api-gateway",
+              "user-svc",
+              "conversation-svc",
+              "media-svc",
+              "speech-svc",
+              "pronunciation-svc"
+            ],
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "up",
+              "starting",
+              "down"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "uptimeSec": {
+            "minimum": 0,
+            "title": "Uptimesec",
+            "type": "integer"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "status",
+          "version",
+          "uptimeSec",
+          "checks",
+          "timestamp"
+        ],
+        "title": "ServiceHealth",
+        "type": "object"
+      },
+      "Timings": {
+        "properties": {
+          "assess": {
+            "minimum": 0,
+            "title": "Assess",
+            "type": "integer"
+          },
+          "decode": {
+            "minimum": 0,
+            "title": "Decode",
+            "type": "integer"
+          },
+          "reference": {
+            "minimum": 0,
+            "title": "Reference",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "decode",
+          "assess",
+          "reference"
+        ],
+        "title": "Timings",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WordResult": {
+        "properties": {
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          },
+          "heard": {
+            "title": "Heard",
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "phones": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneResult"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
+          "rating": {
+            "enum": [
+              "good",
+              "understandable",
+              "wrong",
+              "missing"
+            ],
+            "title": "Rating",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "text",
+          "rating",
+          "score",
+          "expected",
+          "heard",
+          "phones"
+        ],
+        "title": "WordResult",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "pronunciation-svc",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/assess": {
+      "post": {
+        "operationId": "assess_assess_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_assess_assess_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "AUDIO_INVALID: empty, undecodable or too long recording"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: the gateway sent no verified user"
+          },
+          "404": {
+            "description": "SENTENCE_NOT_FOUND: unknown sentenceId"
+          },
+          "413": {
+            "description": "AUDIO_TOO_LARGE: the file is over 10 MB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "ASSESS_BUSY (header Retry-After) or UPSTREAM_UNAVAILABLE (the scoring engine is still loading)"
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT: scoring took longer than the limit"
+          }
+        },
+        "summary": "Score one recording of a practice sentence"
+      }
+    },
+    "/assess/custom": {
+      "post": {
+        "description": "Nothing is kept or reported: the recording and the sentence live for this request only.",
+        "operationId": "assess_custom_assess_custom_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_assess_custom_assess_custom_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomAssessmentResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "AUDIO_INVALID (recording) or TEXT_INVALID (the sentence to say)"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: the gateway sent no verified user"
+          },
+          "413": {
+            "description": "AUDIO_TOO_LARGE: the file is over 10 MB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "ASSESS_BUSY (header Retry-After) or UPSTREAM_UNAVAILABLE (the scoring engine is still loading)"
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT: scoring took longer than the limit"
+          }
+        },
+        "summary": "Score one recording of a sentence the learner chose (Say it again)"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/practice/categories": {
+      "get": {
+        "operationId": "list_categories_practice_categories_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sound groups, in display order"
+      }
+    },
+    "/practice/pairs": {
+      "get": {
+        "operationId": "list_pairs_practice_pairs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "CATEGORY_NOT_FOUND"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Minimal pairs for \"Hear and choose\", of one group or of every group"
+      }
+    },
+    "/practice/sentences": {
+      "get": {
+        "operationId": "list_sentences_practice_sentences_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "maxLength": 40,
+              "minLength": 1,
+              "title": "Category",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "CATEGORY_NOT_FOUND"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Practice sentences of one sound group"
+      }
+    }
+  }
+}

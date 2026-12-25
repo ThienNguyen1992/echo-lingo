@@ -1,0 +1,252 @@
+// user-svc owns user_db only (Principle I). Tables follow specs/002-auth-user/data-model.md.
+// The client is generated into src/generated/prisma (gitignored): `npm run prisma:generate`.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum LearningGoal {
+  everyday_conversation
+  travel
+  job_interview
+  work_communication
+  ielts_speaking
+  study_abroad
+}
+
+enum SpeechRate {
+  slow
+  normal
+}
+
+/// Feature 012: how and when the partner corrects (spec 012 FR-001).
+enum CorrectionMode {
+  fluency_first
+  balanced
+  accuracy_first
+}
+
+enum AuthProvider {
+  google
+}
+
+/// data-model.md User
+model User {
+  id                String    @id @default(uuid()) @db.Uuid
+  /// Trimmed + lower-cased before storage (domain/email.ts).
+  email             String    @unique @db.VarChar(254)
+  /// Argon2id; null for Google-only accounts and after a safe-merge link.
+  passwordHash      String?   @map("password_hash")
+  emailVerified     Boolean   @default(false) @map("email_verified")
+  passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  profile       Profile?
+  refreshTokens RefreshToken[]
+  identities    AuthIdentity[]
+  progressDays   ProgressDaily[]
+  groupScores    PronunciationGroupScore[]
+  sessionWeights SessionProgressWeight[]
+  reviewCards    ReviewCard[]
+
+  @@map("users")
+}
+
+/// data-model.md Profile (1:1 with User)
+model Profile {
+  userId              String         @id @map("user_id") @db.Uuid
+  displayName         String         @map("display_name") @db.VarChar(50)
+  cefrLevel           CefrLevel?     @map("cefr_level")
+  goals               LearningGoal[] @default([])
+  /// One of VOICE_IDS in @echo-lingo/contracts; the first entry is the default.
+  preferredVoice      String         @default("af_heart") @map("preferred_voice") @db.VarChar(32)
+  speechRate          SpeechRate     @default(normal) @map("speech_rate")
+  saveRecordings      Boolean        @default(true) @map("save_recordings")
+  /// Feature 012: Balanced until the learner chooses another mode.
+  correctionMode      CorrectionMode @default(balanced) @map("correction_mode")
+  /// Feature 016: null = not asked yet, false = off, true = on.
+  memoryEnabled       Boolean?       @map("memory_enabled")
+  nativeLanguage      String         @default("vi") @map("native_language") @db.VarChar(8)
+  avatarUrl           String?        @map("avatar_url")
+  onboardingCompleted Boolean        @default(false) @map("onboarding_completed")
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+/// data-model.md RefreshToken — only the SHA-256 of the raw token is stored.
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  familyId     String    @map("family_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash") @db.Char(64)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+/// data-model.md AuthIdentity — at most one Google identity per account.
+model AuthIdentity {
+  id              String       @id @default(uuid()) @db.Uuid
+  userId          String       @map("user_id") @db.Uuid
+  provider        AuthProvider
+  providerSubject String       @map("provider_subject") @db.VarChar(255)
+  emailAtLink     String       @map("email_at_link") @db.VarChar(254)
+  linkedAt        DateTime     @default(now()) @map("linked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerSubject])
+  @@unique([userId, provider])
+  @@map("auth_identities")
+}
+
+/// feature 008 data-model.md: an event handled once (consumers are idempotent by eventId).
+model ProcessedEvent {
+  eventId     String   @id @map("event_id") @db.Uuid
+  type        String
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@map("processed_events")
+}
+
+/// feature 008 data-model.md: pronunciation attempts of one calendar day (Asia/Ho_Chi_Minh).
+/// Feature 010 (FB-13, FB-15) adds session minutes, session count and duration-weighted WPM.
+model ProgressDaily {
+  userId       String   @map("user_id") @db.Uuid
+  day          DateTime @db.Date
+  pronAttempts Int      @default(0) @map("pron_attempts")
+  /// Mean `overall` of the day; null until the first attempt.
+  pronAvg      Float?   @map("pron_avg")
+  minutes      Float    @default(0)
+  sessions     Int      @default(0)
+  /// Duration-weighted speaking speed (words/min) of the day; null until the first spoken report.
+  wpmAvg       Float?   @map("wpm_avg")
+  wpmWeight    Int      @default(0) @map("wpm_weight")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("progress_daily")
+}
+
+/// Feature 010 (FB-15): stores session duration and Vietnam day from `session.ended` so
+/// `session.report_ready` weights each session's WPM by duration on the right calendar day.
+model SessionProgressWeight {
+  sessionId   String   @id @map("session_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  day         DateTime @db.Date
+  durationSec Int      @map("duration_sec")
+  turnCount   Int      @map("turn_count")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, day])
+  @@map("session_progress_weights")
+}
+
+/// feature 008 data-model.md: the most recent scored attempt of each sound group. `category` is a
+/// content id owned by pronunciation-svc, so it is not a foreign key.
+model PronunciationGroupScore {
+  userId   String   @map("user_id") @db.Uuid
+  category String
+  overall  Float
+  accuracy Float
+  fluency  Float
+  prosody  Float
+  scoredAt DateTime @map("scored_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, category])
+  @@map("pronunciation_group_scores")
+}
+
+/// feature 011 data-model.md: spaced-review flashcard owned by user-svc (FSRS state + soft delete).
+/// Note: ts-fsrs@6.0.1 Card includes `learning_steps` and omits `elapsed_days`.
+model ReviewCard {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  itemKey         String    @map("item_key") @db.VarChar(16)
+  kind            String
+  itemGroup       String    @map("item_group")
+  prompt          String    @db.VarChar(1000)
+  answer          String    @db.VarChar(1000)
+  example         String?   @db.VarChar(300)
+  sourceSessionId String    @map("source_session_id") @db.Uuid
+  state           Int       @default(0) @db.SmallInt
+  due             DateTime  @default(now()) @db.Timestamptz(3)
+  stability       Float     @default(0)
+  difficulty      Float     @default(0)
+  scheduledDays   Int       @default(0) @map("scheduled_days")
+  learningSteps   Int       @default(0) @map("learning_steps")
+  reps            Int       @default(0)
+  lapses          Int       @default(0)
+  lastReview      DateTime? @map("last_review") @db.Timestamptz(3)
+  removedAt       DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs ReviewLog[]
+
+  @@unique([userId, itemKey])
+  @@index([userId, due])
+  @@map("review_cards")
+}
+
+/// feature 011 data-model.md: rating event log for retention & daily-new queries; never holds typed text.
+model ReviewLog {
+  id                 String   @id @default(uuid()) @db.Uuid
+  cardId             String   @map("card_id") @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  rating             Int      @db.SmallInt
+  stateBefore        Int      @map("state_before") @db.SmallInt
+  dueBefore          DateTime @map("due_before") @db.Timestamptz(3)
+  matched            Boolean?
+  stabilityAfter     Float    @map("stability_after")
+  difficultyAfter    Float    @map("difficulty_after")
+  scheduledDaysAfter Int      @map("scheduled_days_after")
+  reviewedAt         DateTime @default(now()) @map("reviewed_at") @db.Timestamptz(3)
+
+  card ReviewCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, reviewedAt])
+  @@map("review_logs")
+}
+
+/// feature 015 data-model.md: events written in the same transaction as the change they describe
+/// (account deletion) and published by the relay; same shape as conversation-svc's outbox_events.
+model OutboxEvent {
+  eventId     String    @id @map("event_id") @db.Uuid
+  type        String
+  envelope    Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}

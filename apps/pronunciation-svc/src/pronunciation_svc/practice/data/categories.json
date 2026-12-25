@@ -1,0 +1,92 @@
+[
+  {
+    "id": "final-consonants",
+    "nameVi": "Âm cuối",
+    "descriptionVi": "Người Việt hay nuốt âm cuối như /t/, /d/, /k/, /s/. Luyện đọc rõ phần cuối của từ.",
+    "exampleSound": "/t/ /k/ /s/",
+    "tipVi": "Đừng dừng ở nguyên âm: hãy khép lưỡi hoặc môi vào đúng vị trí của âm cuối rồi bật nhẹ hơi ra. Với /t/ và /d/, đầu lưỡi chạm lợi trên; với /k/ và /g/, cuống lưỡi chạm vòm mềm; với /p/ và /b/, hai môi khép lại; với /s/ và /z/, hơi thổi liên tục qua kẽ răng. Đọc chậm một từ như \"cap\" cho tới khi nghe thấy tiếng bật /p/ ở cuối.",
+    "mouthVi": "Âm cuối cần một động tác nữa: lưỡi hoặc môi chạm đúng chỗ rồi bật hơi, chứ không dừng ở nguyên âm.",
+    "illustration": "final-consonants.svg",
+    "order": 1
+  },
+  {
+    "id": "th-sounds",
+    "nameVi": "Âm th",
+    "descriptionVi": "Tiếng Việt không có âm /θ/ và /ð/, nên hay bị đọc thành /t/, /d/ hoặc /s/. Luyện đặt lưỡi đúng.",
+    "exampleSound": "/θ/ /ð/",
+    "tipVi": "Đặt đầu lưỡi nhẹ giữa hai hàm răng rồi thổi hơi ra: đó là /θ/ (think, three, path). Giữ nguyên vị trí lưỡi nhưng rung dây thanh là /ð/ (this, the, mother). Đừng ép lưỡi vào vòm miệng như khi đọc /t/ hoặc /d/, và đừng để hơi rít qua răng như /s/. Soi gương: lưỡi phải thấy được giữa hai hàng răng.",
+    "mouthVi": "Đầu lưỡi đặt nhẹ giữa răng trên và răng dưới, hơi đi qua khe nhỏ giữa lưỡi và răng.",
+    "illustration": "th-sounds.svg",
+    "order": 2
+  },
+  {
+    "id": "sh-vs-s",
+    "nameVi": "Âm sh và s",
+    "descriptionVi": "Người Việt hay đọc /ʃ/ (\"sh\") thành /s/. Luyện phân biệt ship và sip.",
+    "exampleSound": "/ʃ/ /s/",
+    "tipVi": "/ʃ/ đọc với môi chu tròn nhẹ, mặt lưỡi nâng lên gần vòm miệng và lưỡi lùi vào trong, hơi thổi ra thành tiếng xì dày như khi bảo người khác \"suỵt\". /s/ thì môi dẹt, đầu lưỡi gần lợi trên, tiếng xì mảnh và sắc hơn. Thử đọc liền she - see - she - see và cảm nhận môi và lưỡi đổi chỗ.",
+    "mouthVi": "Với /ʃ/: môi chu ra, lưỡi lùi vào trong. Với /s/: môi dẹt, đầu lưỡi gần lợi trên.",
+    "illustration": "sh-vs-s.svg",
+    "order": 3
+  },
+  {
+    "id": "ae-vs-e",
+    "nameVi": "Âm æ và e",
+    "descriptionVi": "Âm /æ/ (cat) hay bị đọc thành /e/ (bed). Luyện mở miệng rộng hơn.",
+    "exampleSound": "/æ/ /e/",
+    "tipVi": "/æ/ cần miệng mở rộng, hàm dưới hạ thấp và lưỡi nằm thấp, như khi bạn ngạc nhiên và nói \"a\" rồi hơi kéo hai khóe miệng sang bên. /e/ chỉ mở miệng vừa phải, lưỡi cao hơn. Đọc cặp bad - bed, man - men, sat - set và soi gương: với /æ/ miệng phải mở rõ hơn hẳn.",
+    "mouthVi": "Hàm dưới hạ thấp, lưỡi nằm thấp và hơi đưa ra trước, miệng mở rộng hơn khi đọc /e/.",
+    "illustration": "ae-vs-e.svg",
+    "order": 4
+  },
+  {
+    "id": "ed-endings",
+    "nameVi": "Đuôi -ed",
+    "descriptionVi": "Đuôi -ed của động từ quá khứ đọc là /t/, /d/ hoặc /ɪd/. Luyện đọc đủ âm cuối.",
+    "exampleSound": "/t/ /d/ /ɪd/",
+    "tipVi": "Đuôi -ed có ba cách đọc. Sau âm vô thanh (p, k, f, s, ch, sh) đọc /t/: walked, helped. Sau âm hữu thanh và nguyên âm đọc /d/: played, called. Sau /t/ và /d/ đọc thêm một âm tiết /ɪd/: wanted, needed. Đừng bỏ âm cuối: walked phải kết thúc bằng tiếng bật /t/.",
+    "mouthVi": "Đầu lưỡi chạm lợi trên rồi bật nhẹ hơi cho /t/ hoặc /d/; với /ɪd/ thêm một âm tiết ngắn.",
+    "illustration": "ed-endings.svg",
+    "order": 5
+  },
+  {
+    "id": "s-endings",
+    "nameVi": "Đuôi -s và -es",
+    "descriptionVi": "Đuôi -s của danh từ số nhiều và động từ ngôi thứ ba đọc là /s/, /z/ hoặc /ɪz/.",
+    "exampleSound": "/s/ /z/ /ɪz/",
+    "tipVi": "Sau âm vô thanh (p, t, k, f) đọc /s/: books, cats. Sau âm hữu thanh và nguyên âm đọc /z/: dogs, plays. Sau âm rít (s, z, sh, ch) đọc thêm một âm tiết /ɪz/: boxes, watches. Đừng bỏ âm cuối: đọc xong phần thân từ thì thổi hơi qua kẽ răng để nghe thấy /s/ hoặc /z/.",
+    "mouthVi": "Hai hàm răng gần nhau, đầu lưỡi gần lợi trên, hơi thổi liên tục qua khe nhỏ; /z/ có thêm rung ở cổ họng.",
+    "illustration": "s-endings.svg",
+    "order": 6
+  },
+  {
+    "id": "vowel-length",
+    "nameVi": "Nguyên âm dài và ngắn",
+    "descriptionVi": "Phân biệt /iː/ với /ɪ/ và /uː/ với /ʊ/, như sheep - ship, pool - pull.",
+    "exampleSound": "/iː/ /ɪ/",
+    "tipVi": "Nguyên âm dài /iː/ và /uː/ giữ lâu hơn và căng hơn: môi kéo sang hai bên cho /iː/, môi chu tròn cho /uː/. Nguyên âm ngắn /ɪ/ và /ʊ/ nhanh, thả lỏng, miệng mở nhẹ. Đọc sheep - ship, pool - pull, kéo dài âm đầu và để ý độ căng của môi.",
+    "mouthVi": "Âm dài: lưỡi và môi căng, giữ lâu. Âm ngắn: lưỡi và môi thả lỏng, đọc nhanh.",
+    "illustration": "vowel-length.svg",
+    "order": 7
+  },
+  {
+    "id": "consonant-clusters",
+    "nameVi": "Cụm phụ âm",
+    "descriptionVi": "Đọc liền các cụm như str, spl, sk mà không chen thêm nguyên âm.",
+    "exampleSound": "/str/ /spl/",
+    "tipVi": "Tiếng Việt không có cụm phụ âm đầu, nên hay chen một nguyên âm nhỏ vào giữa: street thành \"sờ-trít\". Hãy đọc các phụ âm sát nhau, không tách ra: đặt lưỡi vào vị trí của /s/ rồi chuyển luôn sang /t/ và /r/ mà không nghỉ. Luyện chậm sss-t-r rồi tăng dần tốc độ.",
+    "mouthVi": "Giữ hơi liên tục, lưỡi chuyển từ vị trí này sang vị trí khác mà không dừng và không thêm nguyên âm.",
+    "illustration": "consonant-clusters.svg",
+    "order": 8
+  },
+  {
+    "id": "word-stress",
+    "nameVi": "Trọng âm từ",
+    "descriptionVi": "Nhấn đúng âm tiết chính của từ và giữ nhịp câu như người bản ngữ.",
+    "exampleSound": "/ˈ/",
+    "tipVi": "Mỗi từ nhiều âm tiết có một âm tiết được nhấn: đọc to hơn, dài hơn và cao hơn các âm tiết còn lại, ví dụ PHO-to-graph, pho-TO-gra-phy. Các âm tiết không nhấn đọc nhẹ và nhanh. Đặt tay dưới cằm: ở âm tiết nhấn, cằm hạ xuống rõ hơn.",
+    "mouthVi": "Âm tiết nhấn: miệng mở rộng hơn, hơi mạnh hơn. Âm tiết còn lại: miệng khép nhỏ, đọc nhanh.",
+    "illustration": "word-stress.svg",
+    "order": 9
+  }
+]

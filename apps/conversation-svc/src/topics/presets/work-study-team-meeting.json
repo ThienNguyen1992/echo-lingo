@@ -1,0 +1,55 @@
+{
+  "slug": "team-meeting",
+  "title": "Team meeting",
+  "summaryVi": "Tham gia cuộc họp nhóm: báo cáo tiến độ, đề xuất, đồng ý hoặc phản đối.",
+  "category": "work_study",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a team leader running a weekly meeting",
+    "learnerRole": "a team member giving a short update",
+    "setting": "A weekly team meeting in a small meeting room.",
+    "goals": [
+      "Give a short update on your work",
+      "Make one suggestion politely",
+      "Agree or disagree with another idea and give a reason"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "agenda",
+      "forms": []
+    },
+    {
+      "text": "update",
+      "forms": []
+    },
+    {
+      "text": "deadline",
+      "forms": []
+    },
+    {
+      "text": "suggest",
+      "forms": []
+    },
+    {
+      "text": "on track",
+      "forms": []
+    },
+    {
+      "text": "progress",
+      "forms": []
+    },
+    {
+      "text": "schedule",
+      "forms": []
+    },
+    {
+      "text": "action item",
+      "forms": []
+    },
+    {
+      "text": "take",
+      "forms": ["took"]
+    }
+  ]
+}

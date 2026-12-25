@@ -1,0 +1,55 @@
+{
+  "slug": "checking-in-at-the-airport",
+  "title": "Checking in at the airport",
+  "summaryVi": "Làm thủ tục lên máy bay, gửi hành lý và hỏi thông tin chuyến bay.",
+  "category": "situations",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a friendly check-in agent at an international airport",
+    "learnerRole": "a passenger flying abroad",
+    "setting": "The check-in desk of a busy international airport, two hours before an evening flight.",
+    "goals": [
+      "Check in for your flight and drop your bag",
+      "Ask for the seat you prefer",
+      "Ask about the boarding time and the gate"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "passport",
+      "forms": []
+    },
+    {
+      "text": "boarding pass",
+      "forms": []
+    },
+    {
+      "text": "luggage",
+      "forms": []
+    },
+    {
+      "text": "carry-on",
+      "forms": []
+    },
+    {
+      "text": "window seat",
+      "forms": []
+    },
+    {
+      "text": "aisle seat",
+      "forms": []
+    },
+    {
+      "text": "gate",
+      "forms": []
+    },
+    {
+      "text": "departure",
+      "forms": []
+    },
+    {
+      "text": "delayed",
+      "forms": []
+    }
+  ]
+}

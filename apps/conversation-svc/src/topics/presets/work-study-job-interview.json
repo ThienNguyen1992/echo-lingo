@@ -1,0 +1,55 @@
+{
+  "slug": "job-interview",
+  "title": "Job interview",
+  "summaryVi": "Luyện phỏng vấn xin việc bằng tiếng Anh.",
+  "category": "work_study",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "an interviewer at a friendly software company",
+    "learnerRole": "a candidate applying for a junior position",
+    "setting": "A meeting room at the company; the interview begins with a short introduction.",
+    "goals": [
+      "Introduce yourself and your experience",
+      "Give one example of a strength with a short story",
+      "Ask the interviewer two questions about the job"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "experience",
+      "forms": []
+    },
+    {
+      "text": "strength",
+      "forms": []
+    },
+    {
+      "text": "deadline",
+      "forms": []
+    },
+    {
+      "text": "team player",
+      "forms": []
+    },
+    {
+      "text": "responsible for",
+      "forms": []
+    },
+    {
+      "text": "apply for",
+      "forms": []
+    },
+    {
+      "text": "salary",
+      "forms": []
+    },
+    {
+      "text": "skills",
+      "forms": []
+    },
+    {
+      "text": "lead",
+      "forms": ["led"]
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+import { randomUUID } from 'node:crypto';
+
+import { Injectable } from '@nestjs/common';
+
+import { ImageFinder } from '../../images/image-finder';
+import { NO_IMAGE_STATE } from '../../images/image-state';
+import type { ImageState } from '../../images/image-state';
+import { PictureLoader } from '../../images/picture-loader';
+import type { LoadedPictures, PictureToLoad } from '../../images/picture-loader';
+import { HOST_TURN_MARK } from '../../llm/fake-tools';
+import { LlmProvider } from '../../llm/llm-provider';
+import type { LlmRequest, LlmToolCall } from '../../llm/llm-provider';
+import { ConversationModeRegistry } from '../../modes/mode.registry';
+import { PromptBuilder } from '../../prompts/prompt-builder';
+import { PromptBundle } from '../../prompts/prompt-bundle';
+import type { ShownPicture } from '../../tools/conversation-tool';
+import { ConversationToolRegistry } from '../../tools/tool-registry';
+import { NO_VIDEO_STATE } from '../../videos/video-state';
+import { TurnStep } from '../turn-step';
+import type { TurnContext, TurnImage } from '../turn-step';
+
+/**
+ * Asks the partner for its reply with the session's frozen level and the mode's instructions,
+ * passing each piece of text on as a `delta`. A failure before any text is thrown (the stream
+ * ends with `error`); after some text it is kept in `context.failure` so the next step stores the
+ * text as `stopped`. An abort ends the stream early the same way (FR-007, FR-008).
+ *
+ * Feature 006: the video tools are declared on the request. When the model calls one, the tool
+ * runs (at most one round); `offer_video` ends the model's work once it has written its question, `suggest_youtube_video` shows the
+ * cards (event `videos`) and then the model writes one line about the result on the same stream.
+ *
+ * Feature 007: `show_image` is declared too, and the partner looks at the pictures in front of the
+ * learner (research R5): the current ones ride on every request, the ones just found ride on the
+ * second request, so its line matches what the page shows. A picture whose bytes cannot be had is
+ * still shown; the model is told it cannot see it and must not describe it.
+ */
+@Injectable()
+export class GenerateReplyStep extends TurnStep {
+  readonly name = 'generate-reply';
+
+  constructor(
+    private readonly llm: LlmProvider,
+    private readonly modes: ConversationModeRegistry,
+    private readonly bundle: PromptBundle,
+    private readonly tools: ConversationToolRegistry,
+    private readonly pictures: PictureLoader,
+    private readonly finder: ImageFinder,
+  ) {
+    super();
+  }
+
+  async handle(context: TurnContext, next: () => Promise<void>): Promise<void> {
+    try {
+      const request = await this.request(context);
+      const call = await this.relay(request, context);
+      if (call) await this.toolRound(request, call, context);
+    } catch (error) {
+      if (context.signal.aborted) return next();
+      if (!context.replyText.trim()) throw error;
+      context.failure = error;
+    }
+    await next();
+  }
+
+  private async request(context: TurnContext): Promise<LlmRequest> {
+    const { session } = context;
+    const videoState = context.videoState ?? NO_VIDEO_STATE;
+    const imageState = context.imageState ?? NO_IMAGE_STATE;
+    const looked = await this.pictures.load(session.id, toLoad(imageState), context.signal);
+    const systemInstruction = PromptBuilder.standard(this.bundle, {
+      mode: this.modes.get(session.mode),
+      context: {
+        level: session.cefrLevel,
+        topic: session.topicSnapshot,
+        unusedWords: context.unusedWords,
+        imageStep: context.imageStep,
+        hasPicture: imageState.current.length > 0 || imageState.upload !== null,
+        memories: context.memories,
+      },
+      videos: videoState,
+      images: { state: imageState, cannotSee: !looked.complete },
+      stage: context.stage,
+    });
+    return {
+      purpose: 'reply',
+      systemInstruction,
+      history: [...context.history, { role: 'learner', text: learnerLine(context) }],
+      tools: this.tools.declarations(),
+      ...(looked.pictures.length > 0 ? { pictures: looked.pictures } : {}),
+    };
+  }
+
+  /** Streams one model answer into the reply; returns the tool the model called, if any. */
+  private async relay(request: LlmRequest, context: TurnContext): Promise<LlmToolCall | undefined> {
+    let called: LlmToolCall | undefined;
+    for await (const event of this.llm.streamChat(request, context.signal)) {
+      if (context.signal.aborted) continue;
+      if (event.type === 'tool_call') called ??= event.call;
+      if (event.type !== 'text') continue;
+      context.replyText += event.text;
+      context.emit.delta(event.text);
+    }
+    return called;
+  }
+
+  private async toolRound(
+    request: LlmRequest,
+    call: LlmToolCall,
+    context: TurnContext,
+  ): Promise<void> {
+    if (context.signal.aborted) return;
+    const outcome = await this.runTool(call, context);
+    if (outcome.offerTopic) context.offerTopic = outcome.offerTopic;
+    if (outcome.videos?.length) this.showVideos(outcome.videos, context);
+    const shown = outcome.pictures?.length
+      ? await this.showImages(outcome.pictures, context)
+      : null;
+    // A real model may call `offer_video` before writing a word: it still owes the learner its line.
+    const answered = !outcome.continueWithResult && context.replyText.trim() !== '';
+    if (answered || context.signal.aborted) return;
+    // The model sees the result (and the new pictures) and writes its line; a second call in that
+    // answer is not run.
+    await this.relay(
+      secondRequest(request, call, withSight(outcome.result, shown), shown),
+      context,
+    );
+  }
+
+  private runTool(
+    call: LlmToolCall,
+    context: TurnContext,
+  ): ReturnType<ConversationToolRegistry['run']> {
+    return this.tools.run(call, {
+      userId: context.session.userId,
+      level: context.session.cefrLevel,
+      signal: context.signal,
+      pendingOfferTopic: context.videoState?.pendingOffer ?? null,
+      sessionId: context.session.id,
+      images: context.imageState ?? NO_IMAGE_STATE,
+    });
+  }
+
+  /**
+   * The cards go to the page now, before the model's line about them (contracts §3); Unsplash is told
+   * the photos were shown. Returns what the model gets to look at.
+   */
+  private async showImages(found: ShownPicture[], context: TurnContext): Promise<LoadedPictures> {
+    if (found.length === 0) return { pictures: [], complete: true };
+    const shown: TurnImage[] = found.map(({ subject, photo }) => ({
+      id: randomUUID(),
+      subject,
+      photo,
+    }));
+    context.images = shown;
+    context.emit.images({
+      cards: shown.map(({ id, subject, photo }) => ({
+        id,
+        kind: 'stock' as const,
+        provider: photo.provider,
+        url: photo.url,
+        thumbUrl: photo.thumbUrl,
+        width: photo.width,
+        height: photo.height,
+        alt: photo.alt,
+        photographer: photo.photographer,
+        photographerUrl: photo.photographerUrl,
+        pageUrl: photo.pageUrl,
+        subject,
+        kept: true as const,
+      })),
+    });
+    for (const { photo } of shown) {
+      if (photo.reportUrl) void this.finder.report(photo.reportUrl).catch(() => undefined);
+    }
+    return this.pictures.load(
+      context.session.id,
+      shown.map(({ id, photo, subject }) => ({ id, url: photo.url, subject })),
+      context.signal,
+    );
+  }
+
+  /** The cards go to the page now, before the model's line about them (contracts §3). */
+  private showVideos(
+    found: NonNullable<Awaited<ReturnType<ConversationToolRegistry['run']>>['videos']>,
+    context: TurnContext,
+  ): void {
+    context.videos = found.map((video) => ({ id: randomUUID(), video }));
+    context.emit.videos({
+      cards: context.videos.map(({ id, video }) => ({
+        id,
+        videoId: video.videoId,
+        title: video.title,
+        channel: video.channel,
+        durationSec: video.durationSec,
+        thumbnailUrl: video.thumbnailUrl,
+        hasCaptions: video.hasCaptions,
+        followedUp: false,
+      })),
+    });
+  }
+}
+
+/**
+ * The last line of the history. A host turn has no learner message (the learner stayed silent), so a
+ * bracketed note stands in for it, like the follow-up after a video does.
+ */
+function learnerLine(context: TurnContext): string {
+  return context.hostTurn
+    ? `[The learner ${HOST_TURN_MARK}. Speak now, as the stage instructions say.]`
+    : context.input;
+}
+
+/** What the model is told about the new photos: when it could not get them, it must not describe them. */
+function withSight(
+  result: Record<string, unknown>,
+  shown: LoadedPictures | null,
+): Record<string, unknown> {
+  if (!shown || shown.complete) return result;
+  return {
+    ...result,
+    cannot_see:
+      'You cannot see these photos. Do not say what is in them; talk about their subjects only.',
+  };
+}
+
+/** The request that follows a tool: the result, and only the pictures that tool just found. */
+function secondRequest(
+  request: LlmRequest,
+  call: LlmToolCall,
+  result: Record<string, unknown>,
+  shown: LoadedPictures | null,
+): LlmRequest {
+  const next: LlmRequest = { ...request, toolResult: { call, result } };
+  if (shown) next.pictures = shown.pictures;
+  if (!next.pictures?.length) delete next.pictures;
+  return next;
+}
+
+/**
+ * The pictures the partner looks at: the learner's own photo when it is the newest, else the stock pictures
+ * of the newest reply that showed some (research R5). The own photo has no address; the memory has it or not.
+ */
+function toLoad(state: ImageState): PictureToLoad[] {
+  if (state.upload) return [{ id: state.upload.id, url: null, subject: null, own: true }];
+  return state.current.flatMap((row) =>
+    row.url ? [{ id: row.id, url: row.url, subject: row.subject }] : [],
+  );
+}

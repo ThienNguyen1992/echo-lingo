@@ -1,0 +1,3 @@
+# Windows (cmd) limits a command line to 8191 characters: a phase commit squashed on main
+# stages the whole repo, so lint-staged must split the file list into smaller batches.
+npx lint-staged --max-arg-length 4000

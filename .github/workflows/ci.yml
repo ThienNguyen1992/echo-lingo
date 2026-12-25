@@ -1,0 +1,352 @@
+# Quality gates on every push and pull request (US6, FR-015, research R10). Five jobs:
+#   node       lint, types, unit/e2e tests, hook test, web smoke test (Playwright)
+#   python     ruff + pytest
+#   contracts  generated schemas/types up to date; the same fixtures pass in TS and Python
+#   docker     build every image, start the stack, smoke tests, RabbitMQ dead-letter round trip
+#   secrets    gitleaks over the whole git history
+name: ci
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+  UV_VERSION: '0.11.14'
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The web client refuses to build without it (FR-010); CI has no .env.
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Coverage of nest-common ≥ 70 % (T114)
+        run: npm run test:coverage --workspace=@echo-lingo/nest-common
+      - name: Coverage of user-svc domain and services ≥ 70 % (feature 002 T073)
+        run: npm run test:coverage --workspace=user-svc
+      - name: Coverage of conversation-svc sessions, turns, modes, prompts, llm, corrections, tools and videos ≥ 70 % (features 003 T081, 004 T098, 012 T061 and 006 T056)
+        run: npm run test:coverage --workspace=conversation-svc
+      - name: Coverage of media-svc video code ≥ 70 % (feature 006 T056)
+        run: npm run test:coverage --workspace=media-svc
+      - name: Web smoke test (Playwright, gateway mocked)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e --workspace=web
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --all-packages --all-extras --frozen
+      - run: uvx ruff check .
+      - run: uvx ruff format --check .
+      - run: uv run pytest
+      - name: Coverage of py-common ≥ 70 % (T114)
+        run: uv run pytest packages/py-common --cov=py_common --cov-report=term --cov-fail-under=70
+      - name: Coverage of speech-svc ≥ 70 % (feature 004 T098)
+        run: uv run pytest apps/speech-svc --cov=speech_svc --cov-report=term --cov-fail-under=70
+      - name: Coverage of pronunciation-svc ≥ 70 % (feature 008 T087)
+        run: uv run pytest apps/pronunciation-svc --cov=pronunciation_svc --cov-report=term --cov-fail-under=70
+
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: npm ci
+      - run: uv sync --all-packages --all-extras --frozen
+      - name: Generate JSON Schemas and OpenAPI types
+        run: npm run contracts:gen
+      - name: Committed OpenAPI types are up to date
+        run: git diff --exit-code -- packages/contracts/generated
+      - name: Fixtures in TypeScript
+        run: npm test --workspace=@echo-lingo/contracts
+      - name: Same fixtures in Python (pydantic + generated JSON Schema, nothing skipped)
+        run: |
+          uv run pytest packages/py-common/tests/test_contract_fixtures.py -rs | tee pytest.log
+          ! grep -q -i skipped pytest.log
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Settings for the stack (placeholders + a throw-away JWT key pair)
+        # user-svc refuses to start with the placeholder keys of .env.example (T013).
+        run: |
+          cp .env.example .env
+          sed -i '/^JWT_PRIVATE_KEY=/d;/^JWT_PUBLIC_KEY=/d' .env
+          node apps/user-svc/scripts/gen-jwt-keys.mjs >> .env
+          # All smoke tests come from one address within a minute or two.
+          sed -i 's/^RATE_LIMIT_PER_MINUTE=.*/RATE_LIMIT_PER_MINUTE=1000/' .env
+      - name: Build every image (no push)
+        run: docker compose -f compose.yml build
+      - name: Start the platform (fake speech engines, no model download in CI)
+        env:
+          STT_ENGINE: fake
+          TTS_ENGINE: fake
+          EMBED_ENGINE: fake
+          ASSESSOR_ENGINE: fake
+        run: docker compose -f compose.yml up -d --wait
+      - name: Only web and gateway are published, everything healthy
+        run: node scripts/smoke-compose.mjs
+      - name: A bad setting stops its service with exit code 1
+        run: node scripts/smoke-config.mjs
+      - name: Publish → reject → dead-letter queue (RabbitMQ round trip)
+        timeout-minutes: 6
+        run: |
+          npm ci
+          npm run build --workspace=@echo-lingo/contracts --workspace=@echo-lingo/nest-common
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e CI=true -e RABBITMQ_TEST_URL=amqp://echo:change-me-rabbitmq@rabbitmq:5672 \
+            node:24-trixie-slim npm run test:int --workspace=@echo-lingo/nest-common 2>&1 \
+            | tee int-test.log; then
+            # Logs need a GitHub login, annotations are public: show why it failed.
+            msg=$(tail -n 25 int-test.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=RabbitMQ round trip::${msg}"
+            exit 1
+          fi
+      - name: user-db-migrate applied the schema; deploying again is a no-op
+        timeout-minutes: 4
+        run: |
+          set -o pipefail
+          docker compose -f compose.yml logs --no-color user-db-migrate | tail -n 5
+          # Placeholder password of .env.example, CI only.
+          # secretlint-disable-next-line
+          db_url=postgresql://user_svc:change-me-user-db@postgres:5432/user_db
+          docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo/apps/user-svc \
+            -e USER_DB_URL="$db_url" \
+            node:24-trixie-slim npx prisma migrate deploy 2>&1 | tee migrate.log
+          grep -q "No pending migrations to apply" migrate.log
+          docker compose -f compose.yml exec -T postgres \
+            psql -U postgres -d user_db -At -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1" \
+            | tee tables.txt
+          printf '%s\n' _prisma_migrations auth_identities outbox_events processed_events profiles progress_daily pronunciation_group_scores refresh_tokens review_cards review_logs session_progress_weights users | sort | diff - <(sort tables.txt)
+      - name: conversation-db-migrate applied the schema (feature 003)
+        timeout-minutes: 4
+        run: |
+          set -o pipefail
+          docker compose -f compose.yml logs --no-color conversation-db-migrate | tail -n 5
+          docker compose -f compose.yml exec -T postgres \
+            psql -U postgres -d conversation_db -At -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1" \
+            | tee conversation-tables.txt
+          printf '%s\n' _prisma_migrations memories message_images message_videos messages mistakes outbox_events session_reports sessions target_word_uses topic_generations topics | sort | diff - <(sort conversation-tables.txt)
+      - name: user-svc repositories on PostgreSQL (integration tests)
+        timeout-minutes: 6
+        run: |
+          set -o pipefail
+          # secretlint-disable-next-line
+          db_url=postgresql://user_svc:change-me-user-db@postgres:5432/user_db
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e CI=true -e USER_DB_TEST_URL="$db_url" \
+            node:24-trixie-slim npm run test:int --workspace=user-svc 2>&1 | tee user-int.log; then
+            msg=$(tail -n 40 user-int.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=user-svc integration tests::${msg}"
+            exit 1
+          fi
+      - name: conversation-svc repositories on PostgreSQL (integration tests, feature 003)
+        timeout-minutes: 6
+        run: |
+          set -o pipefail
+          # Placeholder password of .env.example, CI only.
+          # secretlint-disable-next-line
+          db_url=postgresql://conversation_svc:change-me-conversation-db@postgres:5432/conversation_db
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e CI=true -e CONVERSATION_DB_TEST_URL="$db_url" \
+            node:24-trixie-slim npm run test:int --workspace=conversation-svc 2>&1 | tee conversation-int.log; then
+            msg=$(tail -n 40 conversation-int.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=conversation-svc integration tests::${msg}"
+            exit 1
+          fi
+      - name: Conversation through the gateway (create, talk, Stop, end, History, session.ended; feature 003)
+        timeout-minutes: 5
+        run: |
+          set -o pipefail
+          export RABBITMQ_PASSWORD=$(grep '^RABBITMQ_PASSWORD=' .env | cut -d= -f2-)
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo             -e GATEWAY_URL=http://api-gateway:4000             -e RABBITMQ_URL=amqp://echo:${RABBITMQ_PASSWORD}@rabbitmq:5672             node:24-trixie-slim node scripts/smoke-conversation.mjs 2>&1 | tee smoke-conversation.log; then
+            msg=$(sed 's/%/%25/g' smoke-conversation.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Conversation smoke test::${msg}"
+            exit 1
+          fi
+      - name: Spoken turn, replay, own recording and delete all through the gateway (feature 004)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo             -e GATEWAY_URL=http://api-gateway:4000             node:24-trixie-slim node scripts/smoke-voice.mjs 2>&1 | tee smoke-voice.log; then
+            msg=$(sed 's/%/%25/g' smoke-voice.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Voice smoke test::${msg}"
+            exit 1
+          fi
+      - name: Library topic, vocab:used, own draft/save/start, My topics, delete and 404 privacy through the gateway (feature 005)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-topics.mjs 2>&1 | tee smoke-topics.log; then
+            msg=$(sed 's/%/%25/g' smoke-topics.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Topics smoke test::${msg}"
+            exit 1
+          fi
+      - name: Practice lists, one scored attempt and the progress read through the gateway (feature 008)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-pronunciation.mjs 2>&1 | tee smoke-pronunciation.log; then
+            msg=$(sed 's/%/%25/g' smoke-pronunciation.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Pronunciation smoke test::${msg}"
+            exit 1
+          fi
+      - name: One turn in each correction mode, the saved mistakes and dismiss through the gateway (feature 012)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-corrections.mjs 2>&1 | tee smoke-corrections.log; then
+            msg=$(sed 's/%/%25/g' smoke-corrections.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Corrections smoke test::${msg}"
+            exit 1
+          fi
+      - name: Offer, agreement, cards, reload, one follow-up and a second search-free conversation through the gateway (feature 006)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 -e MEDIA_SVC_URL=http://media-svc:4003 \
+            node:24-trixie-slim node scripts/smoke-videos.mjs 2>&1 | tee smoke-videos.log; then
+            msg=$(sed 's/%/%25/g' smoke-videos.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Videos smoke test::${msg}"
+            exit 1
+          fi
+      - name: Picture cards, another, Image talk steps, upload EXIF privacy, usage and gateway 404 through the gateway (feature 007)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 -e MEDIA_SVC_URL=http://media-svc:4003 \
+            node:24-trixie-slim node scripts/smoke-images.mjs 2>&1 | tee smoke-images.log; then
+            msg=$(sed 's/%/%25/g' smoke-images.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Images smoke test::${msg}"
+            exit 1
+          fi
+      - name: Post-session report generation, report:ready push and learner progress through the gateway (feature 010)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-report.mjs 2>&1 | tee smoke-report.log; then
+            msg=$(sed 's/%/%25/g' smoke-report.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Report smoke test::${msg}"
+            exit 1
+          fi
+      - name: Review card import, queue, FSRS rating, soft-delete and 404 privacy through the gateway (feature 011)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-review.mjs 2>&1 | tee smoke-review.log; then
+            msg=$(sed 's/%/%25/g' smoke-review.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Review smoke test::${msg}"
+            exit 1
+          fi
+      - name: Topic draft from attached document, 415/422 errors, quota order and privacy through the gateway (feature 013)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-topic-document.mjs 2>&1 | tee smoke-topic-document.log; then
+            msg=$(sed 's/%/%25/g' smoke-topic-document.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Topic document smoke test::${msg}"
+            exit 1
+          fi
+      - name: Delete account, refused old token, e-mail reusable, other learner untouched and delete limit through the gateway (feature 015)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-account-deletion.mjs 2>&1 | tee smoke-account-deletion.log; then
+            msg=$(sed 's/%/%25/g' smoke-account-deletion.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Account deletion smoke test::${msg}"
+            exit 1
+          fi
+      - name: Guided session plan, skip-warmup, early MC_NOT_DUE and default length through the gateway (feature 009)
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          if ! docker run --rm --network echo-lingo-backend -v "$PWD:/repo" -w /repo \
+            -e GATEWAY_URL=http://api-gateway:4000 \
+            node:24-trixie-slim node scripts/smoke-mc.mjs 2>&1 | tee smoke-mc.log; then
+            msg=$(sed 's/%/%25/g' smoke-mc.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=MC smoke test::${msg}"
+            exit 1
+          fi
+      - name: Sign-in, sessions, privacy, onboarding, settings, Google start and login limit through the gateway (feature 002 US1-US6)
+        run: |
+          export DEMO_EMAIL=$(grep '^DEMO_EMAIL=' .env | cut -d= -f2-)
+          export DEMO_PASSWORD=$(grep '^DEMO_PASSWORD=' .env | cut -d= -f2-)
+          if ! node scripts/smoke-auth.mjs 2>&1 | tee smoke-auth.log; then
+            msg=$(sed 's/%/%25/g' smoke-auth.log | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Auth smoke test::${msg}"
+            exit 1
+          fi
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f compose.yml logs --no-color --tail=100
+      - name: Stop
+        if: always()
+        run: docker compose -f compose.yml down -v
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

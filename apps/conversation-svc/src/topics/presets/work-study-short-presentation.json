@@ -1,0 +1,55 @@
+{
+  "slug": "short-presentation",
+  "title": "Giving a short presentation",
+  "summaryVi": "Trình bày ngắn: mở đầu, nêu ý chính, trả lời câu hỏi.",
+  "category": "work_study",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "an audience member who asks questions",
+    "learnerRole": "a presenter giving a three-minute talk",
+    "setting": "A classroom or small conference room; you present, then take questions.",
+    "goals": [
+      "Open the talk and say what it is about",
+      "Give two main points with an example",
+      "Answer one question from the audience"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "firstly",
+      "forms": []
+    },
+    {
+      "text": "in conclusion",
+      "forms": []
+    },
+    {
+      "text": "for example",
+      "forms": []
+    },
+    {
+      "text": "moving on",
+      "forms": []
+    },
+    {
+      "text": "to sum up",
+      "forms": []
+    },
+    {
+      "text": "audience",
+      "forms": []
+    },
+    {
+      "text": "slide",
+      "forms": []
+    },
+    {
+      "text": "point out",
+      "forms": []
+    },
+    {
+      "text": "give",
+      "forms": ["gave"]
+    }
+  ]
+}

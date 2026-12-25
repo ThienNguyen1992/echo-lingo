@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 190" width="260" height="190" role="img">
+  <title>Đọc liền các phụ âm, không chen nguyên âm</title>
+  <rect x="2" y="2" width="256" height="186" rx="14" fill="#fff7ec" stroke="#e8c9a0" stroke-width="2"/>
+  <path d="M 60 80 Q 100 54 150 52 Q 192 52 216 74 Q 238 112 214 168" fill="none" stroke="#6b4f2a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 36 74 L 62 80" fill="none" stroke="#6b4f2a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 214 168 Q 150 190 60 150" fill="none" stroke="#6b4f2a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 52 78 L 64 78 L 64 98 L 56 100 Z" fill="#ffffff" stroke="#6b4f2a" stroke-width="2"/>
+  <path d="M 52 106 L 64 106 L 64 126 L 56 126 Z" fill="#ffffff" stroke="#6b4f2a" stroke-width="2"/>
+  <path d="M 74 96 Q 90 108 130 110 Q 180 106 205 130 L 205 152 Q 140 154 80 142 Q 66 120 74 96 Z" fill="#f4a3a3" stroke="#b85c5c" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="80" cy="70" r="9" fill="#2b6cb0"/><circle cx="110" cy="70" r="9" fill="#2b6cb0"/><circle cx="140" cy="70" r="9" fill="#2b6cb0"/>
+  <path d="M 89 70 L 101 70 M 119 70 L 131 70" stroke="#2b6cb0" stroke-width="3"/>
+  <text x="100" y="40" font-size="16" font-family="Arial, sans-serif" fill="#2b2b2b">s - t - r</text>
+</svg>

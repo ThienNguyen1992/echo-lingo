@@ -1,0 +1,11 @@
+{
+  "eventId": "9a4e2c7b-6d1f-4b3a-8e5c-1f2a3b4c5d6e",
+  "type": "session.report_requested",
+  "version": 1,
+  "occurredAt": "2026-12-19T10:05:12.456Z",
+  "payload": {
+    "userId": "7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10",
+    "sessionId": "2b6f1f63-1e8a-4f5d-8c8e-6b0e4f1f2a77",
+    "force": true
+  }
+}

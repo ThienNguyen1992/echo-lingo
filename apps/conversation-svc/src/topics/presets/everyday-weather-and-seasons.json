@@ -1,0 +1,55 @@
+{
+  "slug": "weather-and-seasons",
+  "title": "Weather and seasons",
+  "summaryVi": "Trò chuyện về thời tiết, mùa và kế hoạch phụ thuộc vào thời tiết.",
+  "category": "everyday",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a colleague planning a team picnic",
+    "learnerRole": "a colleague who knows the local weather",
+    "setting": "The office kitchen on Friday morning, while the team decides about a weekend picnic.",
+    "goals": [
+      "Describe the weather and the season you prefer",
+      "Say how the weather changes your plans",
+      "Agree on a backup plan if it rains"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "forecast",
+      "forms": []
+    },
+    {
+      "text": "humid",
+      "forms": []
+    },
+    {
+      "text": "drizzle",
+      "forms": []
+    },
+    {
+      "text": "heatwave",
+      "forms": []
+    },
+    {
+      "text": "chilly",
+      "forms": []
+    },
+    {
+      "text": "call off",
+      "forms": []
+    },
+    {
+      "text": "windy",
+      "forms": []
+    },
+    {
+      "text": "it depends",
+      "forms": []
+    },
+    {
+      "text": "rain",
+      "forms": ["rained"]
+    }
+  ]
+}

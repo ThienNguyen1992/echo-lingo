@@ -1,0 +1,2184 @@
+[
+  {
+    "id": "final-consonants-01",
+    "category": "final-consonants",
+    "text": "Put the red cap back.",
+    "words": [
+      {
+        "text": "Put",
+        "ipa": "pʊt",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "red",
+        "ipa": "rɛd",
+        "focus": true
+      },
+      {
+        "text": "cap",
+        "ipa": "kæp",
+        "focus": true
+      },
+      {
+        "text": "back",
+        "ipa": "bæk",
+        "focus": true
+      }
+    ],
+    "focus": ["t", "p", "k"]
+  },
+  {
+    "id": "final-consonants-02",
+    "category": "final-consonants",
+    "text": "He looked at the black bag.",
+    "words": [
+      {
+        "text": "He",
+        "ipa": "hiː",
+        "focus": false
+      },
+      {
+        "text": "looked",
+        "ipa": "lʊkt",
+        "focus": true
+      },
+      {
+        "text": "at",
+        "ipa": "æt",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "black",
+        "ipa": "blæk",
+        "focus": true
+      },
+      {
+        "text": "bag",
+        "ipa": "bæɡ",
+        "focus": true
+      }
+    ],
+    "focus": ["t", "k", "ɡ"]
+  },
+  {
+    "id": "final-consonants-03",
+    "category": "final-consonants",
+    "text": "We need food and some milk.",
+    "words": [
+      {
+        "text": "We",
+        "ipa": "wiː",
+        "focus": false
+      },
+      {
+        "text": "need",
+        "ipa": "niːd",
+        "focus": true
+      },
+      {
+        "text": "food",
+        "ipa": "fuːd",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": true
+      },
+      {
+        "text": "some",
+        "ipa": "sʌm",
+        "focus": false
+      },
+      {
+        "text": "milk",
+        "ipa": "mɪlk",
+        "focus": true
+      }
+    ],
+    "focus": ["d", "k"]
+  },
+  {
+    "id": "final-consonants-04",
+    "category": "final-consonants",
+    "text": "She lost her bus pass.",
+    "words": [
+      {
+        "text": "She",
+        "ipa": "ʃiː",
+        "focus": false
+      },
+      {
+        "text": "lost",
+        "ipa": "lɔːst",
+        "focus": true
+      },
+      {
+        "text": "her",
+        "ipa": "hɜːr",
+        "focus": false
+      },
+      {
+        "text": "bus",
+        "ipa": "bʌs",
+        "focus": true
+      },
+      {
+        "text": "pass",
+        "ipa": "pæs",
+        "focus": true
+      }
+    ],
+    "focus": ["s", "t"]
+  },
+  {
+    "id": "final-consonants-05",
+    "category": "final-consonants",
+    "text": "Please write the next page.",
+    "words": [
+      {
+        "text": "Please",
+        "ipa": "pliːz",
+        "focus": true
+      },
+      {
+        "text": "write",
+        "ipa": "raɪt",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "next",
+        "ipa": "nɛkst",
+        "focus": true
+      },
+      {
+        "text": "page",
+        "ipa": "peɪdʒ",
+        "focus": true
+      }
+    ],
+    "focus": ["z", "t", "kst"]
+  },
+  {
+    "id": "final-consonants-06",
+    "category": "final-consonants",
+    "text": "Ask Kate to sit on the mat.",
+    "words": [
+      {
+        "text": "Ask",
+        "ipa": "æsk",
+        "focus": true
+      },
+      {
+        "text": "Kate",
+        "ipa": "keɪt",
+        "focus": true
+      },
+      {
+        "text": "to",
+        "ipa": "tuː",
+        "focus": false
+      },
+      {
+        "text": "sit",
+        "ipa": "sɪt",
+        "focus": true
+      },
+      {
+        "text": "on",
+        "ipa": "ɑːn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "mat",
+        "ipa": "mæt",
+        "focus": true
+      }
+    ],
+    "focus": ["sk", "t"]
+  },
+  {
+    "id": "th-sounds-01",
+    "category": "th-sounds",
+    "text": "I think this is the right path.",
+    "words": [
+      {
+        "text": "I",
+        "ipa": "aɪ",
+        "focus": false
+      },
+      {
+        "text": "think",
+        "ipa": "θɪŋk",
+        "focus": true
+      },
+      {
+        "text": "this",
+        "ipa": "ðɪs",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": true
+      },
+      {
+        "text": "right",
+        "ipa": "raɪt",
+        "focus": false
+      },
+      {
+        "text": "path",
+        "ipa": "pæθ",
+        "focus": true
+      }
+    ],
+    "focus": ["θ", "ð"]
+  },
+  {
+    "id": "th-sounds-02",
+    "category": "th-sounds",
+    "text": "Thank you for the three gifts.",
+    "words": [
+      {
+        "text": "Thank",
+        "ipa": "θæŋk",
+        "focus": true
+      },
+      {
+        "text": "you",
+        "ipa": "juː",
+        "focus": false
+      },
+      {
+        "text": "for",
+        "ipa": "fɔːr",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": true
+      },
+      {
+        "text": "three",
+        "ipa": "θriː",
+        "focus": true
+      },
+      {
+        "text": "gifts",
+        "ipa": "ɡɪfts",
+        "focus": false
+      }
+    ],
+    "focus": ["θ", "ð"]
+  },
+  {
+    "id": "th-sounds-03",
+    "category": "th-sounds",
+    "text": "My mother and father are there.",
+    "words": [
+      {
+        "text": "My",
+        "ipa": "maɪ",
+        "focus": false
+      },
+      {
+        "text": "mother",
+        "ipa": "mʌðər",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "father",
+        "ipa": "fɑːðər",
+        "focus": true
+      },
+      {
+        "text": "are",
+        "ipa": "ɑːr",
+        "focus": false
+      },
+      {
+        "text": "there",
+        "ipa": "ðɛr",
+        "focus": true
+      }
+    ],
+    "focus": ["ð"]
+  },
+  {
+    "id": "th-sounds-04",
+    "category": "th-sounds",
+    "text": "Both of them think that is true.",
+    "words": [
+      {
+        "text": "Both",
+        "ipa": "boʊθ",
+        "focus": true
+      },
+      {
+        "text": "of",
+        "ipa": "ʌv",
+        "focus": false
+      },
+      {
+        "text": "them",
+        "ipa": "ðɛm",
+        "focus": true
+      },
+      {
+        "text": "think",
+        "ipa": "θɪŋk",
+        "focus": true
+      },
+      {
+        "text": "that",
+        "ipa": "ðæt",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "true",
+        "ipa": "truː",
+        "focus": false
+      }
+    ],
+    "focus": ["θ", "ð"]
+  },
+  {
+    "id": "th-sounds-05",
+    "category": "th-sounds",
+    "text": "The weather is nice on Thursday.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": true
+      },
+      {
+        "text": "weather",
+        "ipa": "wɛðər",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "nice",
+        "ipa": "naɪs",
+        "focus": false
+      },
+      {
+        "text": "on",
+        "ipa": "ɑːn",
+        "focus": false
+      },
+      {
+        "text": "Thursday",
+        "ipa": "θɜːrzdeɪ",
+        "focus": true
+      }
+    ],
+    "focus": ["ð", "θ"]
+  },
+  {
+    "id": "th-sounds-06",
+    "category": "th-sounds",
+    "text": "Those thin books are worth thirty dollars.",
+    "words": [
+      {
+        "text": "Those",
+        "ipa": "ðoʊz",
+        "focus": true
+      },
+      {
+        "text": "thin",
+        "ipa": "θɪn",
+        "focus": true
+      },
+      {
+        "text": "books",
+        "ipa": "bʊks",
+        "focus": false
+      },
+      {
+        "text": "are",
+        "ipa": "ɑːr",
+        "focus": false
+      },
+      {
+        "text": "worth",
+        "ipa": "wɜːrθ",
+        "focus": true
+      },
+      {
+        "text": "thirty",
+        "ipa": "θɜːrti",
+        "focus": true
+      },
+      {
+        "text": "dollars",
+        "ipa": "dɑːlərz",
+        "focus": false
+      }
+    ],
+    "focus": ["θ", "ð"]
+  },
+  {
+    "id": "sh-vs-s-01",
+    "category": "sh-vs-s",
+    "text": "She sells sea shells.",
+    "words": [
+      {
+        "text": "She",
+        "ipa": "ʃiː",
+        "focus": true
+      },
+      {
+        "text": "sells",
+        "ipa": "sɛlz",
+        "focus": true
+      },
+      {
+        "text": "sea",
+        "ipa": "siː",
+        "focus": true
+      },
+      {
+        "text": "shells",
+        "ipa": "ʃɛlz",
+        "focus": true
+      }
+    ],
+    "focus": ["ʃ", "s"]
+  },
+  {
+    "id": "sh-vs-s-02",
+    "category": "sh-vs-s",
+    "text": "The ship is in the shop.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "ship",
+        "ipa": "ʃɪp",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "in",
+        "ipa": "ɪn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "shop",
+        "ipa": "ʃɑːp",
+        "focus": true
+      }
+    ],
+    "focus": ["ʃ"]
+  },
+  {
+    "id": "sh-vs-s-03",
+    "category": "sh-vs-s",
+    "text": "Sit down and show me the sheet.",
+    "words": [
+      {
+        "text": "Sit",
+        "ipa": "sɪt",
+        "focus": true
+      },
+      {
+        "text": "down",
+        "ipa": "daʊn",
+        "focus": false
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "show",
+        "ipa": "ʃoʊ",
+        "focus": true
+      },
+      {
+        "text": "me",
+        "ipa": "miː",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "sheet",
+        "ipa": "ʃiːt",
+        "focus": true
+      }
+    ],
+    "focus": ["s", "ʃ"]
+  },
+  {
+    "id": "sh-vs-s-04",
+    "category": "sh-vs-s",
+    "text": "I wash my hands with soap.",
+    "words": [
+      {
+        "text": "I",
+        "ipa": "aɪ",
+        "focus": false
+      },
+      {
+        "text": "wash",
+        "ipa": "wɑːʃ",
+        "focus": true
+      },
+      {
+        "text": "my",
+        "ipa": "maɪ",
+        "focus": false
+      },
+      {
+        "text": "hands",
+        "ipa": "hændz",
+        "focus": false
+      },
+      {
+        "text": "with",
+        "ipa": "wɪð",
+        "focus": false
+      },
+      {
+        "text": "soap",
+        "ipa": "soʊp",
+        "focus": true
+      }
+    ],
+    "focus": ["ʃ", "s"]
+  },
+  {
+    "id": "sh-vs-s-05",
+    "category": "sh-vs-s",
+    "text": "The fish is on the shelf.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "fish",
+        "ipa": "fɪʃ",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "on",
+        "ipa": "ɑːn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "shelf",
+        "ipa": "ʃɛlf",
+        "focus": true
+      }
+    ],
+    "focus": ["ʃ"]
+  },
+  {
+    "id": "sh-vs-s-06",
+    "category": "sh-vs-s",
+    "text": "She said she saw a sheep.",
+    "words": [
+      {
+        "text": "She",
+        "ipa": "ʃiː",
+        "focus": true
+      },
+      {
+        "text": "said",
+        "ipa": "sɛd",
+        "focus": true
+      },
+      {
+        "text": "she",
+        "ipa": "ʃiː",
+        "focus": true
+      },
+      {
+        "text": "saw",
+        "ipa": "sɔː",
+        "focus": true
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "sheep",
+        "ipa": "ʃiːp",
+        "focus": true
+      }
+    ],
+    "focus": ["ʃ", "s"]
+  },
+  {
+    "id": "ae-vs-e-01",
+    "category": "ae-vs-e",
+    "text": "The man sat on the bed.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "man",
+        "ipa": "mæn",
+        "focus": true
+      },
+      {
+        "text": "sat",
+        "ipa": "sæt",
+        "focus": true
+      },
+      {
+        "text": "on",
+        "ipa": "ɑːn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "bed",
+        "ipa": "bɛd",
+        "focus": true
+      }
+    ],
+    "focus": ["æ", "ɛ"]
+  },
+  {
+    "id": "ae-vs-e-02",
+    "category": "ae-vs-e",
+    "text": "Ben has a bad back.",
+    "words": [
+      {
+        "text": "Ben",
+        "ipa": "bɛn",
+        "focus": true
+      },
+      {
+        "text": "has",
+        "ipa": "hæz",
+        "focus": true
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "bad",
+        "ipa": "bæd",
+        "focus": true
+      },
+      {
+        "text": "back",
+        "ipa": "bæk",
+        "focus": true
+      }
+    ],
+    "focus": ["ɛ", "æ"]
+  },
+  {
+    "id": "ae-vs-e-03",
+    "category": "ae-vs-e",
+    "text": "Pat left the pen and the map.",
+    "words": [
+      {
+        "text": "Pat",
+        "ipa": "pæt",
+        "focus": true
+      },
+      {
+        "text": "left",
+        "ipa": "lɛft",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "pen",
+        "ipa": "pɛn",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "map",
+        "ipa": "mæp",
+        "focus": true
+      }
+    ],
+    "focus": ["æ", "ɛ"]
+  },
+  {
+    "id": "ae-vs-e-04",
+    "category": "ae-vs-e",
+    "text": "My friend is happy and glad.",
+    "words": [
+      {
+        "text": "My",
+        "ipa": "maɪ",
+        "focus": false
+      },
+      {
+        "text": "friend",
+        "ipa": "frɛnd",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "happy",
+        "ipa": "hæpi",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "glad",
+        "ipa": "ɡlæd",
+        "focus": true
+      }
+    ],
+    "focus": ["ɛ", "æ"]
+  },
+  {
+    "id": "ae-vs-e-05",
+    "category": "ae-vs-e",
+    "text": "Send the black pet a snack.",
+    "words": [
+      {
+        "text": "Send",
+        "ipa": "sɛnd",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "black",
+        "ipa": "blæk",
+        "focus": true
+      },
+      {
+        "text": "pet",
+        "ipa": "pɛt",
+        "focus": true
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "snack",
+        "ipa": "snæk",
+        "focus": true
+      }
+    ],
+    "focus": ["ɛ", "æ"]
+  },
+  {
+    "id": "ae-vs-e-06",
+    "category": "ae-vs-e",
+    "text": "We had ten cats and a hen.",
+    "words": [
+      {
+        "text": "We",
+        "ipa": "wiː",
+        "focus": false
+      },
+      {
+        "text": "had",
+        "ipa": "hæd",
+        "focus": true
+      },
+      {
+        "text": "ten",
+        "ipa": "tɛn",
+        "focus": true
+      },
+      {
+        "text": "cats",
+        "ipa": "kæts",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "hen",
+        "ipa": "hɛn",
+        "focus": true
+      }
+    ],
+    "focus": ["æ", "ɛ"]
+  },
+  {
+    "id": "ed-endings-01",
+    "category": "ed-endings",
+    "text": "He walked and talked for an hour.",
+    "words": [
+      {
+        "text": "He",
+        "ipa": "hiː",
+        "focus": false
+      },
+      {
+        "text": "walked",
+        "ipa": "wɔːkt",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "talked",
+        "ipa": "tɔːkt",
+        "focus": true
+      },
+      {
+        "text": "for",
+        "ipa": "fɔːr",
+        "focus": false
+      },
+      {
+        "text": "an",
+        "ipa": "æn",
+        "focus": false
+      },
+      {
+        "text": "hour",
+        "ipa": "aʊr",
+        "focus": false
+      }
+    ],
+    "focus": ["t"]
+  },
+  {
+    "id": "ed-endings-02",
+    "category": "ed-endings",
+    "text": "She cleaned and opened the window.",
+    "words": [
+      {
+        "text": "She",
+        "ipa": "ʃiː",
+        "focus": false
+      },
+      {
+        "text": "cleaned",
+        "ipa": "kliːnd",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "opened",
+        "ipa": "oʊpənd",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "window",
+        "ipa": "wɪndoʊ",
+        "focus": false
+      }
+    ],
+    "focus": ["d"]
+  },
+  {
+    "id": "ed-endings-03",
+    "category": "ed-endings",
+    "text": "We wanted to visit and needed help.",
+    "words": [
+      {
+        "text": "We",
+        "ipa": "wiː",
+        "focus": false
+      },
+      {
+        "text": "wanted",
+        "ipa": "wɑːntɪd",
+        "focus": true
+      },
+      {
+        "text": "to",
+        "ipa": "tuː",
+        "focus": false
+      },
+      {
+        "text": "visit",
+        "ipa": "vɪzɪt",
+        "focus": false
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "needed",
+        "ipa": "niːdɪd",
+        "focus": true
+      },
+      {
+        "text": "help",
+        "ipa": "hɛlp",
+        "focus": false
+      }
+    ],
+    "focus": ["ɪd"]
+  },
+  {
+    "id": "ed-endings-04",
+    "category": "ed-endings",
+    "text": "I stopped, looked and listened.",
+    "words": [
+      {
+        "text": "I",
+        "ipa": "aɪ",
+        "focus": false
+      },
+      {
+        "text": "stopped",
+        "ipa": "stɑːpt",
+        "focus": true
+      },
+      {
+        "text": "looked",
+        "ipa": "lʊkt",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "listened",
+        "ipa": "lɪsənd",
+        "focus": true
+      }
+    ],
+    "focus": ["t", "d"]
+  },
+  {
+    "id": "ed-endings-05",
+    "category": "ed-endings",
+    "text": "They played games and watched a movie.",
+    "words": [
+      {
+        "text": "They",
+        "ipa": "ðeɪ",
+        "focus": false
+      },
+      {
+        "text": "played",
+        "ipa": "pleɪd",
+        "focus": true
+      },
+      {
+        "text": "games",
+        "ipa": "ɡeɪmz",
+        "focus": false
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "watched",
+        "ipa": "wɑːtʃt",
+        "focus": true
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "movie",
+        "ipa": "muːvi",
+        "focus": false
+      }
+    ],
+    "focus": ["d", "t"]
+  },
+  {
+    "id": "ed-endings-06",
+    "category": "ed-endings",
+    "text": "The teacher repeated the word and ended the class.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "teacher",
+        "ipa": "tiːtʃər",
+        "focus": false
+      },
+      {
+        "text": "repeated",
+        "ipa": "rɪpiːtɪd",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "word",
+        "ipa": "wɜːrd",
+        "focus": false
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "ended",
+        "ipa": "ɛndɪd",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "class",
+        "ipa": "klæs",
+        "focus": false
+      }
+    ],
+    "focus": ["ɪd"]
+  },
+  {
+    "id": "s-endings-01",
+    "category": "s-endings",
+    "text": "He watches cats and dogs.",
+    "words": [
+      {
+        "text": "He",
+        "ipa": "hiː",
+        "focus": false
+      },
+      {
+        "text": "watches",
+        "ipa": "wɑːtʃɪz",
+        "focus": true
+      },
+      {
+        "text": "cats",
+        "ipa": "kæts",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "dogs",
+        "ipa": "dɔːɡz",
+        "focus": true
+      }
+    ],
+    "focus": ["ɪz", "s", "z"]
+  },
+  {
+    "id": "s-endings-02",
+    "category": "s-endings",
+    "text": "My brother likes books and games.",
+    "words": [
+      {
+        "text": "My",
+        "ipa": "maɪ",
+        "focus": false
+      },
+      {
+        "text": "brother",
+        "ipa": "brʌðər",
+        "focus": false
+      },
+      {
+        "text": "likes",
+        "ipa": "laɪks",
+        "focus": true
+      },
+      {
+        "text": "books",
+        "ipa": "bʊks",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "games",
+        "ipa": "ɡeɪmz",
+        "focus": true
+      }
+    ],
+    "focus": ["s", "z"]
+  },
+  {
+    "id": "s-endings-03",
+    "category": "s-endings",
+    "text": "She misses the buses and the trains.",
+    "words": [
+      {
+        "text": "She",
+        "ipa": "ʃiː",
+        "focus": false
+      },
+      {
+        "text": "misses",
+        "ipa": "mɪsɪz",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "buses",
+        "ipa": "bʌsɪz",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "trains",
+        "ipa": "treɪnz",
+        "focus": true
+      }
+    ],
+    "focus": ["ɪz", "z"]
+  },
+  {
+    "id": "s-endings-04",
+    "category": "s-endings",
+    "text": "The boxes of cups are on the tables.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "boxes",
+        "ipa": "bɑːksɪz",
+        "focus": true
+      },
+      {
+        "text": "of",
+        "ipa": "ʌv",
+        "focus": false
+      },
+      {
+        "text": "cups",
+        "ipa": "kʌps",
+        "focus": true
+      },
+      {
+        "text": "are",
+        "ipa": "ɑːr",
+        "focus": false
+      },
+      {
+        "text": "on",
+        "ipa": "ɑːn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "tables",
+        "ipa": "teɪbəlz",
+        "focus": true
+      }
+    ],
+    "focus": ["ɪz", "s", "z"]
+  },
+  {
+    "id": "s-endings-05",
+    "category": "s-endings",
+    "text": "She washes dishes and cleans rooms.",
+    "words": [
+      {
+        "text": "She",
+        "ipa": "ʃiː",
+        "focus": false
+      },
+      {
+        "text": "washes",
+        "ipa": "wɑːʃɪz",
+        "focus": true
+      },
+      {
+        "text": "dishes",
+        "ipa": "dɪʃɪz",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "cleans",
+        "ipa": "kliːnz",
+        "focus": true
+      },
+      {
+        "text": "rooms",
+        "ipa": "ruːmz",
+        "focus": true
+      }
+    ],
+    "focus": ["ɪz", "z"]
+  },
+  {
+    "id": "s-endings-06",
+    "category": "s-endings",
+    "text": "My dad drives and my mom walks.",
+    "words": [
+      {
+        "text": "My",
+        "ipa": "maɪ",
+        "focus": false
+      },
+      {
+        "text": "dad",
+        "ipa": "dæd",
+        "focus": false
+      },
+      {
+        "text": "drives",
+        "ipa": "draɪvz",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "my",
+        "ipa": "maɪ",
+        "focus": false
+      },
+      {
+        "text": "mom",
+        "ipa": "mɑːm",
+        "focus": false
+      },
+      {
+        "text": "walks",
+        "ipa": "wɔːks",
+        "focus": true
+      }
+    ],
+    "focus": ["z", "s"]
+  },
+  {
+    "id": "vowel-length-01",
+    "category": "vowel-length",
+    "text": "The sheep is on the ship.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "sheep",
+        "ipa": "ʃiːp",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "on",
+        "ipa": "ɑːn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "ship",
+        "ipa": "ʃɪp",
+        "focus": true
+      }
+    ],
+    "focus": ["iː", "ɪ"]
+  },
+  {
+    "id": "vowel-length-02",
+    "category": "vowel-length",
+    "text": "Please fill the bin with beans.",
+    "words": [
+      {
+        "text": "Please",
+        "ipa": "pliːz",
+        "focus": true
+      },
+      {
+        "text": "fill",
+        "ipa": "fɪl",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "bin",
+        "ipa": "bɪn",
+        "focus": true
+      },
+      {
+        "text": "with",
+        "ipa": "wɪð",
+        "focus": false
+      },
+      {
+        "text": "beans",
+        "ipa": "biːnz",
+        "focus": true
+      }
+    ],
+    "focus": ["iː", "ɪ"]
+  },
+  {
+    "id": "vowel-length-03",
+    "category": "vowel-length",
+    "text": "Look at the full pool.",
+    "words": [
+      {
+        "text": "Look",
+        "ipa": "lʊk",
+        "focus": true
+      },
+      {
+        "text": "at",
+        "ipa": "æt",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "full",
+        "ipa": "fʊl",
+        "focus": true
+      },
+      {
+        "text": "pool",
+        "ipa": "puːl",
+        "focus": true
+      }
+    ],
+    "focus": ["ʊ", "uː"]
+  },
+  {
+    "id": "vowel-length-04",
+    "category": "vowel-length",
+    "text": "Did he sit in the seat?",
+    "words": [
+      {
+        "text": "Did",
+        "ipa": "dɪd",
+        "focus": false
+      },
+      {
+        "text": "he",
+        "ipa": "hiː",
+        "focus": false
+      },
+      {
+        "text": "sit",
+        "ipa": "sɪt",
+        "focus": true
+      },
+      {
+        "text": "in",
+        "ipa": "ɪn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "seat",
+        "ipa": "siːt",
+        "focus": true
+      }
+    ],
+    "focus": ["ɪ", "iː"]
+  },
+  {
+    "id": "vowel-length-05",
+    "category": "vowel-length",
+    "text": "The cook took food to the room.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "cook",
+        "ipa": "kʊk",
+        "focus": true
+      },
+      {
+        "text": "took",
+        "ipa": "tʊk",
+        "focus": true
+      },
+      {
+        "text": "food",
+        "ipa": "fuːd",
+        "focus": true
+      },
+      {
+        "text": "to",
+        "ipa": "tuː",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "room",
+        "ipa": "ruːm",
+        "focus": true
+      }
+    ],
+    "focus": ["ʊ", "uː"]
+  },
+  {
+    "id": "vowel-length-06",
+    "category": "vowel-length",
+    "text": "Lee will live in the new house.",
+    "words": [
+      {
+        "text": "Lee",
+        "ipa": "liː",
+        "focus": true
+      },
+      {
+        "text": "will",
+        "ipa": "wɪl",
+        "focus": true
+      },
+      {
+        "text": "live",
+        "ipa": "lɪv",
+        "focus": true
+      },
+      {
+        "text": "in",
+        "ipa": "ɪn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "new",
+        "ipa": "nuː",
+        "focus": true
+      },
+      {
+        "text": "house",
+        "ipa": "haʊs",
+        "focus": false
+      }
+    ],
+    "focus": ["iː", "ɪ", "uː"]
+  },
+  {
+    "id": "consonant-clusters-01",
+    "category": "consonant-clusters",
+    "text": "She is strong and the street is straight.",
+    "words": [
+      {
+        "text": "She",
+        "ipa": "ʃiː",
+        "focus": false
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "strong",
+        "ipa": "strɔːŋ",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "street",
+        "ipa": "striːt",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "straight",
+        "ipa": "streɪt",
+        "focus": true
+      }
+    ],
+    "focus": ["str"]
+  },
+  {
+    "id": "consonant-clusters-02",
+    "category": "consonant-clusters",
+    "text": "The kids splash and spread the spice.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "kids",
+        "ipa": "kɪdz",
+        "focus": false
+      },
+      {
+        "text": "splash",
+        "ipa": "splæʃ",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "spread",
+        "ipa": "sprɛd",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "spice",
+        "ipa": "spaɪs",
+        "focus": true
+      }
+    ],
+    "focus": ["spl", "spr", "sp"]
+  },
+  {
+    "id": "consonant-clusters-03",
+    "category": "consonant-clusters",
+    "text": "Scott skips to school in the street.",
+    "words": [
+      {
+        "text": "Scott",
+        "ipa": "skɑːt",
+        "focus": true
+      },
+      {
+        "text": "skips",
+        "ipa": "skɪps",
+        "focus": true
+      },
+      {
+        "text": "to",
+        "ipa": "tuː",
+        "focus": false
+      },
+      {
+        "text": "school",
+        "ipa": "skuːl",
+        "focus": true
+      },
+      {
+        "text": "in",
+        "ipa": "ɪn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "street",
+        "ipa": "striːt",
+        "focus": true
+      }
+    ],
+    "focus": ["sk", "str"]
+  },
+  {
+    "id": "consonant-clusters-04",
+    "category": "consonant-clusters",
+    "text": "Please scrub the screen and the scraps.",
+    "words": [
+      {
+        "text": "Please",
+        "ipa": "pliːz",
+        "focus": false
+      },
+      {
+        "text": "scrub",
+        "ipa": "skrʌb",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "screen",
+        "ipa": "skriːn",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "scraps",
+        "ipa": "skræps",
+        "focus": true
+      }
+    ],
+    "focus": ["skr"]
+  },
+  {
+    "id": "consonant-clusters-05",
+    "category": "consonant-clusters",
+    "text": "The plane flies past the black clouds.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "plane",
+        "ipa": "pleɪn",
+        "focus": true
+      },
+      {
+        "text": "flies",
+        "ipa": "flaɪz",
+        "focus": true
+      },
+      {
+        "text": "past",
+        "ipa": "pæst",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "black",
+        "ipa": "blæk",
+        "focus": true
+      },
+      {
+        "text": "clouds",
+        "ipa": "klaʊdz",
+        "focus": true
+      }
+    ],
+    "focus": ["pl", "fl", "bl"]
+  },
+  {
+    "id": "consonant-clusters-06",
+    "category": "consonant-clusters",
+    "text": "The grey truck drove across the bridge.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "grey",
+        "ipa": "ɡreɪ",
+        "focus": true
+      },
+      {
+        "text": "truck",
+        "ipa": "trʌk",
+        "focus": true
+      },
+      {
+        "text": "drove",
+        "ipa": "droʊv",
+        "focus": true
+      },
+      {
+        "text": "across",
+        "ipa": "əkrɔːs",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "bridge",
+        "ipa": "brɪdʒ",
+        "focus": true
+      }
+    ],
+    "focus": ["ɡr", "tr", "dr"]
+  },
+  {
+    "id": "word-stress-01",
+    "category": "word-stress",
+    "text": "The teacher gave a present to the student.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "teacher",
+        "ipa": "ˈtiːtʃər",
+        "focus": true
+      },
+      {
+        "text": "gave",
+        "ipa": "ɡeɪv",
+        "focus": false
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "present",
+        "ipa": "ˈprɛzənt",
+        "focus": true
+      },
+      {
+        "text": "to",
+        "ipa": "tuː",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "student",
+        "ipa": "ˈstuːdənt",
+        "focus": true
+      }
+    ],
+    "focus": []
+  },
+  {
+    "id": "word-stress-02",
+    "category": "word-stress",
+    "text": "I want to record a video of the concert.",
+    "words": [
+      {
+        "text": "I",
+        "ipa": "aɪ",
+        "focus": false
+      },
+      {
+        "text": "want",
+        "ipa": "wɑːnt",
+        "focus": false
+      },
+      {
+        "text": "to",
+        "ipa": "tuː",
+        "focus": false
+      },
+      {
+        "text": "record",
+        "ipa": "rɪˈkɔːrd",
+        "focus": true
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "video",
+        "ipa": "ˈvɪdioʊ",
+        "focus": true
+      },
+      {
+        "text": "of",
+        "ipa": "ʌv",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "concert",
+        "ipa": "ˈkɑːnsɚt",
+        "focus": true
+      }
+    ],
+    "focus": []
+  },
+  {
+    "id": "word-stress-03",
+    "category": "word-stress",
+    "text": "The photograph is better than the photographer.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "photograph",
+        "ipa": "ˈfoʊtəɡræf",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "better",
+        "ipa": "ˈbɛtər",
+        "focus": false
+      },
+      {
+        "text": "than",
+        "ipa": "ðæn",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "photographer",
+        "ipa": "fəˈtɑːɡrəfər",
+        "focus": true
+      }
+    ],
+    "focus": []
+  },
+  {
+    "id": "word-stress-04",
+    "category": "word-stress",
+    "text": "My favorite subject is history and geography.",
+    "words": [
+      {
+        "text": "My",
+        "ipa": "maɪ",
+        "focus": false
+      },
+      {
+        "text": "favorite",
+        "ipa": "ˈfeɪvərɪt",
+        "focus": true
+      },
+      {
+        "text": "subject",
+        "ipa": "ˈsʌbdʒɪkt",
+        "focus": true
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "history",
+        "ipa": "ˈhɪstəri",
+        "focus": true
+      },
+      {
+        "text": "and",
+        "ipa": "ænd",
+        "focus": false
+      },
+      {
+        "text": "geography",
+        "ipa": "dʒiˈɑːɡrəfi",
+        "focus": true
+      }
+    ],
+    "focus": []
+  },
+  {
+    "id": "word-stress-05",
+    "category": "word-stress",
+    "text": "The manager decided to increase the salary.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "manager",
+        "ipa": "ˈmænɪdʒər",
+        "focus": true
+      },
+      {
+        "text": "decided",
+        "ipa": "dɪˈsaɪdɪd",
+        "focus": true
+      },
+      {
+        "text": "to",
+        "ipa": "tuː",
+        "focus": false
+      },
+      {
+        "text": "increase",
+        "ipa": "ɪnˈkriːs",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "salary",
+        "ipa": "ˈsæləri",
+        "focus": true
+      }
+    ],
+    "focus": []
+  },
+  {
+    "id": "word-stress-06",
+    "category": "word-stress",
+    "text": "We need information about the local hospital.",
+    "words": [
+      {
+        "text": "We",
+        "ipa": "wiː",
+        "focus": false
+      },
+      {
+        "text": "need",
+        "ipa": "niːd",
+        "focus": false
+      },
+      {
+        "text": "information",
+        "ipa": "ˌɪnfərˈmeɪʃən",
+        "focus": true
+      },
+      {
+        "text": "about",
+        "ipa": "əˈbaʊt",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "local",
+        "ipa": "ˈloʊkəl",
+        "focus": true
+      },
+      {
+        "text": "hospital",
+        "ipa": "ˈhɑːspɪtəl",
+        "focus": true
+      }
+    ],
+    "focus": []
+  }
+]

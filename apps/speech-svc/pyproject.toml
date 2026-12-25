@@ -1,0 +1,33 @@
+[project]
+name = "speech-svc"
+version = "0.1.0"
+description = "EchoLingo speech service: speech-to-text, text-to-speech and text vectors"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "py-common",
+  "faster-whisper>=1.1",
+  "kokoro-onnx>=0.4",
+  "numpy>=2.0",
+  "onnxruntime>=1.20",
+  "tokenizers>=0.20",
+  "huggingface-hub>=0.26",
+  "python-multipart>=0.0.18",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-cov>=6", "httpx>=0.27"]
+
+[project.scripts]
+speech-svc = "speech_svc.main:run"
+
+[tool.uv.sources]
+py-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/speech_svc"]

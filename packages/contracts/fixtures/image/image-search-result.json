@@ -1,0 +1,31 @@
+{
+  "status": "ok",
+  "source": "cache",
+  "images": [
+    {
+      "provider": "unsplash",
+      "imageId": "a1B2c3",
+      "url": "https://images.unsplash.com/photo-1?w=1080",
+      "thumbUrl": "https://images.unsplash.com/photo-1?w=400",
+      "width": 4000,
+      "height": 2667,
+      "alt": "Waves on a sandy beach at sunrise",
+      "photographer": "Lan Pham",
+      "photographerUrl": "https://unsplash.com/@lanpham?utm_source=echolingo&utm_medium=referral",
+      "pageUrl": "https://unsplash.com/photos/a1B2c3?utm_source=echolingo&utm_medium=referral",
+      "reportUrl": "https://api.unsplash.com/photos/a1B2c3/download"
+    },
+    {
+      "provider": "pexels",
+      "imageId": "3573351",
+      "url": "https://images.pexels.com/photos/3573351/pexels-photo-3573351.jpeg?w=940",
+      "thumbUrl": "https://images.pexels.com/photos/3573351/pexels-photo-3573351.jpeg?h=350",
+      "width": 3000,
+      "height": 2000,
+      "alt": "",
+      "photographer": "Tran Minh",
+      "photographerUrl": "https://www.pexels.com/@tranminh",
+      "pageUrl": "https://www.pexels.com/photo/3573351/"
+    }
+  ]
+}

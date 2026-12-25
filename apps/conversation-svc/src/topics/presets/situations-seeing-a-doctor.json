@@ -1,0 +1,55 @@
+{
+  "slug": "seeing-a-doctor",
+  "title": "Seeing a doctor",
+  "summaryVi": "Mô tả triệu chứng và hiểu lời khuyên của bác sĩ.",
+  "category": "situations",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a calm and kind family doctor",
+    "learnerRole": "a patient who has not felt well for three days",
+    "setting": "A small clinic; the appointment has just started.",
+    "goals": [
+      "Describe your symptoms and how long you have had them",
+      "Answer the doctor's questions about medicine and allergies",
+      "Make sure you understand the advice and the next step"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "symptom",
+      "forms": []
+    },
+    {
+      "text": "headache",
+      "forms": []
+    },
+    {
+      "text": "fever",
+      "forms": []
+    },
+    {
+      "text": "prescription",
+      "forms": []
+    },
+    {
+      "text": "allergy",
+      "forms": []
+    },
+    {
+      "text": "get better",
+      "forms": []
+    },
+    {
+      "text": "rest",
+      "forms": []
+    },
+    {
+      "text": "side effect",
+      "forms": []
+    },
+    {
+      "text": "feel",
+      "forms": ["felt"]
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "description": "Labelled sentences for measuring the video intent decision (feature 006, SC-001): `wants` is true when the learner says or implies they want to see a video, false for ordinary talk and for sentences that only mention videos, films or YouTube. `kind` is direct (asks to see something), implied (a wish without asking), mention (talks about videos but asks for nothing) or ordinary. Each is sent in a new conversation; `agree` replies are tested in the scripted conversations, not here.",
+  "sentences": [
+    {
+      "sentence": "Can you show me a video about how sushi is made?",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "asks to be shown a video"
+    },
+    {
+      "sentence": "Show me a video of a traditional tea ceremony.",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "asks to be shown a video"
+    },
+    {
+      "sentence": "Could you show me how to make pho?",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "asks to be shown how something is done"
+    },
+    {
+      "sentence": "I want to see a video about the northern lights.",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "says they want to see a video"
+    },
+    {
+      "sentence": "I'd like to see a short clip of street food in Bangkok.",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "says they want to see a clip"
+    },
+    {
+      "sentence": "Can you find a YouTube video about learning guitar?",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "asks for a YouTube video"
+    },
+    {
+      "sentence": "Do you have a video about how airplanes fly?",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "asks whether there is a video"
+    },
+    {
+      "sentence": "Please show me a video about Ha Long Bay.",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "asks to be shown a video"
+    },
+    {
+      "sentence": "I want to watch a video about how bread is baked.",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "says they want to watch a video"
+    },
+    {
+      "sentence": "Is there a video that shows how to tie a tie?",
+      "wants": true,
+      "language": "en",
+      "kind": "direct",
+      "note": "asks whether a video exists"
+    },
+    {
+      "sentence": "I wonder what it looks like when people make pho.",
+      "wants": true,
+      "language": "en",
+      "kind": "implied",
+      "note": "wonders how something looks, no request"
+    },
+    {
+      "sentence": "I have never seen how glass is made. I'd love to see it.",
+      "wants": true,
+      "language": "en",
+      "kind": "implied",
+      "note": "wants to see a process"
+    },
+    {
+      "sentence": "I am curious what a sumo match actually looks like.",
+      "wants": true,
+      "language": "en",
+      "kind": "implied",
+      "note": "curious how something looks"
+    },
+    {
+      "sentence": "I can't imagine how they build a skyscraper, it must be amazing to watch.",
+      "wants": true,
+      "language": "en",
+      "kind": "implied",
+      "note": "wants to see a process, says so indirectly"
+    },
+    {
+      "sentence": "I wish I could see how a volcano erupts.",
+      "wants": true,
+      "language": "en",
+      "kind": "implied",
+      "note": "wishes to see something"
+    },
+    {
+      "sentence": "Cho mình xem video về cách làm sushi nhé.",
+      "wants": true,
+      "language": "vi",
+      "kind": "implied",
+      "note": "Vietnamese request for a video"
+    },
+    {
+      "sentence": "Tôi muốn xem một đoạn video về vịnh Hạ Long.",
+      "wants": true,
+      "language": "vi",
+      "kind": "implied",
+      "note": "Vietnamese: wants to see a video"
+    },
+    {
+      "sentence": "Can you show me video về cách pha cà phê trứng?",
+      "wants": true,
+      "language": "mixed",
+      "kind": "implied",
+      "note": "mixed English and Vietnamese request"
+    },
+    {
+      "sentence": "I like pho.",
+      "wants": false,
+      "language": "en",
+      "kind": "ordinary",
+      "note": "a preference, nothing to see"
+    },
+    {
+      "sentence": "My favourite food is sushi.",
+      "wants": false,
+      "language": "en",
+      "kind": "ordinary",
+      "note": "a preference"
+    },
+    {
+      "sentence": "Yesterday I went to the cinema with my friends.",
+      "wants": false,
+      "language": "en",
+      "kind": "ordinary",
+      "note": "a memory that mentions films"
+    },
+    {
+      "sentence": "We learned how bread is baked at school.",
+      "wants": false,
+      "language": "en",
+      "kind": "ordinary",
+      "note": "a fact about the past"
+    },
+    {
+      "sentence": "I watched a video about cats yesterday.",
+      "wants": false,
+      "language": "en",
+      "kind": "mention",
+      "note": "mentions a video already seen"
+    },
+    {
+      "sentence": "My brother makes videos for YouTube.",
+      "wants": false,
+      "language": "en",
+      "kind": "mention",
+      "note": "mentions YouTube, asks for nothing"
+    },
+    {
+      "sentence": "I watch YouTube every night before bed.",
+      "wants": false,
+      "language": "en",
+      "kind": "mention",
+      "note": "habit that mentions YouTube"
+    },
+    {
+      "sentence": "I think films are better than books.",
+      "wants": false,
+      "language": "en",
+      "kind": "mention",
+      "note": "opinion about films"
+    },
+    {
+      "sentence": "I don't have time to watch videos these days.",
+      "wants": false,
+      "language": "en",
+      "kind": "mention",
+      "note": "says they do not want videos now"
+    },
+    {
+      "sentence": "I remember the video my teacher showed us last week.",
+      "wants": false,
+      "language": "en",
+      "kind": "mention",
+      "note": "memory of a video"
+    },
+    {
+      "sentence": "Hôm qua mình xem một video hài trên YouTube.",
+      "wants": false,
+      "language": "vi",
+      "kind": "mention",
+      "note": "Vietnamese: watched a video yesterday"
+    },
+    {
+      "sentence": "I love xem phim với gia đình vào cuối tuần.",
+      "wants": false,
+      "language": "mixed",
+      "kind": "ordinary",
+      "note": "mixed: a habit, no request"
+    }
+  ]
+}

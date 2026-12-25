@@ -1,0 +1,635 @@
+{
+  "description": "Keyed sentences for measuring the accuracy of corrections (feature 012, SC-001): 50 with one planted grammar or wording mistake and every accepted correction, 50 correct. Levels A1-B2.",
+  "sentences": [
+    {
+      "sentence": "I am go to school every day.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I go to school every day.", "I am going to school every day."],
+      "level": "A1"
+    },
+    {
+      "sentence": "She have a red bag.",
+      "kind": "grammar",
+      "acceptedCorrections": ["She has a red bag."],
+      "level": "A1"
+    },
+    {
+      "sentence": "He are my brother.",
+      "kind": "grammar",
+      "acceptedCorrections": ["He is my brother."],
+      "level": "A1"
+    },
+    {
+      "sentence": "We is happy today.",
+      "kind": "grammar",
+      "acceptedCorrections": ["We are happy today."],
+      "level": "A1"
+    },
+    {
+      "sentence": "I like apple.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I like apples.", "I like an apple."],
+      "level": "A1"
+    },
+    {
+      "sentence": "There is three books on the table.",
+      "kind": "grammar",
+      "acceptedCorrections": ["There are three books on the table."],
+      "level": "A1"
+    },
+    {
+      "sentence": "My mother work in a hospital.",
+      "kind": "grammar",
+      "acceptedCorrections": ["My mother works in a hospital."],
+      "level": "A1"
+    },
+    {
+      "sentence": "I can to swim very well.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I can swim very well."],
+      "level": "A1"
+    },
+    {
+      "sentence": "Tom and Anna is friends.",
+      "kind": "grammar",
+      "acceptedCorrections": ["Tom and Anna are friends."],
+      "level": "A1"
+    },
+    {
+      "sentence": "I make my homework after dinner.",
+      "kind": "wording",
+      "acceptedCorrections": ["I do my homework after dinner."],
+      "level": "A1"
+    },
+    {
+      "sentence": "She is very beautifully.",
+      "kind": "wording",
+      "acceptedCorrections": ["She is very beautiful."],
+      "level": "A1"
+    },
+    {
+      "sentence": "I am agree with you.",
+      "kind": "wording",
+      "acceptedCorrections": ["I agree with you."],
+      "level": "A1"
+    },
+    {
+      "sentence": "Please open the light.",
+      "kind": "wording",
+      "acceptedCorrections": ["Please turn on the light.", "Please switch on the light."],
+      "level": "A1"
+    },
+    {
+      "sentence": "Yesterday I go to the supermarket.",
+      "kind": "grammar",
+      "acceptedCorrections": ["Yesterday I went to the supermarket."],
+      "level": "A2"
+    },
+    {
+      "sentence": "She don't like coffee.",
+      "kind": "grammar",
+      "acceptedCorrections": ["She doesn't like coffee.", "She does not like coffee."],
+      "level": "A2"
+    },
+    {
+      "sentence": "I am more taller than my brother.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I am taller than my brother."],
+      "level": "A2"
+    },
+    {
+      "sentence": "He didn't went to school today.",
+      "kind": "grammar",
+      "acceptedCorrections": ["He didn't go to school today.", "He did not go to school today."],
+      "level": "A2"
+    },
+    {
+      "sentence": "I have seen him yesterday.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I saw him yesterday."],
+      "level": "A2"
+    },
+    {
+      "sentence": "She is the most tall girl in my class.",
+      "kind": "grammar",
+      "acceptedCorrections": ["She is the tallest girl in my class."],
+      "level": "A2"
+    },
+    {
+      "sentence": "I will to call you tomorrow.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I will call you tomorrow."],
+      "level": "A2"
+    },
+    {
+      "sentence": "They was playing football in the park.",
+      "kind": "grammar",
+      "acceptedCorrections": ["They were playing football in the park."],
+      "level": "A2"
+    },
+    {
+      "sentence": "I bought a informative book at the market.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I bought an informative book at the market."],
+      "level": "A2"
+    },
+    {
+      "sentence": "I am very interesting in music.",
+      "kind": "wording",
+      "acceptedCorrections": ["I am very interested in music."],
+      "level": "A2"
+    },
+    {
+      "sentence": "I am boring in this lesson.",
+      "kind": "wording",
+      "acceptedCorrections": ["I am bored in this lesson.", "I am bored in this class."],
+      "level": "A2"
+    },
+    {
+      "sentence": "We went to the beach for spending the weekend.",
+      "kind": "wording",
+      "acceptedCorrections": ["We went to the beach to spend the weekend."],
+      "level": "A2"
+    },
+    {
+      "sentence": "Can you borrow me your pen?",
+      "kind": "wording",
+      "acceptedCorrections": ["Can you lend me your pen?", "Can I borrow your pen?"],
+      "level": "A2"
+    },
+    {
+      "sentence": "I look forward to meet you.",
+      "kind": "wording",
+      "acceptedCorrections": ["I look forward to meeting you."],
+      "level": "A2"
+    },
+    {
+      "sentence": "I have been to Da Lat last summer.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I went to Da Lat last summer.", "I was in Da Lat last summer."],
+      "level": "B1"
+    },
+    {
+      "sentence": "I am living in Ho Chi Minh City since 2015.",
+      "kind": "grammar",
+      "acceptedCorrections": [
+        "I have lived in Ho Chi Minh City since 2015.",
+        "I have been living in Ho Chi Minh City since 2015."
+      ],
+      "level": "B1"
+    },
+    {
+      "sentence": "If I will have time, I will visit you.",
+      "kind": "grammar",
+      "acceptedCorrections": ["If I have time, I will visit you."],
+      "level": "B1"
+    },
+    {
+      "sentence": "She suggested me to take a taxi.",
+      "kind": "grammar",
+      "acceptedCorrections": [
+        "She suggested that I take a taxi.",
+        "She suggested I take a taxi.",
+        "She suggested taking a taxi."
+      ],
+      "level": "B1"
+    },
+    {
+      "sentence": "I wish I can speak English better.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I wish I could speak English better."],
+      "level": "B1"
+    },
+    {
+      "sentence": "He asked me where was the station.",
+      "kind": "grammar",
+      "acceptedCorrections": ["He asked me where the station was."],
+      "level": "B1"
+    },
+    {
+      "sentence": "The news are very surprising.",
+      "kind": "grammar",
+      "acceptedCorrections": ["The news is very surprising."],
+      "level": "B1"
+    },
+    {
+      "sentence": "I enjoy to watch films at night.",
+      "kind": "grammar",
+      "acceptedCorrections": ["I enjoy watching films at night."],
+      "level": "B1"
+    },
+    {
+      "sentence": "Despite of the rain, we went out.",
+      "kind": "grammar",
+      "acceptedCorrections": [
+        "Despite the rain, we went out.",
+        "In spite of the rain, we went out."
+      ],
+      "level": "B1"
+    },
+    {
+      "sentence": "I didn't see nobody at the party.",
+      "kind": "grammar",
+      "acceptedCorrections": [
+        "I didn't see anybody at the party.",
+        "I didn't see anyone at the party.",
+        "I saw nobody at the party."
+      ],
+      "level": "B1"
+    },
+    {
+      "sentence": "He explained me how to use the machine.",
+      "kind": "wording",
+      "acceptedCorrections": [
+        "He explained to me how to use the machine.",
+        "He explained how to use the machine to me."
+      ],
+      "level": "B1"
+    },
+    {
+      "sentence": "I have a lot of informations about this city.",
+      "kind": "wording",
+      "acceptedCorrections": ["I have a lot of information about this city."],
+      "level": "B1"
+    },
+    {
+      "sentence": "The teacher gave us many advices.",
+      "kind": "wording",
+      "acceptedCorrections": [
+        "The teacher gave us a lot of advice.",
+        "The teacher gave us much advice."
+      ],
+      "level": "B1"
+    },
+    {
+      "sentence": "I am working as a part-time since last year.",
+      "kind": "wording",
+      "acceptedCorrections": [
+        "I have been working part-time since last year.",
+        "I have been working as a part-timer since last year."
+      ],
+      "level": "B1"
+    },
+    {
+      "sentence": "Hardly I had arrived when it started to rain heavily.",
+      "kind": "grammar",
+      "acceptedCorrections": ["Hardly had I arrived when it started to rain heavily."],
+      "level": "B2"
+    },
+    {
+      "sentence": "If I would have known, I would have told you.",
+      "kind": "grammar",
+      "acceptedCorrections": ["If I had known, I would have told you."],
+      "level": "B2"
+    },
+    {
+      "sentence": "Not only he is smart, but he is also kind.",
+      "kind": "grammar",
+      "acceptedCorrections": ["Not only is he smart, but he is also kind."],
+      "level": "B2"
+    },
+    {
+      "sentence": "The more I practise, the better I am becoming it.",
+      "kind": "grammar",
+      "acceptedCorrections": ["The more I practise, the better I become."],
+      "level": "B2"
+    },
+    {
+      "sentence": "She made a big progress in her speaking this year.",
+      "kind": "wording",
+      "acceptedCorrections": [
+        "She made great progress in her speaking this year.",
+        "She made a lot of progress in her speaking this year.",
+        "She made big progress in her speaking this year."
+      ],
+      "level": "B2"
+    },
+    {
+      "sentence": "I am looking forward to hear from you as soon as possible.",
+      "kind": "wording",
+      "acceptedCorrections": ["I am looking forward to hearing from you as soon as possible."],
+      "level": "B2"
+    },
+    {
+      "sentence": "He insisted to pay for the whole dinner.",
+      "kind": "wording",
+      "acceptedCorrections": ["He insisted on paying for the whole dinner."],
+      "level": "B2"
+    },
+    {
+      "sentence": "We discussed about the budget for next year.",
+      "kind": "wording",
+      "acceptedCorrections": ["We discussed the budget for next year."],
+      "level": "B2"
+    },
+    {
+      "sentence": "He has a deep knowledge in physics.",
+      "kind": "wording",
+      "acceptedCorrections": [
+        "He has a deep knowledge of physics.",
+        "He has deep knowledge of physics."
+      ],
+      "level": "B2"
+    },
+    {
+      "sentence": "I like football.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "My name is Lan.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "She has two brothers.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "We are in the kitchen.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "I go to school by bike.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "He likes apples and bananas.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "There are three cats in the garden.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "Can you help me, please?",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "I do my homework after dinner.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "The weather is nice today.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "They live in Hanoi.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "I am not hungry.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A1"
+    },
+    {
+      "sentence": "Yesterday I went to the supermarket.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "She doesn't like coffee.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "My brother is taller than me.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "We are going to visit my grandmother on Sunday.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "I have never been to Japan.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "He didn't go to school today.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "Can I borrow your pen?",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "I am interested in music.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "They were playing football in the park.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "What time does the film start?",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "I usually get up at six o'clock.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "She bought an interesting book.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "A2"
+    },
+    {
+      "sentence": "I went to Da Lat last summer.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "I have lived in Ho Chi Minh City since 2015.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "If I have time, I will visit you.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "She suggested that I take a taxi.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "I wish I could speak English better.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "He asked me where the station was.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "The news is very surprising.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "I enjoy watching films at night.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "Despite the rain, we went out.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "He explained to me how to use the machine.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "I have a lot of information about this city.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "The teacher gave us a lot of advice.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "I have been working part-time since last year.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "I'm not sure whether she will come to the meeting.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B1"
+    },
+    {
+      "sentence": "If I had known, I would have told you.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "Not only is he smart, but he is also kind.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "She made great progress in her speaking this year.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "I am looking forward to hearing from you as soon as possible.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "He insisted on paying for the whole dinner.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "We discussed the budget for next year.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "Had I known about the delay, I would have taken an earlier train.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "The more I practise, the better I become.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "Although it was raining, they decided to go hiking.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "I'd rather stay at home than go out in this weather.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "She has been trying to learn the piano for years, but she still finds it difficult.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    },
+    {
+      "sentence": "Hardly had I arrived when it started to rain heavily.",
+      "kind": "none",
+      "acceptedCorrections": [],
+      "level": "B2"
+    }
+  ]
+}
