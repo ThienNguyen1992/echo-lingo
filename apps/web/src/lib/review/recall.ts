@@ -31,11 +31,6 @@ export interface RecallCheckResult {
   suggestedRating: RecallRating;
 }
 
-/** True when the learner types an answer; false for pronunciation cards (R4, FR-010). */
-export function needsTyping(card: Pick<RecallCardInput, 'group'>): boolean {
-  return card.group !== 'pronunciation';
-}
-
 /** Maps a stored card to front cue, expected recall target, and English speech text (R4). */
 export function describeCard(card: RecallCardInput): RecallPromptSpec {
   if (card.group === 'pronunciation') {

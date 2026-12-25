@@ -9,7 +9,6 @@ import { z } from 'zod';
 export const ACCOUNT_ERROR_CODES = {
   ACCOUNT_CONFIRMATION_INVALID: 'ACCOUNT_CONFIRMATION_INVALID',
 } as const;
-export type AccountErrorCode = (typeof ACCOUNT_ERROR_CODES)[keyof typeof ACCOUNT_ERROR_CODES];
 
 /** Bounds of the typed confirmation (data-model.md DeleteAccountRequest). */
 export const ACCOUNT_CONFIRMATION_LIMITS = {

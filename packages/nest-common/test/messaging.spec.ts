@@ -7,7 +7,6 @@ import { RABBIT_HANDLER } from '@golevelup/nestjs-rabbitmq';
 import type { ClsService } from 'nestjs-cls';
 
 import { EventPublisher, EventSubscriber } from '../src/messaging/messaging.module';
-import { handleOnce, InMemoryProcessedEventStore } from '../src/messaging/processed-events';
 
 const PAYLOAD = {
   userId: '7d0e8c1e-3d7b-4d7a-9a55-0c2b9a1f6b10',
@@ -117,18 +116,5 @@ describe('@EventSubscriber', () => {
       /Expected session.ended/,
     );
     expect(consumer.received).toEqual([]);
-  });
-});
-
-describe('handleOnce (idempotent consumers)', () => {
-  it('runs the handler once per eventId', async () => {
-    const store = new InMemoryProcessedEventStore();
-    const { publisher: events } = publisher();
-    const envelope = await events.publish(ROUTING_KEYS.SESSION_ENDED, PAYLOAD);
-    const handler = jest.fn();
-
-    expect(await handleOnce(store, envelope, handler)).toBe('processed');
-    expect(await handleOnce(store, envelope, handler)).toBe('duplicate');
-    expect(handler).toHaveBeenCalledTimes(1);
   });
 });

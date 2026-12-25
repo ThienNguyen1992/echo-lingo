@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addAttempt, emptyAttempts, stepIndex, toRecord } from './attempts.ts';
+import { addAttempt, emptyAttempts, toRecord } from './attempts.ts';
 
 const scored = (overall, quality = 'ok') => ({ quality, overall });
 
@@ -38,12 +38,4 @@ test('a new visit starts with an empty list, whatever happened before', () => {
   addAttempt(emptyAttempts(), 'th-sounds-01', scored(80));
   assert.deepEqual(emptyAttempts(), []);
   assert.notEqual(emptyAttempts(), emptyAttempts()); // never a shared list
-});
-
-test('previous and next stay inside the group', () => {
-  assert.equal(stepIndex(0, -1, 6), 0);
-  assert.equal(stepIndex(5, 1, 6), 5);
-  assert.equal(stepIndex(2, 1, 6), 3);
-  assert.equal(stepIndex(2, -1, 6), 1);
-  assert.equal(stepIndex(0, 1, 0), 0);
 });

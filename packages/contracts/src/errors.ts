@@ -12,7 +12,6 @@ export const ERROR_CODES = {
   UPSTREAM_TIMEOUT: 'UPSTREAM_TIMEOUT',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
-export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
 /** data-model.md ErrorResponse — uniform error body; never contains stack traces (FR-009). */
 export const ErrorResponse = z.strictObject({

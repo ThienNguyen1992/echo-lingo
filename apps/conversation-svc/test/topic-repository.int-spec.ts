@@ -172,18 +172,23 @@ describe('topic repositories on PostgreSQL', () => {
     );
   });
 
-  it('records generation attempts and queries attempts within the 24 h window oldest first', async () => {
+  it('counts only the attempts inside the window and gives the oldest of them when full', async () => {
     const userId = randomUUID();
     const oldAttempt = new Date('2026-12-10T08:00:00.000Z');
     const firstRecent = new Date('2026-12-12T08:00:00.000Z');
     const secondRecent = new Date('2026-12-12T09:30:00.000Z');
     try {
-      await generations.recordAttempt(userId, oldAttempt);
-      await generations.recordAttempt(userId, secondRecent);
-      await generations.recordAttempt(userId, firstRecent);
+      await prisma.topicGeneration.createMany({
+        data: [oldAttempt, secondRecent, firstRecent].map((createdAt) => ({ userId, createdAt })),
+      });
+      const now = new Date('2026-12-12T10:00:00.000Z');
+      const since = new Date('2026-12-11T09:30:00.000Z');
 
-      const recent = await generations.recentAttempts(userId, new Date('2026-12-11T09:30:00.000Z'));
-      expect(recent).toEqual([firstRecent, secondRecent]);
+      expect(await generations.tryRecordAttempt(userId, now, since, 2)).toEqual({
+        recorded: false,
+        oldest: firstRecent,
+      });
+      expect(await generations.tryRecordAttempt(userId, now, since, 3)).toEqual({ recorded: true });
     } finally {
       await prisma.topicGeneration.deleteMany({ where: { userId } });
     }
@@ -200,7 +205,7 @@ describe('topic repositories on PostgreSQL', () => {
       expect(outcomes.filter((o) => o.recorded)).toHaveLength(3);
       const blocked = outcomes.find((o) => !o.recorded);
       expect(blocked).toEqual({ recorded: false, oldest: now });
-      expect(await generations.recentAttempts(userId, since)).toHaveLength(3);
+      expect(await prisma.topicGeneration.count({ where: { userId } })).toBe(3);
     } finally {
       await prisma.topicGeneration.deleteMany({ where: { userId } });
     }

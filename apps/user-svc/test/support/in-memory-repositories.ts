@@ -157,10 +157,6 @@ export class InMemoryUserRepository extends UserRepository {
     return Promise.resolve(this.patch(id, { passwordHash, passwordChangedAt: at }));
   }
 
-  markEmailVerified(id: string) {
-    return Promise.resolve(this.patch(id, { emailVerified: true }));
-  }
-
   deleteWithEvent(id: string, event: OutboxEventToStore) {
     const { store } = this;
     if (!store.users.has(id)) return Promise.reject(new Error(`no user ${id}`));
@@ -200,10 +196,6 @@ export class InMemoryOutboxRepository extends OutboxRepository {
 export class InMemoryProfileRepository extends ProfileRepository {
   constructor(private readonly store: InMemoryStore) {
     super();
-  }
-
-  findByUserId(userId: string) {
-    return Promise.resolve(this.store.profiles.get(userId) ?? null);
   }
 
   update(userId: string, changes: ProfileChanges) {
@@ -281,10 +273,6 @@ export class InMemoryIdentityRepository extends IdentityRepository {
       (i) => i.provider === provider && i.providerSubject === providerSubject,
     );
     return Promise.resolve(found ?? null);
-  }
-
-  findByUser(userId: string) {
-    return Promise.resolve([...this.store.identities.values()].filter((i) => i.userId === userId));
   }
 
   link(identity: NewIdentity) {

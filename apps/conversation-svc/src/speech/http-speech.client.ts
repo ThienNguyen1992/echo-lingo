@@ -1,10 +1,9 @@
-import { SttResult, Voice } from '@echo-lingo/contracts';
+import { SttResult } from '@echo-lingo/contracts';
 import type { TtsRequest } from '@echo-lingo/contracts';
 import { APP_CONFIG, ApiException, HTTP_CLIENT } from '@echo-lingo/nest-common';
 import type { HttpClient, HttpRequest } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type CircuitBreaker from 'opossum';
-import { z } from 'zod';
 
 import type { ConversationConfig } from '../config/env.schema';
 
@@ -100,14 +99,6 @@ export class HttpSpeechClient extends SpeechClient {
       if (!signal?.aborted) this.logFailure('tts', error);
       return null;
     }
-  }
-
-  async voices(): Promise<Voice[]> {
-    const response = await this.http.send({ method: 'GET', url: this.url('/voices') });
-    if (!response.ok) {
-      throw new ApiException(503, 'UPSTREAM_UNAVAILABLE', 'The voices are not available');
-    }
-    return z.array(Voice).parse(await response.json());
   }
 
   private url(path: string): URL {

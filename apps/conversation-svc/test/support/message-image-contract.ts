@@ -152,28 +152,6 @@ function sessionReadsContract(fixtureOf: () => ImageFixture): void {
     });
     expect(await repository.seenOfSession(randomUUID())).toEqual([]);
   });
-
-  it('gives the stock pictures of the newest partner message that has some', async () => {
-    const { repository, session } = fixtureOf();
-    const { sessionId, message } = await session();
-    expect(await repository.latestWithStock(sessionId)).toEqual([]);
-    const old = await message();
-    const newer = await message();
-    await message();
-    await repository.saveAll([stock(old, 0, 'old')]);
-    await repository.saveAll([stock(newer, 1, 'n1'), stock(newer, 0, 'n0')]);
-    const latest = await repository.latestWithStock(sessionId);
-    expect(latest.map((row) => row.providerImageId)).toEqual(['n0', 'n1']);
-  });
-
-  it('does not count an upload as stock', async () => {
-    const { repository, session } = fixtureOf();
-    const { sessionId, message } = await session();
-    await repository.saveAll([
-      { kind: 'upload', messageId: await message('learner'), position: 0 },
-    ]);
-    expect(await repository.latestWithStock(sessionId)).toEqual([]);
-  });
 }
 
 /** What the repository refuses and what it cuts (the same as the database's checks). */

@@ -3,7 +3,8 @@
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
 > Cập nhật lần cuối: **2026-12-25**, sau khi chạy converge 012 và sửa cả 7 việc: thẻ sửa lỗi ra sớm, lỗi vẫn
-> được lưu khi ngắt lời, đo lại bằng Gemini thật thì SC-003 của 012 và SC-005 của 016 đều đạt.
+> được lưu khi ngắt lời, đo lại bằng Gemini thật thì SC-003 của 012 và SC-005 của 016 đều đạt. Cùng ngày xoá
+> khoảng 550 dòng code không ai dùng (R-030 trong `docs/refactoring-log.md`).
 
 ## Tổng quan
 
@@ -20,7 +21,7 @@
 | [009 avatar-virtual-mc](009-avatar-virtual-mc.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 5 / 5 | 41 / 43 | 🟡 phase 1 (`7ca7696`), phase 2 (`5543ef1`), phase 3 (`2449993`), phase 4 (`bfc51c9`) và phase 5 (`6b53cf1`) đã push 2026-12-21; đã chạy tay quickstart 2026-12-22; còn T041, T043 của owner |
 | [010 session-feedback](010-session-feedback.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ analyze ✅ | 7 / 7 | 74 / 76 | 🟡 phase 1–7 (`904c9f0`, `dc9859d`, `75bf0ce`, `47096e7`, `772f83f`, `dcff354`, `7fd213c`) đã push 2026-12-19; T070, T072 đo xong 2026-12-24; còn T071, T073 cần owner; nhánh gộp cũ `feature-10-session-feedback` đã push |
 | [011 vocab-review-fsrs](011-vocab-review-fsrs.md) (tuỳ chọn) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 4 / 4 | 25 / 27 | 🟡 phase 1–4 (`72f4da1`, `57cfbfd`, `2888971`, `44d7620`) đã push 2026-12-20; còn T026–T027 cần owner |
-| [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 10 / 10 | 72 / 72 | 🟡 phase 1–9 đã push; phase 10 (converge 2026-12-25: 7 việc, đã sửa hết) đã commit trên `final`, chưa push; SC-001, SC-003 đạt bằng Gemini thật; còn SC-009 cần người dùng thử |
+| [012 correction-modes](012-correction-modes.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 10 / 10 | 72 / 72 | 🟡 phase 1–9 đã push; phase 10 (converge 2026-12-25: 7 việc, đã sửa hết) đã push trên `final` (`9fb5289`); SC-001, SC-003 đạt bằng Gemini thật; còn SC-009 cần người dùng thử |
 | [013 custom-topic-documents](013-custom-topic-documents.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 3 / 3 | 18 / 19 | 🟡 phase 1–3 (`50c84aa`, `4cc2dfc`, `90da993`) đã push 2026-12-20; T018 đo xong 2026-12-24; còn T019 cần owner |
 | [014 weakness-practice](014-weakness-practice.md) | specify ✅ clarify ✅ (2 câu) plan ✅ tasks ✅ analyze ✅ | 4 / 4 | 33 / 34 | 🟡 phase 1 (`2f8695d`), phase 2 (`c83b0aa`), phase 3 (`8405ab2`), phase 4 (`8b610a1`) đã push 2026-12-22; đã chạy tay quickstart; T033 xong 2026-12-24; còn T034 của owner |
 | [015 account-deletion](015-account-deletion.md) | specify ✅ clarify ✅ plan ✅ tasks ✅ | 3 / 3 | 18 / 19 | 🟡 3 phase đã push 2026-12-20 (`ea2b14d`, `04aed09`, `7bed43f`); T018 xong 2026-12-22; còn T019 của owner |

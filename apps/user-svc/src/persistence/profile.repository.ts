@@ -22,7 +22,6 @@ export type ProfileChanges = Partial<
 
 /** Repository pattern for data-model.md Profile (1:1 with User). */
 export abstract class ProfileRepository {
-  abstract findByUserId(userId: string): Promise<ProfileRecord | null>;
   abstract update(userId: string, changes: ProfileChanges): Promise<ProfileRecord>;
 }
 
@@ -31,10 +30,6 @@ export abstract class ProfileRepository {
 export class PrismaProfileRepository extends ProfileRepository {
   constructor(private readonly prisma: PrismaService) {
     super();
-  }
-
-  findByUserId(userId: string): Promise<ProfileRecord | null> {
-    return this.prisma.profile.findUnique({ where: { userId } });
   }
 
   update(userId: string, changes: ProfileChanges): Promise<ProfileRecord> {

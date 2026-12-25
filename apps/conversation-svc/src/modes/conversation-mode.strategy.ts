@@ -73,9 +73,4 @@ export abstract class ConversationModeStrategy {
   partnerRole(_scenario?: TopicSnapshot['scenario']): PartnerRole {
     return 'tutor';
   }
-
-  /** Model tools the mode allows (video, image… in later features). */
-  enabledTools(): readonly string[] {
-    return [];
-  }
 }

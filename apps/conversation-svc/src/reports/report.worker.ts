@@ -2,12 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { createEnvelope, ROUTING_KEYS } from '@echo-lingo/contracts';
 import type { EventEnvelope, ReportFailureKind } from '@echo-lingo/contracts';
-import type { ProcessedEventStore } from '@echo-lingo/nest-common/messaging';
-import {
-  EventSubscriber,
-  InMemoryProcessedEventStore,
-  OutboxRelay,
-} from '@echo-lingo/nest-common/messaging';
+import { EventSubscriber, OutboxRelay } from '@echo-lingo/nest-common/messaging';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
 import { LlmError } from '../llm/llm-provider';
@@ -33,8 +28,6 @@ export interface ReportWorkerOptions {
   maxRetries: number;
   /** Delay between transient retries (ms). */
   retryDelayMs: number;
-  /** Tracks handled `eventId` deliveries across in-memory retries / redeliveries. */
-  processedEvents?: ProcessedEventStore;
 }
 
 const DEFAULT_OPTIONS: ReportWorkerOptions = {
@@ -52,7 +45,6 @@ const DEFAULT_OPTIONS: ReportWorkerOptions = {
 export class ReportWorker {
   private readonly logger = new Logger(ReportWorker.name);
   private readonly options: ReportWorkerOptions;
-  private readonly processed: ProcessedEventStore;
 
   constructor(
     private readonly sessions: SessionRepository,
@@ -64,7 +56,6 @@ export class ReportWorker {
     @Optional() @Inject(REPORT_WORKER_OPTIONS) options: Partial<ReportWorkerOptions> = {},
   ) {
     this.options = { ...DEFAULT_OPTIONS, ...options };
-    this.processed = options.processedEvents ?? new InMemoryProcessedEventStore();
   }
 
   @EventSubscriber({ type: ROUTING_KEYS.SESSION_ENDED, queue: REPORT_QUEUE })
@@ -110,7 +101,6 @@ export class ReportWorker {
       await this.endAsUnavailable(sessionId, error);
       throw error;
     }
-    await this.processed.markProcessed(envelope.eventId, envelope.type);
     if (saved) void this.relay.kick();
   }
 

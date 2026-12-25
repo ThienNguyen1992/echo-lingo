@@ -21,7 +21,7 @@
 | 07 | US4: Ưu tiên chính xác (tối đa 3 thẻ, dòng "còn N lỗi đã lưu") | T045–T048 | `feature-12-correction-modes-phase-07-us4-accuracy` | `1b09fa7` | 🟢 đã push |
 | 08 | US6: "Nói lại" (chấm câu đã sửa) | T049–T053, T055–T056 (T054 xong 2026-12-22) | `feature-12-correction-modes-phase-08-us6-say-again` | `127a13f` | 🟢 đã push |
 | 09 | Hoàn thiện: bộ 100 câu, script đo, ADR, smoke | T057–T065 (T058, T059 đo 2026-12-24; T065 converge 2026-12-25) | `feature-12-correction-modes-phase-09-polish` | `058a821` | 🟢 đã push |
-| 10 | Converge: lưu lỗi khi ngắt lời, thẻ ra sớm, giới hạn chờ | T066–T072 | `final` | (commit này) | 🟡 đã commit, chưa push |
+| 10 | Converge: lưu lỗi khi ngắt lời, thẻ ra sớm, giới hạn chờ | T066–T072 | `final` | `9fb5289` | 🟢 đã push |
 
 ## Phase 1 — Setup 🟡 (T001–T004)
 

@@ -31,7 +31,6 @@ export const DOCUMENT_ERROR_CODES = {
   DOCUMENT_PERSONAL_DATA: 'DOCUMENT_PERSONAL_DATA',
   DOCUMENT_MISSING: 'DOCUMENT_MISSING',
 } as const;
-export type DocumentErrorCode = (typeof DOCUMENT_ERROR_CODES)[keyof typeof DOCUMENT_ERROR_CODES];
 
 // eslint-disable-next-line no-control-regex
 const NoControlChars = /^[^\u0000-\u001f\u007f]*$/;

@@ -151,7 +151,6 @@ export const AUTH_ERROR_CODES = {
   GOOGLE_EMAIL_UNVERIFIED: 'GOOGLE_EMAIL_UNVERIFIED',
   GOOGLE_IDENTITY_CONFLICT: 'GOOGLE_IDENTITY_CONFLICT',
 } as const;
-export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[keyof typeof AUTH_ERROR_CODES];
 
 /**
  * Google sign-in (contracts/auth-api.md): user-svc ends the round trip with a redirect to the web

@@ -76,8 +76,8 @@ function rejectToDeadLetter(channel: Channel, message: ConsumeMessage): void {
  * Method decorator for event consumers. It declares the consumer's own durable queue with the
  * dead-letter exchange, validates every message with the shared contract and calls the method
  * with the typed envelope. A message that fails validation, or whose handler throws, is
- * dead-lettered instead of being retried forever. Handlers must be idempotent by `eventId`
- * (see `processed-events.ts`): delivery is at least once.
+ * dead-lettered instead of being retried forever. Handlers must be idempotent: delivery is at least
+ * once.
  */
 export function EventSubscriber({ type, queue }: EventSubscriberOptions): MethodDecorator {
   return (target, key, descriptor: PropertyDescriptor) => {

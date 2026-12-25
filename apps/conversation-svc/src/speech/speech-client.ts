@@ -1,4 +1,4 @@
-import type { SttResult, TtsRequest, Voice } from '@echo-lingo/contracts';
+import type { SttResult, TtsRequest } from '@echo-lingo/contracts';
 
 /** Speech of one sentence as speech-svc made it (opus in Ogg). */
 export interface SynthesizedSpeech {
@@ -32,7 +32,4 @@ export abstract class SpeechClient {
     request: TtsRequest,
     options?: SpeechCallOptions,
   ): Promise<SynthesizedSpeech | null>;
-
-  /** The voices a learner can pick. */
-  abstract voices(): Promise<Voice[]>;
 }

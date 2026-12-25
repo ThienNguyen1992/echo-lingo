@@ -163,8 +163,6 @@ export abstract class MessageImageRepository {
   abstract cardsOfMessages(messageIds: string[]): Promise<Map<string, MessageImageRecord[]>>;
   /** Every stock photo of the session as `(provider, providerImageId)`: the photos already seen. */
   abstract seenOfSession(sessionId: string): Promise<SeenImage[]>;
-  /** The stock rows of the newest partner message of the session that has some, by position; empty when none. */
-  abstract latestWithStock(sessionId: string): Promise<MessageImageRecord[]>;
 }
 
 /** Adapter pattern: MessageImageRepository on the Prisma client. */
@@ -210,18 +208,5 @@ export class PrismaMessageImageRepository extends MessageImageRepository {
         ? [{ provider: row.provider as ImageProvider, providerImageId: row.providerImageId }]
         : [],
     );
-  }
-
-  async latestWithStock(sessionId: string): Promise<MessageImageRecord[]> {
-    const newest = await this.prisma.message.findFirst({
-      where: { sessionId, author: 'partner', images: { some: { kind: 'stock' } } },
-      orderBy: { seq: 'desc' },
-      select: { id: true },
-    });
-    if (!newest) return [];
-    return (await this.prisma.messageImage.findMany({
-      where: { messageId: newest.id, kind: 'stock' },
-      orderBy: { position: 'asc' },
-    })) as MessageImageRecord[];
   }
 }

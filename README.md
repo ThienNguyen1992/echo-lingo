@@ -187,7 +187,8 @@ uv run pytest packages/py-common/tests/test_contract_fixtures.py
 Events are published on the `english.events` topic exchange: `EventPublisher` /
 `@EventSubscriber` from `@echo-lingo/nest-common/messaging` (Nest) and
 `py_common.messaging.EventPublisher` (Python). A consumer that rejects a message sends it to
-`english.events.dead`; consumers must be idempotent by `eventId` (`handleOnce`).
+`english.events.dead`; consumers must be idempotent (user-svc stores each handled `eventId`, the report
+worker checks the stored report first).
 
 ## License
 

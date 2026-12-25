@@ -1,4 +1,4 @@
-import type { SttResult, TtsRequest, Voice } from '@echo-lingo/contracts';
+import type { SttResult, TtsRequest } from '@echo-lingo/contracts';
 import { ApiException } from '@echo-lingo/nest-common';
 
 import { SpeechClient } from './speech-client';
@@ -26,13 +26,6 @@ export class FakeSpeechClient extends SpeechClient {
   synthesisDelayMs: (text: string) => number = () => 0;
   /** True makes every speech request fail (speech-svc down). */
   failSynthesis = false;
-  /** Replaces the voices list. */
-  voiceList: Voice[] = [
-    { id: 'af_heart', name: 'Heart', gender: 'female' },
-    { id: 'am_michael', name: 'Michael', gender: 'male' },
-    { id: 'bf_emma', name: 'Emma', gender: 'female' },
-    { id: 'bm_george', name: 'George', gender: 'male' },
-  ];
 
   transcribe(audio: Uint8Array): Promise<SttResult> {
     this.transcribeCalls += 1;
@@ -67,10 +60,6 @@ export class FakeSpeechClient extends SpeechClient {
       mime: 'audio/ogg',
       durationMs: request.text.length * 60,
     };
-  }
-
-  voices(): Promise<Voice[]> {
-    return Promise.resolve(this.voiceList);
   }
 }
 

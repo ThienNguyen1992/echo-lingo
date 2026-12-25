@@ -191,9 +191,6 @@ export const SessionPage = z.object({
 });
 export type SessionPage = z.infer<typeof SessionPage>;
 
-/** `page` query of `GET /sessions`. */
-export const SessionPageQuery = z.object({ page: z.coerce.number().int().min(1).default(1) });
-
 /** Internal `POST /sessions/:id/turns` body (gateway → conversation-svc). */
 export const TurnRequest = z.strictObject({
   text: TurnText,

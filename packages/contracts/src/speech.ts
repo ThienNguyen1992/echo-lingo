@@ -11,8 +11,6 @@ import { SpeechRate, VoiceId } from './auth.js';
 /** A recording is at most 10 MB and 60 s; the client stops at 60 s and speech-svc checks again. */
 export const AUDIO_MAX_BYTES = 10 * 1024 * 1024;
 export const AUDIO_MAX_SECONDS = 60;
-/** The client drops anything shorter than 500 ms with a hint. */
-export const AUDIO_MIN_MS = 500;
 
 /** Browser MIME types accepted for a spoken turn (codec parameters such as `;codecs=opus` allowed). */
 export const AUDIO_MIME_TYPES = [

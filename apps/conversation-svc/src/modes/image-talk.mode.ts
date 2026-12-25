@@ -6,9 +6,6 @@ import { QUESTIONS_PER_STEP } from '../images/image-step';
 import { ConversationModeStrategy } from './conversation-mode.strategy';
 import type { ModeContext } from './conversation-mode.strategy';
 
-/** The first line of every step instruction; the fake model and the tests read the step from it. */
-export const STEP_LINE = /Image talk step (\d) of 4/;
-
 const STEP_NAMES: Readonly<Record<ImageStep, string>> = {
   1: 'Describe',
   2: 'Guess',

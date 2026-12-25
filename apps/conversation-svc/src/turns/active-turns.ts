@@ -27,15 +27,4 @@ export class ActiveTurns {
   finish(sessionId: string, controller: AbortController): void {
     if (this.running.get(sessionId) === controller) this.running.delete(sessionId);
   }
-
-  /** Stops the running reply of a session; false when none runs. */
-  cancel(sessionId: string): boolean {
-    const controller = this.running.get(sessionId);
-    controller?.abort();
-    return controller !== undefined;
-  }
-
-  isRunning(sessionId: string): boolean {
-    return this.running.has(sessionId);
-  }
 }

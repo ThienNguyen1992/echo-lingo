@@ -5,7 +5,6 @@
  */
 
 export type Rating = 'good' | 'understandable' | 'wrong' | 'missing';
-export type Quality = 'ok' | 'warning' | 'unusable';
 export type ScoreTone = 'good' | 'fair' | 'low';
 export type RatingIcon = 'check' | 'minus' | 'x' | 'ellipsis';
 
@@ -123,12 +122,6 @@ const ASSESS_DEFAULT = 'Chưa chấm được lúc này. Hãy thử lại.';
 export function assessErrorMessage(status: number, code?: string, message?: string): string {
   if (status === 400 && /longer than/.test(message ?? '')) return ASSESS_TOO_LONG;
   return (code && ASSESS_BY_CODE[code]) || ASSESS_BY_STATUS[status] || ASSESS_DEFAULT;
-}
-
-/** `3` → "0:03" for the recording timer. */
-export function clock(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
 export type PhoneStatus = 'ok' | 'wrong' | 'missing' | 'extra';

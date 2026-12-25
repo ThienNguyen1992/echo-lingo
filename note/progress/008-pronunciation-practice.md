@@ -243,7 +243,7 @@
 
 **Đã làm:**
 - Cài extra `engine`: `openpronounce` 1.1.0 (giấy phép AGPL-3.0-or-later) và torch bản CPU. Model tải về **ngoài repo**: `C:\Users\ad\models-tkpmnc` (`HF_HOME`, ~1,3 GB, chỉ một checkpoint `facebook/wav2vec2-lv-60-espeak-cv-ft`).
-- `scripts/spike-pronunciation.py` (T017): nạp engine, chấm clip, in thời gian và RAM đỉnh, ghi JSON thô ra thư mục ngoài repo.
+- Script thử engine (T017): nạp engine, chấm clip, in thời gian và RAM đỉnh. Đã xoá 2026-12-25 vì xong việc; đo lại bằng `scripts/measure-pronunciation.mjs`.
 - Kết quả spike (T018) nằm trong `specs/…/research.md` mục "Spike results" và `docs/adr/0013-pronunciation-engine.md`. Điểm chính: chấm **0,5–0,8 giây** mỗi câu, RAM đỉnh **1,8 GB**, nạp 14 giây (51 giây lần đầu có tải); `assess` nhận thẳng mảng float32 nên **không cần ghi file nào**; chế độ mặc định của engine gọi **gTTS của Google qua mạng** và nạp thêm checkpoint thứ hai, nên adapter luôn tắt (`acoustic=False, transcription=False, prosody=False`).
 - `OpenPronounceAssessor` (T019, T020): đổi kết quả engine sang `RawAssessment`. Độ tin cậy của từ lấy mức cao nhất trong từ và các âm sai của nó (engine cho từ *think* 0,006 dù /θ/ nghe thành /t/ 0,60); âm khác nhưng độ tin cậy dưới 0,5 coi là đúng; cao độ do service tự tính bằng pYIN (20 ms, có khoảng trống) vì `prosody.f0` của engine không có khoảng trống. Silence không gọi engine. Hàm "bản ghi im lặng" dùng chung với engine giả (`silent_assessment`).
 - Bỏ cài đặt `PRONUNCIATION_FAST` (không còn tác dụng).
@@ -257,7 +257,6 @@
 |---|---|---|---|
 | 3.1 | Adapter với kết quả engine thật đã rút gọn, không ghi file (FR-017) | `uv run --package pronunciation-svc --extra engine --extra test pytest apps/pronunciation-svc -q` | 345 passed, 4 skipped |
 | 3.2 | Engine thật trên 3 clip: clip sạch điểm cao nhất, từ "think" không `good`, im lặng là `unusable` | `$env:REAL_PRONUNCIATION='1'; $env:MODEL_CACHE_DIR='C:\Users\ad\models-tkpmnc'; $env:HF_HOME='C:\Users\ad\models-tkpmnc\hf'; uv run --package pronunciation-svc --extra engine --extra test pytest apps/pronunciation-svc/tests/test_openpronounce_real.py -q` | 4 passed |
-| 3.3 | Spike | `uv run --package pronunciation-svc --extra engine python scripts/spike-pronunciation.py --text "I think this is the right path." --out <thư mục ngoài repo> <clip.wav>` | thời gian ~0,5 giây/clip, RAM đỉnh ~1,8 GB |
 | 3.4 | Coverage | thêm `--cov=pronunciation_svc --cov-fail-under=70` vào 3.1 | 99 % |
 
 **Còn mở:** chưa thử với giọng người thật (SC-003, T090). Trên clip sạch tổng hợp, âm /z/ cuối của "is" bị nghe thành "không có" (độ tin cậy 0,83) nên một bản đọc sạch vẫn có thể ra một từ đỏ. Ngưỡng `RATING_YELLOW`/`RATING_RED` chưa chỉnh. Chưa build Docker image.

@@ -3,7 +3,6 @@ import { test } from 'node:test';
 
 import {
   assessErrorMessage,
-  clock,
   micProblemMessage,
   PHONE_MARK,
   phoneAriaLabel,
@@ -79,13 +78,6 @@ test('a refused microphone says how to allow it', () => {
   assert.match(micProblemMessage('denied'), /ổ khóa/);
   assert.match(micProblemMessage('no-device'), /Không tìm thấy micro/);
   assert.doesNotMatch(micProblemMessage('denied'), /gõ tin nhắn/, 'no chat advice on this page');
-});
-
-test('the recording timer is minutes and seconds', () => {
-  assert.equal(clock(0), '0:00');
-  assert.equal(clock(7.9), '0:07');
-  assert.equal(clock(65), '1:05');
-  assert.equal(clock(-3), '0:00');
 });
 
 test('every state of a sound has its own mark and word, so wrong sounds do not rely on colour', () => {

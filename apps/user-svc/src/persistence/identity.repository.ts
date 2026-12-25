@@ -40,7 +40,6 @@ export abstract class IdentityRepository {
     provider: AuthProvider,
     providerSubject: string,
   ): Promise<IdentityRecord | null>;
-  abstract findByUser(userId: string): Promise<IdentityRecord[]>;
   abstract link(identity: NewIdentity): Promise<IdentityRecord>;
   /**
    * research R5 step 3: user + profile + identity together. Throws EmailAlreadyUsedError when the
@@ -70,10 +69,6 @@ export class PrismaIdentityRepository extends IdentityRepository {
     return this.prisma.authIdentity.findUnique({
       where: { provider_providerSubject: { provider, providerSubject } },
     });
-  }
-
-  findByUser(userId: string): Promise<IdentityRecord[]> {
-    return this.prisma.authIdentity.findMany({ where: { userId }, orderBy: { linkedAt: 'asc' } });
   }
 
   link(identity: NewIdentity): Promise<IdentityRecord> {

@@ -463,20 +463,6 @@ export class InMemoryTopicGenerationRepository extends TopicGenerationRepository
     super();
   }
 
-  recordAttempt(userId: string, at: Date): Promise<void> {
-    this.store.topicGenerations.push({ id: randomUUID(), userId, createdAt: at });
-    return Promise.resolve();
-  }
-
-  recentAttempts(userId: string, since: Date): Promise<Date[]> {
-    return Promise.resolve(
-      this.store.topicGenerations
-        .filter((row) => row.userId === userId && row.createdAt.getTime() > since.getTime())
-        .map((row) => row.createdAt)
-        .sort((a, b) => a.getTime() - b.getTime()),
-    );
-  }
-
   /** Synchronous check-and-insert: atomic in a single Node.js tick, like the database lock. */
   tryRecordAttempt(userId: string, at: Date, since: Date, limit: number): Promise<AttemptOutcome> {
     const recent = this.store.topicGenerations
@@ -745,20 +731,6 @@ export class InMemoryMessageImageRepository extends MessageImageRepository {
       ),
     );
   }
-
-  latestWithStock(sessionId: string): Promise<MessageImageRecord[]> {
-    const partner = this.store
-      .messagesOf(sessionId)
-      .filter((m) => m.author === 'partner')
-      .reverse();
-    for (const message of partner) {
-      const rows = this.store.images
-        .filter((row) => row.messageId === message.id && row.kind === 'stock')
-        .sort((a, b) => a.position - b.position);
-      if (rows.length > 0) return Promise.resolve(rows.map((row) => ({ ...row })));
-    }
-    return Promise.resolve([]);
-  }
 }
 
 /** Same rules as PostgreSQL: one report per session, validated metrics, owner-scoped read. */
@@ -805,33 +777,29 @@ export class InMemorySessionReportRepository extends SessionReportRepository {
     return { report, saved: true };
   }
 
-  createPending(sessionId: string): Promise<SessionReportRecord> {
-    const existing = this.store.reports.get(sessionId);
-    if (existing) return Promise.resolve(cloneReport(existing));
-    return this.upsert({
-      sessionId,
-      status: 'pending',
-      summary: '',
-      corrections: [],
-      vocabulary: [],
-      goodPhrases: [],
-      reviewItems: [],
-      practiceMinutes: 0,
-      wordsPerMinute: null,
-      fillerCount: 0,
-      avgTurnWords: 0,
-      avgPronunciationScore: null,
-    });
-  }
-
   async markUnavailable(
     sessionId: string,
     failureKind: ReportFailureKind,
   ): Promise<SessionReportRecord | null> {
     const existing = this.store.reports.get(sessionId);
     if (existing && (existing.status === 'ready' || existing.status === 'short')) return null;
-    const pending = existing ?? (await this.createPending(sessionId));
-    const record: SessionReportRecord = { ...pending, status: 'unavailable', failureKind };
+    const row =
+      existing ??
+      (await this.upsert({
+        sessionId,
+        status: 'pending',
+        summary: '',
+        corrections: [],
+        vocabulary: [],
+        goodPhrases: [],
+        reviewItems: [],
+        practiceMinutes: 0,
+        wordsPerMinute: null,
+        fillerCount: 0,
+        avgTurnWords: 0,
+        avgPronunciationScore: null,
+      }));
+    const record: SessionReportRecord = { ...row, status: 'unavailable', failureKind };
     this.store.reports.set(sessionId, cloneReport(record));
     return cloneReport(record);
   }

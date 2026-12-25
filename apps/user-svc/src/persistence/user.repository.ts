@@ -35,7 +35,6 @@ export abstract class UserRepository {
   abstract create(user: NewUser): Promise<UserWithProfile>;
   /** `null` disables password sign-in (safe-merge link, research R5). */
   abstract setPasswordHash(id: string, passwordHash: string | null, at: Date): Promise<UserRecord>;
-  abstract markEmailVerified(id: string): Promise<UserRecord>;
   /**
    * Deletes the user with everything that cascades from it (feature 015) and stores `event` in the
    * outbox in the same transaction: both happen or neither does. Throws when the user does not
@@ -103,10 +102,6 @@ export class PrismaUserRepository extends UserRepository {
       where: { id },
       data: { passwordHash, passwordChangedAt: at },
     });
-  }
-
-  markEmailVerified(id: string): Promise<UserRecord> {
-    return this.prisma.user.update({ where: { id }, data: { emailVerified: true } });
   }
 
   // Transactional Outbox pattern (https://microservices.io/patterns/data/transactional-outbox.html):

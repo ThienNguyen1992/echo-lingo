@@ -19,9 +19,3 @@ export function calculateStreak(
   }
   return streak;
 }
-
-/** Convenience wrapper when callers hold `Date` instants instead of `YYYY-MM-DD` strings. */
-export function streakFromInstants(instants: Iterable<Date>, now: Date = new Date()): number {
-  const days = Array.from(instants, (instant) => dayOf(instant));
-  return calculateStreak(days, now);
-}
