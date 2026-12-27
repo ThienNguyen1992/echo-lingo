@@ -28,10 +28,12 @@ export const REPORT_COPY = {
   correctionsFilterLabel: 'Lọc theo loại lỗi',
   filterAll: 'Tất cả',
   originalLabel: 'Bạn nói',
+  wordLabel: 'Từ cần luyện',
   correctedLabel: 'Câu sửa',
   explanationLabel: 'Giải thích',
   filteredEmpty: 'Không có lỗi nào thuộc nhóm này.',
   practicePronunciation: 'Luyện phát âm câu này',
+  practiceWord: 'Luyện phát âm từ này',
 
   vocabularyHeading: 'Từ vựng mới',
   vocabularyEmpty: 'Chưa có từ vựng mới được rút ra từ buổi này.',

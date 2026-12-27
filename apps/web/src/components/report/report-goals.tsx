@@ -12,7 +12,7 @@ export function ReportGoals({ results }: { results: readonly GoalResult[] | null
       <h2 id="report-goals-title" className="text-xl font-semibold">
         {REPORT_COPY.goalsHeading}
       </h2>
-      <ul data-testid="report-goals" className="flex flex-col gap-3">
+      <ul data-testid="report-goals" className="rise-in-list flex flex-col gap-3">
         {results.map((result) => (
           <li
             key={result.goal}

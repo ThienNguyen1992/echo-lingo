@@ -111,7 +111,7 @@ function ProgressBar({
         width={barWidth}
         height={barHeight}
         rx={3}
-        className={entry.minutes > 0 ? 'fill-primary' : 'fill-muted'}
+        className={entry.minutes > 0 ? 'grow-y fill-primary' : 'fill-muted'}
       >
         <title>
           {`${entry.day}: ${formatMinutes(entry.minutes)} ${DASHBOARD_COPY.minutesUnit}, ${entry.sessions} ${DASHBOARD_COPY.sessionsSublabel}`}
@@ -133,36 +133,39 @@ function ProgressBar({
 
 function ProgressDataTable({ series }: { series: readonly DailyProgressEntry[] }) {
   return (
-    <table className="sr-only">
-      <caption>{DASHBOARD_COPY.tableCaption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{DASHBOARD_COPY.colDay}</th>
-          <th scope="col">{DASHBOARD_COPY.colMinutes}</th>
-          <th scope="col">{DASHBOARD_COPY.colSessions}</th>
-          <th scope="col">{DASHBOARD_COPY.colWpm}</th>
-          <th scope="col">{DASHBOARD_COPY.colPronunciation}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {series.map((entry) => (
-          <tr key={entry.day}>
-            <th scope="row">{entry.day}</th>
-            <td>{`${formatMinutes(entry.minutes)} ${DASHBOARD_COPY.minutesUnit}`}</td>
-            <td>{entry.sessions}</td>
-            <td>
-              {entry.wpmAvg !== null
-                ? `${Math.round(entry.wpmAvg)} ${DASHBOARD_COPY.wpmUnit}`
-                : DASHBOARD_COPY.missingMetric}
-            </td>
-            <td>
-              {entry.pronunciationAvg !== null
-                ? `${Math.round(entry.pronunciationAvg)}/100`
-                : DASHBOARD_COPY.missingMetric}
-            </td>
+    // A table ignores the 1 px width of `sr-only` and would make a phone page scroll sideways.
+    <div className="sr-only">
+      <table>
+        <caption>{DASHBOARD_COPY.tableCaption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{DASHBOARD_COPY.colDay}</th>
+            <th scope="col">{DASHBOARD_COPY.colMinutes}</th>
+            <th scope="col">{DASHBOARD_COPY.colSessions}</th>
+            <th scope="col">{DASHBOARD_COPY.colWpm}</th>
+            <th scope="col">{DASHBOARD_COPY.colPronunciation}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {series.map((entry) => (
+            <tr key={entry.day}>
+              <th scope="row">{entry.day}</th>
+              <td>{`${formatMinutes(entry.minutes)} ${DASHBOARD_COPY.minutesUnit}`}</td>
+              <td>{entry.sessions}</td>
+              <td>
+                {entry.wpmAvg !== null
+                  ? `${Math.round(entry.wpmAvg)} ${DASHBOARD_COPY.wpmUnit}`
+                  : DASHBOARD_COPY.missingMetric}
+              </td>
+              <td>
+                {entry.pronunciationAvg !== null
+                  ? `${Math.round(entry.pronunciationAvg)}/100`
+                  : DASHBOARD_COPY.missingMetric}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

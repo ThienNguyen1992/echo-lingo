@@ -94,6 +94,8 @@ export abstract class SessionRepository {
   ): Promise<{ items: SessionRecord[]; total: number }>;
   /** Feature 007: the theme of the learner's newest Image talk, or null when there was none. */
   abstract lastImageTheme(userId: string): Promise<ImageStoredTheme | null>;
+  /** The topics the learner has practised: a finished conversation with at least one answered turn. */
+  abstract practisedTopicIds(userId: string): Promise<string[]>;
   /**
    * Feature 014 (research R9): the learner's newest open weakness practice started at or after
    * `since`, so a repeated start finds the session already made.
@@ -223,6 +225,15 @@ export class PrismaSessionRepository extends SessionRepository {
       this.prisma.session.count({ where: { userId } }),
     ]);
     return { items: items.map(toRecord), total };
+  }
+
+  async practisedTopicIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.session.findMany({
+      where: { userId, status: 'ended', turnCount: { gt: 0 }, topicId: { not: null } },
+      distinct: ['topicId'],
+      select: { topicId: true },
+    });
+    return rows.flatMap(({ topicId }) => topicId ?? []);
   }
 
   async lastImageTheme(userId: string): Promise<ImageStoredTheme | null> {

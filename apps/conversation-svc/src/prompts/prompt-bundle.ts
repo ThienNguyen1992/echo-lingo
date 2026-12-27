@@ -47,8 +47,18 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  * - 19: `memory.v19.md` says what a planted instruction looks like, to use a memory that clearly fits, and
  *   when a plan is over, after the measurement with the real model (feature 016, SC-004, SC-010); the other
  *   parts are unchanged.
+ * - 20: `topic-generator.v20.md` and `topic-weakness.v20.md` list all eight topic categories
+ *   (`travel`, `health`, `technology`, `culture`, `society` added); the other parts are unchanged.
+ * - 21: + `hint.v21.md` (help for a learner who is stuck), used by the hint only; the other parts are
+ *   unchanged.
+ * - 22: + `review-words.v22.md` (bring back a word the learner has to review when it fits), free talk only;
+ *   the other parts are unchanged.
+ * - 23: `image.v23.md` (a whole group, like the famous places of a city, shows two or three pictures at once)
+ *   after the assignment's own example showed none in 3 of 5 tries; the other parts are unchanged.
+ * - 24: + `save-for-review.v24.md` (when the partner saves a word in the review list) added to every reply;
+ *   the other parts are unchanged.
  */
-export const PROMPT_VERSION = 19;
+export const PROMPT_VERSION = 24;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

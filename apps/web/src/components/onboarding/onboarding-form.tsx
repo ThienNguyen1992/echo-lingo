@@ -49,7 +49,7 @@ export function OnboardingForm() {
       <LevelChoice
         value={level}
         onChange={setLevel}
-        hint="Chưa chắc? Hãy chọn A2 — bạn có thể đổi sau trong Cài đặt."
+        hint="Chưa chắc? Hãy chọn A2. Ở A1 và A2, bạn AI sẽ nói chậm hơn. Bạn có thể đổi trình độ và tốc độ sau trong Cài đặt."
       />
       <GoalChoice value={goals} onToggle={toggleGoal} />
 

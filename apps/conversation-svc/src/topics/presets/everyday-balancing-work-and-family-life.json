@@ -1,0 +1,51 @@
+{
+  "slug": "balancing-work-and-family-life",
+  "title": "Balancing work and family life",
+  "summaryVi": "Bàn về cách giữ cân bằng giữa công việc và gia đình khi cả hai đều đòi hỏi nhiều.",
+  "category": "everyday",
+  "level": "C1",
+  "scenario": {
+    "partnerRole": "a close friend who has just been offered a demanding promotion",
+    "learnerRole": "a friend who has struggled with the same choice and is asked for honest advice",
+    "setting": "A quiet café table after a long working week.",
+    "goals": [
+      "Explore what your friend would gain and give up",
+      "Share how you have set boundaries between work and home",
+      "Suggest a compromise without deciding for your friend"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "priority",
+      "forms": []
+    },
+    {
+      "text": "boundary",
+      "forms": []
+    },
+    {
+      "text": "burnout",
+      "forms": []
+    },
+    {
+      "text": "commitment",
+      "forms": []
+    },
+    {
+      "text": "flexible",
+      "forms": []
+    },
+    {
+      "text": "sacrifice",
+      "forms": []
+    },
+    {
+      "text": "promotion",
+      "forms": []
+    },
+    {
+      "text": "trade-off",
+      "forms": []
+    }
+  ]
+}

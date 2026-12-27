@@ -2,7 +2,9 @@
 
 import { TOPIC_CATEGORIES, TOPIC_LEVELS } from '@echo-lingo/contracts';
 import type { TopicCategory, TopicLevel } from '@echo-lingo/contracts';
+import type { ReactNode } from 'react';
 
+import { CategoryIcon } from '@/components/topics/category-picture';
 import { CATEGORY_LABEL } from '@/lib/topics/topic-copy';
 import { cn } from '@/lib/utils';
 
@@ -14,7 +16,7 @@ function Chips<T extends string>({
   onChange,
 }: {
   label: string;
-  options: readonly { value: T; text: string }[];
+  options: readonly { value: T; text: string; icon?: ReactNode }[];
   value: T | '';
   onChange: (value: T | '') => void;
 }) {
@@ -37,6 +39,7 @@ function Chips<T extends string>({
           onClick={() => onChange(option.value)}
           className={chip(value === option.value)}
         >
+          {option.icon}
           {option.text}
         </button>
       ))}
@@ -46,7 +49,7 @@ function Chips<T extends string>({
 
 function chip(active: boolean): string {
   return cn(
-    'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+    'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
     active
       ? 'border-primary bg-primary text-primary-foreground shadow-sm'
       : 'bg-card hover:border-primary hover:bg-accent',
@@ -79,7 +82,11 @@ export function TopicFilters({
       />
       <Chips
         label="Nhóm"
-        options={TOPIC_CATEGORIES.map((value) => ({ value, text: CATEGORY_LABEL[value] }))}
+        options={TOPIC_CATEGORIES.map((value) => ({
+          value,
+          text: CATEGORY_LABEL[value],
+          icon: <CategoryIcon category={value} />,
+        }))}
         value={category}
         onChange={onCategory}
       />

@@ -1,9 +1,11 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarClock, CheckCircle2, Clock, Layers, Sparkles, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { MascotNote } from '@/components/mascot';
 import { ReviewRound } from '@/components/review/review-round';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import { getReviewSummary, reviewSummaryKey } from '@/lib/review/review-api';
@@ -24,28 +26,56 @@ function SummaryStats({ data }: { data: ReviewSummary }) {
       ? REVIEW_COPY.summaryNoRetention
       : `${Math.round(data.retention30d * 100)}%`;
   const cells = [
-    { label: REVIEW_COPY.summaryDueLabel, value: String(data.dueNow), testId: 'stat-due' },
-    { label: REVIEW_COPY.summaryNewLabel, value: String(data.newAvailable), testId: 'stat-new' },
-    { label: REVIEW_COPY.summaryTotalLabel, value: String(data.total), testId: 'stat-total' },
     {
+      icon: Clock,
+      label: REVIEW_COPY.summaryDueLabel,
+      value: String(data.dueNow),
+      testId: 'stat-due',
+    },
+    {
+      icon: Sparkles,
+      label: REVIEW_COPY.summaryNewLabel,
+      value: String(data.newAvailable),
+      testId: 'stat-new',
+    },
+    {
+      icon: Layers,
+      label: REVIEW_COPY.summaryTotalLabel,
+      value: String(data.total),
+      testId: 'stat-total',
+    },
+    {
+      icon: CheckCircle2,
       label: REVIEW_COPY.summaryReviewedLabel,
       value: String(data.reviewedToday),
       testId: 'stat-reviewed',
     },
-    { label: REVIEW_COPY.summaryRetentionLabel, value: retention, testId: 'stat-retention' },
     {
+      icon: TrendingUp,
+      label: REVIEW_COPY.summaryRetentionLabel,
+      value: retention,
+      testId: 'stat-retention',
+    },
+    {
+      icon: CalendarClock,
       label: REVIEW_COPY.summaryNextDueLabel,
       value: formatNextDue(data.nextDue),
       testId: 'stat-next-due',
     },
   ];
   return (
-    <dl data-testid="review-summary-stats" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {cells.map((cell) => (
-        <div key={cell.testId} className="rounded-xl border bg-card p-4 shadow-sm">
-          <dt className="text-xs text-muted-foreground">{cell.label}</dt>
-          <dd data-testid={cell.testId} className="mt-1 text-lg font-semibold">
-            {cell.value}
+    <dl
+      data-testid="review-summary-stats"
+      className="rise-in-list grid grid-cols-2 gap-3 sm:grid-cols-3"
+    >
+      {cells.map(({ icon: Icon, label, value, testId }) => (
+        <div key={testId} className="rounded-xl border bg-card p-4 shadow-sm">
+          <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Icon aria-hidden className="size-5 shrink-0 text-brand-ink" />
+            {label}
+          </dt>
+          <dd data-testid={testId} className="mt-1 text-lg font-semibold">
+            {value}
           </dd>
         </div>
       ))}
@@ -70,28 +100,20 @@ function HomeActions({ data, onStart }: { data: ReviewSummary; onStart: () => vo
   }
   if (data.total === 0) {
     return (
-      <div
-        data-testid="review-empty"
-        className="flex flex-col gap-3 rounded-2xl border bg-card p-6"
-      >
+      <MascotNote mood="sleeping" data-testid="review-empty">
         <p className="font-medium">{REVIEW_COPY.noCardsTitle}</p>
         <p className="text-sm text-muted-foreground">{REVIEW_COPY.noCardsHint}</p>
-        <div>
-          <Link
-            href="/talk"
-            className="inline-flex rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-          >
-            {REVIEW_COPY.talkAction}
-          </Link>
-        </div>
-      </div>
+        <Link
+          href="/talk"
+          className="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        >
+          {REVIEW_COPY.talkAction}
+        </Link>
+      </MascotNote>
     );
   }
   return (
-    <div
-      data-testid="review-nothing-due"
-      className="flex flex-col gap-2 rounded-2xl border bg-card p-6"
-    >
+    <MascotNote mood="sleeping" data-testid="review-nothing-due">
       <p className="font-medium">{REVIEW_COPY.nothingDueTitle}</p>
       {data.nextDue ? (
         <p className="text-sm text-muted-foreground">
@@ -99,7 +121,7 @@ function HomeActions({ data, onStart }: { data: ReviewSummary; onStart: () => vo
         </p>
       ) : null}
       <p className="text-sm text-muted-foreground">{REVIEW_COPY.nothingDueHint}</p>
-    </div>
+    </MascotNote>
   );
 }
 
@@ -133,21 +155,16 @@ export function ReviewHome() {
       {summary.isPending ? (
         <div role="status" className="h-36 animate-pulse rounded-2xl border bg-card" />
       ) : summary.isError ? (
-        <div
-          data-testid="review-summary-error"
-          className="flex flex-col gap-3 rounded-2xl border border-destructive/40 bg-card p-6"
-        >
+        <MascotNote mood="thinking" data-testid="review-summary-error">
           <p className="text-sm text-destructive">{REVIEW_COPY.summaryLoadError}</p>
-          <div>
-            <button
-              type="button"
-              onClick={() => void summary.refetch()}
-              className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-accent"
-            >
-              {REVIEW_COPY.retryLoadButton}
-            </button>
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={() => void summary.refetch()}
+            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-accent"
+          >
+            {REVIEW_COPY.retryLoadButton}
+          </button>
+        </MascotNote>
       ) : (
         <>
           <SummaryStats data={summary.data} />

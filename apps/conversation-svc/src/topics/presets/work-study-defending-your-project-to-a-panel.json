@@ -1,0 +1,51 @@
+{
+  "slug": "defending-your-project-to-a-panel",
+  "title": "Defending your project to a panel",
+  "summaryVi": "Bảo vệ phương pháp, giới hạn và tính khả thi của đồ án trước hội đồng phản biện.",
+  "category": "work_study",
+  "level": "C1",
+  "scenario": {
+    "partnerRole": "a sceptical faculty reviewer questioning your design trade-offs",
+    "learnerRole": "a final-year student defending a capstone engineering project",
+    "setting": "The question-and-answer portion of a university capstone defence.",
+    "goals": [
+      "Defend your chosen methodology against an alternative approach",
+      "Acknowledge a real limitation honestly without undermining your findings",
+      "Outline how the prototype could scale if given more time and data"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "methodology",
+      "forms": []
+    },
+    {
+      "text": "trade-off",
+      "forms": []
+    },
+    {
+      "text": "limitation",
+      "forms": []
+    },
+    {
+      "text": "evidence",
+      "forms": []
+    },
+    {
+      "text": "feasible",
+      "forms": []
+    },
+    {
+      "text": "assumption",
+      "forms": []
+    },
+    {
+      "text": "evaluate",
+      "forms": []
+    },
+    {
+      "text": "outcome",
+      "forms": []
+    }
+  ]
+}

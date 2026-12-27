@@ -1,0 +1,51 @@
+{
+  "slug": "tet-holiday-traditions",
+  "title": "Tet holiday traditions",
+  "summaryVi": "Giới thiệu không khí đón Tết, món ăn truyền thống và phong tục lì xì của Việt Nam.",
+  "category": "culture",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a foreign coworker spending January in Vietnam for the first time",
+    "learnerRole": "a Vietnamese colleague explaining how families celebrate Tet",
+    "setting": "A decorated office lobby with peach blossoms a week before the holiday.",
+    "goals": [
+      "Describe how families clean and decorate their homes before Tet",
+      "Tell your coworker about traditional foods and lucky money",
+      "Give one friendly tip for visiting a Vietnamese home during the holiday"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "celebrate",
+      "forms": []
+    },
+    {
+      "text": "decorate",
+      "forms": []
+    },
+    {
+      "text": "flower",
+      "forms": []
+    },
+    {
+      "text": "lucky money",
+      "forms": []
+    },
+    {
+      "text": "relative",
+      "forms": []
+    },
+    {
+      "text": "special",
+      "forms": []
+    },
+    {
+      "text": "wish",
+      "forms": []
+    },
+    {
+      "text": "visit",
+      "forms": []
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "slug": "my-daily-routine",
+  "title": "My daily routine",
+  "summaryVi": "Kể về thời gian biểu và các hoạt động thường ngày của bạn.",
+  "category": "everyday",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a friendly language buddy from another country",
+    "learnerRole": "a learner sharing what a normal weekday looks like",
+    "setting": "A relaxed morning chat over tea before classes begin.",
+    "goals": [
+      "Say what time you wake up and eat breakfast",
+      "Describe what you do in the afternoon",
+      "Ask what time your friend goes to bed"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "wake up",
+      "forms": ["woke up", "woken up"]
+    },
+    {
+      "text": "morning",
+      "forms": []
+    },
+    {
+      "text": "breakfast",
+      "forms": []
+    },
+    {
+      "text": "afternoon",
+      "forms": []
+    },
+    {
+      "text": "dinner",
+      "forms": []
+    },
+    {
+      "text": "usually",
+      "forms": []
+    },
+    {
+      "text": "shower",
+      "forms": []
+    },
+    {
+      "text": "sleep",
+      "forms": ["slept"]
+    }
+  ]
+}

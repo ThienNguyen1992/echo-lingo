@@ -1,0 +1,51 @@
+{
+  "slug": "traffic-in-your-city",
+  "title": "Traffic in your city",
+  "summaryVi": "Phân tích nguyên nhân kẹt xe giờ cao điểm và các giải pháp giao thông công cộng.",
+  "category": "society",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "an urban mobility researcher interviewing daily commuters",
+    "learnerRole": "a commuter who travels across town every morning and evening",
+    "setting": "A quiet metro station concourse just after the morning rush.",
+    "goals": [
+      "Describe the worst bottlenecks on your daily commute",
+      "Evaluate whether better bus lanes and metro lines could persuade people off motorbikes",
+      "Suggest one realistic change that would make streets safer for pedestrians"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "rush hour",
+      "forms": []
+    },
+    {
+      "text": "congestion",
+      "forms": []
+    },
+    {
+      "text": "commute",
+      "forms": []
+    },
+    {
+      "text": "pedestrian",
+      "forms": []
+    },
+    {
+      "text": "pavement",
+      "forms": []
+    },
+    {
+      "text": "reliable",
+      "forms": []
+    },
+    {
+      "text": "lane",
+      "forms": []
+    },
+    {
+      "text": "ride",
+      "forms": ["rode", "ridden"]
+    }
+  ]
+}

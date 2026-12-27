@@ -1,0 +1,51 @@
+{
+  "slug": "my-home-and-my-room",
+  "title": "My home and my room",
+  "summaryVi": "Mô tả ngôi nhà, căn phòng và những đồ vật quen thuộc xung quanh bạn.",
+  "category": "everyday",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "an exchange student visiting your neighbourhood",
+    "learnerRole": "a resident telling a new friend about your home",
+    "setting": "A bench in the courtyard outside your building after school.",
+    "goals": [
+      "Say how many rooms your home has",
+      "Describe two things inside your bedroom",
+      "Say which room you like best"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "bedroom",
+      "forms": []
+    },
+    {
+      "text": "kitchen",
+      "forms": []
+    },
+    {
+      "text": "window",
+      "forms": []
+    },
+    {
+      "text": "desk",
+      "forms": []
+    },
+    {
+      "text": "chair",
+      "forms": []
+    },
+    {
+      "text": "bed",
+      "forms": []
+    },
+    {
+      "text": "clean",
+      "forms": []
+    },
+    {
+      "text": "quiet",
+      "forms": []
+    }
+  ]
+}

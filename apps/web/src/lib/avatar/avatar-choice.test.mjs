@@ -62,17 +62,17 @@ describe('decideAvatar', () => {
     });
   });
 
-  it('auto không có WebGL thì lùi về 2D kèm thông báo ngắn', () => {
-    assert.deepEqual(decideAvatar({ choice: 'auto', webgl: false, modelOk: true }), {
+  it('chọn 3D mà không có WebGL thì lùi về 2D kèm thông báo ngắn', () => {
+    assert.deepEqual(decideAvatar({ choice: '3d', webgl: false, modelOk: true }), {
       mode: '2d',
       notice: AVATAR_NOTICE_NO_WEBGL,
     });
   });
 
-  it('nạp mẫu lỗi thì lùi về 2D kèm thông báo ngắn (kể cả khi chọn auto hay 3d)', () => {
+  it('nạp mẫu lỗi thì lùi về 2D, chỉ báo khi người học chọn 3D', () => {
     assert.deepEqual(decideAvatar({ choice: 'auto', webgl: true, modelOk: false }), {
       mode: '2d',
-      notice: AVATAR_NOTICE_MODEL_ERROR,
+      notice: null,
     });
     assert.deepEqual(decideAvatar({ choice: '3d', webgl: true, modelOk: false }), {
       mode: '2d',

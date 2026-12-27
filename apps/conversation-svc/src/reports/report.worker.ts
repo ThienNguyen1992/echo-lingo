@@ -14,6 +14,7 @@ import type { NewOutboxEvent } from '../persistence/session.repository';
 import { SessionRepository } from '../persistence/session.repository';
 
 import { SessionReportBuilder } from './session-report.builder';
+import { SpokenTurnsChecker } from './spoken-turns.checker';
 import { ReportAnalysisFailed } from './transcript-analyzer';
 
 /** Durable queue for report generation; failed deliveries nack to `english.events.dlx` → dead queue. */
@@ -52,6 +53,7 @@ export class ReportWorker {
     private readonly mistakes: MistakeRepository,
     private readonly reports: SessionReportRepository,
     private readonly builder: SessionReportBuilder,
+    private readonly spokenTurns: SpokenTurnsChecker,
     private readonly relay: OutboxRelay,
     @Optional() @Inject(REPORT_WORKER_OPTIONS) options: Partial<ReportWorkerOptions> = {},
   ) {
@@ -94,9 +96,11 @@ export class ReportWorker {
       return;
     }
 
+    // Before the retries: a failing model must not have the recordings scored again.
+    const pronunciationScores = await this.spokenTurns.check(session);
     let saved: boolean;
     try {
-      ({ saved } = await this.runWithBoundedRetries(session, envelope));
+      ({ saved } = await this.runWithBoundedRetries(session, envelope, pronunciationScores));
     } catch (error) {
       await this.endAsUnavailable(sessionId, error);
       throw error;
@@ -122,10 +126,11 @@ export class ReportWorker {
   private async runWithBoundedRetries(
     session: SessionRecord,
     envelope: EventEnvelope<'session.ended' | 'session.report_requested'>,
+    pronunciationScores: readonly number[],
   ): Promise<{ saved: boolean }> {
     for (let attempt = 0; ; attempt += 1) {
       try {
-        return await this.buildAndSave(session, envelope.requestId);
+        return await this.buildAndSave(session, pronunciationScores, envelope.requestId);
       } catch (error) {
         if (!isTransientFailure(error) || attempt >= this.options.maxRetries) {
           this.logger.warn(
@@ -145,6 +150,7 @@ export class ReportWorker {
 
   private async buildAndSave(
     session: SessionRecord,
+    pronunciationScores: readonly number[],
     requestId?: string,
   ): Promise<{ saved: boolean }> {
     const [turns, savedMistakes] = await Promise.all([
@@ -157,6 +163,7 @@ export class ReportWorker {
       level: session.cefrLevel,
       messages: turns,
       savedMistakes,
+      pronunciationScores,
       durationSec: session.durationSec,
       topic: session.topicSnapshot,
     });

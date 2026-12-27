@@ -263,6 +263,11 @@ test('on a small laptop the pinned photo leaves room to read the partner', async
   await page.goto(`/talk/${STARTED.id}`);
   await ready(page);
   await expect(lastPartner(page).locator('p').first()).toBeInViewport({ ratio: 1 });
+  // The photo sits beside the talk, which gets the height the photo used to take.
+  const messages = await page.getByRole('list', { name: 'Tin nhắn' }).boundingBox();
+  const photo = await pinned(page).boundingBox();
+  expect(messages?.height).toBeGreaterThan(300);
+  expect((photo?.x ?? 0) + (photo?.width ?? 0)).toBeLessThanOrEqual(messages?.x ?? 0);
 });
 
 test('the indicator follows the talk: 1, 2, 3 and the closing', async ({ page, context }) => {

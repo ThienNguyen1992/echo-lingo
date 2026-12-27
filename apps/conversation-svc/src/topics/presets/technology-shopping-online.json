@@ -1,0 +1,51 @@
+{
+  "slug": "shopping-online",
+  "title": "Shopping online",
+  "summaryVi": "So sánh đánh giá sản phẩm, phí giao hàng và chính sách đổi trả khi mua sắm trực tuyến.",
+  "category": "technology",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a roommate helping you pick a desk lamp on a shopping website",
+    "learnerRole": "a careful buyer comparing two online shops before ordering",
+    "setting": "Your shared study room with a laptop open to two product pages.",
+    "goals": [
+      "Compare customer reviews and delivery times of two options",
+      "Talk about one good or bad online shopping experience you had",
+      "Decide which payment method and return policy feel safest"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "delivery",
+      "forms": []
+    },
+    {
+      "text": "review",
+      "forms": []
+    },
+    {
+      "text": "discount",
+      "forms": []
+    },
+    {
+      "text": "order",
+      "forms": []
+    },
+    {
+      "text": "seller",
+      "forms": []
+    },
+    {
+      "text": "shipping fee",
+      "forms": []
+    },
+    {
+      "text": "return policy",
+      "forms": []
+    },
+    {
+      "text": "choose",
+      "forms": ["chose", "chosen"]
+    }
+  ]
+}

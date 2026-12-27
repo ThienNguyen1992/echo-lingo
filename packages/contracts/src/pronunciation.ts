@@ -35,6 +35,22 @@ export const PronunciationProgress = z.strictObject({
 });
 export type PronunciationProgress = z.infer<typeof PronunciationProgress>;
 
+/** One sound over its latest attempts (at most 20). `heard: ""` is the sound left out. */
+export const PronunciationSoundStat = z.strictObject({
+  phone: z.string().min(1).max(4),
+  total: z.int().min(1).max(20),
+  correct: z.int().min(0).max(20),
+  /** What was heard instead, the most frequent first. */
+  confusions: z.array(z.strictObject({ heard: z.string().max(4), count: z.int().min(1) })).max(3),
+});
+export type PronunciationSoundStat = z.infer<typeof PronunciationSoundStat>;
+
+/** `GET /api/users/me/pronunciation-sounds`: the learner's own sound map. */
+export const PronunciationSounds = z.strictObject({
+  sounds: z.array(PronunciationSoundStat),
+});
+export type PronunciationSounds = z.infer<typeof PronunciationSounds>;
+
 /** Longest sentence `POST /api/pronunciation/assess/custom` scores; the page offers no longer one. */
 export const CUSTOM_SENTENCE_MAX_LENGTH = 200;
 
@@ -44,6 +60,32 @@ export const CUSTOM_SENTENCE_MAX_LENGTH = 200;
  * the browser reads, so an unexpected answer is refused instead of shown. `matchesSentence` says
  * whether the words heard are the sentence asked for: only then is the score shown (FR-024).
  */
+export const CustomPhoneResult = z.looseObject({
+  expected: z.string(),
+  heard: z.string().nullable(),
+  status: z.enum(['ok', 'wrong', 'missing', 'extra']),
+});
+export type CustomPhoneResult = z.infer<typeof CustomPhoneResult>;
+
+export const CustomHint = z.looseObject({
+  group: z.string().min(1),
+  severity: z.int().min(1),
+  wordIndexes: z.array(z.int().min(0)),
+  messageVi: z.string().min(1),
+  titleVi: z.string().min(1),
+});
+export type CustomHint = z.infer<typeof CustomHint>;
+
+/** A word that, as it was said, a listener might take for another word. */
+export const CustomMisheard = z.looseObject({
+  wordIndex: z.int().min(0),
+  said: z.string().min(1),
+  saidVi: z.string().nullable(),
+  heardAs: z.string().min(1),
+  heardAsVi: z.string().min(1),
+});
+export type CustomMisheard = z.infer<typeof CustomMisheard>;
+
 const ScoreOrNull = Score.nullable();
 export const CustomAssessmentResult = z
   .looseObject({
@@ -60,8 +102,13 @@ export const CustomAssessmentResult = z
         text: z.string(),
         rating: z.enum(['good', 'understandable', 'wrong', 'missing']),
         score: z.int().min(0).max(100),
+        expected: z.string().default(''),
+        heard: z.string().default(''),
+        phones: z.array(CustomPhoneResult).default([]),
       }),
     ),
+    hints: z.array(CustomHint).default([]),
+    misheard: z.array(CustomMisheard).default([]),
     matchesSentence: z.boolean(),
   })
   .refine((r) => r.quality !== 'unusable' || (r.overall === null && !r.matchesSentence), {

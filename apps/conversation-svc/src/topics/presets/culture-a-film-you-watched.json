@@ -1,0 +1,51 @@
+{
+  "slug": "a-film-you-watched",
+  "title": "A film you watched",
+  "summaryVi": "Kể tóm tắt nội dung một bộ phim bạn từng xem và nêu cảm nhận mà không tiết lộ kết thúc.",
+  "category": "culture",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a film-loving friend looking for something good to watch tonight",
+    "learnerRole": "a friend recommending a memorable movie you watched recently",
+    "setting": "Walking home together from an evening class.",
+    "goals": [
+      "Outline the genre and main premise without spoiling the ending",
+      "Say what stood out about the acting, music or story",
+      "Explain who would enjoy the film and why"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "plot",
+      "forms": []
+    },
+    {
+      "text": "character",
+      "forms": []
+    },
+    {
+      "text": "scene",
+      "forms": []
+    },
+    {
+      "text": "soundtrack",
+      "forms": []
+    },
+    {
+      "text": "ending",
+      "forms": []
+    },
+    {
+      "text": "recommend",
+      "forms": []
+    },
+    {
+      "text": "moving",
+      "forms": []
+    },
+    {
+      "text": "acting",
+      "forms": []
+    }
+  ]
+}

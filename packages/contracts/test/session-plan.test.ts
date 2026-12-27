@@ -32,7 +32,7 @@ const plan = {
 describe('SessionPlan (feature 009)', () => {
   it('accepts a plan of every stage and length', () => {
     for (const [stageIndex, stage] of MC_STAGES.entries()) {
-      for (const lengthMin of [5, 10, 15]) {
+      for (const lengthMin of [5, 10, 15, 20]) {
         expect(SessionPlan.safeParse({ ...plan, stage, stageIndex, lengthMin }).success).toBe(true);
       }
     }
@@ -66,7 +66,7 @@ describe('create request and session views', () => {
     expect(
       CreateSessionRequest.safeParse({ mode: 'topic', topicId: ID, lengthMin: 15 }).success,
     ).toBe(true);
-    expect(CreateSessionRequest.safeParse({ mode: 'free', lengthMin: 20 }).success).toBe(false);
+    expect(CreateSessionRequest.safeParse({ mode: 'free', lengthMin: 25 }).success).toBe(false);
     expect(CreateSessionRequest.safeParse({ mode: 'free', lengthMin: 5, extra: 1 }).success).toBe(
       false,
     );

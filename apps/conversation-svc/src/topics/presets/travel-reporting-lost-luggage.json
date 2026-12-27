@@ -1,0 +1,51 @@
+{
+  "slug": "reporting-lost-luggage",
+  "title": "Reporting lost luggage",
+  "summaryVi": "Trình báo thất lạc hành lý tại sân bay và cung cấp thông tin để nhận lại.",
+  "category": "travel",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a baggage services agent in the arrivals hall",
+    "learnerRole": "a passenger whose suitcase did not appear on the carousel",
+    "setting": "The airline baggage inquiry counter after an international flight.",
+    "goals": [
+      "Describe the size, colour and distinguishing marks of your suitcase",
+      "Explain what essential items are inside",
+      "Leave your local hotel details and ask when it might be delivered"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "suitcase",
+      "forms": []
+    },
+    {
+      "text": "baggage claim",
+      "forms": []
+    },
+    {
+      "text": "tag",
+      "forms": []
+    },
+    {
+      "text": "missing",
+      "forms": []
+    },
+    {
+      "text": "deliver",
+      "forms": []
+    },
+    {
+      "text": "description",
+      "forms": []
+    },
+    {
+      "text": "flight number",
+      "forms": []
+    },
+    {
+      "text": "lose",
+      "forms": ["lost"]
+    }
+  ]
+}

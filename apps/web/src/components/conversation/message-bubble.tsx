@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 
 import { ListenAgain } from '@/components/conversation/listen-again';
 import { CorrectionCard } from '@/components/corrections/correction-card';
+import { SpokenCheckCard } from '@/components/corrections/spoken-check-card';
 import { AnotherImageButton } from '@/components/images/another-image-button';
 import { ImageCards } from '@/components/images/image-cards';
 import { VideoCards } from '@/components/videos/video-cards';
@@ -23,6 +24,7 @@ import {
   STOPPED_LABEL,
 } from '@/lib/conversation/messages';
 import { hiddenLine } from '@/lib/corrections/cards';
+import type { UnclearWord } from '@/lib/corrections/spoken-check';
 import { cn } from '@/lib/utils';
 import { showsText } from '@/lib/voice/device-settings';
 
@@ -48,6 +50,8 @@ interface MessageBubbleProps {
   subtitles?: boolean;
   /** Feature 012: the correction cards of a learner message, shown under it. */
   corrections?: readonly Correction[];
+  /** Accuracy First: the words of this spoken message to say more clearly; absent = not checked. */
+  unclearWords?: readonly UnclearWord[];
   /** The session the cards belong to: with it a card can be marked "not a mistake". */
   sessionId?: string;
   /** How many more mistakes of this message were saved without a card (FR-014). */
@@ -73,14 +77,7 @@ const BUBBLE_ALIGN: Record<MessageAuthor, { className: string; label: string }> 
 
 /** T039: one message. Plain text only — never rendered as HTML or Markdown. */
 export function MessageBubble(props: MessageBubbleProps) {
-  const {
-    author,
-    content,
-    live = false,
-    state = 'complete',
-    subtitles = true,
-    hiddenCount = 0,
-  } = props;
+  const { author, content, live = false, state = 'complete', subtitles = true } = props;
   const learner = author === 'learner';
   const align = BUBBLE_ALIGN[author];
   // "Hiện chữ" on one hidden reply shows just that one (T082); the toggle shows all of them.
@@ -88,7 +85,8 @@ export function MessageBubble(props: MessageBubbleProps) {
   const hidden = !showsText(author, subtitles) && !revealed;
   return (
     <li
-      className={cn('flex flex-col gap-1', align.className)}
+      // Only a message being written or sent slides in: its stored copy, and old messages, just appear.
+      className={cn('flex flex-col gap-1', align.className, !props.createdAt && 'rise-in')}
       aria-label={align.label}
       data-author={author}
     >
@@ -121,7 +119,8 @@ export function MessageBubble(props: MessageBubbleProps) {
         learner={learner}
         cards={props.corrections}
         sessionId={props.sessionId}
-        hiddenCount={hiddenCount}
+        hiddenCount={props.hiddenCount}
+        unclearWords={props.unclearWords}
       />
     </li>
   );
@@ -172,12 +171,31 @@ function BubbleBody({
       )}
     >
       <BubbleText content={content} sentences={sentences} speaking={speaking} />
-      {live && (
-        <span className="ml-0.5 inline-block animate-pulse" aria-hidden>
-          ▍
-        </span>
-      )}
+      {live && (content ? <Cursor /> : <TypingDots />)}
     </p>
+  );
+}
+
+function Cursor() {
+  return (
+    <span className="ml-0.5 inline-block animate-pulse" aria-hidden>
+      ▍
+    </span>
+  );
+}
+
+/** The partner has started to answer but no word has come yet. */
+function TypingDots() {
+  return (
+    <span role="img" aria-label="Đang trả lời" className="flex h-5 items-center gap-1">
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          className="dot-bounce size-1.5 rounded-full bg-muted-foreground"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -309,16 +327,18 @@ function Segment({
 /** Feature 012: the correction cards under the learner's own message (never under the partner's). */
 function LearnerCards({
   learner,
-  cards,
+  cards = [],
   sessionId,
-  hiddenCount,
+  hiddenCount = 0,
+  unclearWords,
 }: {
   learner: boolean;
   cards?: readonly Correction[];
   sessionId?: string;
-  hiddenCount: number;
+  hiddenCount?: number;
+  unclearWords?: readonly UnclearWord[];
 }) {
-  if (!learner || !cards) return null;
+  if (!learner) return null;
   const line = hiddenLine(hiddenCount);
   return (
     <>
@@ -330,6 +350,7 @@ function LearnerCards({
           {line}
         </p>
       )}
+      {unclearWords && <SpokenCheckCard words={unclearWords} />}
     </>
   );
 }

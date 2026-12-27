@@ -2,6 +2,7 @@
 // smoke tests (the REST routes are mocked with page.route). Any token is accepted, every
 // session can be joined, and each learner message gets a short scripted reply in pieces.
 // "long story" → a slow reply that `turn:cancel` stops; "trigger:blocked" → LLM_BLOCKED;
+// "trigger:sad" → a comforting reply (the partner looks concerned);
 // `turn:audio` → `turn:transcript` (MOCK_TRANSCRIPT) then the same scripted reply (feature 004);
 // `voice !== false` adds `reply:sentence` / `reply:audio` (a silent WAV clip of 0.7 s per sentence,
 // feature 004 T056); a message containing "trigger:no-audio" gets `audioBase64: null` for its
@@ -24,6 +25,7 @@ import { Server } from 'socket.io';
 const PORT = Number(process.env.MOCK_GATEWAY_PORT ?? 3101);
 export const MOCK_REPLY = 'Nice to meet you! What do you like to do on weekends?';
 export const MOCK_TRANSCRIPT = 'Hello Sam, I would like to practise speaking.';
+const MOCK_SAD_REPLY = "I'm so sorry to hear that. Do you want to talk about it?";
 export const MOCK_REPEAT = "Sorry, I didn't catch that. Could you say it again?";
 export const MOCK_CLOSER =
   "I'm having trouble hearing you. Try moving closer to the microphone, or type your message instead.";
@@ -686,6 +688,11 @@ async function handleImageUpload(socket, { sessionId, image, mime, text, voice }
   running.delete(socket.id);
 }
 
+const replyTo = (text, slow) => {
+  if (text.includes('trigger:sad')) return MOCK_SAD_REPLY;
+  return slow ? MOCK_LONG_REPLY : MOCK_REPLY;
+};
+
 async function handleTextTurn(socket, { sessionId, text, voice, advanceStep }) {
   const room = roomFor(sessionId, socket);
   const learner = message(sessionId, 'learner', text);
@@ -703,7 +710,7 @@ async function handleTextTurn(socket, { sessionId, text, voice, advanceStep }) {
   await streamReply(
     room,
     sessionId,
-    video?.reply ?? (slow ? MOCK_LONG_REPLY : MOCK_REPLY),
+    video?.reply ?? replyTo(text, slow),
     slow ? 250 : 30,
     () => turn.stopped,
     voice === false

@@ -23,6 +23,7 @@ export const MEMORY_COPY = {
   emptyTitle: 'AI chưa nhớ điều gì về bạn',
   emptyHint:
     'Khi ghi nhớ đang bật, những điều lâu dài bạn kể, như sở thích, việc học hay kế hoạch, sẽ hiện ở đây sau buổi nói có ít nhất 3 câu của bạn.',
+  emptyCta: 'Bắt đầu luyện nói',
   listLabel: 'Những điều AI nhớ',
   sourceLabel: 'Bạn đã nói:',
 

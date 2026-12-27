@@ -167,6 +167,28 @@ test('shows an empty state with a way to start talking', async ({ page, context 
   await expect(page).toHaveURL(/\/talk$/);
 });
 
+test('a list that cannot be loaded says so, and "Thử lại" loads it', async ({ page, context }) => {
+  await signedIn(page, context, ALL);
+  let failing = true;
+  await page.route('**/api/sessions?*', (route) =>
+    failing
+      ? route.fulfill({ status: 503, headers: CORS, json: { code: 'UPSTREAM_UNAVAILABLE' } })
+      : route.fallback(),
+  );
+  await page.goto('/history');
+  const retry = page.getByRole('button', { name: 'Thử lại' });
+  await expect(retry).toBeVisible();
+  failing = false;
+  await retry.click();
+  await expect(page.getByRole('list', { name: 'Các cuộc trò chuyện' })).toBeVisible();
+});
+
+test('an unknown address shows our own page with a way back', async ({ page }) => {
+  await page.goto('/khong-co-trang-nay');
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy trang này' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Về trang chủ' })).toHaveAttribute('href', '/');
+});
+
 test('opens a conversation from the list; reloading keeps the messages once each', async ({
   page,
   context,

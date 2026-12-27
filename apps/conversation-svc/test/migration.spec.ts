@@ -74,6 +74,9 @@ const MEMORY_COLUMNS = [
 const MEMORY_STATEMENT = /"memories"|"MemoryKind"|"mistakes_similar_mistake_id_fkey"/;
 const WITH_UNAVAILABLE = `'pending', 'ready', 'short', 'unavailable'`;
 const WITHOUT_UNAVAILABLE = `'pending', 'ready', 'short'`;
+const EXTRA_TOPIC_CATEGORIES = ['travel', 'health', 'technology', 'culture', 'society'] as const;
+const WITH_EXTRA_CATEGORIES = `'everyday', 'situations', 'work_study', 'travel', 'health', 'technology', 'culture', 'society'`;
+const INITIAL_CATEGORIES = `'everyday', 'situations', 'work_study'`;
 const isColumn = (line: string, columns: string[]) =>
   columns.some((column) => line.trim() === `${column},`);
 
@@ -94,7 +97,7 @@ function expectedScript(): string {
   );
 }
 
-describe('prisma/migrations (0001_init … 0014_learner_memory)', () => {
+describe('prisma/migrations (0001_init … 0016_session_length_20)', () => {
   let expected: string;
   beforeAll(() => {
     expected = expectedScript();
@@ -155,9 +158,9 @@ describe('prisma/migrations (0001_init … 0014_learner_memory)', () => {
         ' ',
       ),
     );
-    const schemaTopicStatements = statements(expected).filter((statement) =>
-      TOPIC_STATEMENT.test(statement),
-    );
+    const schemaTopicStatements = statements(
+      normalise(expected).replace(WITH_EXTRA_CATEGORIES, INITIAL_CATEGORIES),
+    ).filter((statement) => TOPIC_STATEMENT.test(statement));
     const migrationStatements = generated.filter((statement) => !addColumns.includes(statement));
     expect([...migrationStatements].sort()).toEqual([...schemaTopicStatements].sort());
     for (const column of TOPIC_COLUMNS) expect(normalise(expected)).toContain(`${column},`);
@@ -381,6 +384,17 @@ describe('prisma/migrations (0001_init … 0014_learner_memory)', () => {
     const sql = migration('0014_learner_memory');
     expect(sql.match(/"memories_\w+_fkey".* ON DELETE CASCADE/g)).toHaveLength(2);
     expect(sql).toMatch(/"mistakes_similar_mistake_id_fkey".* ON DELETE SET NULL/);
+  });
+
+  it('0015 adds the five new topic categories to TopicCategory', () => {
+    expect(statements(migration('0015_topic_categories'))).toEqual(
+      EXTRA_TOPIC_CATEGORIES.map((value) => `ALTER TYPE "TopicCategory" ADD VALUE '${value}';`),
+    );
+    expect(normalise(expected)).toContain(WITH_EXTRA_CATEGORIES);
+  });
+
+  it('0016 lets a session last 20 minutes too', () => {
+    expect(migration('0016_session_length_20')).toContain('"length_min" IN (5, 10, 15, 20)');
   });
 
   it('0010 adds the practice and goal result columns, plus its check rules', () => {

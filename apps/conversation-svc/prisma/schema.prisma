@@ -39,11 +39,16 @@ enum TopicKind {
   own
 }
 
-/// Feature 005: "Everyday life", "Situations", "Work & study".
+/// Feature 005: topic categories (expanded to 8 in 0015_topic_categories).
 enum TopicCategory {
   everyday
   situations
   work_study
+  travel
+  health
+  technology
+  culture
+  society
 }
 
 /// Feature 012: how and when the partner corrects; copied onto each mistake (the learner's own

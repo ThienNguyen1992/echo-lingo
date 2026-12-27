@@ -1,0 +1,51 @@
+{
+  "slug": "rescheduling-a-meeting-by-phone",
+  "title": "Rescheduling a meeting by phone",
+  "summaryVi": "Gọi điện xin dời lịch họp một cách lịch sự và chốt khung giờ mới phù hợp.",
+  "category": "work_study",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a project coordinator at a partner agency",
+    "learnerRole": "an account specialist who has an urgent conflict tomorrow morning",
+    "setting": "A phone call from a quiet meeting booth on Wednesday afternoon.",
+    "goals": [
+      "Apologise politely and explain why you cannot make tomorrow's time",
+      "Propose two alternative slots later in the week",
+      "Confirm the new time and promise to update the calendar invite"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "postpone",
+      "forms": []
+    },
+    {
+      "text": "available",
+      "forms": []
+    },
+    {
+      "text": "calendar",
+      "forms": []
+    },
+    {
+      "text": "urgent",
+      "forms": []
+    },
+    {
+      "text": "convenient",
+      "forms": []
+    },
+    {
+      "text": "confirm",
+      "forms": []
+    },
+    {
+      "text": "apologise",
+      "forms": []
+    },
+    {
+      "text": "send",
+      "forms": ["sent"]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "slug": "a-campaign-against-plastic-waste",
+  "title": "A campaign against plastic waste",
+  "summaryVi": "Lên kế hoạch chiến dịch giảm đồ nhựa dùng một lần cho trường học hoặc khu phố.",
+  "category": "society",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a campus canteen manager worried about extra cost and slow queues",
+    "learnerRole": "a student organiser proposing a reduction in single-use cups and straws",
+    "setting": "A short planning meeting at a corner table in the campus canteen.",
+    "goals": [
+      "Present a practical incentive for people who bring reusable cups",
+      "Address the manager's concerns about hygiene, washing and cost",
+      "Agree on a one-month pilot with clear ways to measure waste saved"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "single-use",
+      "forms": []
+    },
+    {
+      "text": "reusable",
+      "forms": []
+    },
+    {
+      "text": "packaging",
+      "forms": []
+    },
+    {
+      "text": "incentive",
+      "forms": []
+    },
+    {
+      "text": "habit",
+      "forms": []
+    },
+    {
+      "text": "awareness",
+      "forms": []
+    },
+    {
+      "text": "convenient",
+      "forms": []
+    },
+    {
+      "text": "reduce",
+      "forms": []
+    }
+  ]
+}

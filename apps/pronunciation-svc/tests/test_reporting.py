@@ -67,8 +67,22 @@ async def test_publishes_the_contract_payload_with_the_user_id_from_the_header()
         "accuracy": 68,
         "fluency": 80,
         "prosody": 70,
+        "sounds": [],
     }
     # The same payload is accepted by the shared envelope contract.
+    assert parse_event(create_envelope(event_type, payload).model_dump(mode="json"))
+
+
+@pytest.mark.anyio
+async def test_the_sounds_heard_go_with_the_attempt() -> None:
+    publisher = FakePublisher()
+    sounds = (("\u03b8", "t"), ("s", ""))
+    await reporter(Broker(publisher)).report(USER, "th-sounds", SCORES, sounds)
+    [(event_type, payload)] = publisher.sent
+    assert payload.model_dump(mode="json")["sounds"] == [
+        {"expected": "\u03b8", "heard": "t"},
+        {"expected": "s", "heard": ""},
+    ]
     assert parse_event(create_envelope(event_type, payload).model_dump(mode="json"))
 
 

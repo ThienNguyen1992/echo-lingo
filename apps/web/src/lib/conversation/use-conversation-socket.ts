@@ -17,6 +17,8 @@ import { useReplyVoice } from './use-reply-voice';
 
 import { API_URL, apiAuthed } from '@/lib/api-client';
 import { authStore, refreshSession } from '@/lib/auth-store';
+import { useSpokenCheck } from '@/lib/corrections/use-spoken-check';
+import type { SpokenChecks } from '@/lib/corrections/use-spoken-check';
 import { STEP_COPY } from '@/lib/images/steps';
 import { notifyReportReady } from '@/lib/report/report-notifications';
 import type { AudioQueuePlayer } from '@/lib/voice/audio-queue-player';
@@ -58,6 +60,8 @@ export interface ConversationSocket {
   sendPhoto(file: File, caption: string): Promise<boolean>;
   /** Feature 007: local previews of the photos added in this visit, by the id of their card (never from the server). */
   photoPreviews: Readonly<Record<string, string>>;
+  /** Accuracy First: the words to say more clearly in the messages spoken on this page. */
+  spokenChecks: SpokenChecks;
   /** Feature 009: "Bỏ qua khởi động": the plan goes to the main conversation; every tab gets the new plan. */
   skipWarmup(): void;
   /**
@@ -98,6 +102,8 @@ export function useConversationSocket(
   );
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
+  const { keepForCheck, spokenChecks } = useSpokenCheck(state.messages);
+
   useEffect(() => {
     store.dispatch({
       type: 'loaded',
@@ -128,6 +134,7 @@ export function useConversationSocket(
       if (!socket?.connected) return false;
       const emit = () => {
         beginTurn();
+        keepForCheck(audio, store.getSnapshot().messages);
         void audio.arrayBuffer().then((bytes) => {
           socket.emit(CLIENT_EVENTS.TURN_AUDIO, {
             sessionId,
@@ -152,7 +159,7 @@ export function useConversationSocket(
       });
       return true;
     },
-    [socket, sessionId, store, partnerVoice, beginTurn],
+    [socket, sessionId, store, partnerVoice, beginTurn, keepForCheck],
   );
   const { sendPhoto, photoPreviews } = usePhotos({
     socket,
@@ -221,6 +228,7 @@ export function useConversationSocket(
     advanceStep,
     sendPhoto,
     photoPreviews,
+    spokenChecks,
     skipWarmup,
     askHost,
     end,

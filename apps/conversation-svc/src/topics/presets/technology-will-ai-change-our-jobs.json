@@ -1,0 +1,51 @@
+{
+  "slug": "will-ai-change-our-jobs",
+  "title": "Will AI change our jobs",
+  "summaryVi": "Bàn luận sâu về tác động của trí tuệ nhân tạo tới thị trường lao động và kỹ năng tương lai.",
+  "category": "technology",
+  "level": "C1",
+  "scenario": {
+    "partnerRole": "an industry analyst who believes automation will displace most junior roles",
+    "learnerRole": "a young professional arguing how human judgment and adaptation reshape work",
+    "setting": "A networking roundtable after a technology career forum.",
+    "goals": [
+      "Distinguish routine tasks ripe for automation from work requiring human judgment",
+      "Challenge or qualify the analyst's view on entry-level career paths",
+      "Argue how universities and employers should retrain people fairly"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "automation",
+      "forms": []
+    },
+    {
+      "text": "judgment",
+      "forms": []
+    },
+    {
+      "text": "adapt",
+      "forms": []
+    },
+    {
+      "text": "entry-level",
+      "forms": []
+    },
+    {
+      "text": "productivity",
+      "forms": []
+    },
+    {
+      "text": "oversight",
+      "forms": []
+    },
+    {
+      "text": "retrain",
+      "forms": []
+    },
+    {
+      "text": "replace",
+      "forms": []
+    }
+  ]
+}

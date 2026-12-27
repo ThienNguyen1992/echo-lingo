@@ -11,10 +11,10 @@ import { loadPresets } from '../src/topics/preset-topics';
 describe('preset topic files', () => {
   const presets = loadPresets();
 
-  it('are 17 valid topics with unique slugs', () => {
-    expect(presets).toHaveLength(17);
-    expect(new Set(presets.map((p) => p.slug)).size).toBe(17);
-    expect(new Set(presets.map((p) => p.title)).size).toBe(17);
+  it('are 71 valid topics with unique slugs', () => {
+    expect(presets).toHaveLength(71);
+    expect(new Set(presets.map((p) => p.slug)).size).toBe(71);
+    expect(new Set(presets.map((p) => p.title)).size).toBe(71);
   });
 
   it('give every topic 2–4 goals and 6–10 different words (FR-002)', () => {
@@ -26,14 +26,18 @@ describe('preset topic files', () => {
     }
   });
 
-  it('have at least five topics in each category (seven situations) and every level A1–C1', () => {
+  // The library filters by the learner's level, so an empty (category, level) shows an empty list.
+  it('have at least five topics in each category and every level A1–C1 in each', () => {
     for (const category of TOPIC_CATEGORIES) {
-      expect(presets.filter((p) => p.category === category).length).toBeGreaterThanOrEqual(5);
-    }
-    // The teacher's list adds the airport and a guided city tour (2026-12-13).
-    expect(presets.filter((p) => p.category === 'situations')).toHaveLength(7);
-    for (const level of TOPIC_LEVELS) {
-      expect(presets.some((p) => p.level === level)).toBe(true);
+      const inCategory = presets.filter((p) => p.category === category);
+      expect(inCategory.length).toBeGreaterThanOrEqual(5);
+      for (const level of TOPIC_LEVELS) {
+        expect({ category, level, found: inCategory.some((p) => p.level === level) }).toEqual({
+          category,
+          level,
+          found: true,
+        });
+      }
     }
   });
 
@@ -47,7 +51,7 @@ describe('preset topic files', () => {
   });
 
   it('hash each file, so a changed file has a different hash', () => {
-    expect(new Set(presets.map((p) => p.contentHash)).size).toBe(17);
+    expect(new Set(presets.map((p) => p.contentHash)).size).toBe(71);
   });
 });
 

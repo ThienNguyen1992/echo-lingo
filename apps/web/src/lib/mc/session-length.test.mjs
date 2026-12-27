@@ -27,9 +27,9 @@ describe('session length setting', () => {
     assert.equal(readSessionLength(undefined), 10);
   });
 
-  it('remembers 5, 10 and 15', () => {
+  it('remembers 5, 10, 15 and 20', () => {
     const storage = memory();
-    for (const length of [5, 15, 10]) {
+    for (const length of [5, 15, 20, 10]) {
       writeSessionLength(storage, length);
       assert.equal(storage.data[SESSION_LENGTH_KEY], String(length));
       assert.equal(readSessionLength(storage), length);
@@ -41,7 +41,7 @@ describe('session length setting', () => {
       assert.equal(readSessionLength(memory({ [SESSION_LENGTH_KEY]: bad })), 10, bad);
     }
     assert.equal(isSessionLength(5), true);
-    assert.equal(isSessionLength(20), false);
+    assert.equal(isSessionLength(25), false);
   });
 
   it('keeps working when storage is blocked', () => {

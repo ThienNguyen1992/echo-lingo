@@ -7,6 +7,7 @@ import { AuthProvider } from '@/lib/auth/auth-provider';
 import { QueryProvider } from '@/lib/query-provider';
 
 import './globals.css';
+import './motion.css';
 
 // Be Vietnam Pro: the Skillbridge typeface, designed for Vietnamese diacritics.
 const beVietnam = Be_Vietnam_Pro({

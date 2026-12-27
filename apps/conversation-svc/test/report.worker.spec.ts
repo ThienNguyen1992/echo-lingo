@@ -9,9 +9,11 @@ import { LlmError } from '../src/llm/llm-provider';
 import { StructuredLlm } from '../src/llm/structured-llm';
 import type { StructuredRequest } from '../src/llm/structured-llm';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
+import { MemoryRecordingStorage } from '../src/recordings/memory-recording.storage';
 import { PracticeGenerator } from '../src/reports/practice-generator';
 import { REPORT_QUEUE, REPORT_RETRY_QUEUE, ReportWorker } from '../src/reports/report.worker';
 import { SessionReportBuilder } from '../src/reports/session-report.builder';
+import { SpokenTurnsChecker } from '../src/reports/spoken-turns.checker';
 import { TranscriptAnalyzer } from '../src/reports/transcript-analyzer';
 
 import {
@@ -22,6 +24,7 @@ import {
   InMemorySessionRepository,
   InMemoryStore,
 } from './support/in-memory-repositories';
+import { FakePronunciationClient, scored } from './support/pronunciation';
 import { RecordingOutboxPublisher } from './support/test-app';
 
 const bundle = PromptBundle.load();
@@ -73,16 +76,21 @@ function makeWorker(llm: StructuredLlm, store: InMemoryStore, maxRetries = 2) {
     new PracticeGenerator(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 5000 }),
   );
   const reports = new InMemorySessionReportRepository(store);
+  const recordings = new MemoryRecordingStorage();
+  const scorer = new FakePronunciationClient();
+  const messages = new InMemoryMessageRepository(store);
+  const mistakes = new InMemoryMistakeRepository(store);
   const worker = new ReportWorker(
     new InMemorySessionRepository(store),
-    new InMemoryMessageRepository(store),
-    new InMemoryMistakeRepository(store),
+    messages,
+    mistakes,
     reports,
     builder,
+    new SpokenTurnsChecker(messages, mistakes, recordings, scorer),
     relay,
     { maxRetries, retryDelayMs: 0 },
   );
-  return { worker, reports, publisher, relay };
+  return { worker, reports, publisher, relay, recordings, scorer };
 }
 
 beforeEach(() => {
@@ -383,6 +391,45 @@ describe('ReportWorker (FB-02, FB-08, FB-09)', () => {
     expect(publisher.published.map((e) => (e as { type: string }).type)).toEqual([
       ROUTING_KEYS.SESSION_REPORT_READY,
     ]);
+  });
+
+  it('puts words said unclearly in the report, the review items and the average, scoring once', async () => {
+    const store = new InMemoryStore();
+    const { userId, sessionId } = await seedEndedSession(store, 3);
+    let calls = 0;
+    const llm = new ScriptedStructuredLlm((request, signal) => {
+      calls += 1;
+      return calls === 1
+        ? Promise.reject(new LlmError('unavailable', 'down', { transient: true }))
+        : new FakeStructuredLlm().generateObject(request, signal);
+    });
+    const { worker, reports, recordings, scorer } = makeWorker(llm, store);
+    const spoken = store.messagesOf(sessionId)[1];
+    if (!spoken) throw new Error('expected a second message');
+    spoken.audioKey = 'key-2';
+    await recordings.put('key-2', Buffer.from('voice'), 'audio/webm');
+    scorer.answers.set(spoken.content, scored(72, [['Turn'], ['three', 'wrong', 30]]));
+
+    await worker.onSessionEnded(
+      createEnvelope(ROUTING_KEYS.SESSION_ENDED, {
+        userId,
+        sessionId,
+        mode: 'free',
+        durationSec: 45,
+        turnCount: 3,
+      }),
+    );
+
+    const saved = await reports.findBySessionId(sessionId);
+    expect(saved?.status).toBe('ready');
+    expect(saved?.avgPronunciationScore).toBe(72);
+    expect(saved?.corrections).toContainEqual(
+      expect.objectContaining({ type: 'pronunciation', original: 'three', corrected: 'three' }),
+    );
+    expect(saved?.reviewItems).toContainEqual(
+      expect.objectContaining({ group: 'pronunciation', answer: 'three' }),
+    );
+    expect(scorer.texts).toEqual([spoken.content]);
   });
 
   it('writes no outbox rows when a report ends as unavailable', async () => {

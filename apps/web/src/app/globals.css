@@ -83,11 +83,22 @@
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    /* Room for the dots and hooks under Vietnamese letters (ụ, ủ, ộ); inherited by every link. */
+    text-underline-offset: 0.3em;
   }
   /* Keyboard focus is always visible, in the brand colour. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+  /* Tailwind v4 leaves the arrow on controls: show the hand on everything that can be clicked. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  select:not(:disabled),
+  input:is([type='checkbox'], [type='radio'], [type='file']):not(:disabled),
+  label:has(input:is([type='checkbox'], [type='radio']):not(:disabled)) {
+    cursor: pointer;
   }
 }
 

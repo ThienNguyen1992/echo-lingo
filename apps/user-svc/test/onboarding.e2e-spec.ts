@@ -81,6 +81,24 @@ describe('onboarding: PATCH /users/me', () => {
     expect(claimsOf(res.headers['x-access-token'] as string).onb).toBe(true);
   });
 
+  it.each([
+    ['A1', 'slow'],
+    ['A2', 'slow'],
+    ['B1', 'normal'],
+  ])('a first level of %s starts with %s speech', async (cefrLevel, speechRate) => {
+    const { id } = await signUp();
+    const res = await patch(id, { cefrLevel, goals: ['travel'] }).expect(200);
+    expect(Me.parse(res.body).profile.speechRate).toBe(speechRate);
+  });
+
+  it("a learner's own speed wins, at the first level and after a later change of level", async () => {
+    const { id } = await signUp();
+    const first = await patch(id, { cefrLevel: 'A1', speechRate: 'normal' }).expect(200);
+    expect(Me.parse(first.body).profile.speechRate).toBe('normal');
+    const later = await patch(id, { cefrLevel: 'A2' }).expect(200);
+    expect(Me.parse(later.body).profile.speechRate).toBe('normal');
+  });
+
   it('400 VALIDATION_FAILED for no goals, duplicate goals, an unknown level or read-only fields', async () => {
     const { id } = await signUp();
     for (const body of [

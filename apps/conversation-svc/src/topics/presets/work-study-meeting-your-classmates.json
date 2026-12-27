@@ -1,0 +1,51 @@
+{
+  "slug": "meeting-your-classmates",
+  "title": "Meeting your classmates",
+  "summaryVi": "Làm quen bạn cùng lớp: nói tên, môn mình thích và hỏi lại bạn.",
+  "category": "work_study",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a friendly classmate who sits next to you",
+    "learnerRole": "a new student on the first day of class",
+    "setting": "A classroom a few minutes before the lesson starts.",
+    "goals": [
+      "Say your name and where you are from",
+      "Say which subject you like",
+      "Ask your classmate one question"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "name",
+      "forms": []
+    },
+    {
+      "text": "class",
+      "forms": []
+    },
+    {
+      "text": "teacher",
+      "forms": []
+    },
+    {
+      "text": "friend",
+      "forms": []
+    },
+    {
+      "text": "study",
+      "forms": []
+    },
+    {
+      "text": "book",
+      "forms": []
+    },
+    {
+      "text": "sit",
+      "forms": ["sat"]
+    },
+    {
+      "text": "like",
+      "forms": []
+    }
+  ]
+}

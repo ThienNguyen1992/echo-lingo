@@ -36,7 +36,7 @@ infrastructure in Docker Engine inside WSL** (Docker Desktop is postponed to the
 | 1 | `npm run env:local` | adds the keys of `.env.example` missing from `.env` (generates JWT keys and secrets, never overwrites) |
 | 2 | `npm run db:migrate:local` | applies the user-svc migrations to the host PostgreSQL (`USER_DB_URL`) |
 | 3 | `npm run infra:up` | Redis, RabbitMQ, MinIO via `compose.infra.yml` (ports 6379, 5672, 9000 published); on Windows it runs `wsl -d Ubuntu -- docker compose …` |
-| 4 | `npm run dev:local` | every app with a watcher |
+| 4 | `npm run dev:local` | every app with a watcher; on Windows it does step 3 itself and keeps WSL awake while it runs |
 
 **Update 2026-12-23 (ADR-0022)**: `npm run infra:up` also starts a PostgreSQL with pgvector on port **5434**. Only
 `conversation_db` lives there (`CONVERSATION_DB_URL`); `user_db` stays in the PostgreSQL of the host.

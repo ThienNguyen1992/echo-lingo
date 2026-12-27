@@ -56,6 +56,62 @@
     }
   },
   {
+    "id": "th-sounds-pair-05",
+    "category": "th-sounds",
+    "a": {
+      "text": "thick",
+      "ipa": "θɪk",
+      "meaningVi": "dày"
+    },
+    "b": {
+      "text": "sick",
+      "ipa": "sɪk",
+      "meaningVi": "ốm"
+    }
+  },
+  {
+    "id": "th-sounds-pair-06",
+    "category": "th-sounds",
+    "a": {
+      "text": "path",
+      "ipa": "pæθ",
+      "meaningVi": "con đường"
+    },
+    "b": {
+      "text": "pass",
+      "ipa": "pæs",
+      "meaningVi": "đi qua, thi đỗ"
+    }
+  },
+  {
+    "id": "th-sounds-pair-07",
+    "category": "th-sounds",
+    "a": {
+      "text": "mouth",
+      "ipa": "maʊθ",
+      "meaningVi": "cái miệng"
+    },
+    "b": {
+      "text": "mouse",
+      "ipa": "maʊs",
+      "meaningVi": "con chuột"
+    }
+  },
+  {
+    "id": "th-sounds-pair-08",
+    "category": "th-sounds",
+    "a": {
+      "text": "they",
+      "ipa": "ðeɪ",
+      "meaningVi": "họ"
+    },
+    "b": {
+      "text": "day",
+      "ipa": "deɪ",
+      "meaningVi": "ngày"
+    }
+  },
+  {
     "id": "sh-vs-s-pair-01",
     "category": "sh-vs-s",
     "a": {
@@ -112,6 +168,62 @@
     }
   },
   {
+    "id": "sh-vs-s-pair-05",
+    "category": "sh-vs-s",
+    "a": {
+      "text": "sheet",
+      "ipa": "ʃiːt",
+      "meaningVi": "tờ giấy, ga giường"
+    },
+    "b": {
+      "text": "seat",
+      "ipa": "siːt",
+      "meaningVi": "chỗ ngồi"
+    }
+  },
+  {
+    "id": "sh-vs-s-pair-06",
+    "category": "sh-vs-s",
+    "a": {
+      "text": "shell",
+      "ipa": "ʃɛl",
+      "meaningVi": "vỏ sò"
+    },
+    "b": {
+      "text": "sell",
+      "ipa": "sɛl",
+      "meaningVi": "bán"
+    }
+  },
+  {
+    "id": "sh-vs-s-pair-07",
+    "category": "sh-vs-s",
+    "a": {
+      "text": "shave",
+      "ipa": "ʃeɪv",
+      "meaningVi": "cạo râu"
+    },
+    "b": {
+      "text": "save",
+      "ipa": "seɪv",
+      "meaningVi": "tiết kiệm, cứu"
+    }
+  },
+  {
+    "id": "sh-vs-s-pair-08",
+    "category": "sh-vs-s",
+    "a": {
+      "text": "shine",
+      "ipa": "ʃaɪn",
+      "meaningVi": "toả sáng"
+    },
+    "b": {
+      "text": "sign",
+      "ipa": "saɪn",
+      "meaningVi": "biển báo, ký tên"
+    }
+  },
+  {
     "id": "vowel-length-pair-01",
     "category": "vowel-length",
     "a": {
@@ -157,28 +269,84 @@
     "id": "vowel-length-pair-04",
     "category": "vowel-length",
     "a": {
-      "text": "live",
-      "ipa": "lɪv",
-      "meaningVi": "sống"
+      "text": "hit",
+      "ipa": "hɪt",
+      "meaningVi": "đánh, trúng"
     },
     "b": {
-      "text": "leave",
-      "ipa": "liːv",
-      "meaningVi": "rời đi"
+      "text": "heat",
+      "ipa": "hiːt",
+      "meaningVi": "hơi nóng"
+    }
+  },
+  {
+    "id": "vowel-length-pair-05",
+    "category": "vowel-length",
+    "a": {
+      "text": "slip",
+      "ipa": "slɪp",
+      "meaningVi": "trượt chân"
+    },
+    "b": {
+      "text": "sleep",
+      "ipa": "sliːp",
+      "meaningVi": "ngủ"
+    }
+  },
+  {
+    "id": "vowel-length-pair-06",
+    "category": "vowel-length",
+    "a": {
+      "text": "fill",
+      "ipa": "fɪl",
+      "meaningVi": "làm đầy"
+    },
+    "b": {
+      "text": "feel",
+      "ipa": "fiːl",
+      "meaningVi": "cảm thấy"
+    }
+  },
+  {
+    "id": "vowel-length-pair-07",
+    "category": "vowel-length",
+    "a": {
+      "text": "pull",
+      "ipa": "pʊl",
+      "meaningVi": "kéo"
+    },
+    "b": {
+      "text": "pool",
+      "ipa": "puːl",
+      "meaningVi": "hồ bơi"
+    }
+  },
+  {
+    "id": "vowel-length-pair-08",
+    "category": "vowel-length",
+    "a": {
+      "text": "chip",
+      "ipa": "tʃɪp",
+      "meaningVi": "lát khoai, mảnh vỡ"
+    },
+    "b": {
+      "text": "cheap",
+      "ipa": "tʃiːp",
+      "meaningVi": "rẻ"
     }
   },
   {
     "id": "ae-vs-e-pair-01",
     "category": "ae-vs-e",
     "a": {
-      "text": "bad",
-      "ipa": "bæd",
-      "meaningVi": "xấu, tệ"
+      "text": "sad",
+      "ipa": "sæd",
+      "meaningVi": "buồn"
     },
     "b": {
-      "text": "bed",
-      "ipa": "bɛd",
-      "meaningVi": "cái giường"
+      "text": "said",
+      "ipa": "sɛd",
+      "meaningVi": "đã nói"
     }
   },
   {
@@ -213,6 +381,48 @@
     "id": "ae-vs-e-pair-04",
     "category": "ae-vs-e",
     "a": {
+      "text": "sand",
+      "ipa": "sænd",
+      "meaningVi": "cát"
+    },
+    "b": {
+      "text": "send",
+      "ipa": "sɛnd",
+      "meaningVi": "gửi"
+    }
+  },
+  {
+    "id": "ae-vs-e-pair-05",
+    "category": "ae-vs-e",
+    "a": {
+      "text": "bad",
+      "ipa": "bæd",
+      "meaningVi": "xấu, tệ"
+    },
+    "b": {
+      "text": "bed",
+      "ipa": "bɛd",
+      "meaningVi": "cái giường"
+    }
+  },
+  {
+    "id": "ae-vs-e-pair-06",
+    "category": "ae-vs-e",
+    "a": {
+      "text": "had",
+      "ipa": "hæd",
+      "meaningVi": "đã có"
+    },
+    "b": {
+      "text": "head",
+      "ipa": "hɛd",
+      "meaningVi": "cái đầu"
+    }
+  },
+  {
+    "id": "ae-vs-e-pair-07",
+    "category": "ae-vs-e",
+    "a": {
       "text": "bat",
       "ipa": "bæt",
       "meaningVi": "con dơi, gậy"
@@ -221,6 +431,20 @@
       "text": "bet",
       "ipa": "bɛt",
       "meaningVi": "cá cược"
+    }
+  },
+  {
+    "id": "ae-vs-e-pair-08",
+    "category": "ae-vs-e",
+    "a": {
+      "text": "land",
+      "ipa": "lænd",
+      "meaningVi": "đất, hạ cánh"
+    },
+    "b": {
+      "text": "lend",
+      "ipa": "lɛnd",
+      "meaningVi": "cho mượn"
     }
   },
   {
@@ -280,6 +504,62 @@
     }
   },
   {
+    "id": "final-consonants-pair-05",
+    "category": "final-consonants",
+    "a": {
+      "text": "tea",
+      "ipa": "tiː",
+      "meaningVi": "trà"
+    },
+    "b": {
+      "text": "team",
+      "ipa": "tiːm",
+      "meaningVi": "đội"
+    }
+  },
+  {
+    "id": "final-consonants-pair-06",
+    "category": "final-consonants",
+    "a": {
+      "text": "day",
+      "ipa": "deɪ",
+      "meaningVi": "ngày"
+    },
+    "b": {
+      "text": "date",
+      "ipa": "deɪt",
+      "meaningVi": "ngày tháng, hẹn hò"
+    }
+  },
+  {
+    "id": "final-consonants-pair-07",
+    "category": "final-consonants",
+    "a": {
+      "text": "high",
+      "ipa": "haɪ",
+      "meaningVi": "cao"
+    },
+    "b": {
+      "text": "hide",
+      "ipa": "haɪd",
+      "meaningVi": "trốn"
+    }
+  },
+  {
+    "id": "final-consonants-pair-08",
+    "category": "final-consonants",
+    "a": {
+      "text": "go",
+      "ipa": "ɡoʊ",
+      "meaningVi": "đi"
+    },
+    "b": {
+      "text": "goat",
+      "ipa": "ɡoʊt",
+      "meaningVi": "con dê"
+    }
+  },
+  {
     "id": "s-endings-pair-01",
     "category": "s-endings",
     "a": {
@@ -297,14 +577,14 @@
     "id": "s-endings-pair-02",
     "category": "s-endings",
     "a": {
-      "text": "rice",
-      "ipa": "raɪs",
-      "meaningVi": "cơm, gạo"
+      "text": "ice",
+      "ipa": "aɪs",
+      "meaningVi": "đá lạnh"
     },
     "b": {
-      "text": "rise",
-      "ipa": "raɪz",
-      "meaningVi": "tăng lên"
+      "text": "eyes",
+      "ipa": "aɪz",
+      "meaningVi": "đôi mắt"
     }
   },
   {
@@ -325,6 +605,20 @@
     "id": "s-endings-pair-04",
     "category": "s-endings",
     "a": {
+      "text": "place",
+      "ipa": "pleɪs",
+      "meaningVi": "nơi chốn"
+    },
+    "b": {
+      "text": "plays",
+      "ipa": "pleɪz",
+      "meaningVi": "chơi (he plays)"
+    }
+  },
+  {
+    "id": "s-endings-pair-05",
+    "category": "s-endings",
+    "a": {
       "text": "bus",
       "ipa": "bʌs",
       "meaningVi": "xe buýt"
@@ -333,6 +627,48 @@
       "text": "buzz",
       "ipa": "bʌz",
       "meaningVi": "tiếng vo ve"
+    }
+  },
+  {
+    "id": "s-endings-pair-06",
+    "category": "s-endings",
+    "a": {
+      "text": "rice",
+      "ipa": "raɪs",
+      "meaningVi": "gạo, cơm"
+    },
+    "b": {
+      "text": "rise",
+      "ipa": "raɪz",
+      "meaningVi": "tăng lên"
+    }
+  },
+  {
+    "id": "s-endings-pair-07",
+    "category": "s-endings",
+    "a": {
+      "text": "race",
+      "ipa": "reɪs",
+      "meaningVi": "cuộc đua"
+    },
+    "b": {
+      "text": "raise",
+      "ipa": "reɪz",
+      "meaningVi": "nâng lên"
+    }
+  },
+  {
+    "id": "s-endings-pair-08",
+    "category": "s-endings",
+    "a": {
+      "text": "advice",
+      "ipa": "ədˈvaɪs",
+      "meaningVi": "lời khuyên"
+    },
+    "b": {
+      "text": "advise",
+      "ipa": "ədˈvaɪz",
+      "meaningVi": "khuyên bảo"
     }
   },
   {
@@ -392,6 +728,62 @@
     }
   },
   {
+    "id": "ed-endings-pair-05",
+    "category": "ed-endings",
+    "a": {
+      "text": "play",
+      "ipa": "pleɪ",
+      "meaningVi": "chơi"
+    },
+    "b": {
+      "text": "played",
+      "ipa": "pleɪd",
+      "meaningVi": "đã chơi"
+    }
+  },
+  {
+    "id": "ed-endings-pair-06",
+    "category": "ed-endings",
+    "a": {
+      "text": "call",
+      "ipa": "kɔːl",
+      "meaningVi": "gọi"
+    },
+    "b": {
+      "text": "called",
+      "ipa": "kɔːld",
+      "meaningVi": "đã gọi"
+    }
+  },
+  {
+    "id": "ed-endings-pair-07",
+    "category": "ed-endings",
+    "a": {
+      "text": "need",
+      "ipa": "niːd",
+      "meaningVi": "cần"
+    },
+    "b": {
+      "text": "needed",
+      "ipa": "niːdɪd",
+      "meaningVi": "đã cần"
+    }
+  },
+  {
+    "id": "ed-endings-pair-08",
+    "category": "ed-endings",
+    "a": {
+      "text": "want",
+      "ipa": "wɑːnt",
+      "meaningVi": "muốn"
+    },
+    "b": {
+      "text": "wanted",
+      "ipa": "wɑːntɪd",
+      "meaningVi": "đã muốn"
+    }
+  },
+  {
     "id": "consonant-clusters-pair-01",
     "category": "consonant-clusters",
     "a": {
@@ -445,6 +837,62 @@
       "text": "sting",
       "ipa": "stɪŋ",
       "meaningVi": "vết đốt"
+    }
+  },
+  {
+    "id": "consonant-clusters-pair-05",
+    "category": "consonant-clusters",
+    "a": {
+      "text": "top",
+      "ipa": "tɑːp",
+      "meaningVi": "đỉnh"
+    },
+    "b": {
+      "text": "stop",
+      "ipa": "stɑːp",
+      "meaningVi": "dừng lại"
+    }
+  },
+  {
+    "id": "consonant-clusters-pair-06",
+    "category": "consonant-clusters",
+    "a": {
+      "text": "tie",
+      "ipa": "taɪ",
+      "meaningVi": "cà vạt, buộc"
+    },
+    "b": {
+      "text": "try",
+      "ipa": "traɪ",
+      "meaningVi": "thử"
+    }
+  },
+  {
+    "id": "consonant-clusters-pair-07",
+    "category": "consonant-clusters",
+    "a": {
+      "text": "fat",
+      "ipa": "fæt",
+      "meaningVi": "béo"
+    },
+    "b": {
+      "text": "flat",
+      "ipa": "flæt",
+      "meaningVi": "phẳng, căn hộ"
+    }
+  },
+  {
+    "id": "consonant-clusters-pair-08",
+    "category": "consonant-clusters",
+    "a": {
+      "text": "cap",
+      "ipa": "kæp",
+      "meaningVi": "mũ lưỡi trai"
+    },
+    "b": {
+      "text": "clap",
+      "ipa": "klæp",
+      "meaningVi": "vỗ tay"
     }
   }
 ]

@@ -9,6 +9,7 @@ import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
 import { ToolsModule } from '../tools/tools.module';
 import { TargetWordMatcher } from '../vocabulary/target-word-matcher';
+import { WeaknessesModule } from '../weaknesses/weaknesses.module';
 
 import { ActiveTurns } from './active-turns';
 import { AudioTurnsController } from './audio-turns.controller';
@@ -30,6 +31,7 @@ import { McStageStep } from './steps/mc-stage.step';
 import { PersistLearnerMessageStep } from './steps/persist-learner-message.step';
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
 import { RecallMemoriesStep } from './steps/recall-memories.step';
+import { RecallReviewWordsStep } from './steps/recall-review-words.step';
 import { ResolveCorrectionModeStep } from './steps/resolve-correction-mode.step';
 import { StartAnalysisStep } from './steps/start-analysis.step';
 import { StoreRecordingStep } from './steps/store-recording.step';
@@ -60,6 +62,7 @@ const STEPS = [
   RecallMemoriesStep,
   TrackTargetWordsStep,
   McStageStep,
+  RecallReviewWordsStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
   AwaitCorrectionsStep,
@@ -80,6 +83,7 @@ const AUDIO_STEPS = [
   TrackTargetWordsStep,
   StoreRecordingStep,
   McStageStep,
+  RecallReviewWordsStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
   AwaitCorrectionsStep,
@@ -120,7 +124,15 @@ const HOST_TURN = [
 ];
 
 @Module({
-  imports: [SessionsModule, CorrectionsModule, ToolsModule, ImagesModule, McModule, MemoryModule],
+  imports: [
+    SessionsModule,
+    CorrectionsModule,
+    ToolsModule,
+    ImagesModule,
+    McModule,
+    MemoryModule,
+    WeaknessesModule,
+  ],
   controllers: [
     TurnsController,
     AudioTurnsController,

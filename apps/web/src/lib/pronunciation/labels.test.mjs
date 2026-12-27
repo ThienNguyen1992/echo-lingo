@@ -3,6 +3,10 @@ import { test } from 'node:test';
 
 import {
   assessErrorMessage,
+  CUSTOM_DIFFERENT_SENTENCE,
+  CUSTOM_PRACTICE_PLACEHOLDER,
+  CUSTOM_PRACTICE_TITLE,
+  customScoreLine,
   micProblemMessage,
   PHONE_MARK,
   phoneAriaLabel,
@@ -108,4 +112,15 @@ test('a tip shows its emphasised words without the asterisks', () => {
   ]);
   assert.deepEqual(splitEmphasis('Không có từ nhấn.'), [{ text: 'Không có từ nhấn.', em: false }]);
   assert.deepEqual(splitEmphasis(''), []);
+});
+
+test('a text that cannot be scored is not blamed on the recording', () => {
+  assert.match(assessErrorMessage(400, 'TEXT_INVALID'), /tiếng Anh/);
+});
+
+test('custom sentence practice labels have Vietnamese diacritics and format the score line', () => {
+  assert.equal(CUSTOM_PRACTICE_TITLE, 'Luyện câu của bạn');
+  assert.equal(CUSTOM_PRACTICE_PLACEHOLDER, 'Gõ một từ hoặc câu tiếng Anh');
+  assert.match(CUSTOM_DIFFERENT_SENTENCE, /câu khác/);
+  assert.equal(customScoreLine(72, 'Khá'), 'Điểm phát âm: 72/100 (Khá)');
 });

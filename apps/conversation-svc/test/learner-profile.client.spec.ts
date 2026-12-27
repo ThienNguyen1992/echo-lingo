@@ -88,6 +88,7 @@ describe('LearnerProfileClient.profile (feature 004)', () => {
     );
     await expect(client.profile(USER_ID)).resolves.toEqual({
       cefrLevel: 'B1',
+      goals: ['travel'],
       preferredVoice: 'am_michael',
       speechRate: 'slow',
       saveRecordings: true,

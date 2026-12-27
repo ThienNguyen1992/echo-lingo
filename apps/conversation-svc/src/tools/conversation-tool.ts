@@ -13,6 +13,8 @@ export interface ToolContext {
   signal: AbortSignal;
   /** The topic of the video offer that waits for an answer (from the stored history), or null. */
   pendingOfferTopic: string | null;
+  /** What the learner just said; empty or absent when they said nothing. */
+  learnerText?: string;
   /** Feature 007: which pictures were shown lately and which are in front of the learner. */
   images: ImageState;
 }

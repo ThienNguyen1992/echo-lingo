@@ -1,0 +1,51 @@
+{
+  "slug": "buying-cinema-tickets",
+  "title": "Buying cinema tickets",
+  "summaryVi": "Chọn suất chiếu, chỗ ngồi và mua vé xem phim tại quầy rạp chiếu phim.",
+  "category": "culture",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a polite ticket seller at Starlight Cinema",
+    "learnerRole": "a moviegoer buying two tickets for an evening film",
+    "setting": "The box office in a cinema lobby before the seven o'clock show.",
+    "goals": [
+      "Say which film you want to watch and how many tickets you need",
+      "Choose seats in the middle or at the back",
+      "Ask for popcorn or water and check the price"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "film",
+      "forms": []
+    },
+    {
+      "text": "ticket",
+      "forms": []
+    },
+    {
+      "text": "seat",
+      "forms": []
+    },
+    {
+      "text": "evening",
+      "forms": []
+    },
+    {
+      "text": "popcorn",
+      "forms": []
+    },
+    {
+      "text": "front",
+      "forms": []
+    },
+    {
+      "text": "back",
+      "forms": []
+    },
+    {
+      "text": "sit",
+      "forms": ["sat"]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "slug": "calling-internet-support",
+  "title": "Calling internet support",
+  "summaryVi": "Báo sự cố đường truyền mạng chập chờn qua điện thoại và hẹn lịch kỹ thuật viên tới sửa.",
+  "category": "technology",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a technical support specialist at FastLink Broadband",
+    "learnerRole": "a remote worker whose home connection drops every afternoon",
+    "setting": "A phone call to customer support while looking at the blinking router lights.",
+    "goals": [
+      "Describe the pattern of disconnections and the troubleshooting steps already done",
+      "Push politely beyond basic script advice when restarting the router did not help",
+      "Arrange a technician visit and ask about a bill credit for the outage"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "router",
+      "forms": []
+    },
+    {
+      "text": "connection",
+      "forms": []
+    },
+    {
+      "text": "outage",
+      "forms": []
+    },
+    {
+      "text": "technician",
+      "forms": []
+    },
+    {
+      "text": "unstable",
+      "forms": []
+    },
+    {
+      "text": "appointment",
+      "forms": []
+    },
+    {
+      "text": "signal",
+      "forms": []
+    },
+    {
+      "text": "drop",
+      "forms": []
+    }
+  ]
+}

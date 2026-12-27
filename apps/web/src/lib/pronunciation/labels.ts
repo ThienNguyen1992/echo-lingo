@@ -106,6 +106,7 @@ export function micProblemMessage(problem: MicProblemKey): string {
 
 const ASSESS_BY_CODE: Record<string, string> = {
   ASSESS_BUSY: 'Hệ thống chấm đang bận. Bạn thử lại sau vài giây nhé.',
+  TEXT_INVALID: 'Chỉ chấm được từ hoặc câu tiếng Anh. Hãy sửa lại chữ trong ô.',
 };
 const ASSESS_BY_STATUS: Record<number, string> = {
   0: 'Không kết nối được tới máy chủ. Kiểm tra mạng rồi chấm lại.',
@@ -184,10 +185,48 @@ export function splitEmphasis(message: string): Piece[] {
     .filter((piece) => piece.text !== '');
 }
 
+export const SOUNDS_TITLE = 'Bảng 45 âm';
+export const SOUNDS_INTRO = 'Bấm một âm để xem cách đọc, lỗi người Việt hay mắc và nghe từ ví dụ.';
+export const SOUND_KINDS = {
+  consonant: 'Phụ âm',
+  vowel: 'Nguyên âm',
+  combined: 'Âm ghép với r, l',
+} as const;
+export const SOUND_HOW = 'Cách đọc';
+export const SOUND_TRAP = 'Người Việt hay sai';
+export const SOUND_EXAMPLES = 'Từ ví dụ';
+export const soundTile = (symbol: string, example: string) => `Âm ${symbol}, ví dụ ${example}`;
+export const soundGroupLink = (group: string) => `Luyện nhóm “${group}”`;
+export const BACK_TO_PRONUNCIATION = 'Về trang Phát âm';
+
+export const SOUND_LEVELS = {
+  unknown: 'Chưa đủ dữ liệu',
+  practise: 'Cần luyện',
+  fair: 'Khá',
+  good: 'Tốt',
+} as const;
+export const SOUND_LEGEND = 'Chú giải màu';
+export const SOUND_MAP_NOTE =
+  'Dựa trên 20 lần gần nhất của mỗi âm trong các câu luyện có sẵn, máy chấm có thể sai. Hệ thống chỉ lưu đúng hay sai và âm nghe được, không lưu giọng hay câu của bạn.';
+export const soundRight = (correct: number, total: number) =>
+  `Đúng ${correct}/${total} lần gần nhất`;
+export function soundConfusion(heard: string, count: number): string {
+  if (heard === '') return `Bạn hay bỏ mất âm này (${count} lần)`;
+  if (heard === '?') return `Bạn hay đọc thành âm khác (${count} lần)`;
+  return `Bạn hay đọc thành /${heard}/ (${count} lần)`;
+}
+export const PRACTISE_SOUND = 'Luyện âm này';
+export const practiseWeakest = (count: number) =>
+  count === 1 ? 'Luyện âm yếu nhất' : `Luyện ${count} âm yếu nhất`;
+export const drillTitle = (sounds: string[]) =>
+  `Luyện âm ${sounds.map((sound) => `/${sound}/`).join(', ')}`;
+export const DRILL_EMPTY = 'Chưa có câu luyện cho âm này.';
+export const BACK_TO_SOUNDS = 'Về bảng âm';
+
 export const PAIRS_ENTRY = 'Nghe và chọn';
 export const PAIRS_TITLE = 'Nghe và chọn';
 export const PAIRS_INTRO =
-  'Nghe một từ, chọn xem đó là từ nào trong hai từ. Kết quả chỉ để bạn tự luyện tai, không được lưu lại.';
+  'Nghe câu "Say the word …", chọn xem từ cuối là từ nào trong hai từ. Mỗi lần có thể là một giọng khác. Kết quả chỉ để bạn tự luyện tai, không được lưu lại.';
 export const PAIRS_PLAY = 'Nghe từ';
 export const PAIRS_PLAY_FIRST = 'Bấm "Nghe từ" rồi chọn từ bạn vừa nghe.';
 export const PAIRS_RIGHT = 'Đúng rồi!';
@@ -204,3 +243,20 @@ export const pairsScore = (right: number, answered: number) => `Đúng ${right}/
 
 export const LATEST_SCORE = 'Lần gần nhất';
 export const NOT_TRIED = 'Chưa luyện';
+
+export const MISHEARD_TITLE = 'Người nghe có thể hiểu thành';
+export const MISHEARD_SAID = 'Bạn muốn nói';
+export const MISHEARD_SOUNDS = 'có thể nghe giống';
+export const listenToWord = (word: string) => `Nghe “${word}”`;
+
+export const CUSTOM_PRACTICE_TITLE = 'Luyện câu của bạn';
+export const CUSTOM_PRACTICE_PLACEHOLDER = 'Gõ một từ hoặc câu tiếng Anh';
+export const CUSTOM_PRACTICE_LABEL = 'Câu cần luyện phát âm';
+export const CUSTOM_LISTEN_MODEL = 'Nghe mẫu';
+export const CUSTOM_RECORD = 'Ghi âm';
+export const CUSTOM_STOP_AND_SCORE = 'Dừng và chấm điểm';
+export const CUSTOM_DIFFERENT_SENTENCE =
+  'Có vẻ bạn đọc một câu khác với câu trong ô. Hãy đọc lại đúng từ hoặc câu đang hiển thị.';
+
+export const customScoreLine = (overall: number, label: string) =>
+  `Điểm phát âm: ${overall}/100 (${label})`;

@@ -1,0 +1,51 @@
+{
+  "slug": "is-mass-tourism-a-problem",
+  "title": "Is mass tourism a problem",
+  "summaryVi": "Tranh luận đa chiều về lợi ích kinh tế và hệ lụy của du lịch đại chúng.",
+  "category": "travel",
+  "level": "C1",
+  "scenario": {
+    "partnerRole": "a small guesthouse owner who relies on seasonal visitors for income",
+    "learnerRole": "a sustainable travel writer discussing how tourism changes historic towns",
+    "setting": "A terrace cafe overlooking a crowded heritage street at sunset.",
+    "goals": [
+      "Weigh economic benefits for residents against rising housing costs and crowding",
+      "Respond thoughtfully to the guesthouse owner's concern about strict visitor caps",
+      "Propose practical measures that protect heritage without hurting local livelihoods"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "overcrowding",
+      "forms": []
+    },
+    {
+      "text": "livelihood",
+      "forms": []
+    },
+    {
+      "text": "sustainable",
+      "forms": []
+    },
+    {
+      "text": "infrastructure",
+      "forms": []
+    },
+    {
+      "text": "heritage",
+      "forms": []
+    },
+    {
+      "text": "preserve",
+      "forms": []
+    },
+    {
+      "text": "off-season",
+      "forms": []
+    },
+    {
+      "text": "regulation",
+      "forms": []
+    }
+  ]
+}

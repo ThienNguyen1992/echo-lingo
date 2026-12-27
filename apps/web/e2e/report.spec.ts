@@ -153,9 +153,9 @@ const READY_REPORT = {
       type: 'wording' as const,
     },
     {
-      original: 'sink about the trip',
-      corrected: 'think about the trip',
-      explanationVi: 'Chú ý phát âm âm /θ/ trong từ think.',
+      original: 'think',
+      corrected: 'think',
+      explanationVi: 'Nghe gần giống "sink" (bồn rửa). Đọc đúng là /θɪŋk/.',
       type: 'pronunciation' as const,
     },
   ],
@@ -186,8 +186,8 @@ const READY_REPORT = {
       itemKey: '2123456789abcdef',
       kind: 'mistake' as const,
       group: 'pronunciation' as const,
-      prompt: 'sink about the trip',
-      answer: 'think about the trip',
+      prompt: 'think',
+      answer: 'think',
     },
   ],
   reviewTable: { pronunciation: 1, grammar: 1, vocabulary: 0, expression: 1 },
@@ -421,6 +421,23 @@ test('shows "Báo cáo đã sẵn sàng" toast on another screen when report:rea
   await toast.getByRole('link', { name: 'Xem báo cáo' }).click();
   await expect(page).toHaveURL(new RegExp(`/history/${SESSION_ID}$`));
   await expect(page.getByTestId('report-metrics')).toBeVisible();
+});
+
+test('a word said unclearly is not crossed out and opens its own pronunciation practice', async ({
+  page,
+  context,
+}) => {
+  await setupReportMocks(page, context);
+  await page.goto(`/history/${SESSION_ID}`);
+  await page.getByRole('button', { name: /^Phát âm/ }).click();
+
+  const word = page.getByTestId('report-correction-item');
+  await expect(word).toHaveCount(1);
+  await expect(word).toContainText('Từ cần luyện');
+  await expect(word).toContainText('Nghe gần giống "sink"');
+  await expect(word.getByTestId('report-original')).toHaveCount(0);
+  await word.getByRole('link', { name: 'Luyện phát âm từ này' }).click();
+  await expect(page.getByTestId('custom-practice-input')).toHaveValue('think');
 });
 
 test('clicking "Luyện phát âm câu này" opens /pronunciation with the corrected sentence pre-filled', async ({

@@ -35,11 +35,13 @@ function NavRow({
   item,
   active,
   badge,
+  collapsed,
   onNavigate,
 }: {
   item: (typeof SIDEBAR_ITEMS)[number];
   active: boolean;
   badge: number;
+  collapsed: boolean;
   onNavigate?: () => void;
 }) {
   const Icon = ICONS[item.href];
@@ -48,15 +50,24 @@ function NavRow({
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
+      title={collapsed ? item.label : undefined}
       className={cn(
-        'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+        'relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
         active
           ? 'bg-primary text-primary-foreground shadow-sm'
           : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
       )}
     >
       {Icon ? <Icon aria-hidden className="size-5 shrink-0" /> : null}
-      <span className="flex-1">{item.label}</span>
+      {/* Faded, not removed: the link keeps its name and the icon does not move. */}
+      <span
+        className={cn(
+          'flex-1 whitespace-nowrap transition-opacity duration-200 motion-reduce:transition-none',
+          collapsed && 'opacity-0',
+        )}
+      >
+        {item.label}
+      </span>
       {badge > 0 ? (
         <span
           data-testid="nav-review-count"
@@ -65,6 +76,7 @@ function NavRow({
             active
               ? 'bg-primary-foreground/20 text-primary-foreground'
               : 'bg-primary/15 text-primary',
+            collapsed && 'absolute -top-1 left-6 bg-primary px-1.5 py-0 text-primary-foreground',
           )}
         >
           {badge}
@@ -75,7 +87,14 @@ function NavRow({
 }
 
 /** Sidebar links; `onNavigate` lets the mobile drawer close itself after a tap. */
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarNav({
+  collapsed = false,
+  onNavigate,
+}: {
+  /** Icons only (the closed desktop sidebar). */
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const { user } = useAuth();
   const reviewSummary = useQuery({
@@ -97,6 +116,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           item={item}
           active={pathname === item.href || pathname.startsWith(`${item.href}/`)}
           badge={item.href === '/review' ? reviewBadge : 0}
+          collapsed={collapsed}
           onNavigate={onNavigate}
         />
       ))}

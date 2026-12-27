@@ -16,11 +16,12 @@ x-restart: &restart
   restart: unless-stopped
   networks: [backend]
 
+# Checked every 2 s while starting, then only every 30 s: each check starts a process.
 x-healthcheck-timing: &healthcheck-timing
-  interval: 10s
+  interval: 30s
   timeout: 5s
   retries: 6
-  start_period: 30s
+  start_period: 60s
   start_interval: 2s
 
 x-node-app: &node-app
@@ -243,6 +244,8 @@ services:
       LLM_HISTORY_TURNS: ${LLM_HISTORY_TURNS:-30}
       # Feature 004: speech-to-text and text-to-speech.
       SPEECH_SVC_URL: http://speech-svc:8001
+      # Feature 010: scores kept recordings for the report.
+      PRONUNCIATION_SVC_URL: http://pronunciation-svc:8002
       STT_MIN_CONFIDENCE: ${STT_MIN_CONFIDENCE:-0.35}
       TTS_CONCURRENCY: ${TTS_CONCURRENCY:-2}
       STT_TIMEOUT_MS: ${STT_TIMEOUT_MS:-20000}
@@ -269,7 +272,6 @@ services:
       rabbitmq: { condition: service_healthy }
       minio-init: { condition: service_completed_successfully }
       conversation-db-migrate: { condition: service_completed_successfully }
-      speech-svc: { condition: service_healthy }
 
   media-svc:
     <<: *node-app
@@ -371,7 +373,6 @@ services:
       start_period: 900s
     depends_on:
       rabbitmq: { condition: service_healthy }
-      speech-svc: { condition: service_healthy }
 
   # ---------------------------------------------------------------- web client --------------
   web:

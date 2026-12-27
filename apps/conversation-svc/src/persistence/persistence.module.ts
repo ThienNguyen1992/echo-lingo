@@ -18,7 +18,7 @@ import { MessageImageRepository, PrismaMessageImageRepository } from './message-
 import { MessageVideoRepository, PrismaMessageVideoRepository } from './message-video.repository';
 import { MessageRepository, PrismaMessageRepository } from './message.repository';
 import { MistakeRepository, PrismaMistakeRepository } from './mistake.repository';
-import { PrismaOutboxRepository } from './outbox.repository';
+import { EventOutbox, PrismaEventOutbox, PrismaOutboxRepository } from './outbox.repository';
 import { PrismaService } from './prisma.service';
 import {
   PrismaSessionReportRepository,
@@ -34,6 +34,7 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     { provide: SessionRepository, useClass: PrismaSessionRepository },
     { provide: MessageRepository, useClass: PrismaMessageRepository },
     { provide: OutboxRepository, useClass: PrismaOutboxRepository },
+    { provide: EventOutbox, useClass: PrismaEventOutbox },
     // Feature 005.
     { provide: TopicRepository, useClass: PrismaTopicRepository },
     { provide: TopicGenerationRepository, useClass: PrismaTopicGenerationRepository },
@@ -57,6 +58,7 @@ import { PrismaSessionRepository, SessionRepository } from './session.repository
     SessionRepository,
     MessageRepository,
     OutboxRepository,
+    EventOutbox,
     TopicRepository,
     TopicGenerationRepository,
     WordUseRepository,

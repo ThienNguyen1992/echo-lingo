@@ -1,0 +1,51 @@
+{
+  "slug": "stress-and-sleep",
+  "title": "Stress and sleep",
+  "summaryVi": "Trao đổi về nguyên nhân mất ngủ do căng thẳng và cách xây dựng thói quen nghỉ ngơi.",
+  "category": "health",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a campus wellness counsellor running drop-in consultations",
+    "learnerRole": "a student who has been staying awake worrying about exams and work",
+    "setting": "A calm consultation room at the university health centre.",
+    "goals": [
+      "Explain how late-night screen time and workload affect your sleep",
+      "Discuss which relaxation habits have or have not worked for you",
+      "Agree on an evening routine to test over the next two weeks"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "exhausted",
+      "forms": []
+    },
+    {
+      "text": "routine",
+      "forms": []
+    },
+    {
+      "text": "caffeine",
+      "forms": []
+    },
+    {
+      "text": "screen time",
+      "forms": []
+    },
+    {
+      "text": "unwind",
+      "forms": ["unwound"]
+    },
+    {
+      "text": "concentrate",
+      "forms": []
+    },
+    {
+      "text": "pressure",
+      "forms": []
+    },
+    {
+      "text": "fall asleep",
+      "forms": ["fell asleep", "fallen asleep"]
+    }
+  ]
+}

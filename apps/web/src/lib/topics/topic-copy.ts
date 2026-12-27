@@ -7,6 +7,11 @@ export const CATEGORY_LABEL = {
   everyday: 'Đời sống hằng ngày',
   situations: 'Tình huống',
   work_study: 'Công việc & học tập',
+  travel: 'Du lịch',
+  health: 'Sức khỏe & thể thao',
+  technology: 'Công nghệ',
+  culture: 'Văn hóa & giải trí',
+  society: 'Xã hội & môi trường',
 } as const;
 
 export const KIND_LABEL = { library: 'Chủ đề có sẵn', own: 'Chủ đề của tôi' } as const;

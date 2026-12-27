@@ -41,6 +41,13 @@
             "title": "Hints",
             "type": "array"
           },
+          "misheard": {
+            "items": {
+              "$ref": "#/components/schemas/Misheard"
+            },
+            "title": "Misheard",
+            "type": "array"
+          },
           "overall": {
             "anyOf": [
               {
@@ -227,6 +234,13 @@
           "matchesSentence": {
             "title": "Matchessentence",
             "type": "boolean"
+          },
+          "misheard": {
+            "items": {
+              "$ref": "#/components/schemas/Misheard"
+            },
+            "title": "Misheard",
+            "type": "array"
           },
           "overall": {
             "anyOf": [
@@ -436,6 +450,48 @@
           "b"
         ],
         "title": "MinimalPair",
+        "type": "object"
+      },
+      "Misheard": {
+        "description": "A word that, as it was said, a listener might take for another word.",
+        "properties": {
+          "heardAs": {
+            "title": "Heardas",
+            "type": "string"
+          },
+          "heardAsVi": {
+            "title": "Heardasvi",
+            "type": "string"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          },
+          "saidVi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saidvi"
+          },
+          "wordIndex": {
+            "minimum": 0,
+            "title": "Wordindex",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "wordIndex",
+          "said",
+          "saidVi",
+          "heardAs",
+          "heardAsVi"
+        ],
+        "title": "Misheard",
         "type": "object"
       },
       "PairWord": {
@@ -670,6 +726,13 @@
             "title": "Id",
             "type": "string"
           },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
           "text": {
             "maxLength": 120,
             "minLength": 10,
@@ -726,8 +789,15 @@
       "SentencesOut": {
         "properties": {
           "category": {
-            "title": "Category",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
           },
           "items": {
             "items": {
@@ -799,6 +869,92 @@
           "timestamp"
         ],
         "title": "ServiceHealth",
+        "type": "object"
+      },
+      "Sound": {
+        "additionalProperties": false,
+        "description": "One tile of the sound chart: how to say the sound and how Vietnamese learners miss it.",
+        "properties": {
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Examples",
+            "type": "array"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupid"
+          },
+          "howVi": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Howvi",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "consonant",
+              "vowel",
+              "combined"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "vnTrapVi": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Vntrapvi",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "symbol",
+          "kind",
+          "examples",
+          "howVi",
+          "vnTrapVi",
+          "groupId"
+        ],
+        "title": "Sound",
+        "type": "object"
+      },
+      "SoundsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Sound"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SoundsOut",
         "type": "object"
       },
       "Timings": {
@@ -1134,12 +1290,19 @@
           {
             "in": "query",
             "name": "category",
-            "required": true,
+            "required": false,
             "schema": {
-              "maxLength": 40,
-              "minLength": 1,
-              "title": "Category",
-              "type": "string"
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
             }
           }
         ],
@@ -1168,7 +1331,25 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Practice sentences of one sound group"
+        "summary": "Practice sentences, of one sound group or of every group"
+      }
+    },
+    "/practice/sounds": {
+      "get": {
+        "operationId": "list_sounds_practice_sounds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The 45 sounds of the chart"
       }
     }
   }

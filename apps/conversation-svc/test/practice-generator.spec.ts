@@ -100,6 +100,17 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('PracticeGenerator (feature 010 phase 4)', () => {
+  it.each([
+    [5_000, 30_000],
+    [60_000, 60_000],
+  ])('with a usual limit of %i ms the background call has %i ms', async (usual, expected) => {
+    const llm = new FakeStructuredLlm();
+    await new PracticeGenerator(llm, bundle, { TOPIC_GENERATION_TIMEOUT_MS: usual }).generate(
+      input(),
+    );
+    expect(llm.requests[0]?.budgetMs).toBe(expected);
+  });
+
   describe('listening (research R4, FR-013)', () => {
     it('plays only sentences the partner said, copied from the stored turn', async () => {
       const llm = new ScriptedLlm(() =>

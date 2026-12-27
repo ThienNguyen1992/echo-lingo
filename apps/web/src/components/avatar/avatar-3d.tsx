@@ -5,11 +5,11 @@ import { useEffect, useRef } from 'react';
 import type { Avatar3DAdapter } from './avatar-3d-adapter';
 import type { AvatarRenderer } from './avatar-renderer';
 
-import type { AvatarState } from '@/lib/avatar/avatar-state';
+import type { AvatarMood, AvatarState } from '@/lib/avatar/avatar-state';
 
 interface Avatar3DProps {
   state: AvatarState;
-  happy: boolean;
+  mood: AvatarMood;
   reducedMotion: boolean;
   onReady: () => void;
   onError: () => void;
@@ -22,7 +22,7 @@ interface Avatar3DProps {
  */
 export function Avatar3D({
   state,
-  happy,
+  mood,
   reducedMotion,
   onReady,
   onError,
@@ -73,8 +73,8 @@ export function Avatar3D({
   }, [state]);
 
   useEffect(() => {
-    adapterRef.current?.setHappy(happy);
-  }, [happy]);
+    adapterRef.current?.setMood(mood);
+  }, [mood]);
 
   useEffect(() => {
     adapterRef.current?.setReducedMotion(reducedMotion);

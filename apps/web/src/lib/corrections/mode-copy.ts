@@ -31,7 +31,7 @@ export const MODE_COPY: Record<CorrectionMode, ModeCopy> = {
   accuracy_first: {
     name: 'Ưu tiên chính xác',
     description:
-      'Hiện thẻ sửa cho từng lỗi ngữ pháp và cách dùng từ ngay sau lượt nói của bạn, tối đa ba thẻ mỗi lượt.',
+      'Hiện thẻ sửa cho từng lỗi ngữ pháp và cách dùng từ ngay sau lượt nói của bạn, tối đa ba thẻ mỗi lượt. Khi bạn nói bằng giọng, có thêm góp ý phát âm.',
   },
 };
 

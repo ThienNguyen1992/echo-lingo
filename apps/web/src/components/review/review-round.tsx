@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { Celebration } from '@/components/celebration';
 import { ReviewCard } from '@/components/review/review-card';
 import type { ConflictState } from '@/components/review/review-card';
 import { ApiError } from '@/lib/api-client';
@@ -28,13 +29,14 @@ function RoundDone({
   return (
     <section
       data-testid="review-round-done"
-      className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl border bg-card p-6 py-8 shadow-sm"
+      className="rise-in mx-auto mt-8 flex max-w-2xl flex-col items-center gap-4 overflow-hidden rounded-2xl border bg-card p-6 py-10 text-center shadow-sm"
     >
+      {reviewedCount > 0 && <Celebration />}
       <h1 className="text-2xl font-bold">{REVIEW_COPY.roundDoneTitle}</h1>
       <p className="text-sm text-muted-foreground">
         {REVIEW_COPY.roundDoneSubtitle} ({reviewedCount} thẻ)
       </p>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         <button
           type="button"
           data-testid="review-more-btn"
@@ -234,7 +236,14 @@ export function ReviewRound({ onExit }: { onExit: () => void }) {
           {REVIEW_COPY.backToHomeButton}
         </button>
       </div>
+      <progress
+        aria-label={REVIEW_COPY.roundProgress}
+        value={state.index}
+        max={state.cards.length}
+        className="h-2 w-full overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary [&::-webkit-progress-value]:transition-[inline-size] [&::-webkit-progress-value]:duration-500"
+      />
       <ReviewCard
+        key={current.id}
         card={current}
         busy={state.busy}
         rateError={state.rateError}

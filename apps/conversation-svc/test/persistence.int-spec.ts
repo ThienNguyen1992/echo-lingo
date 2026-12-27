@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { ROUTING_KEYS, createEnvelope, parseEvent } from '@echo-lingo/contracts';
 
 import { PrismaMessageRepository } from '../src/persistence/message.repository';
-import { PrismaOutboxRepository } from '../src/persistence/outbox.repository';
+import { PrismaEventOutbox, PrismaOutboxRepository } from '../src/persistence/outbox.repository';
 import { PrismaService } from '../src/persistence/prisma.service';
 import type { SessionRecord } from '../src/persistence/records';
 import { PrismaSessionRepository } from '../src/persistence/session.repository';
@@ -42,6 +42,12 @@ describe('conversation-svc Prisma repositories on PostgreSQL', () => {
     prisma.outboxEvent.findMany({
       where: { envelope: { path: ['sessionId'], equals: sessionId } },
     });
+
+  it('stores an event that comes with no other change', async () => {
+    const session = await newSession();
+    await new PrismaEventOutbox(prisma).add(endedEvent(session));
+    expect(await outboxRowsOf(session.id)).toHaveLength(1);
+  });
 
   it('ends a session once under concurrent End calls: one outbox row', async () => {
     const session = await newSession();

@@ -13,6 +13,7 @@ const PROFILE = {
   saveRecordings: false,
   correctionMode: 'balanced',
   memoryEnabled: false,
+  goals: [],
 } as const;
 
 function context(voice = true): {

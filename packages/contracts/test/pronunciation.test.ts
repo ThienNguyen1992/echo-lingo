@@ -97,9 +97,36 @@ describe('CustomAssessmentResult', () => {
   };
 
   it('accepts a scored answer and keeps the fields the service adds', () => {
-    const parsed = CustomAssessmentResult.parse(OK);
+    const withDetails = {
+      ...OK,
+      words: [
+        {
+          ...word(0, 'wrong'),
+          expected: 'θɪŋk',
+          heard: 'tɪŋk',
+          phones: [{ expected: 'θ', heard: 't', status: 'wrong' }],
+        },
+        word(1, 'good'),
+      ],
+      hints: [
+        {
+          group: 'th-sounds',
+          severity: 1,
+          wordIndexes: [0],
+          messageVi: 'Từ *think*: /θ/ nghe như /t/.',
+          titleVi: 'Âm th',
+        },
+      ],
+    };
+    const misheard = [
+      { wordIndex: 0, said: 'think', saidVi: 'nghĩ', heardAs: 'sink', heardAsVi: 'bồn rửa' },
+    ];
+    const parsed = CustomAssessmentResult.parse({ ...withDetails, misheard });
+    expect(parsed.misheard).toEqual(misheard);
     expect(parsed.matchesSentence).toBe(true);
     expect(parsed.words).toHaveLength(2);
+    expect(parsed.words[0]?.phones).toEqual([{ expected: 'θ', heard: 't', status: 'wrong' }]);
+    expect(parsed.hints[0]?.group).toBe('th-sounds');
     expect((parsed as Record<string, unknown>).durationSec).toBe(1.5);
   });
 

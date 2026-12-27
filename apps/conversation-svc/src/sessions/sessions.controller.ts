@@ -5,6 +5,7 @@ import {
   RequestId,
 } from '@echo-lingo/contracts';
 import type {
+  ReplyHint,
   ReportRetryAccepted,
   SessionDetail,
   SessionPage,
@@ -30,6 +31,7 @@ import type { Response } from 'express';
 import { ZodBodyPipe } from '../common/zod-body.pipe';
 import type { SessionReportPayload } from '../reports/report-schema';
 
+import { ReplyHintService } from './reply-hint.service';
 import { SessionReportsService } from './session-reports.service';
 import { SessionStarter } from './session-starter.service';
 import { SessionsService } from './sessions.service';
@@ -41,6 +43,7 @@ export class SessionsController {
     private readonly sessions: SessionsService,
     private readonly starter: SessionStarter,
     private readonly reports: SessionReportsService,
+    private readonly hints: ReplyHintService,
   ) {}
 
   /** 201 SessionDetail with the opener (or `openerError`). */
@@ -100,6 +103,14 @@ export class SessionsController {
   @Header('cache-control', 'no-store')
   skipWarmup(@CurrentUserId() userId: string, @Param('id') id: string): Promise<SkipWarmupResult> {
     return this.sessions.skipWarmup(userId, id);
+  }
+
+  /** 200 `ReplyHint`; 404 not the owner's, 409 SESSION_ENDED, 503 with the model's error code. */
+  @Post(':id/hint')
+  @HttpCode(200)
+  @Header('cache-control', 'no-store')
+  hint(@CurrentUserId() userId: string, @Param('id') id: string): Promise<ReplyHint> {
+    return this.hints.hint(userId, id);
   }
 
   /** 200 SessionSummary; idempotent (a second call returns the same values). */

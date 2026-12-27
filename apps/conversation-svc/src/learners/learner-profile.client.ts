@@ -1,5 +1,11 @@
 import { ERROR_CODES, Me, USER_ID_HEADER } from '@echo-lingo/contracts';
-import type { CefrLevel, CorrectionMode, SpeechRate, VoiceId } from '@echo-lingo/contracts';
+import type {
+  CefrLevel,
+  CorrectionMode,
+  LearningGoal,
+  SpeechRate,
+  VoiceId,
+} from '@echo-lingo/contracts';
 import { APP_CONFIG, ApiException, HTTP_CLIENT } from '@echo-lingo/nest-common';
 import type { HttpClient } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -12,6 +18,8 @@ export const FALLBACK_LEVEL: CefrLevel = 'A2';
 /** What a turn needs to know about the learner (feature 004 reads it on every turn, uncached). */
 export interface LearnerProfile {
   cefrLevel: CefrLevel;
+  /** What the learner practises for; empty before onboarding. */
+  goals: readonly LearningGoal[];
   /** Voice and speed of the partner's speech (feature 002 profile). */
   preferredVoice: VoiceId;
   speechRate: SpeechRate;
@@ -63,15 +71,15 @@ export class LearnerProfileClient {
     }
     const me = Me.safeParse(await response.json());
     if (!me.success) throw unavailable();
-    const { cefrLevel, preferredVoice, speechRate, saveRecordings, correctionMode, memoryEnabled } =
-      me.data.profile;
+    const { profile } = me.data;
     return {
-      cefrLevel: cefrLevel ?? FALLBACK_LEVEL,
-      preferredVoice,
-      speechRate,
-      saveRecordings,
-      correctionMode,
-      memoryEnabled: memoryEnabled ?? false,
+      cefrLevel: profile.cefrLevel ?? FALLBACK_LEVEL,
+      goals: profile.goals,
+      preferredVoice: profile.preferredVoice,
+      speechRate: profile.speechRate,
+      saveRecordings: profile.saveRecordings,
+      correctionMode: profile.correctionMode,
+      memoryEnabled: profile.memoryEnabled ?? false,
     };
   }
 }

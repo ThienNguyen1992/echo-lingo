@@ -22,15 +22,18 @@ export function StageBar({ plan }: { plan: SessionPlan }) {
             data-state={state}
             aria-current={state === 'current' ? 'step' : undefined}
             className={cn(
-              'flex items-center gap-1 rounded-full border px-2 py-0.5',
+              'flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors duration-500',
               state === 'current' && 'border-primary bg-primary text-primary-foreground',
-              state === 'done' && 'text-muted-foreground',
+              state === 'done' && 'border-emerald-600 text-emerald-700 dark:text-emerald-400',
               state === 'upcoming' && 'text-muted-foreground opacity-70',
               state === 'skipped' && 'text-muted-foreground line-through',
             )}
           >
-            <span aria-hidden>{state === 'done' ? <Check className="size-3" /> : index + 1}</span>
-            <span>{label}</span>
+            <span aria-hidden>
+              {state === 'done' ? <Check className="pop-in size-3" /> : index + 1}
+            </span>
+            {/* On a phone only the current step shows its name, so the row leaves room for the chat. */}
+            <span className={cn(state !== 'current' && 'max-sm:sr-only')}>{label}</span>
             {state === 'skipped' && (
               <span className="flex items-center gap-0.5 no-underline">
                 <SkipForward className="size-3" aria-hidden />

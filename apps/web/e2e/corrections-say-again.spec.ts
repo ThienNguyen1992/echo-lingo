@@ -1,7 +1,9 @@
 import { CUSTOM_SENTENCE_MAX_LENGTH } from '@echo-lingo/contracts';
-import type { AuthResponse, Me, SessionDetail } from '@echo-lingo/contracts';
+import type { AuthResponse, CorrectionMode, Me, SessionDetail } from '@echo-lingo/contracts';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page, Route } from '@playwright/test';
+
+import { pressSpeak } from './support/talk-room';
 
 // T052 (feature 012, US6): "Nói lại" on a card: the corrected sentence is recorded with Chrome's
 // fake microphone and scored by the (mocked) pronunciation service. REST is mocked with
@@ -164,6 +166,7 @@ async function openCard(
   context: BrowserContext,
   next: Next,
   corrected = CORRECTED,
+  correctionMode: CorrectionMode = 'balanced',
 ): Promise<Calls> {
   const calls: Calls = { posted: [] };
   await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
@@ -176,7 +179,8 @@ async function openCard(
     const { pathname } = new URL(req.url());
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (pathname === '/api/auth/refresh') {
-      const body: AuthResponse = { accessToken: 'token', user: LEARNER };
+      const user = { ...LEARNER, profile: { ...LEARNER.profile, correctionMode } };
+      const body: AuthResponse = { accessToken: 'token', user };
       return route.fulfill({ status: 200, headers: CORS, json: body });
     }
     if (pathname === `/api/sessions/${SESSION.id}`) {
@@ -339,4 +343,61 @@ figure('figure: say it again, confirmed with coloured words', async ({ page, con
   await recordOnce(page);
   await expect(page.getByTestId('say-again-answer')).toHaveAttribute('data-kind', 'confirmed');
   await page.screenshot({ path: `${FIGURES}/012-say-again.png` });
+});
+
+// Accuracy First also covers pronunciation: the message just spoken is scored next to the reply.
+const HEARD = 'Hello Sam, I would like to practise speaking.';
+
+async function speakOnce(page: Page): Promise<void> {
+  await pressSpeak(page);
+  await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  await expect(page.getByText(/What do you like to do on weekends\?/)).toBeVisible();
+}
+
+test('Accuracy First: the unclear word of a spoken message is named under it', async ({
+  page,
+  context,
+}) => {
+  const spoken = answer({
+    words: [word('Hello', 0, 'good'), word('practise', 6, 'wrong')],
+    hints: [
+      {
+        group: 'cluster',
+        severity: 3,
+        wordIndexes: [6],
+        titleVi: 'Cụm phụ âm',
+        messageVi: 'Đọc đủ cả âm /p/ và /r/.',
+      },
+    ],
+  });
+  const calls = await openCard(page, context, () => spoken, CORRECTED, 'accuracy_first');
+  await speakOnce(page);
+
+  const note = page.getByRole('complementary', { name: 'Gợi ý phát âm' });
+  await expect(note).toContainText('practise');
+  await expect(note).toContainText('Đọc đủ cả âm /p/ và /r/.');
+  await expect(note).not.toContainText('Hello');
+  expect(calls.posted).toHaveLength(1);
+  expect(calls.posted[0]?.text).toBe(HEARD);
+  expect(calls.posted[0]?.bytes).toBeGreaterThan(1000);
+});
+
+test('Accuracy First: a busy scorer leaves the conversation as it is', async ({
+  page,
+  context,
+}) => {
+  const calls = await openCard(page, context, () => 503, CORRECTED, 'accuracy_first');
+  await speakOnce(page);
+  await expect.poll(() => calls.posted.length).toBe(1);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await expect(page.getByText(/Phát âm:|Từ cần phát âm/)).toHaveCount(0);
+});
+
+test('Balanced: a spoken message is not scored', async ({ page, context }) => {
+  const calls = await openCard(page, context, () => answer());
+  await speakOnce(page);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  expect(calls.posted).toHaveLength(0);
 });

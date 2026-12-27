@@ -70,6 +70,9 @@ describe('account deletion on PostgreSQL', () => {
         scoredAt: new Date(),
       },
     });
+    await prisma.pronunciationSoundStat.create({
+      data: { userId, phone: 's', recent: ['='], updatedAt: new Date() },
+    });
     await prisma.sessionProgressWeight.create({
       data: {
         sessionId: randomUUID(),
@@ -111,6 +114,7 @@ describe('account deletion on PostgreSQL', () => {
     identities: await prisma.authIdentity.count({ where: { userId } }),
     progressDaily: await prisma.progressDaily.count({ where: { userId } }),
     groupScores: await prisma.pronunciationGroupScore.count({ where: { userId } }),
+    soundStats: await prisma.pronunciationSoundStat.count({ where: { userId } }),
     sessionWeights: await prisma.sessionProgressWeight.count({ where: { userId } }),
     reviewCards: await prisma.reviewCard.count({ where: { userId } }),
     reviewLogs: await prisma.reviewLog.count({ where: { userId } }),

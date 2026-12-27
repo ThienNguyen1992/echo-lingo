@@ -1,0 +1,51 @@
+{
+  "slug": "disputing-a-charge-with-your-bank",
+  "title": "Disputing a charge with your bank",
+  "summaryVi": "Khiếu nại một khoản trừ tiền lạ với ngân hàng, giữ bình tĩnh và đòi hướng giải quyết.",
+  "category": "situations",
+  "level": "C1",
+  "scenario": {
+    "partnerRole": "a bank representative who must follow a strict verification procedure",
+    "learnerRole": "a customer who has found a charge on the account that they did not make",
+    "setting": "A phone call to the bank shortly after reading the monthly statement.",
+    "goals": [
+      "Explain the charge clearly and say why it is not yours",
+      "Push back politely when told it will take weeks",
+      "Get a reference number and agree on the next step"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "statement",
+      "forms": []
+    },
+    {
+      "text": "transaction",
+      "forms": []
+    },
+    {
+      "text": "unauthorized",
+      "forms": []
+    },
+    {
+      "text": "refund",
+      "forms": []
+    },
+    {
+      "text": "dispute",
+      "forms": []
+    },
+    {
+      "text": "verify",
+      "forms": []
+    },
+    {
+      "text": "investigate",
+      "forms": []
+    },
+    {
+      "text": "reference number",
+      "forms": []
+    }
+  ]
+}

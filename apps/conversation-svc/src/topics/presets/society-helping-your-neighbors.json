@@ -1,0 +1,51 @@
+{
+  "slug": "helping-your-neighbors",
+  "title": "Helping your neighbors",
+  "summaryVi": "Hỏi thăm và đề nghị giúp hàng xóm những việc đơn giản.",
+  "category": "society",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "an older neighbor with heavy shopping bags",
+    "learnerRole": "a young person who lives next door",
+    "setting": "The front door of your building on a sunny morning.",
+    "goals": [
+      "Say hello and ask how your neighbor is",
+      "Offer to help with one thing",
+      "Say when you can help again"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "neighbor",
+      "forms": []
+    },
+    {
+      "text": "help",
+      "forms": []
+    },
+    {
+      "text": "carry",
+      "forms": []
+    },
+    {
+      "text": "bag",
+      "forms": []
+    },
+    {
+      "text": "door",
+      "forms": []
+    },
+    {
+      "text": "street",
+      "forms": []
+    },
+    {
+      "text": "today",
+      "forms": []
+    },
+    {
+      "text": "thank",
+      "forms": []
+    }
+  ]
+}

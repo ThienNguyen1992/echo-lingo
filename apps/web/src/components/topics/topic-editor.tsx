@@ -80,7 +80,10 @@ export function TopicEditor({ editId, fromId }: { editId?: string; fromId?: stri
 
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-6 py-10">
-      <Link href="/topics" className="w-fit text-sm text-muted-foreground underline">
+      <Link
+        href="/topics"
+        className="w-fit text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
         ← Tất cả chủ đề
       </Link>
       <header className="flex flex-col gap-1">
@@ -204,7 +207,7 @@ function PrefilledEditor({ targetId, mode }: { targetId: string; mode: 'edit' | 
     return (
       <div className="flex flex-col gap-3 rounded-lg border bg-card p-5">
         <p className="text-sm text-destructive">Không tìm thấy chủ đề này.</p>
-        <Link href="/topics" className="w-fit text-sm underline">
+        <Link href="/topics" className="w-fit text-sm underline underline-offset-4">
           Quay lại danh sách chủ đề
         </Link>
       </div>

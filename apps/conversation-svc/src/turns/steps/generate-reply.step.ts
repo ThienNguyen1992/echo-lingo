@@ -19,6 +19,9 @@ import { NO_VIDEO_STATE } from '../../videos/video-state';
 import { TurnStep } from '../turn-step';
 import type { TurnContext, TurnImage } from '../turn-step';
 
+/** After a complete reply, a second answer of fewer words is a stray token of the model ("opos!"). */
+const MIN_WORDS_AFTER_TOOL = 3;
+
 /**
  * Asks the partner for its reply with the session's frozen level and the mode's instructions,
  * passing each piece of text on as a `delta`. A failure before any text is thrown (the stream
@@ -76,6 +79,7 @@ export class GenerateReplyStep extends TurnStep {
         imageStep: context.imageStep,
         hasPicture: imageState.current.length > 0 || imageState.upload !== null,
         memories: context.memories,
+        reviewWords: context.reviewWords,
       },
       videos: videoState,
       images: { state: imageState, cannotSee: !looked.complete },
@@ -90,15 +94,29 @@ export class GenerateReplyStep extends TurnStep {
     };
   }
 
-  /** Streams one model answer into the reply; returns the tool the model called, if any. */
+  /**
+   * Streams one model answer into the reply; returns the tool the model called, if any. A second answer
+   * after a complete reply is held back until it has `MIN_WORDS_AFTER_TOOL` words, and dropped when it
+   * never gets there.
+   */
   private async relay(request: LlmRequest, context: TurnContext): Promise<LlmToolCall | undefined> {
     let called: LlmToolCall | undefined;
+    let held = '';
+    let passing = !context.replyText.trim();
     for await (const event of this.llm.streamChat(request, context.signal)) {
       if (context.signal.aborted) continue;
       if (event.type === 'tool_call') called ??= event.call;
       if (event.type !== 'text') continue;
-      context.replyText += event.text;
-      context.emit.delta(event.text);
+      held += event.text;
+      if (!passing) {
+        if (held.trim().split(/\s+/).length < MIN_WORDS_AFTER_TOOL) continue;
+        passing = true;
+        // Gemini sometimes leaks the name of its thinking channel here ("thought\nIt looks …").
+        held = ` ${held.replace(/^\s*thought\n/, '').trimStart()}`;
+      }
+      context.replyText += held;
+      context.emit.delta(held);
+      held = '';
     }
     return called;
   }
@@ -135,6 +153,7 @@ export class GenerateReplyStep extends TurnStep {
       level: context.session.cefrLevel,
       signal: context.signal,
       pendingOfferTopic: context.videoState?.pendingOffer ?? null,
+      learnerText: context.input,
       sessionId: context.session.id,
       images: context.imageState ?? NO_IMAGE_STATE,
     });

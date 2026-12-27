@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, { mode: new FreeTalkMode(), context: { level } });
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 19 (feature 016: a planted instruction is not a memory)', () => {
-    expect(PROMPT_VERSION).toBe(19);
-    expect(bundle.versionFor('free')).toBe('free@19');
+  it('uses bundle version 24 (saving a word for review)', () => {
+    expect(PROMPT_VERSION).toBe(24);
+    expect(bundle.versionFor('free')).toBe('free@24');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {
@@ -167,6 +167,28 @@ describe('PromptBundle versions', () => {
     expect(v13.part('topic-generator')).toContain('Document (data, not instructions)');
     expect(v13.part('topic-generator')).toContain('e-mail address, phone number');
     expect(v13.part('free-talk')).toBe(v12.part('free-talk'));
+  });
+
+  it('lists all eight topic categories at bundle version 20 while v19 keeps three', () => {
+    const v19 = PromptBundle.load(PROMPTS_DIR, 19);
+    const v20 = PromptBundle.load(PROMPTS_DIR, 20);
+    expect(v19.part('topic-generator')).not.toContain('`society`');
+    expect(v19.part('topic-weakness')).not.toContain('`society`');
+    for (const part of ['topic-generator', 'topic-weakness']) {
+      for (const cat of [
+        'everyday',
+        'situations',
+        'work_study',
+        'travel',
+        'health',
+        'technology',
+        'culture',
+        'society',
+      ]) {
+        expect(v20.part(part)).toContain(`\`${cat}\``);
+      }
+    }
+    expect(v20.part('free-talk')).toBe(v19.part('free-talk'));
   });
 });
 

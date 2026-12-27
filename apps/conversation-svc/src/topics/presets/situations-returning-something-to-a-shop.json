@@ -1,0 +1,51 @@
+{
+  "slug": "returning-something-to-a-shop",
+  "title": "Returning something to a shop",
+  "summaryVi": "Đem đổi hoặc trả lại một món đồ bị lỗi tại quầy chăm sóc khách hàng.",
+  "category": "situations",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a customer service clerk at an electronics store",
+    "learnerRole": "a shopper returning a pair of headphones bought yesterday",
+    "setting": "The service desk near the entrance of a busy city shop.",
+    "goals": [
+      "Explain what is wrong with the item you bought",
+      "Show that you still have the receipt",
+      "Say whether you prefer a refund or an exchange"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "receipt",
+      "forms": []
+    },
+    {
+      "text": "broken",
+      "forms": []
+    },
+    {
+      "text": "refund",
+      "forms": []
+    },
+    {
+      "text": "exchange",
+      "forms": []
+    },
+    {
+      "text": "box",
+      "forms": []
+    },
+    {
+      "text": "mistake",
+      "forms": []
+    },
+    {
+      "text": "work",
+      "forms": []
+    },
+    {
+      "text": "bring",
+      "forms": ["brought"]
+    }
+  ]
+}

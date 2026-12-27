@@ -1,0 +1,51 @@
+{
+  "slug": "at-a-coffee-shop",
+  "title": "At a coffee shop",
+  "summaryVi": "Gọi đồ uống và bánh ngọt tại quầy cà phê bằng những câu ngắn gọn.",
+  "category": "situations",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a cheerful barista behind the counter at Sunrise Cafe",
+    "learnerRole": "a customer ordering a morning drink",
+    "setting": "The counter of a small neighbourhood cafe at nine in the morning.",
+    "goals": [
+      "Order a hot or iced drink and choose the size",
+      "Ask how much it costs",
+      "Say whether it is for here or to take away"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "coffee",
+      "forms": []
+    },
+    {
+      "text": "tea",
+      "forms": []
+    },
+    {
+      "text": "milk",
+      "forms": []
+    },
+    {
+      "text": "sugar",
+      "forms": []
+    },
+    {
+      "text": "large",
+      "forms": []
+    },
+    {
+      "text": "small",
+      "forms": []
+    },
+    {
+      "text": "cake",
+      "forms": []
+    },
+    {
+      "text": "drink",
+      "forms": ["drank", "drunk"]
+    }
+  ]
+}

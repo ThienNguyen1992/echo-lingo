@@ -1,7 +1,7 @@
 import type { CefrLevel, TopicSnapshot } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
-import type { MessageRecord, MistakeRecord, ReportCorrectionItem } from '../persistence/records';
+import type { MessageRecord, MistakeRecord } from '../persistence/records';
 import type { NewSessionReport } from '../persistence/session-report.repository';
 
 import { calculateFluencyMetrics } from './fluency-metrics';
@@ -10,7 +10,7 @@ import { PracticeGenerator } from './practice-generator';
 import type { PracticeResult } from './practice-generator';
 import type { ReportAnalysis } from './report-schema';
 import { buildReviewItems } from './review-items';
-import { TranscriptAnalyzer } from './transcript-analyzer';
+import { mapSavedMistakes, TranscriptAnalyzer } from './transcript-analyzer';
 
 /** Minimum non-failed learner turns required for full LLM transcript feedback (`FB-11`). */
 export const MIN_FULL_REPORT_TURNS = 3;
@@ -141,7 +141,7 @@ export class SessionReportBuilder {
         .withStatus('short')
         .withAnalysis({
           summary: SHORT_SUMMARY_VI,
-          corrections: savedCorrectionsOf(learnerTurns, input.savedMistakes ?? []),
+          corrections: mapSavedMistakes(learnerTurns, input.savedMistakes ?? []),
           vocabulary: [],
           goodPhrases: [],
         })
@@ -179,20 +179,4 @@ export class SessionReportBuilder {
     const mean = valid.reduce((sum, score) => sum + score, 0) / valid.length;
     return Math.round(mean * 10) / 10;
   }
-}
-
-function savedCorrectionsOf(
-  learnerTurns: readonly Pick<MessageRecord, 'id' | 'content'>[],
-  mistakes: readonly MistakeRecord[],
-): ReportCorrectionItem[] {
-  const byMessage = new Map(learnerTurns.map((t) => [t.id, t.content]));
-  return mistakes
-    .filter((m) => m.dismissedAt === null)
-    .map((m) => ({
-      original: byMessage.get(m.messageId) ?? m.wrong,
-      corrected: m.corrected,
-      explanationVi: m.explanationVi,
-      type: m.kind,
-      category: m.category,
-    }));
 }

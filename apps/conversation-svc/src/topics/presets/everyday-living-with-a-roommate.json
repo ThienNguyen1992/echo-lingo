@@ -1,0 +1,51 @@
+{
+  "slug": "living-with-a-roommate",
+  "title": "Living with a roommate",
+  "summaryVi": "Thảo luận quy tắc sinh hoạt chung, dọn dẹp và chia chi phí cùng bạn cùng phòng.",
+  "category": "everyday",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a new flatmate who has just unpacked in the shared apartment",
+    "learnerRole": "the flatmate who has already lived there for six months",
+    "setting": "The shared dining table on your new flatmate's first evening.",
+    "goals": [
+      "Agree on a fair schedule for cleaning common areas",
+      "Explain how you split utility bills each month",
+      "Set polite rules about noise and late-night guests"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "chores",
+      "forms": []
+    },
+    {
+      "text": "tidy",
+      "forms": []
+    },
+    {
+      "text": "noise",
+      "forms": []
+    },
+    {
+      "text": "share",
+      "forms": []
+    },
+    {
+      "text": "guest",
+      "forms": []
+    },
+    {
+      "text": "schedule",
+      "forms": []
+    },
+    {
+      "text": "garbage",
+      "forms": []
+    },
+    {
+      "text": "take turns",
+      "forms": ["took turns", "taken turns"]
+    }
+  ]
+}

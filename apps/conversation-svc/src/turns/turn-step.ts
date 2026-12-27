@@ -102,6 +102,8 @@ export interface TurnContext {
   delivery?: Promise<void>;
   /** Feature 016: earlier facts the partner may bring up, maybe none; unset while memory is not in use. */
   memories?: readonly FoundMemory[];
+  /** Words from the review queue the partner may bring back; unset when this reply has no use for them. */
+  reviewWords?: readonly string[];
   /** Feature 006: what the history says about video offers (LoadHistoryStep). */
   videoState?: VideoState;
   /** Feature 006: the topic the partner offered in this reply, stored with the message. */

@@ -169,6 +169,13 @@ describe('prisma/migrations', () => {
     expect(sql).not.toContain('"processed_events_user_id_fkey"');
   });
 
+  it('0009_pronunciation_sounds adds the sound map, removed with its learner', () => {
+    const sql = read('prisma/migrations/0009_pronunciation_sounds/migration.sql');
+    expect(sql).toContain('CREATE TABLE "pronunciation_sound_stats"');
+    expect(sql).toContain('PRIMARY KEY ("user_id","phone")');
+    expect(sql).toContain('REFERENCES "users"("id") ON DELETE CASCADE');
+  });
+
   // T015 (feature 016): no default, so every learner counts as not asked yet.
   it('0008_memory_setting adds the nullable setting', () => {
     expect(statements(read('prisma/migrations/0008_memory_setting/migration.sql'))).toEqual([

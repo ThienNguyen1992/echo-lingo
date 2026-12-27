@@ -8,7 +8,6 @@ into the model cache on the first start and reused afterwards (FR-018).
 
 import logging
 import os
-import threading
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -58,9 +57,6 @@ class KokoroEngine:
     def __init__(self, cache_dir: str) -> None:
         self._cache_dir = cache_dir
         self._kokoro: Any = None
-        # onnxruntime sessions are thread-safe, but one sentence at a time keeps the first
-        # sentence fast when several are asked together (the caller already limits it to 2).
-        self._lock = threading.Lock()
 
     def warm_up(self) -> None:
         """Load the model (downloads it on the first run) and say one short phrase."""
@@ -76,10 +72,9 @@ class KokoroEngine:
         """Raw samples (float32 mono) and their sample rate."""
         if self._kokoro is None:
             raise RuntimeError("the voice model is not loaded")
-        with self._lock:
-            samples, sample_rate = self._kokoro.create(
-                text, voice=voice, speed=rate, lang=kokoro_lang(voice)
-            )
+        samples, sample_rate = self._kokoro.create(
+            text, voice=voice, speed=rate, lang=kokoro_lang(voice)
+        )
         return np.asarray(samples, dtype=np.float32), int(sample_rate)
 
     def synthesize(self, text: str, voice: str, rate: float) -> Speech:

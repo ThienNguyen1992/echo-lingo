@@ -120,3 +120,29 @@ test('leaving onboarding half-way brings the learner back to it', async ({ page 
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole('button', { name: 'Bắt đầu luyện nói' })).toBeDisabled();
 });
+
+test('onboarding shows 6 level pictures and 6 goal pictures that all load cleanly', async ({
+  page,
+}) => {
+  await mockGateway(page);
+  await register(page);
+
+  const levels = page.getByRole('group', { name: /Trình độ tiếng Anh/ }).locator('img');
+  const goals = page.getByRole('group', { name: /Bạn học để làm gì/ }).locator('img');
+  await expect(levels).toHaveCount(6);
+  await expect(goals).toHaveCount(6);
+
+  for (const group of [levels, goals]) {
+    for (let i = 0; i < 6; i++) {
+      const img = group.nth(i);
+      await img.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+  }
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(375);
+});

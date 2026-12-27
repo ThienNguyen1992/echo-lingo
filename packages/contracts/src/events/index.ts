@@ -56,7 +56,8 @@ export type SessionReportRequested = z.infer<typeof SessionReportRequested>;
 
 /**
  * conversation-svc → user-svc (spaced review): review items from a ready report (feature 011).
- * Published in the same transaction as `session.report_ready` only when `items` is non-empty.
+ * Published in the same transaction as `session.report_ready` only when `items` is non-empty, and
+ * during a session with one item when the partner saves a word (`save_for_review`).
  */
 export const SessionReviewItemsReady = z.strictObject({
   userId: Uuid,
@@ -74,6 +75,14 @@ export const PronunciationAssessed = z.strictObject({
   accuracy: Score,
   fluency: Score,
   prosody: Score,
+  /**
+   * Every sound of a practice sentence as it was heard, for the learner's sound map: no word, no
+   * sentence, no audio. `heard: ""` is a sound left out. Absent in older events.
+   */
+  sounds: z
+    .array(z.strictObject({ expected: z.string().min(1).max(4), heard: z.string().max(4) }))
+    .max(300)
+    .optional(),
 });
 export type PronunciationAssessed = z.infer<typeof PronunciationAssessed>;
 

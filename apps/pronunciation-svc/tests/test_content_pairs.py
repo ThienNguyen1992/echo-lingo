@@ -71,6 +71,17 @@ def test_a_pair_has_two_different_words_with_ipa_and_a_vietnamese_meaning(pair) 
         assert word.meaningVi.strip()
 
 
+# The model voice and the scorer only see the spelling, so a word with two readings may be taken
+# the other way: both had /laɪv/ for "live" /lɪv/.
+TWO_READINGS = {"live", "read", "lead", "tear", "wind", "close", "use", "bow", "wound", "minute"}
+
+
+def test_no_practised_word_has_a_spelling_with_two_readings() -> None:
+    practised = {w.text for p in CONTENT.pairs for w in (p.a, p.b)}
+    practised |= {w.text.lower() for s in CONTENT.sentences for w in s.words}
+    assert not practised & TWO_READINGS
+
+
 def test_word_stress_offers_no_pairs() -> None:
     assert CONTENT.pairs_in("word-stress") == ()
 
@@ -83,6 +94,8 @@ def test_the_pairs_are_ordered_by_group_then_id() -> None:
 def _write(tmp_path: Path, pairs: list) -> Path:
     (tmp_path / "categories.json").write_text(json.dumps([CATEGORY]), "utf-8")
     (tmp_path / "sentences.json").write_text(json.dumps([SENTENCE]), "utf-8")
+    (tmp_path / "words.json").write_text("[]", "utf-8")
+    (tmp_path / "sounds.json").write_text("[]", "utf-8")
     (tmp_path / "pairs.json").write_text(json.dumps(pairs), "utf-8")
     return tmp_path
 

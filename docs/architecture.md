@@ -9,6 +9,9 @@ API gateway; every other container is reachable only on the internal Docker netw
 ```mermaid
 flowchart LR
   browser([Browser])
+  ai{{"Language model<br/>Gemini or Ollama"}}
+  yt{{"YouTube Data API<br/>Unsplash · Pexels"}}
+  google{{"Google sign-in"}}
 
   subgraph host["Published to the host"]
     web["web<br/>Next.js · :3000"]
@@ -22,7 +25,7 @@ flowchart LR
     speech["speech-svc<br/>FastAPI · :8001"]
     pron["pronunciation-svc<br/>FastAPI · :8002"]
 
-    pg[("PostgreSQL 16<br/>user_db · conversation_db")]
+    pg[("PostgreSQL 16<br/>user_db · conversation_db + pgvector")]
     redis[("Redis 7")]
     mq{{"RabbitMQ 4<br/>english.events"}}
     minio[("MinIO<br/>voice-recordings")]
@@ -30,17 +33,27 @@ flowchart LR
 
   browser --> web
   browser -->|"/api/*  (CORS: WEB_ORIGIN)"| gw
-  gw -->|"/api/auth, /api/users"| user
-  gw -->|"/api/topics, /api/sessions, /api/recordings"| conv
-  gw -->|/api/media| media
-  gw -->|/api/speech/tts| speech
+  browser <==>|"WebSocket: Socket.IO /conversation"| gw
+  gw -->|"/api/auth, /api/users, /api/review"| user
+  gw -->|"/api/topics, /api/sessions, /api/recordings,<br/>/api/weaknesses, /api/memories"| conv
+  gw ==>|"turns, answered as SSE"| conv
+  gw -->|"/api/speech/tts, /api/speech/voices"| speech
   gw -->|/api/pronunciation| pron
-  gw -->|rate-limit counters| redis
+  gw -->|"rate-limit counters, deleted accounts"| redis
 
   user --> pg
   conv --> pg
   conv --> minio
+  conv -->|profile| user
+  conv -->|"speech to text, text to speech, vectors"| speech
+  conv -->|search| media
+  conv -->|"recordings to score"| pron
+  conv -->|"replies, corrections, reports, topics"| ai
+  pron -->|model voice| speech
   media --> redis
+  media --> yt
+  user --> google
+  gw <-.->|events| mq
   user <-.->|events| mq
   conv <-.->|events| mq
   pron -.->|events| mq
@@ -60,13 +73,80 @@ flowchart LR
 | `rabbitmq` | RabbitMQ 4 | 5672 | no | exchange `english.events`, DLX `english.events.dlx`, queue `english.events.dead` |
 | `minio` | MinIO (S3) | 9000 | no | bucket `voice-recordings`, objects expire after 30 days (`infra/minio/init.sh`) |
 
+## One spoken turn
+
+The most important path of the system. Speech, model and voice are three replaceable stages; why it is not one
+speech-to-speech model is in [ADR-0023](adr/0023-speech-pipeline-and-transport.md).
+
+```mermaid
+sequenceDiagram
+  actor L as Learner
+  participant W as web
+  participant G as api-gateway
+  participant C as conversation-svc
+  participant S as speech-svc
+  participant A as Language model
+
+  L->>W: hold "Giữ để nói", speak, let go
+  W->>G: turn:audio (WebSocket)
+  G->>C: POST /sessions/:id/turns/audio
+  C->>S: POST /stt
+  S-->>C: text, words, confidence
+  C-->>W: transcript, accepted (SSE → WebSocket)
+  par corrections, at the same time as the reply
+    C->>A: find the mistakes of this sentence
+    A-->>C: mistakes (JSON)
+  and reply
+    C->>A: reply, streamed
+    loop each finished sentence
+      A-->>C: text
+      C->>S: POST /tts
+      S-->>C: sound
+      C-->>W: sentence, then audio
+      W->>L: speaks while the rest is still being written
+    end
+  end
+  C-->>W: corrections, done
+```
+
+When the model calls a tool (`offer_video`, `suggest_youtube_video`, `show_image`, `save_for_review`), the
+service runs it between two pieces of the reply:
+
+```mermaid
+sequenceDiagram
+  participant C as conversation-svc
+  participant A as Language model
+  participant M as media-svc
+  participant Y as YouTube Data API
+  participant W as web
+
+  Note over C,A: the partner offered a video, the learner said yes
+  C->>A: reply (with the list of tools)
+  A-->>C: call suggest_youtube_video
+  C->>M: GET /videos/search (topic, level)
+  alt already in the cache
+    M-->>C: videos
+  else
+    M->>Y: search.list, videos.list
+    Y-->>M: candidates
+    M-->>C: up to 3 videos that may be embedded
+  end
+  C-->>W: video cards
+  C->>A: the result of the tool
+  A-->>W: one line about the videos
+```
+
 ## Requests
 
 - **Routing** (`apps/api-gateway/src/routing/routes.ts`): user-svc and conversation-svc keep the
-  resource name (`/api/auth/login` → `/auth/login`); media, speech and pronunciation lose the
-  whole prefix (`/api/media/videos/search` → `/videos/search`). The gateway always removes a
-  client `x-user-id`; unreachable → `503 UPSTREAM_UNAVAILABLE`, slower than 10 s →
-  `504 UPSTREAM_TIMEOUT`.
+  resource name (`/api/auth/login` → `/auth/login`); speech and pronunciation lose the whole prefix
+  (`/api/pronunciation/pairs` → `/pairs`). Turns and media search answer `404` from outside: they are for
+  the gateway's relay and for `conversation-svc`. The gateway always removes a client `x-user-id`; unreachable → `503 UPSTREAM_UNAVAILABLE`, slower than 10 s →
+  `504 UPSTREAM_TIMEOUT`. The routes that wait for a model have a longer limit. Every route is in
+  [api.md](api.md).
+- **Conversation socket**: the page keeps one Socket.IO connection (`/conversation`) to the gateway. The gateway
+  passes a turn to `conversation-svc` over HTTP and sends the events of the answer (SSE) to every tab of
+  that conversation (ADR-0010).
 - **Correlation**: every request gets an `x-request-id` (the client's, if valid, otherwise a new
   UUID); it is echoed back, forwarded to services and written on every log line, so
   `docker compose logs --no-log-prefix | Select-String "<id>"` shows one request end to end.
@@ -78,8 +158,19 @@ flowchart LR
 
 ## Events
 
-Services publish on the topic exchange `english.events` with the routing key as event type
-(`session.ended`, `session.report_ready`, `session.report_requested`, `pronunciation.assessed`). Every message is an
+Services publish on the topic exchange `english.events` with the routing key as event type:
+
+| Event | From | Read by |
+| --- | --- | --- |
+| `session.ended` | `conversation-svc` | itself (report, facts to remember), `user-svc` (progress) |
+| `session.report_requested` | `conversation-svc` | itself ("Try again" of a report) |
+| `session.report_ready` | `conversation-svc` | `api-gateway` (tells the page), `user-svc` (progress) |
+| `session.review_items_ready` | `conversation-svc` | `user-svc` (review cards) |
+| `pronunciation.assessed` | `pronunciation-svc` | `user-svc` (progress of each sound) |
+| `user.deleted` | `user-svc` | `conversation-svc` (erases its data), `api-gateway` (refuses old tokens) |
+
+The two NestJS publishers write an event in their database first and send it afterwards (outbox), so an event is
+not lost while RabbitMQ is down. Every message is an
 `EventEnvelope` (`eventId`, `type`, `version`, `occurredAt`, `requestId?`, `payload`) defined in
 `packages/contracts/src/events` and mirrored in `py_common.contracts`. Each consumer has its own
 durable queue with `x-dead-letter-exchange = english.events.dlx`: a message it rejects ends in
@@ -104,6 +195,19 @@ outside Docker (`npm run dev:local`) each service reads the `localhost` URLs fro
 | media-svc | `REDIS_URL` |
 | speech-svc, pronunciation-svc | `MODEL_CACHE_DIR` (+ `RABBITMQ_URL` for pronunciation-svc) |
 
+## SOLID in this code
+
+| Principle | Where to see it | What it gives |
+| --- | --- | --- |
+| **S**: one reason to change | [`turns/steps/`](../apps/conversation-svc/src/turns/steps): a turn is a list of small steps (transcribe, load history, store, correct, reply, speak), run by [`turn-pipeline.ts`](../apps/conversation-svc/src/turns/turn-pipeline.ts) | A new correction rule changes one step, not the turn |
+| **O**: open to add, closed to change | [`tools/conversation-tool.ts`](../apps/conversation-svc/src/tools/conversation-tool.ts): each tool of the AI is one class. `save_for_review` was added as [one new class](../apps/conversation-svc/src/tools/save-for-review.tool.ts) and one line in the module; the registry and the turn did not change | New tools and new conversation modes without touching what works |
+| **L**: any implementation will do | [`llm/llm-provider.ts`](../apps/conversation-svc/src/llm/llm-provider.ts): Gemini, Ollama and the fake one keep the same promise (a stream of events, `LlmError` when it fails) | `LLM_PROVIDER` changes the model; the tests run with the fake one |
+| **I**: small interfaces | [`persistence/outbox.repository.ts`](../apps/conversation-svc/src/persistence/outbox.repository.ts): a tool that only stores an event gets `EventOutbox` with one method, not the repository of the relay | A class cannot use, and need not fake, what it has no business with |
+| **D**: depend on abstractions | [`persistence/persistence.module.ts`](../apps/conversation-svc/src/persistence/persistence.module.ts): business code asks for `SessionRepository`; only this module knows it is Prisma | The tests use repositories in memory, without PostgreSQL |
+
+Known limit: Ollama gets the tools (videos, pictures, saving a word) but not the pictures themselves, so with a local model the
+learner sees a picture that the partner cannot see, and the partner is told so.
+
 ## Code layout
 
 | Path | Role |
@@ -115,4 +219,5 @@ outside Docker (`npm run dev:local`) each service reads the `localhost` URLs fro
 | `scripts/` | `doctor`, smoke tests, hook and `.env.example` checks, `dev-local` |
 
 Design patterns used on purpose are listed in [patterns.md](patterns.md); quality gates in
-[quality-gates.md](quality-gates.md); decisions in [adr/](adr/).
+[quality-gates.md](quality-gates.md); decisions in [adr/](adr/); every route and socket event in [api.md](api.md);
+cost, quotas and what to change for more users in [cost-and-scaling.md](cost-and-scaling.md).

@@ -58,7 +58,7 @@ function PhoneTable({ word }: { word: WordResult }) {
   );
 }
 
-function ListenWord({ text }: { text: string }) {
+export function ListenWord({ text, label = 'Nghe từ này' }: { text: string; label?: string }) {
   const model = useModelAudio(text);
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -73,7 +73,7 @@ function ListenWord({ text }: { text: string }) {
         ) : (
           <Volume2 className="size-4" aria-hidden />
         )}
-        Nghe từ này
+        {label}
       </button>
       {model.state === 'failed' && (
         <p role="status" className="text-sm text-muted-foreground">

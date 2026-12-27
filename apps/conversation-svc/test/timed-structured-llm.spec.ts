@@ -50,6 +50,18 @@ describe('TimedStructuredLlm', () => {
     await expect(run(new ScriptedLlm([{ ok: true }]))).resolves.toEqual({ ok: true });
   });
 
+  it('lets a request that runs in the background take longer than the usual budget', async () => {
+    const timed = new TimedStructuredLlm(new ScriptedLlm([{ delayMs: 100 }]), {
+      ...OPTIONS,
+      budgetMs: 20,
+    });
+    const { signal } = new AbortController();
+    await expect(timed.generateObject(REQUEST, signal)).rejects.toMatchObject({ transient: true });
+    await expect(timed.generateObject({ ...REQUEST, budgetMs: 2000 }, signal)).resolves.toEqual({
+      late: true,
+    });
+  });
+
   it('retries one transient failure inside the budget', async () => {
     const inner = new ScriptedLlm([transient(), { ok: true }]);
     await expect(run(inner)).resolves.toEqual({ ok: true });

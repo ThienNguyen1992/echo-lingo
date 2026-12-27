@@ -32,6 +32,7 @@ export function useScoredRecording<Result>(score: (blob: Blob) => Promise<Result
   const reset = useCallback(() => {
     attempt.current += 1;
     setResult(null);
+    setNotice(null);
     setScoring(false);
   }, []);
 

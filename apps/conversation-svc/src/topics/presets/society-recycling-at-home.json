@@ -1,0 +1,51 @@
+{
+  "slug": "recycling-at-home",
+  "title": "Recycling at home",
+  "summaryVi": "Hỏi hàng xóm cách phân loại rác tái chế và giảm túi nilon trong sinh hoạt hằng ngày.",
+  "category": "society",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a helpful neighbour sorting bottles and cardboard in the building courtyard",
+    "learnerRole": "a new resident learning the building's recycling days",
+    "setting": "The recycling corner downstairs on Saturday morning.",
+    "goals": [
+      "Ask which bin is for paper, plastic and glass",
+      "Find out which day of the week recyclables are collected",
+      "Share one simple way you reuse bags or bottles at home"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "plastic",
+      "forms": []
+    },
+    {
+      "text": "bottle",
+      "forms": []
+    },
+    {
+      "text": "paper",
+      "forms": []
+    },
+    {
+      "text": "glass",
+      "forms": []
+    },
+    {
+      "text": "bin",
+      "forms": []
+    },
+    {
+      "text": "reuse",
+      "forms": []
+    },
+    {
+      "text": "sort",
+      "forms": []
+    },
+    {
+      "text": "throw away",
+      "forms": ["threw away", "thrown away"]
+    }
+  ]
+}

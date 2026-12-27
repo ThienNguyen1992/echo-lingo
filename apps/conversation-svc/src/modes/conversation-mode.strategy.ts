@@ -27,6 +27,8 @@ export interface ModeContext {
    * the partner then gets no word about it.
    */
   memories?: readonly FoundMemory[];
+  /** Words the learner has to review and nobody said yet in this conversation. */
+  reviewWords?: readonly string[];
 }
 
 /**
@@ -62,6 +64,12 @@ export abstract class ConversationModeStrategy {
    * was remembered may be used. Off by default: on a topic they may play a role.
    */
   readonly usesMemory: boolean = false;
+
+  /**
+   * The partner may bring back words from the learner's review queue. Off by default: a topic has its own
+   * target words and a picture talk its own steps.
+   */
+  readonly usesReviewWords: boolean = false;
 
   /** Feature 005: the kind of topic a conversation in this mode is about; null when it has none. */
   readonly topicKind: TopicKind | null = null;

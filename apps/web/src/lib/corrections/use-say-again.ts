@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { sayAgain } from '@/lib/corrections/say-again';
 import { useScoredRecording } from '@/lib/pronunciation/use-scored-recording';
@@ -13,11 +13,18 @@ export function useSayAgain(sentence: string) {
   const score = useCallback((blob: Blob) => sayAgain(blob, sentence), [sentence]);
   const { reset, toggle: toggleRecording, ...attempt } = useScoredRecording(score);
   const { recording } = attempt;
+  const previous = useRef(sentence);
+
+  useEffect(() => {
+    if (previous.current === sentence) return;
+    previous.current = sentence;
+    reset();
+  }, [sentence, reset]);
 
   const toggle = useCallback(() => {
     if (!recording) reset();
     toggleRecording();
   }, [recording, reset, toggleRecording]);
 
-  return { ...attempt, toggle };
+  return { ...attempt, toggle, reset };
 }

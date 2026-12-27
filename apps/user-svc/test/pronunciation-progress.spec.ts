@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { randomUUID } from 'node:crypto';
 
-import { PronunciationProgress } from '@echo-lingo/contracts';
+import { PronunciationProgress, PronunciationSounds } from '@echo-lingo/contracts';
 import type { EventEnvelope } from '@echo-lingo/contracts';
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
@@ -64,6 +64,55 @@ describe('pronunciation progress', () => {
   });
 
   afterEach(() => testApp.close());
+
+  const withSounds = (userId: string, sounds: [string, string][], eventId?: string) => {
+    const base = event(userId, eventId ? { eventId } : {});
+    const list = sounds.map(([expected, heard]) => ({ expected, heard }));
+    return { ...base, payload: { ...base.payload, sounds: list } };
+  };
+
+  it('keeps each sound as counts, once per event, and only for its learner', async () => {
+    const attempt = withSounds(learner, [
+      ['θ', 't'],
+      ['θ', 'θ'],
+      ['θ', 't'],
+      ['θ', 's'],
+      ['s', ''],
+    ]);
+    await consumer.onAssessed(attempt);
+    await consumer.onAssessed(attempt);
+    expect(PronunciationSounds.parse(await service.readSounds(learner)).sounds).toEqual(
+      expect.arrayContaining([
+        {
+          phone: 'θ',
+          total: 4,
+          correct: 1,
+          confusions: [
+            { heard: 't', count: 2 },
+            { heard: 's', count: 1 },
+          ],
+        },
+        { phone: 's', total: 1, correct: 0, confusions: [{ heard: '', count: 1 }] },
+      ]),
+    );
+    expect(await service.readSounds(other)).toEqual({ sounds: [] });
+  });
+
+  it('the 21st outcome of a sound drops the oldest', async () => {
+    await consumer.onAssessed(withSounds(learner, [['s', '']]));
+    for (let i = 0; i < 20; i += 1) await consumer.onAssessed(withSounds(learner, [['s', 's']]));
+    const [stat] = (await service.readSounds(learner)).sounds;
+    expect(stat).toEqual({ phone: 's', total: 20, correct: 20, confusions: [] });
+  });
+
+  it('GET /users/me/pronunciation-sounds answers the learner of the header, uncached', async () => {
+    const res = await request(testApp.app.getHttpServer())
+      .get('/users/me/pronunciation-sounds')
+      .set('x-user-id', learner)
+      .expect(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body).toEqual({ sounds: [] });
+  });
 
   it('three attempts give 3 attempts and their exact average', async () => {
     for (const overall of [60, 70, 95]) await consumer.onAssessed(event(learner, { overall }));

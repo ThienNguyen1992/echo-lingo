@@ -1,4 +1,4 @@
-"""`matches_sentence`, `custom_sentence` and `has_words` (T050, feature 012, research R7)."""
+"""`matches_sentence`, `custom_sentence` and `can_be_scored` (T050, feature 012, research R7)."""
 
 from dataclasses import replace
 
@@ -6,7 +6,7 @@ import pytest
 
 from pronunciation_svc.assessment.assessor import RawAssessment, RawWord
 from pronunciation_svc.assessment.rating import matches_sentence
-from pronunciation_svc.practice.content import custom_sentence, has_words
+from pronunciation_svc.practice.content import can_be_scored, custom_sentence
 
 
 def _raw(missing: list[bool], reasons: tuple[str, ...] = ()) -> RawAssessment:
@@ -50,6 +50,8 @@ def test_other_engine_reasons_do_not_block_a_match() -> None:
             "Yesterday I went to the supermarket.",
             ["Yesterday", "I", "went", "to", "the", "supermarket"],
         ),
+        ("A well-known place - really", ["A", "well", "known", "place", "really"]),
+        ("I'm here.", ["I'm", "here"]),
         ("I'm happy!", ["I'm", "happy"]),
         ("I’m happy, really?", ["I'm", "happy", "really"]),
         ("  She doesn't like coffee.  ", ["She", "doesn't", "like", "coffee"]),
@@ -78,5 +80,9 @@ def test_a_short_sentence_is_allowed_though_the_practice_files_would_refuse_it()
 @pytest.mark.parametrize(
     ("text", "ok"), [("Hi.", True), ("...", False), ("?!", False), ("7", True)]
 )
-def test_has_words_needs_a_letter_or_digit(text: str, ok: bool) -> None:
-    assert has_words(text) is ok
+def test_can_be_scored_needs_english_words(text: str, ok: bool) -> None:
+    assert can_be_scored(text) is ok
+
+
+def test_the_engine_is_given_straight_apostrophes() -> None:
+    assert custom_sentence("It doesn’t matter.").text == "It doesn't matter."

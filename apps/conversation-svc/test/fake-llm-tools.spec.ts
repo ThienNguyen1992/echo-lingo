@@ -1,7 +1,6 @@
 import { FakeLlmProvider } from '../src/llm/fake-llm.provider';
 import { textAfterTool, topicOf } from '../src/llm/fake-tools';
 import type { LlmEvent, LlmRequest, LlmToolDeclaration } from '../src/llm/llm-provider';
-import { OllamaProvider } from '../src/llm/ollama.provider';
 
 // T015 (feature 006): the scripted partner calls the two video tools, like the real model would.
 
@@ -103,21 +102,5 @@ describe('topicOf', () => {
 
   it('cuts to 120 characters', () => {
     expect(topicOf(`about ${'x'.repeat(300)}`)).toHaveLength(120);
-  });
-});
-
-describe('OllamaProvider with tools', () => {
-  it('does not send tools: the local model has no function calling', async () => {
-    const bodies: unknown[] = [];
-    const provider = new OllamaProvider(
-      { baseUrl: 'http://ollama.test', model: 'm', maxOutputTokens: 10 },
-      async (_url, init) => {
-        bodies.push(JSON.parse(String(init.body)));
-        return new Response('{"message":{"content":"hi"},"done":true}\n');
-      },
-    );
-    for await (const _ of provider.streamChat(reply('hello'), new AbortController().signal)) void _;
-    expect(JSON.stringify(bodies[0])).not.toContain('offer_video');
-    expect(bodies[0]).not.toHaveProperty('tools');
   });
 });

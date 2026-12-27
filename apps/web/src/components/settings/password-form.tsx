@@ -5,8 +5,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { FormField } from '@/components/auth/form-field';
-import { ServerError } from '@/components/auth/form-parts';
-import { SaveRow } from '@/components/settings/save-row';
+import { type Notice, SaveRow } from '@/components/settings/save-row';
 import { apiAuthed } from '@/lib/api-client';
 import { authErrorMessage } from '@/lib/auth/messages';
 import { fieldErrors } from '@/lib/settings-copy';
@@ -19,19 +18,20 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setServerError(null);
+    setNotice(null);
     const checked = SetPasswordRequest.safeParse({ newPassword, confirmPassword });
     if (!checked.success) {
       setErrors(fieldErrors(checked.error.issues.map((i) => ({ path: i.path.join('.') }))));
+      setNotice({ ok: false, text: 'Chưa lưu được. Hãy xem lại các ô đang báo lỗi.' });
       return;
     }
     setErrors({});
-    setState('saving');
+    setSaving(true);
     try {
       await apiAuthed('/api/users/me/password', z.unknown(), {
         method: 'POST',
@@ -40,11 +40,11 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
       });
       setNewPassword('');
       setConfirmPassword('');
-      setState('saved');
+      setNotice({ ok: true, text: 'Đã đặt mật khẩu mới.' });
     } catch (error) {
-      setServerError(authErrorMessage(error));
-      setState('idle');
+      setNotice({ ok: false, text: authErrorMessage(error) });
     }
+    setSaving(false);
   }
 
   return (
@@ -67,11 +67,11 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         onChange={(e) => setConfirmPassword(e.target.value)}
         error={errors.confirmPassword}
       />
-      {serverError && <ServerError>{serverError}</ServerError>}
       <SaveRow
-        state={state}
+        saving={saving}
         label={hasPassword ? 'Đổi mật khẩu' : 'Tạo mật khẩu'}
-        savedLabel="Đã đặt mật khẩu mới."
+        notice={notice}
+        setNotice={setNotice}
       />
     </form>
   );

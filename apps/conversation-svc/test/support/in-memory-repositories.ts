@@ -20,6 +20,7 @@ import type { NewMessage } from '../../src/persistence/message.repository';
 import { MessageRepository } from '../../src/persistence/message.repository';
 import { MAX_EARLIER_RULES, MistakeRepository } from '../../src/persistence/mistake.repository';
 import type { NewMistake } from '../../src/persistence/mistake.repository';
+import { EventOutbox } from '../../src/persistence/outbox.repository';
 import type {
   MessageImageRecord,
   MessageRecord,
@@ -172,6 +173,13 @@ export class InMemorySessionRepository extends SessionRepository {
     });
   }
 
+  practisedTopicIds(userId: string): Promise<string[]> {
+    const own = [...this.store.sessions.values()].filter((s) => s.userId === userId);
+    return Promise.resolve(
+      own.flatMap((s) => (s.status === 'ended' && s.turnCount > 0 && s.topicId) || []),
+    );
+  }
+
   lastImageTheme(userId: string): Promise<ImageStoredTheme | null> {
     const newest = [...this.store.sessions.values()]
       .filter((s) => s.userId === userId && s.imageTheme !== null)
@@ -314,6 +322,17 @@ export class InMemoryOutboxRepository extends OutboxRepository {
   markPublished(eventId: string, at: Date): Promise<void> {
     const event = this.store.outbox.find((e) => e.eventId === eventId);
     if (event && !event.publishedAt) event.publishedAt = at;
+    return Promise.resolve();
+  }
+}
+
+export class InMemoryEventOutbox extends EventOutbox {
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  add(event: NewOutboxEvent): Promise<void> {
+    this.store.outbox.push({ ...event, createdAt: new Date(), publishedAt: null });
     return Promise.resolve();
   }
 }
@@ -861,6 +880,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [SessionRepository, new InMemorySessionRepository(store)],
       [MessageRepository, new InMemoryMessageRepository(store)],
       [OutboxRepository, new InMemoryOutboxRepository(store)],
+      [EventOutbox, new InMemoryEventOutbox(store)],
       [TopicRepository, new InMemoryTopicRepository(store)],
       [TopicGenerationRepository, new InMemoryTopicGenerationRepository(store)],
       [WordUseRepository, new InMemoryWordUseRepository(store)],

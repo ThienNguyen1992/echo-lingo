@@ -10,7 +10,9 @@ import {
   SessionSummary,
   TargetWord,
   Topic,
+  TOPIC_CATEGORIES,
   TOPIC_LIMITS,
+  TopicCategory,
   TopicDraft,
   TopicListQuery,
   topicLevelOf,
@@ -164,7 +166,20 @@ describe('lists and topics', () => {
     expect(Topic.parse(topic).scenario.goals).toHaveLength(2);
   });
 
-  it('TopicListQuery coerces the page and limits the search text', () => {
+  it('TopicListQuery coerces the page, accepts all 8 categories and limits the search text', () => {
+    expect(TOPIC_CATEGORIES).toEqual([
+      'everyday',
+      'situations',
+      'work_study',
+      'travel',
+      'health',
+      'technology',
+      'culture',
+      'society',
+    ]);
+    for (const category of TOPIC_CATEGORIES) {
+      expect(TopicCategory.parse(category)).toBe(category);
+    }
     expect(TopicListQuery.parse({ page: '2', level: 'B1' })).toEqual({ page: 2, level: 'B1' });
     expect(TopicListQuery.parse({})).toEqual({ page: 1 });
     expect(TopicListQuery.safeParse({ q: repeat(61) }).success).toBe(false);

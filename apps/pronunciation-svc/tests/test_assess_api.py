@@ -4,6 +4,9 @@ import numpy as np
 import pytest
 
 from pronunciation_svc.assessment.fake_assessor import FakeAssessor
+from pronunciation_svc.assessment.model import PhoneResult, WordResult
+from pronunciation_svc.assessment.service import heard_sounds
+from pronunciation_svc.practice.content import PHONES
 
 USER = "6f1c7a52-2f0a-4d0c-9a39-3c5a1d2f7b10"
 SENTENCE = "th-sounds-01"
@@ -228,3 +231,39 @@ def test_an_unusable_recording_has_no_pitch_and_asks_nothing_of_the_model(
         body = _post(client, make_wav(1.0, level=0)).json()
     assert body["pitch"] == {"learner": [], "reference": None}
     assert reference_audio.requests == []
+
+
+def test_the_sounds_of_a_practice_sentence_go_to_progress(client, reporter, make_wav) -> None:
+    res = client.post(
+        "/assess",
+        files={"audio": ("take.wav", make_wav(1.0), "audio/wav")},
+        data={"sentenceId": "th-sounds-01"},
+        headers={"x-user-id": "6f1c7a52-2f0a-4d0c-9a39-3c5a1d2f7b10"},
+    )
+    words = res.json()["words"]
+    [sounds] = reporter.sounds
+    # The fake engine spells some sounds its own way ("r"); only the engine's symbols are sent.
+    said = [p for w in words if w["rating"] != "missing" for p in w["phones"]]
+    assert len(sounds) == len([p for p in said if p["expected"] in PHONES])
+    assert sounds and all(expected for expected, _ in sounds)
+
+
+def test_a_sentence_of_the_learners_own_reports_no_sounds(client, reporter, make_wav) -> None:
+    client.post(
+        "/assess/custom",
+        files={"audio": ("take.wav", make_wav(1.0), "audio/wav")},
+        data={"text": "I think so."},
+        headers={"x-user-id": "6f1c7a52-2f0a-4d0c-9a39-3c5a1d2f7b10"},
+    )
+    assert reporter.sounds == []
+
+
+def test_a_left_out_sound_is_empty_and_an_unsaid_word_is_not_counted() -> None:
+    def word(rating: str, *heard: str | None) -> WordResult:
+        phones = [PhoneResult(expected="s", heard=h, status="ok") for h in heard]
+        return WordResult(
+            index=0, text="bus", rating=rating, score=50, expected="", heard="", phones=phones
+        )
+
+    words = [word("wrong", None, "s", "abcde"), word("missing", None)]
+    assert heard_sounds(words) == (("s", ""), ("s", "s"), ("s", "?"))

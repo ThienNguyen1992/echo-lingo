@@ -1,16 +1,19 @@
 'use client';
 
 import { SessionDetail } from '@echo-lingo/contracts';
-import { BookOpen, MessagesSquare, Sparkles } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import type { StaticImageData } from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import freeTalk from '@/assets/emoji/free-talk.png';
+import library from '@/assets/emoji/library.png';
+import ownTopic from '@/assets/emoji/own-topic.png';
 import { SessionLengthPicker } from '@/components/conversation/session-length-picker';
 import { ModePicker } from '@/components/corrections/mode-picker';
 import { ImageTalkCard } from '@/components/images/image-talk-card';
 import { MemoryQuestion } from '@/components/memory/memory-question';
+import { PictureTile } from '@/components/picture-tile';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
 import { currentSessionLength } from '@/lib/mc/session-length';
@@ -30,14 +33,16 @@ export function StartTalk() {
       <div className="grid gap-4 md:grid-cols-3">
         <FreeTalkCard />
         <ModeLinkCard
-          icon={BookOpen}
+          image={library}
+          tint="bg-emerald-100 dark:bg-emerald-950"
           title="Chủ đề có sẵn"
           description="Nhập vai theo tình huống có sẵn và luyện từ vựng."
           href="/topics"
           ctaLabel="Chọn chủ đề"
         />
         <ModeLinkCard
-          icon={Sparkles}
+          image={ownTopic}
+          tint="bg-violet-100 dark:bg-violet-950"
           title="Tự tạo chủ đề"
           description="Nhập tình huống bạn muốn luyện, AI tạo kịch bản và từ vựng phù hợp trình độ của bạn."
           href="/topics/new"
@@ -75,12 +80,10 @@ function FreeTalkCard() {
   };
 
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-lg border bg-card p-5">
+    <article className="group flex flex-col justify-between gap-4 rounded-2xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <MessagesSquare className="size-5 shrink-0" aria-hidden />
-          <h2 className="text-lg font-medium">Trò chuyện tự do</h2>
-        </div>
+        <PictureTile image={freeTalk} tint="bg-orange-100 dark:bg-orange-950" className="size-20" />
+        <h2 className="text-lg font-medium">Trò chuyện tự do</h2>
         <p className="text-sm text-muted-foreground">
           Nói về bất cứ điều gì bạn thích. Bạn AI nói theo trình độ của bạn và nhẹ nhàng sửa lỗi
           trong câu trả lời.
@@ -106,7 +109,8 @@ function FreeTalkCard() {
 }
 
 function ModeLinkCard({
-  icon: Icon,
+  image,
+  tint,
   title,
   description,
   href,
@@ -114,7 +118,8 @@ function ModeLinkCard({
   secondaryHref,
   secondaryLabel,
 }: {
-  icon: LucideIcon;
+  image: StaticImageData;
+  tint: string;
   title: string;
   description: string;
   href: string;
@@ -123,21 +128,14 @@ function ModeLinkCard({
   secondaryLabel?: string;
 }) {
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-lg border bg-card p-5">
+    <article className="group flex flex-col justify-between gap-4 rounded-2xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <Icon className="size-5 shrink-0" aria-hidden />
-          <h2 className="text-lg font-medium">{title}</h2>
-        </div>
+        <PictureTile image={image} tint={tint} className="size-20" />
+        <h2 className="text-lg font-medium">{title}</h2>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href={href}
-          className="w-fit rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {ctaLabel}
-        </Link>
+      {/* The button stays last, so the three cards' buttons sit on one line. */}
+      <div className="flex flex-col items-start gap-3">
         {secondaryHref && secondaryLabel && (
           <Link
             href={secondaryHref}
@@ -146,6 +144,12 @@ function ModeLinkCard({
             {secondaryLabel}
           </Link>
         )}
+        <Link
+          href={href}
+          className="w-fit rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {ctaLabel}
+        </Link>
       </div>
     </article>
   );

@@ -1,5 +1,6 @@
 """POST /stt (SD-18): audio in, text with word times and confidence out."""
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
@@ -8,6 +9,8 @@ from pydantic import BaseModel, Field
 from speech_svc.audio import DecodedAudio, decode_audio
 from speech_svc.errors import audio_invalid, audio_too_large
 from speech_svc.services import Services, get_services, run_blocking
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -50,6 +53,13 @@ async def speech_to_text(
         lambda: services.stt.transcribe(decoded.samples, language=language),
         timeout=limits.STT_TIMEOUT_SEC,
         what="Recognition",
+    )
+    # Never the words themselves: only what explains a "please say that again".
+    logger.info(
+        "recognised %d words, confidence %.2f, %.1f s of audio",
+        len(result.words),
+        result.confidence,
+        decoded.duration_sec,
     )
     return SttOut(
         text=result.text,

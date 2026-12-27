@@ -19,6 +19,6 @@ import { WeaknessesController } from './weaknesses.controller';
     WeaknessPracticeService,
     { provide: ReviewWordsClient, useClass: HttpReviewWordsClient },
   ],
-  exports: [WeaknessPracticeService],
+  exports: [WeaknessPracticeService, ReviewWordsClient],
 })
 export class WeaknessesModule {}

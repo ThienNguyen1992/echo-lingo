@@ -1,0 +1,51 @@
+{
+  "slug": "is-streaming-good-for-artists",
+  "title": "Is streaming good for artists",
+  "summaryVi": "Tranh luận về tác động của các nền tảng phát trực tuyến đối với thu nhập và sự sáng tạo của nghệ sĩ.",
+  "category": "culture",
+  "level": "C1",
+  "scenario": {
+    "partnerRole": "an independent musician frustrated by tiny per-stream payouts and algorithm pressure",
+    "learnerRole": "a culture podcast host exploring how streaming reshaped music discovery",
+    "setting": "A small recording studio after a live acoustic session.",
+    "goals": [
+      "Balance global reach for niche artists against low streaming royalties",
+      "Examine whether recommendation algorithms reward formulaic songs over originality",
+      "Discuss fairer ways fans and platforms can support independent creators"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "royalty",
+      "forms": []
+    },
+    {
+      "text": "algorithm",
+      "forms": []
+    },
+    {
+      "text": "exposure",
+      "forms": []
+    },
+    {
+      "text": "independent",
+      "forms": []
+    },
+    {
+      "text": "mainstream",
+      "forms": []
+    },
+    {
+      "text": "subscription",
+      "forms": []
+    },
+    {
+      "text": "audience",
+      "forms": []
+    },
+    {
+      "text": "sustainable",
+      "forms": []
+    }
+  ]
+}

@@ -45,6 +45,12 @@ const NOTHING: PracticeResult = { practice: null, goalResults: null };
 /** How many turns of each side the model sees: the latest ones. */
 const MAX_PARTNER_TURNS = 20;
 const MAX_LEARNER_TURNS = 40;
+/**
+ * Longer than the 10 s of a topic draft: the report is made in the background, and 7 of 27 measured
+ * reports lost their exercises to that limit (docs/metrics.md, feature 010). A longer limit in the
+ * settings, for a slow local model, still counts.
+ */
+const MIN_PRACTICE_BUDGET_MS = 30_000;
 const GOAL_MISSED_HINT_VI =
   'Chưa thấy bạn làm được mục tiêu này trong cuộc trò chuyện. Hãy thử lại ở lần sau.';
 
@@ -103,7 +109,8 @@ export class PracticeGenerator {
       .part('report-practice')
       .replaceAll('{{level}}', input.level);
     const promptInput = formatInput(input, partner, learner, goals);
-    const budget = AbortSignal.timeout(this.config.TOPIC_GENERATION_TIMEOUT_MS);
+    const budgetMs = Math.max(MIN_PRACTICE_BUDGET_MS, this.config.TOPIC_GENERATION_TIMEOUT_MS);
+    const budget = AbortSignal.timeout(budgetMs);
     const signal = input.signal ? AbortSignal.any([input.signal, budget]) : budget;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
@@ -113,6 +120,7 @@ export class PracticeGenerator {
             systemInstruction,
             input: promptInput,
             jsonSchema: PRACTICE_JSON_SCHEMA,
+            budgetMs,
           },
           signal,
         );

@@ -81,7 +81,7 @@ def test_a_recording_over_the_length_cap_is_audio_invalid(make_client, make_wav)
     assert (res.status_code, res.json()["code"]) == (400, "AUDIO_INVALID")
 
 
-@pytest.mark.parametrize("text", ["", "   ", "...", "a" * 201])
+@pytest.mark.parametrize("text", ["", "   ", "...", "a" * 201, "rất à"])
 def test_a_text_that_is_empty_without_words_or_too_long_is_text_invalid(
     client, make_wav, text
 ) -> None:

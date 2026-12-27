@@ -225,6 +225,7 @@ test('tắt WebGL thì hiện nhân vật 2D kèm thông báo ngắn và không 
   const pageErrors: Error[] = [];
   page.on('pageerror', (err) => pageErrors.push(err));
   await page.addInitScript(() => {
+    localStorage.setItem('echo.avatar', '3d');
     const orig = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (
       this: HTMLCanvasElement,
@@ -250,12 +251,15 @@ test('tắt WebGL thì hiện nhân vật 2D kèm thông báo ngắn và không 
   expect(pageErrors).toEqual([]);
 });
 
-test('thiếu file VRM thì lùi về 2D kèm thông báo ngắn và không văng lỗi', async ({
+test('chọn 3D mà thiếu file VRM thì lùi về 2D kèm thông báo ngắn, để tự động thì im lặng', async ({
   page,
   context,
 }) => {
   const pageErrors: Error[] = [];
   page.on('pageerror', (err) => pageErrors.push(err));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('echo.avatar')) localStorage.setItem('echo.avatar', '3d');
+  });
   const id = sessionId(5);
   await configureMock(page, id);
   await openRoom(page, context, guided(id));
@@ -265,6 +269,14 @@ test('thiếu file VRM thì lùi về 2D kèm thông báo ngắn và không văn
   await expect(page.getByTestId('avatar-fallback-notice')).toContainText(
     'Chưa tải được mẫu nhân vật 3D nên đang dùng nhân vật 2D.',
   );
+
+  await page.evaluate(() => localStorage.setItem('echo.avatar', 'auto'));
+  const probed = page.waitForResponse((res) => res.url().endsWith('/avatar/partner.vrm'));
+  await page.reload();
+  await probed;
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await expect(page.getByTestId('avatar-2d')).toBeVisible();
+  await expect(page.getByTestId('avatar-fallback-notice')).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 
@@ -318,7 +330,7 @@ test('tab bị ẩn thì vòng lặp khung hình dừng và chạy lại khi tab
     .toBeGreaterThan(1);
 });
 
-test('biểu cảm vui hiện khi câu trả lời không có thẻ lỗi và tắt khi dứt lời', async ({
+test('biểu cảm theo câu nhân vật đang nói: vui, lo lắng, rồi bình thường khi dứt lời', async ({
   page,
   context,
 }) => {
@@ -330,15 +342,72 @@ test('biểu cảm vui hiện khi câu trả lời không có thẻ lỗi và t�
   const label = page.getByTestId('avatar-state-label');
   const composer = page.getByLabel('Tin nhắn của bạn');
 
-  await composer.fill('Hello Sam');
-  await pressEnterToSend(page);
-  await expect(label).toHaveText('Đang nói', { timeout: 10_000 });
-  await expect(avatar).toHaveAttribute('data-happy', 'true');
-  await expect(label).toHaveText('Sẵn sàng', { timeout: 10_000 });
-  await expect(avatar).toHaveAttribute('data-happy', 'false');
-
+  // Câu người học sai ngữ pháp không làm đổi biểu cảm: chỉ lời của nhân vật quyết định.
   await composer.fill('Yesterday I go to the shop');
   await pressEnterToSend(page);
-  await expect(label).toHaveText('Đang nói', { timeout: 10_000 });
-  await expect(avatar).toHaveAttribute('data-happy', 'false');
+  await expect(avatar).toHaveAttribute('data-mood', 'happy', { timeout: 10_000 });
+  await expect(label).toHaveText('Sẵn sàng', { timeout: 10_000 });
+  await expect(avatar).toHaveAttribute('data-mood', 'neutral');
+
+  await composer.fill('My dog died. trigger:sad');
+  await pressEnterToSend(page);
+  await expect(avatar).toHaveAttribute('data-mood', 'sad', { timeout: 10_000 });
+  await expect(label).toHaveText('Sẵn sàng', { timeout: 10_000 });
+  await expect(avatar).toHaveAttribute('data-mood', 'neutral');
+});
+
+test('đổi nền theo nhóm chủ đề, đổi áo theo vai và hiện vòng sáng khi ghi âm', async ({
+  page,
+  context,
+}) => {
+  const freeId = sessionId(8);
+  await configureMock(page, freeId);
+  await openRoom(page, context, guided(freeId));
+
+  const panel = page.getByTestId('avatar-panel');
+  await expect(panel.locator('[data-scene]')).toHaveCount(0);
+  await expect(panel.locator('[data-outfit="partner"]')).toBeVisible();
+  await expect(page.getByTestId('speak-ring')).toHaveCount(0);
+
+  await pressSpeak(page);
+  await expect(page.getByTestId('speak-ring')).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByTestId('speak-ring')).toHaveCount(0);
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+  const travelId = sessionId(9);
+  const base = guided(travelId);
+  const travelSession: SessionDetail = {
+    ...base,
+    mode: 'topic',
+    topicTitle: 'Checking in at the airport',
+    topicKind: 'library',
+    role: 'interviewer',
+    plan: { ...BASE_PLAN, role: 'interviewer' },
+    topic: {
+      title: 'Checking in at the airport',
+      summaryVi: 'Làm thủ tục chuyến bay và gửi hành lý tại sân bay.',
+      category: 'travel',
+      level: 'B1',
+      kind: 'library',
+      scenario: {
+        partnerRole: 'an airline check-in agent',
+        learnerRole: 'a passenger flying abroad',
+        setting: 'An international airport check-in counter.',
+        goals: ['Show your passport', 'Check in luggage'],
+      },
+      targetWords: [{ text: 'boarding pass', forms: [] }],
+    },
+  };
+
+  await configureMock(page, travelId, { role: 'interviewer' });
+  await openRoom(page, context, travelSession);
+
+  await expect(panel.locator('[data-scene="travel"]')).toBeVisible();
+  await expect(panel.locator('[data-outfit="interviewer"]')).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(375);
 });

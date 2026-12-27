@@ -1,4 +1,4 @@
-import type { PronunciationSvcComponents } from '@echo-lingo/contracts';
+import type { PronunciationSvcComponents, VoiceId } from '@echo-lingo/contracts';
 import { z } from 'zod';
 
 import { apiAuthed } from '@/lib/api-client';
@@ -15,6 +15,7 @@ export type WordResult = Schemas['WordResult'];
 export type Hint = Schemas['Hint'];
 export type MinimalPair = Schemas['MinimalPair'];
 export type PairWord = Schemas['PairWord'];
+export type Sound = Schemas['Sound'];
 
 /** The service already validated these bodies; the client only checks they are objects. */
 const body = <T>() =>
@@ -23,7 +24,7 @@ const body = <T>() =>
   });
 
 /** The model voice is one fixed voice so the reference contour never changes (research R4). */
-export const MODEL_VOICE = 'af_heart';
+export const MODEL_VOICE: VoiceId = 'af_heart';
 
 export async function fetchCategories(): Promise<PracticeCategory[]> {
   const result = await apiAuthed(
@@ -33,9 +34,11 @@ export async function fetchCategories(): Promise<PracticeCategory[]> {
   return result.items;
 }
 
-export async function fetchSentences(category: string): Promise<PracticeSentence[]> {
+/** The sentences of one group, or of every group without `category`. */
+export async function fetchSentences(category?: string): Promise<PracticeSentence[]> {
+  const query = category === undefined ? '' : `?category=${encodeURIComponent(category)}`;
   const result = await apiAuthed(
-    `/api/pronunciation/practice/sentences?category=${encodeURIComponent(category)}`,
+    `/api/pronunciation/practice/sentences${query}`,
     body<Schemas['SentencesOut']>(),
   );
   return result.items;
@@ -47,6 +50,14 @@ export async function fetchPairs(category?: string): Promise<MinimalPair[]> {
   const result = await apiAuthed(
     `/api/pronunciation/practice/pairs${query}`,
     body<Schemas['PairsOut']>(),
+  );
+  return result.items;
+}
+
+export async function fetchSounds(): Promise<Sound[]> {
+  const result = await apiAuthed(
+    '/api/pronunciation/practice/sounds',
+    body<Schemas['SoundsOut']>(),
   );
   return result.items;
 }
@@ -69,7 +80,7 @@ export function assess(recording: Blob, sentenceId: string): Promise<AssessmentR
 export function modelAudio(
   text: string,
   speed: 'normal' | 'slow',
-  signal?: AbortSignal,
+  voice: VoiceId = MODEL_VOICE,
 ): Promise<string | null> {
-  return fetchVoiceSample(MODEL_VOICE, speed, signal, text);
+  return fetchVoiceSample(voice, speed, undefined, text);
 }

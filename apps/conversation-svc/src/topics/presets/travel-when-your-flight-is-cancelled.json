@@ -1,0 +1,51 @@
+{
+  "slug": "when-your-flight-is-cancelled",
+  "title": "When your flight is cancelled",
+  "summaryVi": "Xử lý tình huống chuyến bay bị hủy và yêu cầu đổi chuyến hoặc hỗ trợ ăn ở.",
+  "category": "travel",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a stressed but professional airline transfer desk supervisor",
+    "learnerRole": "a passenger stranded during a layover because of a cancelled evening flight",
+    "setting": "An airport transfer desk late at night with the departure board flashing cancelled.",
+    "goals": [
+      "Explain why arriving tomorrow morning matters for your schedule",
+      "Ask to be rebooked on the earliest available flight or partner airline",
+      "Request meal vouchers and overnight hotel accommodation"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "rebook",
+      "forms": []
+    },
+    {
+      "text": "connection",
+      "forms": []
+    },
+    {
+      "text": "voucher",
+      "forms": []
+    },
+    {
+      "text": "accommodation",
+      "forms": []
+    },
+    {
+      "text": "delay",
+      "forms": []
+    },
+    {
+      "text": "alternative",
+      "forms": []
+    },
+    {
+      "text": "boarding pass",
+      "forms": []
+    },
+    {
+      "text": "overnight",
+      "forms": []
+    }
+  ]
+}

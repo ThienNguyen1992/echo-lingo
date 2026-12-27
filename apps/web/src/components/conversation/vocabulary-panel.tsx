@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 /**
  * T046 (FR-011, FR-013, FR-014): "Mục tiêu & từ vựng" panel during a topic conversation.
  * Goals are guidance only (never ticked); target words tick automatically as the learner uses
- * them; collapsible on narrow screens; read-only once the conversation has ended.
+ * them; closed until opened, so the chat has the whole width; read-only once the conversation has
+ * ended.
  */
 export function VocabularyPanel({
   topic,
@@ -20,7 +21,7 @@ export function VocabularyPanel({
   usedWords: readonly string[];
   ended: boolean;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const usedSet = new Set(usedWords);
   const total = topic.targetWords.length;
   const usedCount = topic.targetWords.filter((w) => usedSet.has(w.text)).length;
@@ -30,7 +31,7 @@ export function VocabularyPanel({
     <aside
       aria-label="Mục tiêu & từ vựng"
       data-readonly={ended ? 'true' : 'false'}
-      className="flex flex-col gap-3 rounded-lg border bg-card p-4 text-sm"
+      className="flex max-h-[40dvh] shrink-0 flex-col gap-3 overflow-y-auto rounded-lg border bg-card px-4 py-2.5 text-sm"
     >
       <div className="flex items-center justify-between gap-2">
         <button
@@ -38,7 +39,7 @@ export function VocabularyPanel({
           onClick={() => setOpen((current) => !current)}
           aria-expanded={open}
           aria-controls="vocabulary-panel-body"
-          className="flex flex-1 items-center justify-between gap-2 text-left font-semibold md:pointer-events-none"
+          className="flex flex-1 items-center justify-between gap-2 text-left font-semibold"
         >
           <span>Mục tiêu &amp; từ vựng</span>
           <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
@@ -46,9 +47,9 @@ export function VocabularyPanel({
               {usedCount}/{total} từ mục tiêu
             </span>
             {open ? (
-              <ChevronUp className="size-4 md:hidden" aria-hidden />
+              <ChevronUp className="size-4" aria-hidden />
             ) : (
-              <ChevronDown className="size-4 md:hidden" aria-hidden />
+              <ChevronDown className="size-4" aria-hidden />
             )}
           </span>
         </button>
@@ -60,7 +61,7 @@ export function VocabularyPanel({
 
       <div
         id="vocabulary-panel-body"
-        className={cn('flex flex-col gap-4', !open && 'hidden md:flex')}
+        className={cn('flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-8', !open && 'hidden')}
       >
         {allUsed && (
           <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">

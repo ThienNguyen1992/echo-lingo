@@ -13,7 +13,7 @@ from pronunciation_svc.errors import (
     text_invalid,
     unauthenticated,
 )
-from pronunciation_svc.practice.content import CUSTOM_TEXT_MAX, custom_sentence, has_words
+from pronunciation_svc.practice.content import CUSTOM_TEXT_MAX, can_be_scored, custom_sentence
 from pronunciation_svc.services import Services, get_services
 
 router = APIRouter()
@@ -88,8 +88,8 @@ async def assess_custom(
 ) -> CustomAssessmentResult:
     """Nothing is kept or reported: the recording and the sentence live for this request only."""
     sentence_text = (text or "").strip()
-    if not sentence_text or len(sentence_text) > CUSTOM_TEXT_MAX or not has_words(sentence_text):
-        raise text_invalid(f"The sentence must have 1 to {CUSTOM_TEXT_MAX} characters and a word")
+    if len(sentence_text) > CUSTOM_TEXT_MAX or not can_be_scored(sentence_text):
+        raise text_invalid(f"The text must be 1 to {CUSTOM_TEXT_MAX} characters of English words")
     limit = services.settings.AUDIO_MAX_BYTES
     data = await audio.read(limit + 1)
     if len(data) > limit:

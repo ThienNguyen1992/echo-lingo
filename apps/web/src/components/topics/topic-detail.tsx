@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { SessionLengthPicker } from '@/components/conversation/session-length-picker';
+import { CategoryPicture } from '@/components/topics/category-picture';
 import { WordSpeaker } from '@/components/topics/word-speaker';
 import { ApiError } from '@/lib/api-client';
 import { PARTNER_NAME } from '@/lib/conversation/messages';
@@ -35,7 +36,7 @@ export function TopicDetail({ topicId }: { topicId: string }) {
         <p role="alert" className="text-sm text-destructive">
           {topicErrorText(code ?? 'UPSTREAM_UNAVAILABLE')}
         </p>
-        <Link href="/topics" className="text-sm underline">
+        <Link href="/topics" className="text-sm underline underline-offset-4">
           Quay lại danh sách chủ đề
         </Link>
       </div>
@@ -65,20 +66,13 @@ function Detail({ topic }: { topic: Topic }) {
   const { scenario } = topic;
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-6 py-10">
-      <Link href="/topics" className="w-fit text-sm text-muted-foreground underline">
+      <Link
+        href="/topics"
+        className="w-fit text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
         ← Tất cả chủ đề
       </Link>
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">{topic.title}</h1>
-        <p className="text-muted-foreground">{topic.summaryVi}</p>
-        <p className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-          <span className="rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand-ink">
-            {topic.level}
-          </span>
-          <span>{CATEGORY_LABEL[topic.category]}</span>
-          <span>{KIND_LABEL[topic.kind]}</span>
-        </p>
-      </header>
+      <Header topic={topic} />
 
       <ScenarioPanel scenario={scenario} />
       <Words words={topic.targetWords} />
@@ -110,6 +104,25 @@ function Detail({ topic }: { topic: Topic }) {
         )}
       </div>
     </section>
+  );
+}
+
+function Header({ topic }: { topic: Topic }) {
+  return (
+    <header className="group flex flex-col gap-4 sm:flex-row sm:items-center">
+      <CategoryPicture category={topic.category} className="size-24" />
+      <div className="flex min-w-0 flex-col gap-2">
+        <h1 className="text-3xl font-bold tracking-tight break-words">{topic.title}</h1>
+        <p className="text-muted-foreground">{topic.summaryVi}</p>
+        <p className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+          <span className="rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand-ink">
+            {topic.level}
+          </span>
+          <span>{CATEGORY_LABEL[topic.category]}</span>
+          <span>{KIND_LABEL[topic.kind]}</span>
+        </p>
+      </div>
+    </header>
   );
 }
 
