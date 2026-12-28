@@ -14,8 +14,8 @@ from typing import Any, Protocol
 import structlog
 from pydantic import ValidationError
 
-from pronunciation_svc.reporting.port import AttemptScores
-from py_common.contracts import PronunciationAssessed
+from pronunciation_svc.reporting.port import AttemptScores, Sounds
+from py_common.contracts import HeardSound, PronunciationAssessed
 from py_common.messaging import EventPublisher
 
 _log = structlog.stdlib.get_logger("pronunciation.reporting")
@@ -59,7 +59,9 @@ class RabbitAttemptReporter:
         self._publisher: Publisher | None = None
         self._lock = asyncio.Lock()
 
-    async def report(self, user_id: str, category: str, scores: AttemptScores) -> None:
+    async def report(
+        self, user_id: str, category: str, scores: AttemptScores, sounds: Sounds = ()
+    ) -> None:
         """Never raises into the request: a failure is logged and the attempt is dropped."""
         try:
             payload = PronunciationAssessed(
@@ -69,6 +71,7 @@ class RabbitAttemptReporter:
                 accuracy=scores.accuracy,
                 fluency=scores.fluency,
                 prosody=scores.prosody,
+                sounds=[HeardSound(expected=e, heard=h) for e, h in sounds[:300]],
             )
         except ValidationError:
             _log.warning("attempt not reported: the event is not valid")

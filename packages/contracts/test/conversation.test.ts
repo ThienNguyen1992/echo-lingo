@@ -11,7 +11,6 @@ import {
   ServerPayloads,
   SessionDetail,
   SessionPage,
-  SessionPageQuery,
   TURN_TEXT_MAX,
   TurnRequest,
   TurnStreamEvent,
@@ -86,9 +85,6 @@ describe('Message and sessions', () => {
     expect(SessionPage.safeParse({ items: [], page: 1, pageSize: 50, total: 0 }).success).toBe(
       false,
     );
-    expect(SessionPageQuery.parse({})).toEqual({ page: 1 });
-    expect(SessionPageQuery.parse({ page: '3' })).toEqual({ page: 3 });
-    expect(SessionPageQuery.safeParse({ page: '0' }).success).toBe(false);
   });
 });
 

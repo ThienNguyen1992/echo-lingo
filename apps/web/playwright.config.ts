@@ -15,6 +15,8 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
+    // A report picture taken while something fades in is pale: take it without motion.
+    contextOptions: { reducedMotion: process.env.CAPTURE_FIGURES ? 'reduce' : 'no-preference' },
   },
   projects: [
     {

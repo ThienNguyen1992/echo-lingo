@@ -6,6 +6,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import { LoadProblem, MascotNote } from '@/components/mascot';
 import { Pager } from '@/components/pager';
 import { TopicCard } from '@/components/topics/topic-card';
 import { TopicFilters } from '@/components/topics/topic-filters';
@@ -113,15 +114,15 @@ function Results({
   if (topics.isError) {
     const code = topics.error instanceof ApiError ? topics.error.body?.code : undefined;
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <LoadProblem onRetry={() => void topics.refetch()}>
         {topicErrorText(code ?? 'UPSTREAM_UNAVAILABLE')}
-      </p>
+      </LoadProblem>
     );
   }
   const { items, total, pageSize } = topics.data;
   if (total === 0) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
+      <MascotNote mood="thinking">
         <p className="text-muted-foreground">Không có chủ đề nào phù hợp với bộ lọc này.</p>
         <button
           type="button"
@@ -130,7 +131,7 @@ function Results({
         >
           Xem tất cả chủ đề
         </button>
-      </div>
+      </MascotNote>
     );
   }
   const pages = Math.max(1, Math.ceil(total / pageSize));

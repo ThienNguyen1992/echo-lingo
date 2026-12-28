@@ -1,3 +1,6 @@
+import { Clock, Gauge, MessagesSquare, Mic, Pause } from 'lucide-react';
+
+import { Mascot } from '@/components/mascot';
 import { formatDuration } from '@/lib/conversation/messages';
 import { REPORT_COPY } from '@/lib/report/copy';
 import type { ReadySessionReport } from '@/lib/report/report-api';
@@ -29,7 +32,12 @@ export function ReportSummary({ report }: { report: ReadySessionReport }) {
           {REPORT_COPY.recentOnlyNotice}
         </p>
       )}
-      {report.summary && <p className="text-sm leading-relaxed">{report.summary}</p>}
+      {report.summary && (
+        <div className="rise-in flex items-center gap-4 rounded-2xl border bg-brand-soft p-4">
+          <Mascot mood="happy" className="w-16" />
+          <p className="min-w-0 break-words text-sm leading-relaxed">{report.summary}</p>
+        </div>
+      )}
     </section>
   );
 }
@@ -38,15 +46,18 @@ export function ReportSummary({ report }: { report: ReadySessionReport }) {
 export function ReportOverview({ report, durationSec, turnCount }: OverviewProps) {
   const metrics = [
     {
+      icon: Clock,
       label: REPORT_COPY.durationLabel,
       value: durationSec !== null ? formatDuration(durationSec) : REPORT_COPY.missingMetric,
     },
     {
+      icon: MessagesSquare,
       label: REPORT_COPY.turnsLabel,
       value:
         turnCount !== null ? `${turnCount} ${REPORT_COPY.turnsUnit}` : REPORT_COPY.missingMetric,
     },
     {
+      icon: Gauge,
       label: REPORT_COPY.wpmLabel,
       value:
         report.wordsPerMinute !== null
@@ -54,10 +65,12 @@ export function ReportOverview({ report, durationSec, turnCount }: OverviewProps
           : REPORT_COPY.missingMetric,
     },
     {
+      icon: Pause,
       label: REPORT_COPY.fillerLabel,
       value: String(report.fillerCount),
     },
     {
+      icon: Mic,
       label: REPORT_COPY.pronunciationLabel,
       value:
         report.avgPronunciationScore !== null
@@ -73,12 +86,15 @@ export function ReportOverview({ report, durationSec, turnCount }: OverviewProps
       </h2>
       <dl
         data-testid="report-metrics"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5"
+        className="rise-in-list grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5"
       >
-        {metrics.map((metric) => (
-          <div key={metric.label} className="rounded-xl border bg-card p-3">
-            <dt className="text-xs text-muted-foreground">{metric.label}</dt>
-            <dd className="mt-1 text-base font-semibold">{metric.value}</dd>
+        {metrics.map(({ icon: Icon, label, value }) => (
+          <div key={label} className="rounded-xl border bg-card p-3 shadow-sm">
+            <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Icon aria-hidden className="size-4 shrink-0 text-brand-ink" />
+              {label}
+            </dt>
+            <dd className="mt-1 text-base font-semibold">{value}</dd>
           </div>
         ))}
       </dl>

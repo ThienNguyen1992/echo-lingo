@@ -1,10 +1,12 @@
 'use client';
 
+import type { PartnerRole } from '@echo-lingo/contracts';
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import type { AvatarRenderer } from './avatar-renderer';
 
-import type { AvatarState } from '@/lib/avatar/avatar-state';
+import type { AvatarMood, AvatarState } from '@/lib/avatar/avatar-state';
 import { MOUTH_GAIN } from '@/lib/avatar/mouth-level';
 import { cn } from '@/lib/utils';
 
@@ -29,8 +31,8 @@ export class Avatar2DRenderer implements AvatarRenderer {
     this.container?.setAttribute('data-state', state);
   }
 
-  setHappy(happy: boolean): void {
-    this.container?.setAttribute('data-happy', happy ? 'true' : 'false');
+  setMood(mood: AvatarMood): void {
+    this.container?.setAttribute('data-mood', mood);
   }
 
   setMouth(level: number): void {
@@ -110,16 +112,26 @@ function motionClassFor(state: AvatarState, reducedMotion: boolean): string | un
 
 interface Avatar2DProps {
   state: AvatarState;
-  happy: boolean;
+  mood: AvatarMood;
+  role?: PartnerRole | null;
+  hasScene?: boolean;
   reducedMotion: boolean;
   onRenderer: (renderer: AvatarRenderer | null) => void;
 }
 
-/** T027: nhân vật 2D vẽ bằng SVG inline, hỗ trợ thở, chớp mắt, gật đầu khi nghe, miệng theo âm lượng và mặt vui. */
-export function Avatar2D({ state, happy, reducedMotion, onRenderer }: Avatar2DProps) {
+/** T027: nhân vật 2D vẽ bằng SVG inline, hỗ trợ thở, chớp mắt, gật đầu khi nghe, miệng theo âm lượng, mặt vui và mặt lo lắng. */
+export function Avatar2D({
+  state,
+  mood,
+  role,
+  hasScene = false,
+  reducedMotion,
+  onRenderer,
+}: Avatar2DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<Avatar2DRenderer | null>(null);
   const blinking = useBlink(!reducedMotion);
+  const outfit: PartnerRole = role ?? 'partner';
 
   useEffect(() => {
     const container = containerRef.current;
@@ -140,21 +152,23 @@ export function Avatar2D({ state, happy, reducedMotion, onRenderer }: Avatar2DPr
   }, [state]);
 
   useEffect(() => {
-    rendererRef.current?.setHappy(happy);
-  }, [happy]);
+    rendererRef.current?.setMood(mood);
+  }, [mood]);
 
   return (
     <div
       ref={containerRef}
       data-testid="avatar-2d"
       data-state={state}
-      data-happy={happy ? 'true' : 'false'}
+      data-mood={mood}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="h-full w-full select-none"
+      className="relative h-full w-full select-none"
     >
       <AvatarSvg
         state={state}
-        happy={happy}
+        mood={mood}
+        outfit={outfit}
+        hasScene={hasScene}
         blinking={blinking}
         showThinking={state === 'thinking' && !reducedMotion}
         motionClass={motionClassFor(state, reducedMotion)}
@@ -165,28 +179,35 @@ export function Avatar2D({ state, happy, reducedMotion, onRenderer }: Avatar2DPr
 
 function AvatarSvg({
   state,
-  happy,
+  mood,
+  outfit,
+  hasScene,
   blinking,
   showThinking,
   motionClass,
 }: {
   state: AvatarState;
-  happy: boolean;
+  mood: AvatarMood;
+  outfit: PartnerRole;
+  hasScene: boolean;
   blinking: boolean;
   showThinking: boolean;
   motionClass?: string;
 }) {
   return (
     <svg viewBox="0 0 96 96" className="h-full w-full" aria-hidden>
-      <defs>
-        <radialGradient id="avatar-bg" cx="50%" cy="40%" r="65%">
-          <stop offset="0%" stopColor="#FFF8EE" />
-          <stop offset="100%" stopColor="#FFE7C2" />
-        </radialGradient>
-      </defs>
-      <rect width="96" height="96" rx="18" fill="url(#avatar-bg)" />
-      <path d="M20 96c2-16 14-24 28-24s26 8 28 24Z" fill="#FF9500" />
-      <path d="M40 73l8 8 8-8" fill="#FFFFFF" opacity="0.9" />
+      {!hasScene && (
+        <>
+          <defs>
+            <radialGradient id="avatar-bg" cx="50%" cy="40%" r="65%">
+              <stop offset="0%" stopColor="#FFF8EE" />
+              <stop offset="100%" stopColor="#FFE7C2" />
+            </radialGradient>
+          </defs>
+          <rect width="96" height="96" fill="url(#avatar-bg)" />
+        </>
+      )}
+      <AvatarOutfit outfit={outfit} />
       <g data-testid="avatar-head" className={cn(motionClass)}>
         <ellipse cx="48" cy="40" rx="26" ry="26" fill="#3B2F2F" />
         <rect x="42" y="61" width="12" height="14" rx="5" fill="#FAD2B4" />
@@ -197,9 +218,10 @@ function AvatarSvg({
           d="M25 40c2-14 13-22 23-22 12 0 22 8 23 22-6-6-13-9-23-9s-17 3-23 9Z"
           fill="#3B2F2F"
         />
-        <AvatarCheeks happy={happy} />
-        <AvatarBrows state={state} happy={happy} />
-        <AvatarEyes blinking={blinking} happy={happy} />
+        <AvatarCheeks mood={mood} />
+        <AvatarBrows state={state} mood={mood} />
+        <AvatarEyes blinking={blinking} mood={mood} />
+        {outfit === 'tutor' && <TutorGlasses />}
         <path
           d="M48 47v4.5l2 1"
           fill="none"
@@ -207,15 +229,62 @@ function AvatarSvg({
           strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <AvatarMouth happy={happy} />
+        <AvatarMouth mood={mood} />
       </g>
       {showThinking && <ThinkingBubble />}
     </svg>
   );
 }
 
-function AvatarCheeks({ happy }: { happy: boolean }) {
-  const opacity = happy ? 0.35 : 0.12;
+const OUTFITS: Record<PartnerRole, () => ReactNode> = {
+  partner: () => (
+    <>
+      <path d="M20 96c2-16 14-24 28-24s26 8 28 24Z" fill="#FF9500" />
+      <path d="M40 73l8 8 8-8" fill="#FFFFFF" opacity="0.9" />
+    </>
+  ),
+  tutor: () => (
+    <>
+      <path d="M20 96c2-16 14-24 28-24s26 8 28 24Z" fill="#2A6F68" />
+      <path d="M39 73l9 9 9-9Z" fill="#FFFFFF" />
+      <path
+        d="M38.5 73.5L48 83l9.5-9.5"
+        fill="none"
+        stroke="#1E524D"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      <path d="M34 86v10M48 85v11M62 86v10" stroke="#3B877E" strokeWidth="1.4" opacity="0.7" />
+    </>
+  ),
+  interviewer: () => (
+    <>
+      <path d="M20 96c2-16 14-24 28-24s26 8 28 24Z" fill="#1E293B" />
+      <path d="M39 72.5L48 95l9-22.5Z" fill="#F8FAFC" />
+      <path d="M39 72.5L33 84l11 11ZM57 72.5L63 84 52 95Z" fill="#334155" />
+      <path d="M46 74h4l-1 3.5h-2Z" fill="#D97706" />
+      <path d="M47 77.5h2l1.8 13.5L48 95l-2.8-4Z" fill="#FF9500" />
+      <rect x="60" y="86" width="5" height="2" rx="0.6" fill="#F8FAFC" opacity="0.85" />
+    </>
+  ),
+};
+
+function AvatarOutfit({ outfit }: { outfit: PartnerRole }) {
+  return <g data-outfit={outfit}>{OUTFITS[outfit]()}</g>;
+}
+
+function TutorGlasses() {
+  return (
+    <g fill="none" stroke="#5C3D2E" strokeWidth="1.6" strokeLinecap="round">
+      <circle cx="37" cy="44" r="6.8" />
+      <circle cx="59" cy="44" r="6.8" />
+      <path d="M43.8 43.5q4.2-2 8.4 0M26.5 43.5l3.7.5M65.8 44l3.7-.5" />
+    </g>
+  );
+}
+
+function AvatarCheeks({ mood }: { mood: AvatarMood }) {
+  const opacity = mood === 'happy' ? 0.35 : 0.12;
   return (
     <g fill="#F97316" opacity={opacity}>
       <ellipse cx="34" cy="52" rx="4.5" ry="2.5" />
@@ -224,12 +293,18 @@ function AvatarCheeks({ happy }: { happy: boolean }) {
   );
 }
 
-function AvatarMouth({ happy }: { happy: boolean }) {
+const MOUTH_PATH: Readonly<Record<AvatarMood, string>> = {
+  neutral: 'M41 59.5q7 4 14 0',
+  happy: 'M39 58.5q9 7 18 0',
+  sad: 'M42 62q6-4 12 0',
+};
+
+function AvatarMouth({ mood }: { mood: AvatarMood }) {
   return (
     <>
       <path
         data-testid="avatar-mouth-smile"
-        d={happy ? 'M39 58.5q9 7 18 0' : 'M41 59.5q7 4 14 0'}
+        d={MOUTH_PATH[mood]}
         fill="none"
         stroke="#8C3B2B"
         strokeWidth="2.2"
@@ -248,8 +323,16 @@ function AvatarMouth({ happy }: { happy: boolean }) {
   );
 }
 
-function AvatarBrows({ state, happy }: { state: AvatarState; happy: boolean }) {
-  const offset = happy || state === 'listening' ? -1.5 : state === 'thinking' ? 0.8 : 0;
+function AvatarBrows({ state, mood }: { state: AvatarState; mood: AvatarMood }) {
+  if (mood === 'sad') {
+    return (
+      <g stroke="#3B2F2F" strokeWidth="2" strokeLinecap="round" fill="none">
+        <path d="M33 37.5q4-1 8-3.5" />
+        <path d="M55 34q4 2.5 8 3.5" />
+      </g>
+    );
+  }
+  const offset = mood === 'happy' || state === 'listening' ? -1.5 : state === 'thinking' ? 0.8 : 0;
   return (
     <g
       transform={`translate(0 ${offset})`}
@@ -264,7 +347,7 @@ function AvatarBrows({ state, happy }: { state: AvatarState; happy: boolean }) {
   );
 }
 
-function AvatarEyes({ blinking, happy }: { blinking: boolean; happy: boolean }) {
+function AvatarEyes({ blinking, mood }: { blinking: boolean; mood: AvatarMood }) {
   if (blinking) {
     return (
       <g stroke="#292524" strokeWidth="2" strokeLinecap="round" fill="none">
@@ -273,7 +356,7 @@ function AvatarEyes({ blinking, happy }: { blinking: boolean; happy: boolean }) 
       </g>
     );
   }
-  if (happy) {
+  if (mood === 'happy') {
     return (
       <g stroke="#292524" strokeWidth="2.2" strokeLinecap="round" fill="none">
         <path d="M33.5 45q3.5-4.5 7 0" />

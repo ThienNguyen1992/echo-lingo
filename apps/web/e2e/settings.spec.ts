@@ -145,3 +145,51 @@ test('set a new password: mismatch is caught, then it is saved', async ({ page, 
     { newPassword: 'new-password-1', confirmPassword: 'new-password-1' },
   ]);
 });
+
+test('a save that fails says so in a toast at the top, which can be closed', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.route('**/api/users/me', (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({ status: 500, headers: CORS, json: {} })
+      : route.fallback(),
+  );
+  await page.goto('/settings');
+  await page.getByLabel('Tên hiển thị').fill('Lan Anh');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+
+  const toast = page.getByRole('alert').filter({ hasText: /\S/ });
+  await expect(toast).toBeVisible();
+  const { x = 0, y = 999, width = 0 } = (await toast.boundingBox()) ?? {};
+  expect(y).toBeLessThan(40);
+  expect(Math.abs(x + width / 2 - (page.viewportSize()?.width ?? 0) / 2)).toBeLessThan(20);
+
+  await toast.getByRole('button', { name: 'Đóng thông báo' }).click();
+  await expect(toast).toBeHidden();
+});
+
+test('the sidebar shrinks to icons and back, and stays shrunk after a reload', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context);
+  await page.goto('/settings');
+  const sidebar = page.locator('#app-sidebar');
+  const width = async () => (await sidebar.boundingBox())?.width ?? 0;
+  expect(await width()).toBe(256);
+  // The logo lives here on desktop, with the button on the same row.
+  await expect(sidebar.getByRole('link', { name: 'EchoLingo' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'EchoLingo' })).toBeHidden();
+
+  await page.getByRole('button', { name: 'Thu gọn menu' }).click();
+  await expect.poll(width).toBeLessThan(80);
+  // Icons only, but every link keeps its name.
+  await expect(sidebar.getByRole('link', { name: 'Phát âm' })).toBeVisible();
+  await page.reload();
+  await expect.poll(width).toBeLessThan(80);
+
+  await page.getByRole('button', { name: 'Mở rộng menu' }).click();
+  await expect.poll(width).toBe(256);
+});

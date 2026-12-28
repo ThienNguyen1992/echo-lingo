@@ -389,7 +389,7 @@ function streamHandlers(
       return undefined;
     },
     vocab: (data) => push(SERVER_EVENTS.VOCAB_USED, { sessionId, words: data.words }),
-    // Feature 012: the cards of this turn, to every tab, just before `reply:done`.
+    // Feature 012: the cards of this turn, to every tab, as soon as they are known.
     corrections: (data) => push(SERVER_EVENTS.REPLY_CORRECTIONS, { sessionId, ...data }),
     // Feature 006: the video cards of this turn, to every tab, as soon as the search returned.
     videos: (data) => push(SERVER_EVENTS.REPLY_VIDEOS, { sessionId, ...data }),

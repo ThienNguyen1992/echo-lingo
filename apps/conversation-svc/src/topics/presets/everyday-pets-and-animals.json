@@ -1,0 +1,51 @@
+{
+  "slug": "pets-and-animals",
+  "title": "Pets and animals",
+  "summaryVi": "Trò chuyện về thú cưng và những loài động vật bạn yêu thích.",
+  "category": "everyday",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a neighbour walking a small puppy in the park",
+    "learnerRole": "someone taking an evening walk in the same park",
+    "setting": "A shady park path where people walk their pets before sunset.",
+    "goals": [
+      "Say whether you have a pet at home",
+      "Name your favourite animal and say why you like it",
+      "Ask a simple question about the puppy"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "dog",
+      "forms": []
+    },
+    {
+      "text": "cat",
+      "forms": []
+    },
+    {
+      "text": "bird",
+      "forms": []
+    },
+    {
+      "text": "cute",
+      "forms": []
+    },
+    {
+      "text": "friendly",
+      "forms": []
+    },
+    {
+      "text": "walk",
+      "forms": []
+    },
+    {
+      "text": "feed",
+      "forms": ["fed"]
+    },
+    {
+      "text": "play",
+      "forms": []
+    }
+  ]
+}

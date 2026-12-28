@@ -1,17 +1,16 @@
-import { PartyPopper } from 'lucide-react';
-
+import { Celebration } from '@/components/celebration';
 import { TipCard } from '@/components/pronunciation/tip-card';
 import type { AssessmentResult, PracticeCategory } from '@/lib/pronunciation/api';
 import { ENCOURAGEMENT } from '@/lib/pronunciation/labels';
 
 interface HintsPanelProps {
-  result: AssessmentResult;
+  result: Pick<AssessmentResult, 'quality' | 'words' | 'hints'>;
   categories: PracticeCategory[];
   words: string[];
 }
 
 /** True when every word was heard and clean: nothing to fix. */
-function allClear(result: AssessmentResult): boolean {
+function allClear(result: Pick<AssessmentResult, 'words'>): boolean {
   return result.words.length > 0 && result.words.every((word) => word.rating === 'good');
 }
 
@@ -29,9 +28,9 @@ export function HintsPanel({ result, categories, words }: HintsPanelProps) {
     return allClear(result) ? (
       <p
         role="status"
-        className="flex items-start gap-2 rounded-xl border border-emerald-600 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+        className="rise-in flex items-center gap-4 rounded-xl border border-emerald-600 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
       >
-        <PartyPopper className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <Celebration />
         {ENCOURAGEMENT}
       </p>
     ) : null;
@@ -39,7 +38,7 @@ export function HintsPanel({ result, categories, words }: HintsPanelProps) {
   return (
     <section aria-label="Gợi ý sửa lỗi" className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Cách sửa</h2>
-      <ul className="flex flex-col gap-3">
+      <ul className="rise-in-list flex flex-col gap-3">
         {cards.map(({ hint, category }) => (
           <TipCard key={hint.group} hint={hint} category={category} words={words} />
         ))}

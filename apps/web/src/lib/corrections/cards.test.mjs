@@ -89,6 +89,18 @@ describe('cardLines', () => {
     );
   });
 
+  it('names the word to practise instead of a corrected sentence for pronunciation', () => {
+    const lines = cardLines({ ...CARD, kind: 'pronunciation', corrected: 'three' });
+    assert.deepEqual(
+      lines.map((l) => [l.label, l.text]),
+      [
+        ['Bạn nói', CARD.said],
+        ['Từ cần luyện', 'three'],
+        ['Vì sao', CARD.explanationVi],
+      ],
+    );
+  });
+
   it('marks the English lines as English and the explanation as Vietnamese', () => {
     assert.deepEqual(
       cardLines(CARD).map((l) => l.lang),

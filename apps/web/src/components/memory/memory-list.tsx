@@ -2,8 +2,10 @@
 
 import type { MemoryItem, MemoryList as Memories } from '@echo-lingo/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 
+import { MascotNote } from '@/components/mascot';
 import { deleteMemory, getMemories, memoriesKey } from '@/lib/memory/api';
 import { MEMORY_COPY as COPY, memoryDate } from '@/lib/memory/copy';
 
@@ -69,10 +71,16 @@ function Remembered({ memories }: { memories: MemoryItem[] }) {
         {(state === 'deleted' || state === 'deleteFailed') && COPY[state]}
       </p>
       {memories.length === 0 ? (
-        <div className="flex flex-col gap-1 rounded-lg border bg-card p-5">
+        <MascotNote mood="listening">
           <h2 className="font-medium">{COPY.emptyTitle}</h2>
           <p className="text-sm text-muted-foreground">{COPY.emptyHint}</p>
-        </div>
+          <Link
+            href="/talk"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            {COPY.emptyCta}
+          </Link>
+        </MascotNote>
       ) : (
         <ul aria-label={COPY.listLabel} className="flex flex-col gap-3">
           {memories.map((memory) => (

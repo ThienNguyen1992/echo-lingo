@@ -147,6 +147,9 @@ Run all components together in live watch/reload mode (without Docker):
 npm run dev:local                         # builds packages/* once, then watches packages/*, web, NestJS & Python
 ```
 
+On Windows it first runs `npm run infra:up` (Docker Engine in WSL) and keeps one WSL session open
+until you stop it, because WSL shuts down without one.
+
 Or run one component (each listens on its port from the table, override with `PORT`):
 
 ```powershell
@@ -168,6 +171,12 @@ uvx ruff check .      # Python lint
 
 Git hooks (installed by `npm install`) block secrets and non-Conventional-Commits messages, and
 GitHub Actions runs five jobs on every push — see [docs/quality-gates.md](docs/quality-gates.md).
+The research behind each learning feature, with its limits, is in [docs/pedagogy.md](docs/pedagogy.md) (Vietnamese).
+
+More documents: [architecture and SOLID](docs/architecture.md), [design patterns](docs/patterns.md),
+[API](docs/api.md), [cost, quotas and scaling](docs/cost-and-scaling.md), [scope](docs/scope.md), [evaluation and 100-point rubric](docs/evaluation.md) and
+[test kit for five users](docs/user-test.md) (Vietnamese),
+[measurements](docs/metrics.md), [decisions](docs/adr/).
 
 ## Shared contracts
 
@@ -187,7 +196,8 @@ uv run pytest packages/py-common/tests/test_contract_fixtures.py
 Events are published on the `english.events` topic exchange: `EventPublisher` /
 `@EventSubscriber` from `@echo-lingo/nest-common/messaging` (Nest) and
 `py_common.messaging.EventPublisher` (Python). A consumer that rejects a message sends it to
-`english.events.dead`; consumers must be idempotent by `eventId` (`handleOnce`).
+`english.events.dead`; consumers must be idempotent (user-svc stores each handled `eventId`, the report
+worker checks the stored report first).
 
 ## License
 

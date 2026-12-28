@@ -39,7 +39,8 @@ function Gauge({ score }: { score: number }) {
           cx="60"
           cy="60"
           r={RADIUS}
-          className={cn('fill-none transition-[stroke-dashoffset]', TONE_STROKE[tone])}
+          className={cn('draw-ring fill-none', TONE_STROKE[tone])}
+          style={{ '--ring-length': CIRCUMFERENCE } as React.CSSProperties}
           strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
@@ -47,7 +48,7 @@ function Gauge({ score }: { score: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
-        <span className="text-4xl font-bold tabular-nums">{score}</span>
+        <span className="pop-in text-4xl font-bold tabular-nums">{score}</span>
         <span className="text-sm font-medium text-muted-foreground">{label}</span>
       </div>
     </div>
@@ -74,7 +75,10 @@ function Part({ label, hint, score }: { label: string; hint: string; score: numb
         aria-valuenow={score}
         className="h-2 overflow-hidden rounded-full bg-muted"
       >
-        <div className={cn('h-full rounded-full', TONE_BAR[tone])} style={{ width: `${score}%` }} />
+        <div
+          className={cn('grow-x h-full rounded-full', TONE_BAR[tone])}
+          style={{ width: `${score}%` }}
+        />
       </div>
       <p className="text-xs text-muted-foreground">{hint}</p>
     </li>

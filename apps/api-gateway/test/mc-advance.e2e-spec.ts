@@ -266,12 +266,15 @@ describe('Socket.IO /conversation mc:advance (T019)', () => {
     expect(calls).toEqual([]);
   });
 
-  it('answers 404 to the public POST /api/sessions/:id/turns/host', async () => {
-    const res = await request(app.getHttpServer())
-      .post(`/api/sessions/${SESSION}/turns/host`)
-      .set('authorization', `Bearer ${await signTestToken({ sub: OWNER })}`)
-      .send({});
-    expect(res.status).toBe(404);
-    expect(calls).toEqual([]);
-  });
+  it.each(['turns', 'turns/audio', 'turns/image', 'turns/host'])(
+    'answers 404 to the public POST /api/sessions/:id/%s',
+    async (path) => {
+      const res = await request(app.getHttpServer())
+        .post(`/api/sessions/${SESSION}/${path}`)
+        .set('authorization', `Bearer ${await signTestToken({ sub: OWNER })}`)
+        .send({});
+      expect(res.status).toBe(404);
+      expect(calls).toEqual([]);
+    },
+  );
 });

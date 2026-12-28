@@ -1,0 +1,51 @@
+{
+  "slug": "plans-for-the-weekend",
+  "title": "Plans for the weekend",
+  "summaryVi": "Rủ bạn bè đi chơi và thống nhất kế hoạch cho hai ngày cuối tuần.",
+  "category": "everyday",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a close classmate who is free on Saturday afternoon",
+    "learnerRole": "a friend trying to arrange an outing together",
+    "setting": "Outside the library on Friday afternoon as everyone packs up.",
+    "goals": [
+      "Share what you are going to do this weekend",
+      "Invite your friend to join one activity",
+      "Agree on a time and a place to meet"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "weekend",
+      "forms": []
+    },
+    {
+      "text": "free",
+      "forms": []
+    },
+    {
+      "text": "busy",
+      "forms": []
+    },
+    {
+      "text": "invite",
+      "forms": []
+    },
+    {
+      "text": "picnic",
+      "forms": []
+    },
+    {
+      "text": "together",
+      "forms": []
+    },
+    {
+      "text": "tomorrow",
+      "forms": []
+    },
+    {
+      "text": "meet",
+      "forms": ["met"]
+    }
+  ]
+}

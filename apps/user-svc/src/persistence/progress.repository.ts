@@ -24,6 +24,27 @@ export interface AttemptToRecord {
   day: string;
   scores: AttemptScores;
   occurredAt: Date;
+  /** Each sound of the attempt, in the order said; `heard: ""` is a sound left out. */
+  sounds?: { expected: string; heard: string }[];
+}
+
+/** The latest outcomes of one sound: "=" said right, "" left out, otherwise the sound heard. */
+export interface SoundHistory {
+  phone: string;
+  recent: string[];
+}
+
+export const SOUND_HISTORY_LENGTH = 20;
+
+/** The attempt's outcomes per sound, sorted by sound so two writers lock rows in the same order. */
+export function outcomesBySound(sounds: AttemptToRecord['sounds'] = []): [string, string[]][] {
+  const bySound = new Map<string, string[]>();
+  for (const { expected, heard } of sounds) {
+    const outcomes = bySound.get(expected) ?? [];
+    outcomes.push(heard === expected ? '=' : heard);
+    bySound.set(expected, outcomes);
+  }
+  return [...bySound].sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
 export interface SessionToRecord {
@@ -68,6 +89,8 @@ export abstract class ProgressRepository {
   abstract recordSession(session: SessionToRecord): Promise<RecordOutcome>;
   /** One transaction: the handled-event id and duration-weighted speaking speed (WPM). */
   abstract recordReport(report: ReportToRecord): Promise<RecordOutcome>;
+  /** Only this learner's sounds. */
+  abstract readSounds(userId: string): Promise<SoundHistory[]>;
   /** Only this learner's rows; `today` is the day to report (`YYYY-MM-DD`). */
   abstract readProgress(userId: string, today: string): Promise<PronunciationProgress>;
   /** Practice minutes and finished sessions of `userId` on calendar day `day` (`YYYY-MM-DD`). */
@@ -123,6 +146,26 @@ export class PrismaProgressRepository extends ProgressRepository {
           fluency = EXCLUDED.fluency, prosody = EXCLUDED.prosody,
           scored_at = EXCLUDED.scored_at
         WHERE pronunciation_group_scores.scored_at < EXCLUDED.scored_at`;
+      // One statement per sound: append, then keep the newest 20.
+      for (const [phone, outcomes] of outcomesBySound(attempt.sounds)) {
+        await tx.$executeRaw`
+          INSERT INTO pronunciation_sound_stats (user_id, phone, recent, updated_at)
+          VALUES (${userId}::uuid, ${phone}, ${outcomes.slice(-SOUND_HISTORY_LENGTH)}::text[],
+                  ${occurredAt})
+          ON CONFLICT (user_id, phone) DO UPDATE SET
+            recent = (pronunciation_sound_stats.recent || EXCLUDED.recent)[
+              greatest(1, cardinality(pronunciation_sound_stats.recent || EXCLUDED.recent)
+                          - ${SOUND_HISTORY_LENGTH - 1}::int):],
+            updated_at = EXCLUDED.updated_at`;
+      }
+    });
+  }
+
+  readSounds(userId: string): Promise<SoundHistory[]> {
+    return this.prisma.pronunciationSoundStat.findMany({
+      where: { userId },
+      orderBy: { phone: 'asc' },
+      select: { phone: true, recent: true },
     });
   }
 

@@ -60,7 +60,8 @@ describe('OllamaProvider', () => {
 
     expect(all).toEqual([
       { type: 'text', text: 'Great ' },
-      { type: 'text', text: 'to hear!' },
+      { type: 'text', text: 'to ' },
+      { type: 'text', text: 'hear!' },
       { type: 'done', finishReason: 'stop', usage: { promptTokens: 90, outputTokens: 12 } },
     ]);
     expect(calls[0]?.url).toBe('http://ollama.test:11434/api/chat');
@@ -106,6 +107,101 @@ describe('OllamaProvider', () => {
       { role: 'system', content: 'S' },
       { role: 'user', content: 'Say hi.' },
     ]);
+  });
+
+  const TOOLS = [
+    {
+      name: 'show_image',
+      description: 'Shows pictures.',
+      parameters: { subjects: 'What to show' },
+    },
+  ];
+
+  it('declares the tools and reports the first call before done', async () => {
+    const called = (name: string) => ({ function: { name, arguments: { subjects: 'a beach' } } });
+    const { fetchFn, calls } = server(
+      reply([
+        line({ message: { content: '', tool_calls: [called('show_image'), called('other')] } }),
+        finished(),
+      ]),
+    );
+    const all: LlmEvent[] = [];
+    const provider = new OllamaProvider(OPTIONS, fetchFn);
+    const request = { ...REQUEST, tools: TOOLS };
+    for await (const e of provider.streamChat(request, new AbortController().signal)) all.push(e);
+
+    expect(all).toMatchObject([
+      { type: 'tool_call', call: { name: 'show_image', args: { subjects: 'a beach' } } },
+      { type: 'done' },
+    ]);
+    expect(calls[0]?.body.tools).toEqual([
+      {
+        type: 'function',
+        function: {
+          name: 'show_image',
+          description: 'Shows pictures.',
+          parameters: {
+            type: 'object',
+            properties: { subjects: { type: 'string', description: 'What to show' } },
+            required: ['subjects'],
+          },
+        },
+      },
+    ]);
+  });
+
+  it('hands the call and its result back after the learner turn', async () => {
+    const { fetchFn, calls } = server(reply([piece('Look!'), finished()]));
+    const call = { name: 'show_image', args: { subjects: 'a beach' }, raw: 'Sure! ' };
+    await collectText(
+      new OllamaProvider(OPTIONS, fetchFn).streamChat(
+        { ...REQUEST, toolResult: { call, result: { status: 'ok' } } },
+        new AbortController().signal,
+      ),
+    );
+    expect((calls[0]?.body.messages as unknown[]).slice(-3)).toEqual([
+      { role: 'assistant', content: 'Sure!' },
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [{ function: { name: 'show_image', arguments: { subjects: 'a beach' } } }],
+      },
+      { role: 'tool', content: '{"status":"ok"}', tool_name: 'show_image' },
+    ]);
+  });
+
+  it('does not send pictures and tells the model it cannot see them', async () => {
+    const { fetchFn, calls } = server(reply([piece('Hi'), finished()]));
+    const pictures = [
+      { label: 'Picture 1', mime: 'image/png' as const, data: new Uint8Array([1]) },
+    ];
+    await collectText(
+      new OllamaProvider(OPTIONS, fetchFn).streamChat(
+        { ...REQUEST, pictures },
+        new AbortController().signal,
+      ),
+    );
+    const [system] = calls[0]?.body.messages as { content: string }[];
+    expect(system?.content).toContain('you cannot see them');
+  });
+
+  it('asks again without the tools when the model does not support them', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const bodies: Record<string, unknown>[] = [];
+    const fetchFn: FetchLike = (_url, init) => {
+      bodies.push(JSON.parse(init.body as string) as Record<string, unknown>);
+      return Promise.resolve(
+        bodies.length === 1 ? reply([], 400) : reply([piece('Hi'), finished()]),
+      );
+    };
+    const text = await collectText(
+      new OllamaProvider(OPTIONS, fetchFn).streamChat(
+        { ...REQUEST, tools: TOOLS },
+        new AbortController().signal,
+      ),
+    );
+    expect(text).toBe('Hi');
+    expect(bodies.map((body) => 'tools' in body)).toEqual([true, false]);
   });
 
   it('ends quietly when aborted', async () => {

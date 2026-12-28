@@ -3,6 +3,7 @@
 import { SessionDetail } from '@echo-lingo/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { MascotNote } from '@/components/mascot';
 import { ReportCorrections } from '@/components/report/report-corrections';
 import { ReportGoals } from '@/components/report/report-goals';
 import { ReportGoodPhrases } from '@/components/report/report-good-phrases';
@@ -95,10 +96,10 @@ function ReportBody({
 }) {
   if (data.status === 'pending') {
     return (
-      <div role="status" className="rounded-xl border bg-card p-5">
+      <MascotNote mood="thinking" role="status">
         <p className="font-medium">{REPORT_COPY.pendingTitle}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{REPORT_COPY.pendingHint}</p>
-      </div>
+        <p className="text-sm text-muted-foreground">{REPORT_COPY.pendingHint}</p>
+      </MascotNote>
     );
   }
   if (data.status === 'unavailable') {
@@ -150,10 +151,10 @@ function UnavailableReport({ sessionId, retriesLeft }: { sessionId: string; retr
     onError: () => client.invalidateQueries({ queryKey: sessionReportKey(sessionId) }),
   });
   return (
-    <div role="status" data-testid="report-unavailable" className="rounded-xl border bg-card p-5">
+    <MascotNote mood="thinking" role="status" data-testid="report-unavailable">
       <p className="font-medium">{REPORT_COPY.unavailableTitle}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{REPORT_COPY.unavailableHint}</p>
-      <p data-testid="retries-left" className="mt-2 text-sm">
+      <p className="text-sm text-muted-foreground">{REPORT_COPY.unavailableHint}</p>
+      <p data-testid="retries-left" className="text-sm">
         {retriesText(retriesLeft)}
       </p>
       {canRetry(retriesLeft) && (
@@ -162,16 +163,16 @@ function UnavailableReport({ sessionId, retriesLeft }: { sessionId: string; retr
           data-testid="report-retry"
           disabled={retry.isPending}
           onClick={() => retry.mutate()}
-          className="mt-3 rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-accent disabled:opacity-50"
+          className="rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-accent disabled:opacity-50"
         >
           {retry.isPending ? REPORT_COPY.retrying : REPORT_COPY.retryButton}
         </button>
       )}
       {retry.isError && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {REPORT_COPY.retryFailed}
         </p>
       )}
-    </div>
+    </MascotNote>
   );
 }

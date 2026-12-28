@@ -1,0 +1,51 @@
+{
+  "slug": "should-university-be-free",
+  "title": "Should university be free",
+  "summaryVi": "Tranh luận về công bằng cơ hội tiếp cận đại học, gánh nặng ngân sách và các mô hình học phí.",
+  "category": "society",
+  "level": "C1",
+  "scenario": {
+    "partnerRole": "an education policy lecturer arguing that universal free tuition strains public budgets",
+    "learnerRole": "a seminar participant weighing equal opportunity against targeted financial aid",
+    "setting": "An open discussion after a public lecture on higher education funding.",
+    "goals": [
+      "Compare universal tuition-free university with targeted grants or income-linked loans",
+      "Respond to the concern that free tuition may subsidise wealthier families",
+      "Defend a balanced funding model that widens access without lowering teaching quality"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "tuition",
+      "forms": []
+    },
+    {
+      "text": "scholarship",
+      "forms": []
+    },
+    {
+      "text": "subsidy",
+      "forms": []
+    },
+    {
+      "text": "social mobility",
+      "forms": []
+    },
+    {
+      "text": "taxpayer",
+      "forms": []
+    },
+    {
+      "text": "accessible",
+      "forms": []
+    },
+    {
+      "text": "funding",
+      "forms": []
+    },
+    {
+      "text": "quality",
+      "forms": []
+    }
+  ]
+}

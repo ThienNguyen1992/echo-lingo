@@ -22,12 +22,6 @@ export function lengthLabel(durationSec: number): string {
   return seconds > 0 ? `${minutes} phút ${seconds} giây` : `${minutes} phút`;
 }
 
-/** The player address (no cookies, no related videos from other channels), or null for a bad id. */
-export function embedUrl(videoId: string): string | null {
-  if (!isVideoId(videoId)) return null;
-  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`;
-}
-
 /** The address of the video on YouTube ("Mở trên YouTube"), or null for a bad id. */
 export function watchUrl(videoId: string): string | null {
   if (!isVideoId(videoId)) return null;

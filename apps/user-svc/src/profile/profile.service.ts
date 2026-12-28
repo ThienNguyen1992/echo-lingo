@@ -25,6 +25,18 @@ export function isOnboardingComplete(profile: {
 }
 
 /**
+ * A beginner hears the partner speak slowly from the start. Only the first level sets this: a later
+ * change of level never touches the speed, which is the learner's own choice by then.
+ */
+function withBeginnerSpeed(
+  changes: UpdateProfileRequest,
+  savedLevel: string | null,
+): UpdateProfileRequest {
+  const beginner = changes.cefrLevel === 'A1' || changes.cefrLevel === 'A2';
+  return savedLevel === null && beginner ? { speechRate: 'slow', ...changes } : changes;
+}
+
+/**
  * The signed-in learner's own account and profile. Every method takes the id the gateway set
  * from the verified token (`@CurrentUserId()`), so a learner can only ever reach their own data
  * (US5).
@@ -43,8 +55,9 @@ export class ProfileService {
   }
 
   /** T043: saves the changes, recomputes onboarding and re-issues the token when `onb` flips. */
-  async update(userId: string, changes: UpdateProfileRequest): Promise<UpdatedProfile> {
+  async update(userId: string, request: UpdateProfileRequest): Promise<UpdatedProfile> {
     const user = await this.load(userId);
+    const changes = withBeginnerSpeed(request, user.profile.cefrLevel);
     const next = { ...user.profile, ...changes };
     const onboardingCompleted = isOnboardingComplete(next);
     if (

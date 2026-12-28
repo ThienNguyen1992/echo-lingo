@@ -8,8 +8,9 @@ import { FakeVideoFinder } from '../src/videos/fake-video.finder';
 
 // T019 (feature 006, FR-003, FR-004, FR-008, FR-026): the two tools the partner may call.
 
-function context(pendingOfferTopic: string | null): ToolContext {
+function context(pendingOfferTopic: string | null, learnerText = ''): ToolContext {
   return {
+    learnerText,
     userId: 'u1',
     level: 'A2',
     signal: new AbortController().signal,
@@ -31,10 +32,11 @@ const VIDEO = (n: number, extra: Partial<VideoCandidate> = {}): VideoCandidate =
 });
 
 describe('offer_video', () => {
-  const tool = new OfferVideoTool();
+  const finder = new FakeVideoFinder();
+  const tool = new OfferVideoTool(new SuggestYoutubeVideoTool(finder));
 
   it('records the trimmed topic and nothing else, and ends the model work', async () => {
-    const outcome = await tool.execute({ topic: '  how sushi is made  ' });
+    const outcome = await tool.execute({ topic: '  how sushi is made  ' }, context(null));
     expect(outcome).toEqual({
       result: { status: 'ok' },
       continueWithResult: false,
@@ -49,9 +51,32 @@ describe('offer_video', () => {
     [{ topic: 42 }],
     [{ topic: 'x'.repeat(121) }],
   ])('records no offer for the arguments %j', async (args) => {
-    const outcome = await tool.execute(args);
+    const outcome = await tool.execute(args, context(null));
     expect(outcome.offerTopic).toBeUndefined();
     expect(outcome.continueWithResult).toBe(false);
+  });
+
+  it('shows the video when the same topic is offered again: the learner had said yes', async () => {
+    const yes = context('how pho is made', 'Yes, please!');
+    const outcome = await tool.execute({ topic: 'How pho is made' }, yes);
+    expect(outcome.offerTopic).toBeUndefined();
+    expect(outcome.videos).toHaveLength(finder.calls.length);
+    expect(finder.calls).toHaveLength(1);
+  });
+
+  it.each(['No, thanks.', 'Sure, but not now.', 'What is pho?', ''])(
+    'only records the offer again when the answer is not a yes: %j',
+    async (answer) => {
+      const asked = context('how pho is made', answer);
+      const outcome = await tool.execute({ topic: 'how pho is made' }, asked);
+      expect(outcome.videos).toBeUndefined();
+      expect(outcome.offerTopic).toBe('how pho is made');
+    },
+  );
+
+  it('is a new offer when the topic is another one', async () => {
+    const outcome = await tool.execute({ topic: 'volcanoes' }, context('how pho is made'));
+    expect(outcome.offerTopic).toBe('volcanoes');
   });
 
   it('declares one required parameter, topic', () => {

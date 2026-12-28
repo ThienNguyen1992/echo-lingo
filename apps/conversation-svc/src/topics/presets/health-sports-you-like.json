@@ -1,0 +1,51 @@
+{
+  "slug": "sports-you-like",
+  "title": "Sports you like",
+  "summaryVi": "Nói về môn thể thao bạn thích chơi hoặc xem cùng bạn bè.",
+  "category": "health",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a classmate resting on a bench after sports class",
+    "learnerRole": "a student talking about sports you enjoy",
+    "setting": "The edge of a school sports field on a breezy afternoon.",
+    "goals": [
+      "Name a sport you play or watch",
+      "Say how often and with whom you do it",
+      "Ask which sport your classmate likes best"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "football",
+      "forms": []
+    },
+    {
+      "text": "badminton",
+      "forms": []
+    },
+    {
+      "text": "fast",
+      "forms": []
+    },
+    {
+      "text": "strong",
+      "forms": []
+    },
+    {
+      "text": "park",
+      "forms": []
+    },
+    {
+      "text": "watch",
+      "forms": []
+    },
+    {
+      "text": "swim",
+      "forms": ["swam", "swum"]
+    },
+    {
+      "text": "run",
+      "forms": ["ran"]
+    }
+  ]
+}

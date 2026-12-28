@@ -2,10 +2,13 @@
 
 import re
 import struct
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
+from speech_svc.errors import SpeechError
 from speech_svc.settings import SpeechSettings
 from speech_svc.tts.cache import CachingTts, cache_key
 from speech_svc.tts.engine import VOICE_IDS, VOICES
@@ -95,6 +98,50 @@ def test_the_cache_answers_a_repeat_from_memory_and_keys_on_voice_and_speed() ->
     _, hit4 = cached.synthesize("Hello", "af_heart", "slow", 0.8)
     assert (hit1, hit2, hit3, hit4) == (False, True, False, False)
     assert again is first and CountingEngine.calls == 3
+
+
+class HeldEngine(CountingEngine):
+    """Its first sentence takes until `release` is set."""
+
+    calls = 0
+
+    def __init__(self) -> None:
+        self.started, self.release = threading.Event(), threading.Event()
+
+    def synthesize(self, text, voice, rate):
+        self.started.set()
+        assert self.release.wait(5)
+        return super().synthesize(text, voice, rate)
+
+
+def test_the_same_sentence_asked_twice_at_once_is_made_once() -> None:
+    HeldEngine.calls = 0
+    engine = HeldEngine()
+    cached = CachingTts(engine, 4)
+    with ThreadPoolExecutor() as pool:
+        first = pool.submit(cached.synthesize, "Hello", "af_heart", "normal", 1.0)
+        assert engine.started.wait(5)
+        second = pool.submit(cached.synthesize, "Hello", "af_heart", "normal", 1.0)
+        engine.release.set()
+        assert (first.result(5)[1], second.result(5)[1]) == (False, True)
+    assert HeldEngine.calls == 1
+
+
+def test_a_sentence_that_waited_too_long_is_dropped_not_made_for_nobody() -> None:
+    HeldEngine.calls = 0
+    engine = HeldEngine()
+    cached = CachingTts(engine, 4, max_wait_sec=0.05)
+    with ThreadPoolExecutor() as pool:
+        first = pool.submit(cached.synthesize, "Slow one", "af_heart", "normal", 1.0)
+        assert engine.started.wait(5)
+        with pytest.raises(SpeechError) as late:
+            cached.synthesize("Late one", "af_heart", "normal", 1.0)
+        engine.release.set()
+        first.result(5)
+    assert late.value.status == 504
+    assert HeldEngine.calls == 1
+    # The next caller is served as usual.
+    assert cached.synthesize("Late one", "af_heart", "normal", 1.0)[1] is False
 
 
 def test_the_cache_drops_the_least_recently_used_entry() -> None:

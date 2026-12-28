@@ -168,14 +168,14 @@ const current = (page: Page) => bar(page).locator('[aria-current="step"]');
 const clock = (page: Page) => page.getByTestId('countdown');
 const skip = (page: Page) => page.getByRole('button', { name: 'Bỏ qua khởi động' });
 
-test('the length picker offers 5, 10 and 15 minutes and sends the choice with the new conversation', async ({
+test('the length picker offers 5, 10, 15 and 20 minutes and sends the choice with the new conversation', async ({
   page,
   context,
 }) => {
   const gateway = await openedAs(page, context, [guided(sessionId(1))]);
   await page.goto('/talk');
   const group = page.getByRole('group', { name: 'Thời lượng buổi học' });
-  await expect(group.getByRole('radio')).toHaveCount(3);
+  await expect(group.getByRole('radio')).toHaveCount(4);
   await expect(group.getByRole('radio', { name: '10 phút', exact: true })).toBeChecked();
 
   await group.getByText('5 phút', { exact: true }).click();

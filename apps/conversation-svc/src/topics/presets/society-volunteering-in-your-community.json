@@ -1,0 +1,51 @@
+{
+  "slug": "volunteering-in-your-community",
+  "title": "Volunteering in your community",
+  "summaryVi": "Tìm hiểu công việc tình nguyện cuối tuần tại địa phương và đăng ký vị trí phù hợp.",
+  "category": "society",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a coordinator welcoming newcomers at a weekend community centre",
+    "learnerRole": "a resident who has four free hours every Sunday to help out",
+    "setting": "An information table at a neighbourhood community fair.",
+    "goals": [
+      "Explain why you want to volunteer and what skills you can offer",
+      "Ask about current projects such as tutoring children or planting trees",
+      "Confirm the time commitment and training for new volunteers"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "volunteer",
+      "forms": []
+    },
+    {
+      "text": "community",
+      "forms": []
+    },
+    {
+      "text": "organise",
+      "forms": []
+    },
+    {
+      "text": "support",
+      "forms": []
+    },
+    {
+      "text": "skill",
+      "forms": []
+    },
+    {
+      "text": "project",
+      "forms": []
+    },
+    {
+      "text": "meaningful",
+      "forms": []
+    },
+    {
+      "text": "take part",
+      "forms": ["took part", "taken part"]
+    }
+  ]
+}

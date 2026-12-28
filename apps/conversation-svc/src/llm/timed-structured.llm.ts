@@ -60,7 +60,8 @@ export class TimedStructuredLlm extends StructuredLlm {
   }
 
   async generateObject(request: StructuredRequest, signal: AbortSignal): Promise<unknown> {
-    const budget = AbortSignal.any([signal, AbortSignal.timeout(this.options.budgetMs)]);
+    const budgetMs = request.budgetMs ?? this.options.budgetMs;
+    const budget = AbortSignal.any([signal, AbortSignal.timeout(budgetMs)]);
     try {
       return await this.breaker.fire(() => this.withRetry(request, budget));
     } catch (error) {
@@ -68,7 +69,7 @@ export class TimedStructuredLlm extends StructuredLlm {
         throw new LlmError('unavailable', 'the model keeps failing (circuit open)');
       }
       if (budget.aborted && !signal.aborted) {
-        throw new LlmError('unavailable', `no answer within ${this.options.budgetMs} ms`, {
+        throw new LlmError('unavailable', `no answer within ${budgetMs} ms`, {
           transient: true,
         });
       }

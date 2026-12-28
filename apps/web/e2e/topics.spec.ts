@@ -41,6 +41,15 @@ test('opens on the learner’s own level and filters by level, category and titl
   await expect(cards(page).first()).toContainText('Ordering food at a restaurant');
   await expect(cards(page).first()).toContainText('B1');
   await expect(cards(page).first()).toContainText('6 từ vựng');
+  // The picture of the group is really there, not only its empty tile.
+  await expect
+    .poll(() =>
+      cards(page)
+        .first()
+        .locator('img')
+        .evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
 
   await page.getByLabel('Tìm chủ đề').fill('SHOP');
   await expect(cards(page)).toHaveCount(1);
@@ -82,6 +91,51 @@ test('an empty result says so and offers the whole library', async ({ page, cont
   await expect(page.getByText('Không có chủ đề nào phù hợp với bộ lọc này.')).toBeVisible();
   await page.getByRole('button', { name: 'Xem tất cả chủ đề' }).click();
   await expect(cards(page)).toHaveCount(LIBRARY.length);
+});
+
+test('all 8 category filters wrap cleanly on a 375 px screen, and draft form lists all 8 categories', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockTopics(page, context, { me: learner('B1') });
+  await page.goto('/topics');
+
+  const group = page.getByRole('group', { name: 'Nhóm' });
+  const buttons = group.getByRole('button');
+  // "Tất cả" + 8 categories = 9 buttons
+  await expect(buttons).toHaveCount(9);
+
+  const count = await buttons.count();
+  const rows = new Set<number>();
+  for (let i = 0; i < count; i++) {
+    const box = await buttons.nth(i).boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(375);
+      rows.add(Math.round(box.y));
+    }
+  }
+  expect(rows.size).toBeGreaterThan(1);
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(overflow).toBeLessThanOrEqual(375);
+
+  await page.goto('/topics/new');
+  await page
+    .getByLabel('Bạn muốn luyện tình huống gì?')
+    .fill('returning a broken phone to the shop');
+  await page.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  const categorySelect = page.getByLabel('Nhóm');
+  await expect(categorySelect.locator('option')).toHaveCount(8);
+  const selectBox = await categorySelect.boundingBox();
+  expect(selectBox).not.toBeNull();
+  if (selectBox) {
+    expect(selectBox.x + selectBox.width).toBeLessThanOrEqual(375);
+  }
+  const formOverflow = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(formOverflow).toBeLessThanOrEqual(375);
 });
 
 test('the detail shows roles, setting, goals and words; a word can be heard', async ({
@@ -213,6 +267,24 @@ test('vocabulary panel ticks in two tabs, congratulates when all used, and shows
   }
 });
 
+test('on a small phone the speak button is on screen, and the goals open on a press', async ({
+  page,
+  context,
+}) => {
+  const topic = LIBRARY[1];
+  if (!topic) throw new Error('missing library fixture');
+  await page.setViewportSize({ width: 375, height: 667 });
+  await mockTopics(page, context, { session: topicSession(topic, uuid(952)) });
+  await page.goto(`/talk/${uuid(952)}`);
+
+  await expect(page.getByRole('button', { name: 'Giữ để nói' })).toBeInViewport({ ratio: 1 });
+  const panel = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
+  await expect(panel).toContainText('0/6 từ mục tiêu');
+  await expect(panel.getByText('Say what you need')).toBeHidden();
+  await panel.getByRole('button', { name: /Mục tiêu & từ vựng/ }).click();
+  await expect(panel.getByText('Say what you need')).toBeVisible();
+});
+
 test('speaking one turn in a topic conversation ticks the heard target words and gets the reply (T082, FR-010)', async ({
   page,
   context,
@@ -239,6 +311,12 @@ test('speaking one turn in a topic conversation ticks the heard target words and
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
   const panel = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
   await expect(panel).toContainText('0/6 từ mục tiêu');
+  // The chat has the whole width; the words show once the panel is opened.
+  const chat = await page.getByRole('list', { name: 'Tin nhắn' }).boundingBox();
+  expect(chat?.width).toBeGreaterThan(900);
+  await expect(panel.getByTestId('vocab-word-practise')).toBeHidden();
+  await panel.getByRole('button', { name: /Mục tiêu & từ vựng/ }).click();
+  await expect(panel.getByTestId('vocab-word-practise')).toBeVisible();
 
   await pressSpeak(page);
   await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
@@ -386,5 +464,6 @@ figure('figure: conversation room with vocabulary panel ticks', async ({ page, c
   await pressEnterToSend(page);
   const panel = page.getByRole('complementary', { name: 'Mục tiêu & từ vựng' });
   await expect(panel).toContainText('2/6 từ mục tiêu');
+  await panel.getByRole('button', { name: /Mục tiêu & từ vựng/ }).click();
   await page.screenshot({ path: `${FIGURES}/005-vocabulary-panel.png` });
 });

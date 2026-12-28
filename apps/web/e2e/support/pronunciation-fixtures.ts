@@ -1,4 +1,9 @@
-import type { AuthResponse, Me, PronunciationSvcComponents } from '@echo-lingo/contracts';
+import type {
+  AuthResponse,
+  Me,
+  PronunciationSoundStat,
+  PronunciationSvcComponents,
+} from '@echo-lingo/contracts';
 import type { BrowserContext, Page } from '@playwright/test';
 
 // Mocked gateway for the pronunciation screens (feature 008): REST is answered by page.route.
@@ -59,6 +64,7 @@ export const SENTENCE: Schemas['PracticeSentence'] = {
     { text: 'right', ipa: 'raɪt', focus: false },
     { text: 'path', ipa: 'pæθ', focus: true },
   ],
+  phones: ['aɪ', 'θ', 'ɪ', 'ŋ', 'k', 'ð', 'ɪ', 's'],
 };
 
 type PhoneStatus = 'ok' | 'wrong' | 'missing' | 'extra';
@@ -242,6 +248,39 @@ export const WARNING: Schemas['AssessmentResult'] = {
   reasons: ['noisy'],
 };
 
+export const CUSTOM_SCORED: Schemas['CustomAssessmentResult'] = {
+  ...SCORED,
+  sentenceId: 'custom',
+  pitch: { learner: SCORED.pitch.learner, reference: null },
+  matchesSentence: true,
+};
+
+/** What a listener might hear instead of the word said wrong. */
+export const MISHEARD: NonNullable<Schemas['AssessmentResult']['misheard']> = [
+  { wordIndex: 1, said: 'think', saidVi: 'nghĩ', heardAs: 'sink', heardAsVi: 'bồn rửa, chìm' },
+];
+
+export const SOUNDS: Schemas['Sound'][] = [
+  {
+    id: 'th-voiceless',
+    symbol: 'θ',
+    kind: 'consonant',
+    examples: ['think', 'three', 'path'],
+    howVi: 'Đặt đầu lưỡi giữa hai hàm răng rồi thổi hơi ra.',
+    vnTrapVi: 'Hay đọc thành /t/ hoặc /s/.',
+    groupId: 'th-sounds',
+  },
+  {
+    id: 'ee',
+    symbol: 'i',
+    kind: 'vowel',
+    examples: ['see', 'sheep', 'eat'],
+    howVi: 'Môi kéo sang hai bên.',
+    vnTrapVi: 'Hay đọc ngắn.',
+    groupId: null,
+  },
+];
+
 /** A silent mono 8 kHz WAV of 0.7 s, so the model reading plays in any browser. */
 export function silentWav(): Buffer {
   const data = 11_200;
@@ -262,8 +301,9 @@ export function silentWav(): Buffer {
 }
 
 export interface GatewayCalls {
-  tts: { text: string; speed: string }[];
+  tts: { text: string; speed: string; voice: string }[];
   assess: number;
+  customAssess: { text: string | null }[];
 }
 
 interface MockOptions {
@@ -271,8 +311,12 @@ interface MockOptions {
   sentences?: Schemas['PracticeSentence'][];
   assessResult?: Schemas['AssessmentResult'];
   assessStatus?: number;
+  customAssessResult?: Schemas['CustomAssessmentResult'];
+  customAssessStatus?: number;
   /** The progress read: an answer body, or a status to fail with (default: 404, not there yet). */
   progress?: unknown;
+  /** The learner's sound map; without it the read fails and the chart stays plain. */
+  soundStats?: PronunciationSoundStat[];
   progressStatus?: number;
   /** The pairs of the th group (default: PAIRS); [] is a group that offers none. */
   pairs?: Schemas['MinimalPair'][];
@@ -286,6 +330,7 @@ const REQUEST_ID = '9b2f6c1e-3d4a-4b5c-8d7e-0a1b2c3d4e5f';
 const json = (status: number, body: unknown) => ({ status, headers: CORS, json: body });
 
 function sentencesAnswer(category: string | null, items: Schemas['PracticeSentence'][]) {
+  if (category === null) return json(200, { category: null, items });
   if (category !== CATEGORY.id) {
     return json(404, {
       code: 'CATEGORY_NOT_FOUND',
@@ -314,13 +359,24 @@ function assessAnswer(options: MockOptions) {
   return json(200, options.assessResult ?? SCORED);
 }
 
+function customAssessAnswer(options: MockOptions) {
+  const status = options.customAssessStatus ?? 200;
+  if (status >= 400)
+    return json(status, { code: 'ASSESS_BUSY', message: 'busy', requestId: REQUEST_ID });
+  return json(200, options.customAssessResult ?? CUSTOM_SCORED);
+}
+
+function multipartText(raw: Buffer | null): string | null {
+  return /name="text"\r\n\r\n([^\r]*)/.exec(raw?.toString('utf8') ?? '')?.[1] ?? null;
+}
+
 /** Answers the session, the practice lists, the model voice and the scoring call. */
 export async function mockPronunciationGateway(
   page: Page,
   context: BrowserContext,
   options: MockOptions = {},
 ): Promise<GatewayCalls> {
-  const calls: GatewayCalls = { tts: [], assess: 0 };
+  const calls: GatewayCalls = { tts: [], assess: 0, customAssess: [] };
   await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
   await page.route('**/api/**', async (route) => {
     const req = route.request();
@@ -334,6 +390,11 @@ export async function mockPronunciationGateway(
         json(200, { items: [FINAL_CATEGORY, CATEGORY] }),
       '/api/pronunciation/practice/sentences': () =>
         sentencesAnswer(searchParams.get('category'), options.sentences ?? [SENTENCE]),
+      '/api/pronunciation/practice/sounds': () => json(200, { items: SOUNDS }),
+      '/api/users/me/pronunciation-sounds': () =>
+        options.soundStats === undefined
+          ? json(404, { code: 'NOT_FOUND', message: 'no' })
+          : json(200, { sounds: options.soundStats }),
       '/api/pronunciation/practice/pairs': () => pairsAnswer(searchParams.get('category'), options),
       '/api/users/me/pronunciation-progress': () =>
         options.progress === undefined
@@ -341,8 +402,8 @@ export async function mockPronunciationGateway(
           : json(200, options.progress),
       '/api/speech/tts': () => {
         if (options.ttsStatus && options.ttsStatus >= 400) return json(options.ttsStatus, {});
-        const sent = req.postDataJSON() as { text: string; speed: string };
-        calls.tts.push({ text: sent.text, speed: sent.speed });
+        const sent = req.postDataJSON() as { text: string; speed: string; voice: string };
+        calls.tts.push({ text: sent.text, speed: sent.speed, voice: sent.voice });
         return {
           status: 200,
           headers: { ...CORS, 'content-type': 'audio/wav' },
@@ -352,6 +413,10 @@ export async function mockPronunciationGateway(
       '/api/pronunciation/assess': () => {
         calls.assess += 1;
         return assessAnswer(options);
+      },
+      '/api/pronunciation/assess/custom': () => {
+        calls.customAssess.push({ text: multipartText(req.postDataBuffer()) });
+        return customAssessAnswer(options);
       },
     };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });

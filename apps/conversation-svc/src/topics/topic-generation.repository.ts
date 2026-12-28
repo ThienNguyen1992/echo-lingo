@@ -4,9 +4,6 @@
  * and failures.
  */
 export abstract class TopicGenerationRepository {
-  abstract recordAttempt(userId: string, at: Date): Promise<void>;
-  /** Timestamps of attempts strictly after `since`, ordered oldest first. */
-  abstract recentAttempts(userId: string, since: Date): Promise<Date[]>;
   /**
    * Counts the learner's attempts after `since` and records a new one at `at` only when fewer
    * than `limit` exist, as one atomic step per learner (parallel requests cannot exceed the limit,

@@ -7,7 +7,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { SessionLengthPicker } from '@/components/conversation/session-length-picker';
+import { LoadProblem, MascotNote } from '@/components/mascot';
 import { Pager } from '@/components/pager';
+import { CategoryPicture } from '@/components/topics/category-picture';
 import { TopicLibrary } from '@/components/topics/topic-library';
 import { ApiError } from '@/lib/api-client';
 import { deleteTopic, fetchMyTopics, startTopic } from '@/lib/topics/topic-api';
@@ -89,9 +91,9 @@ export function MyTopics() {
   if (mine.isError) {
     const code = mine.error instanceof ApiError ? mine.error.body?.code : undefined;
     return (
-      <p role="alert" className="py-6 text-sm text-destructive">
+      <LoadProblem onRetry={() => void mine.refetch()}>
         {topicErrorText(code ?? 'UPSTREAM_UNAVAILABLE')}
-      </p>
+      </LoadProblem>
     );
   }
 
@@ -137,15 +139,18 @@ export function MyTopics() {
 
 function EmptyOwnTopics() {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
-      <p className="text-sm text-muted-foreground">Bạn chưa có chủ đề riêng nào.</p>
+    <MascotNote mood="hello">
+      <p className="font-medium">Bạn chưa có chủ đề riêng nào.</p>
+      <p className="text-sm text-muted-foreground">
+        Gõ tình huống bạn muốn luyện, AI sẽ soạn vai, bối cảnh và từ vựng cho bạn.
+      </p>
       <Link
         href="/topics/new"
         className="rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
       >
         Tạo chủ đề của riêng bạn
       </Link>
-    </div>
+    </MascotNote>
   );
 }
 
@@ -217,8 +222,9 @@ function OwnTopicRow({
   };
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <li className="group flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4">
+      <CategoryPicture category={topic.category} />
+      <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
         <Link href={`/topics/${topic.id}`} className="font-medium hover:underline">
           {topic.title}
         </Link>

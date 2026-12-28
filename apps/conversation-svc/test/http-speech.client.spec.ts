@@ -165,17 +165,3 @@ describe('HttpSpeechClient circuit breaker and logs', () => {
     expect(lines.join('\n')).not.toContain(SECRET_TEXT);
   });
 });
-
-describe('HttpSpeechClient.voices', () => {
-  it('lists the voices from GET /voices', async () => {
-    const voices = [{ id: 'af_heart', name: 'Heart', gender: 'female' }];
-    const { client, requests } = clientAnswering(ok(voices));
-    await expect(client.voices()).resolves.toEqual(voices);
-    expect(requests[0]).toMatchObject({ method: 'GET' });
-  });
-
-  it('answers 503 UPSTREAM_UNAVAILABLE when speech-svc fails', async () => {
-    const { client } = clientAnswering(status(500));
-    await expect(code(client.voices())).resolves.toBe('UPSTREAM_UNAVAILABLE');
-  });
-});

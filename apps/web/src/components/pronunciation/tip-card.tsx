@@ -1,9 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { MouthAnimation } from '@/components/pronunciation/mouth-animation';
 import type { Hint, PracticeCategory } from '@/lib/pronunciation/api';
 import { illustrationOf } from '@/lib/pronunciation/illustrations';
 import { splitEmphasis } from '@/lib/pronunciation/labels';
+import { GROUP_SOUNDS } from '@/lib/pronunciation/mouth';
 
 interface TipCardProps {
   hint: Hint;
@@ -19,15 +21,20 @@ interface TipCardProps {
  */
 export function TipCard({ hint, category, words }: TipCardProps) {
   const drawing = illustrationOf(category.illustration);
+  const sounds = GROUP_SOUNDS[category.id];
   const named = hint.wordIndexes.map((index) => words[index]).filter(Boolean);
   return (
     <li className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row">
-      {drawing && (
-        <Image
-          src={drawing}
-          alt={`Hình minh họa vị trí miệng và lưỡi: ${category.nameVi}`}
-          className="h-auto w-full max-w-48 shrink-0 self-center rounded-lg"
-        />
+      {sounds ? (
+        <MouthAnimation sounds={sounds} label="Hình minh họa vị trí miệng và lưỡi:" />
+      ) : (
+        drawing && (
+          <Image
+            src={drawing}
+            alt={`Hình minh họa vị trí miệng và lưỡi: ${category.nameVi}`}
+            className="h-auto w-full max-w-48 shrink-0 self-center rounded-lg"
+          />
+        )
       )}
       <div className="flex flex-col gap-2 text-sm">
         <h3 className="text-base font-semibold">{hint.titleVi}</h3>

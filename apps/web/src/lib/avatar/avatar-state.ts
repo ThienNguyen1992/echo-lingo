@@ -1,5 +1,3 @@
-import type { McStage } from '@echo-lingo/contracts';
-
 /** Trạng thái hiển thị của nhân vật AI (FR-011). */
 export type AvatarState = 'listening' | 'thinking' | 'speaking' | 'idle';
 
@@ -28,29 +26,22 @@ export function avatarStateOf({ recording, replying, speaking }: AvatarStateInpu
   return 'idle';
 }
 
-export interface HappyInput {
-  stage: McStage | null | undefined;
-  correctionCardsInLastTurn: number | null | undefined;
-}
+/** Biểu cảm của nhân vật khi nói một câu. */
+export type AvatarMood = 'neutral' | 'happy' | 'sad';
+
+const SAD =
+  /\b(sorry (to hear|about|for your|you)|i['’]m (so|very|really) sorry|that(['’]s| is| must be| must have been| sounds)( (so|really|very|quite|pretty))? (sad|tough|hard|awful|terrible|difficult|rough|painful|stressful)|that['’]s too bad|oh no)\b/i;
+const HAPPY =
+  /^perfect\b|\b(great|awesome|amazing|wonderful|fantastic|excellent|brilliant|exciting|congratulations|congrats|well done|good (job|work|luck)|nice (work|job|to meet)|(so|i['’]m|really) (happy|glad|proud)|that['’]s( (so|really|very))? (good|nice|cool|lovely|fun)|haha)\b/i;
+const NEGATED = /\b(not|never)\b|n['’]t\b/i;
 
 /**
- * T026 (research R9, FR-013): biểu cảm vui xuất hiện khi bạn AI nói trong bước nhận xét / kết thúc,
- * hoặc khi lượt vừa rồi của người học không có thẻ sửa lỗi nào.
+ * FR-013: biểu cảm theo chính câu nhân vật đang nói: khen hay vui thì cười, chia buồn thì lo lắng.
+ * shortcut: chỉ nhận các cụm từ quen thuộc, còn lại là bình thường; khi cần chính xác hơn thì để
+ * mô hình gắn nhãn cảm xúc cho từng câu.
  */
-export function happyOf({ stage, correctionCardsInLastTurn }: HappyInput): boolean {
-  if (stage === 'feedback' || stage === 'closing') return true;
-  return correctionCardsInLastTurn === 0;
-}
-
-/** Số thẻ sửa lỗi của lượt nói gần nhất của người học; null nếu người học chưa nói lượt nào. */
-export function lastTurnCorrectionCount(
-  messages: readonly { author: string; corrections?: readonly unknown[] }[],
-): number | null {
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const message = messages[i];
-    if (message?.author === 'learner') {
-      return message.corrections?.length ?? 0;
-    }
-  }
-  return null;
+export function moodOf(sentence: string | undefined): AvatarMood {
+  if (!sentence) return 'neutral';
+  if (SAD.test(sentence)) return 'sad';
+  return HAPPY.test(sentence) && !NEGATED.test(sentence) ? 'happy' : 'neutral';
 }

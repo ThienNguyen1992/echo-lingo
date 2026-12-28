@@ -35,7 +35,6 @@ describe('ConversationModeRegistry', () => {
   it('hands out the free-talk strategy', () => {
     const free = registry.get('free');
     expect(free).toBeInstanceOf(FreeTalkMode);
-    expect(free.enabledTools()).toEqual([]);
     expect(free.openingInstruction({ level: 'A1' })).toContain('A1');
   });
 

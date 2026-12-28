@@ -2,10 +2,11 @@
 
 import { IMAGE_THEMES, SessionDetail } from '@echo-lingo/contracts';
 import type { ImageThemeChoice } from '@echo-lingo/contracts';
-import { Camera } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import imageTalk from '@/assets/emoji/image-talk.png';
+import { PictureTile } from '@/components/picture-tile';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText } from '@/lib/conversation/messages';
 import { IMAGE_TALK_COPY } from '@/lib/images/talk-copy';
@@ -41,13 +42,13 @@ export function ImageTalkCard() {
   };
 
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-lg border bg-card p-5">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <Camera className="size-5 shrink-0" aria-hidden />
+    <article className="group flex flex-col justify-between gap-4 rounded-2xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+      <div className="flex items-center gap-4">
+        <PictureTile image={imageTalk} tint="bg-sky-100 dark:bg-sky-950" className="size-20" />
+        <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-lg font-medium">{IMAGE_TALK_COPY.title}</h2>
+          <p className="text-sm text-muted-foreground">{IMAGE_TALK_COPY.description}</p>
         </div>
-        <p className="text-sm text-muted-foreground">{IMAGE_TALK_COPY.description}</p>
       </div>
       <div className="flex flex-col gap-3">
         <ThemeChips starting={starting} onChoose={(theme) => void start(theme)} />

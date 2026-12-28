@@ -51,6 +51,7 @@ describe('ordinary sentences never open a video', () => {
         'offer_video',
         'suggest_youtube_video',
         'show_image',
+        'save_for_review',
       ]);
     }
   });

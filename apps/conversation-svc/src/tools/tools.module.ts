@@ -5,6 +5,7 @@ import { VideosModule } from '../videos/videos.module';
 
 import { CONVERSATION_TOOLS } from './conversation-tool';
 import { OfferVideoTool } from './offer-video.tool';
+import { SaveForReviewTool } from './save-for-review.tool';
 import { ShowImageTool } from './show-image.tool';
 import { SuggestYoutubeVideoTool } from './suggest-youtube-video.tool';
 import { ConversationToolRegistry } from './tool-registry';
@@ -16,9 +17,10 @@ import { ConversationToolRegistry } from './tool-registry';
     OfferVideoTool,
     SuggestYoutubeVideoTool,
     ShowImageTool,
+    SaveForReviewTool,
     {
       provide: CONVERSATION_TOOLS,
-      inject: [OfferVideoTool, SuggestYoutubeVideoTool, ShowImageTool],
+      inject: [OfferVideoTool, SuggestYoutubeVideoTool, ShowImageTool, SaveForReviewTool],
       useFactory: (...tools: unknown[]) => tools,
     },
     {

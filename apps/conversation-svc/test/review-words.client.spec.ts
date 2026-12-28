@@ -50,6 +50,12 @@ describe('HttpReviewWordsClient', () => {
     expect(String(requests[0]?.url)).toBe('http://user-svc:4001/review/queue?limit=20');
   });
 
+  it('passes on a shorter time limit, so a reply does not wait for the words', async () => {
+    const { client, requests } = answeringCards([]);
+    await client.words(USER_ID, 300);
+    expect(requests[0]?.timeoutMs).toBe(300);
+  });
+
   it('keeps words and phrases that can be target words, in queue order, at most 5', async () => {
     const { client } = answeringCards([
       card('mistake', 'I go yesterday'),

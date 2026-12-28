@@ -1,6 +1,9 @@
-import type { AuthResponse, Me, SessionDetail } from '@echo-lingo/contracts';
+import { CUSTOM_SENTENCE_MAX_LENGTH } from '@echo-lingo/contracts';
+import type { AuthResponse, CorrectionMode, Me, SessionDetail } from '@echo-lingo/contracts';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page, Route } from '@playwright/test';
+
+import { pressSpeak } from './support/talk-room';
 
 // T052 (feature 012, US6): "Nói lại" on a card: the corrected sentence is recorded with Chrome's
 // fake microphone and scored by the (mocked) pronunciation service. REST is mocked with
@@ -148,8 +151,23 @@ async function answerRecording(route: Route, calls: Calls, next: Next): Promise<
   return route.fulfill({ status: 200, headers: CORS, json: reply });
 }
 
+/** The conversation, with another corrected sentence on its card. */
+const sessionWith = (corrected: string): SessionDetail => ({
+  ...SESSION,
+  messages: SESSION.messages.map((message) => ({
+    ...message,
+    corrections: message.corrections.map((card) => ({ ...card, corrected })),
+  })),
+});
+
 /** Opens the conversation; each recording is answered by `next()` (an object, or a status code). */
-async function openCard(page: Page, context: BrowserContext, next: Next): Promise<Calls> {
+async function openCard(
+  page: Page,
+  context: BrowserContext,
+  next: Next,
+  corrected = CORRECTED,
+  correctionMode: CorrectionMode = 'balanced',
+): Promise<Calls> {
   const calls: Calls = { posted: [] };
   await context.addCookies([{ name: 'el_session', value: '1', url: ORIGIN }]);
   await page.route('http://gateway.test/socket.io/**', async (route) => {
@@ -161,11 +179,12 @@ async function openCard(page: Page, context: BrowserContext, next: Next): Promis
     const { pathname } = new URL(req.url());
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (pathname === '/api/auth/refresh') {
-      const body: AuthResponse = { accessToken: 'token', user: LEARNER };
+      const user = { ...LEARNER, profile: { ...LEARNER.profile, correctionMode } };
+      const body: AuthResponse = { accessToken: 'token', user };
       return route.fulfill({ status: 200, headers: CORS, json: body });
     }
     if (pathname === `/api/sessions/${SESSION.id}`) {
-      return route.fulfill({ status: 200, headers: CORS, json: SESSION });
+      return route.fulfill({ status: 200, headers: CORS, json: sessionWith(corrected) });
     }
     if (pathname === '/api/pronunciation/assess/custom' && req.method() === 'POST') {
       return answerRecording(route, calls, next);
@@ -298,6 +317,20 @@ test('a browser that cannot record has no "Nói lại" button', async ({ page, c
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
 });
 
+test('a sentence too long to be scored has no "Nói lại" button (T069)', async ({
+  page,
+  context,
+}) => {
+  const longest = `${'word '.repeat(39)}word.`;
+  expect(longest).toHaveLength(CUSTOM_SENTENCE_MAX_LENGTH);
+  await openCard(page, context, () => answer(), longest);
+  await expect(page.getByRole('button', { name: 'Nói lại' })).toBeVisible();
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await openCard(page, context, () => answer(), `${longest}.`);
+  await expect(page.getByTestId('correction-card')).toContainText(`${longest}.`);
+  await expect(page.getByRole('button', { name: 'Nói lại' })).toHaveCount(0);
+});
+
 // T062 (feature 012): screenshots for the report, written only with CAPTURE_FIGURES=1:
 //   CAPTURE_FIGURES=1 npx playwright test e2e/corrections --workers=1 -g "figure"   (from apps/web)
 const FIGURES = '../../docs/report/figures';
@@ -310,4 +343,61 @@ figure('figure: say it again, confirmed with coloured words', async ({ page, con
   await recordOnce(page);
   await expect(page.getByTestId('say-again-answer')).toHaveAttribute('data-kind', 'confirmed');
   await page.screenshot({ path: `${FIGURES}/012-say-again.png` });
+});
+
+// Accuracy First also covers pronunciation: the message just spoken is scored next to the reply.
+const HEARD = 'Hello Sam, I would like to practise speaking.';
+
+async function speakOnce(page: Page): Promise<void> {
+  await pressSpeak(page);
+  await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  await expect(page.getByText(/What do you like to do on weekends\?/)).toBeVisible();
+}
+
+test('Accuracy First: the unclear word of a spoken message is named under it', async ({
+  page,
+  context,
+}) => {
+  const spoken = answer({
+    words: [word('Hello', 0, 'good'), word('practise', 6, 'wrong')],
+    hints: [
+      {
+        group: 'cluster',
+        severity: 3,
+        wordIndexes: [6],
+        titleVi: 'Cụm phụ âm',
+        messageVi: 'Đọc đủ cả âm /p/ và /r/.',
+      },
+    ],
+  });
+  const calls = await openCard(page, context, () => spoken, CORRECTED, 'accuracy_first');
+  await speakOnce(page);
+
+  const note = page.getByRole('complementary', { name: 'Gợi ý phát âm' });
+  await expect(note).toContainText('practise');
+  await expect(note).toContainText('Đọc đủ cả âm /p/ và /r/.');
+  await expect(note).not.toContainText('Hello');
+  expect(calls.posted).toHaveLength(1);
+  expect(calls.posted[0]?.text).toBe(HEARD);
+  expect(calls.posted[0]?.bytes).toBeGreaterThan(1000);
+});
+
+test('Accuracy First: a busy scorer leaves the conversation as it is', async ({
+  page,
+  context,
+}) => {
+  const calls = await openCard(page, context, () => 503, CORRECTED, 'accuracy_first');
+  await speakOnce(page);
+  await expect.poll(() => calls.posted.length).toBe(1);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  await expect(page.getByText(/Phát âm:|Từ cần phát âm/)).toHaveCount(0);
+});
+
+test('Balanced: a spoken message is not scored', async ({ page, context }) => {
+  const calls = await openCard(page, context, () => answer());
+  await speakOnce(page);
+  await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+  expect(calls.posted).toHaveLength(0);
 });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { LearningGoal } from './auth.js';
 import type { CefrLevel } from './common.js';
 import { Uuid } from './common.js';
 
@@ -13,8 +14,20 @@ export const TOPIC_KINDS = ['library', 'own'] as const;
 export const TopicKind = z.enum(TOPIC_KINDS);
 export type TopicKind = z.infer<typeof TopicKind>;
 
-/** data-model.md Enums TopicCategory: "Everyday life", "Situations", "Work & study". */
-export const TOPIC_CATEGORIES = ['everyday', 'situations', 'work_study'] as const;
+/**
+ * data-model.md Enums TopicCategory: "Everyday life", "Situations", "Work & study",
+ * "Travel", "Health & sports", "Technology", "Culture & entertainment", "Society & environment".
+ */
+export const TOPIC_CATEGORIES = [
+  'everyday',
+  'situations',
+  'work_study',
+  'travel',
+  'health',
+  'technology',
+  'culture',
+  'society',
+] as const;
 export const TopicCategory = z.enum(TOPIC_CATEGORIES);
 export type TopicCategory = z.infer<typeof TopicCategory>;
 
@@ -148,6 +161,25 @@ export const TopicPage = z.object({
   total: z.int().min(0),
 });
 export type TopicPage = z.infer<typeof TopicPage>;
+
+/** How many topics the home page proposes at once. */
+export const LEARNING_PATH_SIZE = 3;
+
+/**
+ * `GET /api/topics/path`: the learner's next topics for their goals. `level` is the step they are on: it
+ * is above `startLevel` (their own) once every topic of the lower levels is practised.
+ */
+export const LearningPath = z.object({
+  goals: z.array(LearningGoal).min(1),
+  startLevel: TopicLevel,
+  level: TopicLevel,
+  /** Topics of this step already practised, of `total`. */
+  done: z.int().min(0),
+  total: z.int().min(0),
+  /** Empty when every topic up to C1 is practised. */
+  next: z.array(TopicCard).max(LEARNING_PATH_SIZE),
+});
+export type LearningPath = z.infer<typeof LearningPath>;
 
 /** Query of `GET /topics`: filters, title search, page. */
 export const TopicListQuery = z.object({

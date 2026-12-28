@@ -1,0 +1,51 @@
+{
+  "slug": "asking-for-help-with-a-computer",
+  "title": "Asking for help with a computer",
+  "summaryVi": "Nhờ kỹ thuật viên kiểm tra máy tính bị chậm hoặc không kết nối được mạng.",
+  "category": "technology",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a patient IT helpdesk assistant in the campus library",
+    "learnerRole": "a student whose laptop keeps freezing before a class",
+    "setting": "The IT support counter on the ground floor of the library.",
+    "goals": [
+      "Describe what happens when you open your laptop",
+      "Say what you already tried, such as restarting it",
+      "Ask how long the fix will take and whether your files are safe"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "laptop",
+      "forms": []
+    },
+    {
+      "text": "password",
+      "forms": []
+    },
+    {
+      "text": "file",
+      "forms": []
+    },
+    {
+      "text": "restart",
+      "forms": []
+    },
+    {
+      "text": "slow",
+      "forms": []
+    },
+    {
+      "text": "connect",
+      "forms": []
+    },
+    {
+      "text": "save",
+      "forms": []
+    },
+    {
+      "text": "fix",
+      "forms": []
+    }
+  ]
+}

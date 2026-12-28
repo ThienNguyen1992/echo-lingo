@@ -1,0 +1,51 @@
+{
+  "slug": "city-life-or-country-life",
+  "title": "City life or country life",
+  "summaryVi": "So sánh nhịp sống, cơ hội và môi trường giữa thành thị với nông thôn.",
+  "category": "society",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "an old friend who recently moved from the capital to a quiet small town",
+    "learnerRole": "a friend visiting for the weekend and weighing where you would rather live",
+    "setting": "A porch overlooking green fields with a cup of morning coffee.",
+    "goals": [
+      "Compare daily convenience and career options in the city with quiet country life",
+      "Ask what your friend misses most since leaving the city",
+      "Explain which environment suits your current stage of life better"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "crowded",
+      "forms": []
+    },
+    {
+      "text": "peaceful",
+      "forms": []
+    },
+    {
+      "text": "public transport",
+      "forms": []
+    },
+    {
+      "text": "fresh air",
+      "forms": []
+    },
+    {
+      "text": "cost of living",
+      "forms": []
+    },
+    {
+      "text": "opportunity",
+      "forms": []
+    },
+    {
+      "text": "pace",
+      "forms": []
+    },
+    {
+      "text": "grow",
+      "forms": ["grew", "grown"]
+    }
+  ]
+}

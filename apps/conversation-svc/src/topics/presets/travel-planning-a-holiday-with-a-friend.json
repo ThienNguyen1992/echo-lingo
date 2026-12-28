@@ -1,0 +1,51 @@
+{
+  "slug": "planning-a-holiday-with-a-friend",
+  "title": "Planning a holiday with a friend",
+  "summaryVi": "Bàn bạc điểm đến, chỗ ở và ngân sách cho kỳ nghỉ sắp tới cùng bạn thân.",
+  "category": "travel",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a close friend who prefers mountains while you also like the sea",
+    "learnerRole": "a friend planning a four-day holiday next month",
+    "setting": "A weekend brunch table with a map and travel notes open between you.",
+    "goals": [
+      "Suggest a destination and say why it is a good choice",
+      "Compare staying in a small hotel versus a guesthouse",
+      "Agree on how you will travel there and how much to spend"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "beach",
+      "forms": []
+    },
+    {
+      "text": "mountain",
+      "forms": []
+    },
+    {
+      "text": "hotel",
+      "forms": []
+    },
+    {
+      "text": "flight",
+      "forms": []
+    },
+    {
+      "text": "budget",
+      "forms": []
+    },
+    {
+      "text": "book",
+      "forms": []
+    },
+    {
+      "text": "relaxing",
+      "forms": []
+    },
+    {
+      "text": "choose",
+      "forms": ["chose", "chosen"]
+    }
+  ]
+}

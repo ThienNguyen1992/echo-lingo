@@ -67,6 +67,33 @@ describe('Prisma progress repository on PostgreSQL', () => {
     });
   });
 
+  it('appends each sound, keeps the newest 20 and counts a duplicate event once', async () => {
+    const id = await learner();
+    const first = attempt(id, {
+      sounds: [
+        { expected: 's', heard: '' },
+        { expected: 'θ', heard: 't' },
+      ],
+    });
+    expect(await progress.recordAttempt(first)).toBe('recorded');
+    expect(await progress.recordAttempt(first)).toBe('duplicate');
+    const right = Array.from({ length: 25 }, () => ({ expected: 's', heard: 's' }));
+    await progress.recordAttempt(attempt(id, { sounds: right.slice(0, 19) }));
+    expect(await progress.readSounds(id)).toEqual(
+      expect.arrayContaining([
+        { phone: 'θ', recent: ['t'] },
+        { phone: 's', recent: ['', ...Array<string>(19).fill('=')] },
+      ]),
+    );
+    await progress.recordAttempt(attempt(id, { sounds: [{ expected: 's', heard: 'z' }] }));
+    const s = (await progress.readSounds(id)).find((row) => row.phone === 's');
+    expect(s?.recent).toEqual([...Array<string>(19).fill('='), 'z']);
+    // A first write longer than the history keeps only its newest 20.
+    const other = await learner();
+    await progress.recordAttempt(attempt(other, { sounds: right }));
+    expect((await progress.readSounds(other))[0]?.recent).toHaveLength(20);
+  });
+
   it('records the processed id, the day and the group in one go', async () => {
     const id = await learner();
     const first = attempt(id, { scores: withOverall(60) });

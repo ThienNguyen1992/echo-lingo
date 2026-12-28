@@ -1,11 +1,13 @@
 'use client';
 
+import type { PartnerRole, TopicCategory } from '@echo-lingo/contracts';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { Avatar2D } from './avatar-2d';
 import type { AvatarRenderer } from './avatar-renderer';
+import { AvatarScene } from './scene';
 import { useAvatarFrame } from './use-avatar-frame';
 
 import {
@@ -15,7 +17,7 @@ import {
 } from '@/lib/avatar/avatar-choice';
 import type { AvatarChoice, AvatarDecision } from '@/lib/avatar/avatar-choice';
 import { AVATAR_STATE_LABELS } from '@/lib/avatar/avatar-state';
-import type { AvatarState } from '@/lib/avatar/avatar-state';
+import type { AvatarMood, AvatarState } from '@/lib/avatar/avatar-state';
 import {
   hasWebglSupport,
   useAvatarChoice,
@@ -104,16 +106,28 @@ function useAvatarMode(choice: AvatarChoice) {
 
 interface AvatarPanelProps {
   state: AvatarState;
-  happy: boolean;
+  mood: AvatarMood;
+  role?: PartnerRole | null;
+  category?: TopicCategory | null;
   player: Pick<AudioQueuePlayer, 'analyser'>;
   children?: ReactNode;
+  /** Buttons of the room, shown with the partner. */
+  actions?: ReactNode;
 }
 
 /**
  * T027/T030: khung hiển thị nhân vật AI cùng nhãn trạng thái ("Đang nghe / Đang nghĩ / Đang nói").
  * Luôn dựng bản 2D trước, chỉ hoán đổi sang 3D khi WebGL và `/avatar/partner.vrm` sẵn sàng.
  */
-export function AvatarPanel({ state, happy, player, children }: AvatarPanelProps) {
+export function AvatarPanel({
+  state,
+  mood,
+  role,
+  category,
+  player,
+  children,
+  actions,
+}: AvatarPanelProps) {
   const { choice } = useAvatarChoice();
   const reducedMotion = usePrefersReducedMotion();
   const { show3d, notice, mount3d, markReady, markFailed } = useAvatarMode(choice);
@@ -129,14 +143,17 @@ export function AvatarPanel({ state, happy, player, children }: AvatarPanelProps
 
   return (
     <div
-      className="flex items-center gap-3"
+      // Phones put the actions under the picture; wider screens put them beside it, so the chat is taller.
+      className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2"
       data-testid="avatar-panel"
       data-avatar-mode={show3d ? '3d' : '2d'}
       data-avatar-state={state}
     >
       <AvatarViewport
         state={state}
-        happy={happy}
+        mood={mood}
+        role={role}
+        category={category}
         reducedMotion={reducedMotion}
         show3d={show3d}
         mount3d={mount3d}
@@ -163,19 +180,22 @@ export function AvatarPanel({ state, happy, player, children }: AvatarPanelProps
           <p
             data-testid="avatar-fallback-notice"
             role="note"
-            className="text-xs text-muted-foreground"
+            className="text-xs text-muted-foreground max-sm:sr-only"
           >
             {notice}
           </p>
         )}
       </div>
+      {actions && <div className="col-span-2 sm:col-span-1 sm:col-start-2">{actions}</div>}
     </div>
   );
 }
 
 function AvatarViewport({
   state,
-  happy,
+  mood,
+  role,
+  category,
   reducedMotion,
   show3d,
   mount3d,
@@ -185,7 +205,9 @@ function AvatarViewport({
   onRenderer3d,
 }: {
   state: AvatarState;
-  happy: boolean;
+  mood: AvatarMood;
+  role?: PartnerRole | null;
+  category?: TopicCategory | null;
   reducedMotion: boolean;
   show3d: boolean;
   mount3d: boolean;
@@ -195,11 +217,14 @@ function AvatarViewport({
   onRenderer3d: (r: AvatarRenderer | null) => void;
 }) {
   return (
-    <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border bg-brand-soft">
+    <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl border bg-brand-soft sm:row-span-2 sm:size-28">
+      {category && <AvatarScene category={category} />}
       {!show3d && (
         <Avatar2D
           state={state}
-          happy={happy}
+          mood={mood}
+          role={role}
+          hasScene={Boolean(category)}
           reducedMotion={reducedMotion}
           onRenderer={onRenderer2d}
         />
@@ -213,7 +238,7 @@ function AvatarViewport({
         >
           <LazyAvatar3D
             state={state}
-            happy={happy}
+            mood={mood}
             reducedMotion={reducedMotion}
             onReady={onReady}
             onError={onError}

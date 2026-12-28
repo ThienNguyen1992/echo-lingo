@@ -1,0 +1,25 @@
+// GitHub Codespaces: the whole platform in one machine (docs/deploy.md).
+// Open it from VS Code on your computer: ports 3000 and 4000 then answer on localhost.
+{
+  "name": "EchoLingo",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
+  "hostRequirements": { "cpus": 4 },
+  "forwardPorts": [3000, 4000],
+  "portsAttributes": {
+    "3000": { "label": "Web" },
+    "4000": { "label": "API" }
+  },
+  // Codespaces secrets become environment variables, which compose reads before .env.
+  "secrets": {
+    "GEMINI_API_KEY": {
+      "description": "Google AI Studio key. Without it the partner is scripted."
+    },
+    "YOUTUBE_API_KEY": { "description": "YouTube Data API key (optional: videos)." },
+    "UNSPLASH_ACCESS_KEY": { "description": "Unsplash key (optional: photos)." },
+    "GOOGLE_CLIENT_ID": { "description": "Google sign-in (optional)." },
+    "GOOGLE_CLIENT_SECRET": { "description": "Google sign-in (optional)." }
+  },
+  "postCreateCommand": "sh .devcontainer/setup.sh",
+  "postStartCommand": "docker compose -f compose.yml up -d --wait"
+}

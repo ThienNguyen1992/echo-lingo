@@ -1,0 +1,51 @@
+{
+  "slug": "visiting-a-museum",
+  "title": "Visiting a museum",
+  "summaryVi": "Trao đổi với hướng dẫn viên bảo tàng về ý nghĩa lịch sử của các hiện vật trưng bày.",
+  "category": "culture",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a knowledgeable museum docent standing beside a craft exhibition",
+    "learnerRole": "a curious visitor exploring a gallery of traditional ceramics and textiles",
+    "setting": "A quiet exhibition hall inside the City History Museum.",
+    "goals": [
+      "Ask about the origin and craftsmanship of one object on display",
+      "Compare how everyday tools in the exhibit differ from modern life",
+      "Find out about audio guides or special temporary exhibitions upstairs"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "exhibition",
+      "forms": []
+    },
+    {
+      "text": "century",
+      "forms": []
+    },
+    {
+      "text": "craft",
+      "forms": []
+    },
+    {
+      "text": "gallery",
+      "forms": []
+    },
+    {
+      "text": "collection",
+      "forms": []
+    },
+    {
+      "text": "restore",
+      "forms": []
+    },
+    {
+      "text": "audio guide",
+      "forms": []
+    },
+    {
+      "text": "display",
+      "forms": []
+    }
+  ]
+}

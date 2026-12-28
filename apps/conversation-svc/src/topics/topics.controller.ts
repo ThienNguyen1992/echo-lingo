@@ -1,5 +1,11 @@
 import { CreateTopicDraftRequest, CreateTopicRequest, TopicListQuery } from '@echo-lingo/contracts';
-import type { DocumentTopicDraft, Topic, TopicDraft, TopicPage } from '@echo-lingo/contracts';
+import type {
+  DocumentTopicDraft,
+  LearningPath,
+  Topic,
+  TopicDraft,
+  TopicPage,
+} from '@echo-lingo/contracts';
 import { CurrentUserId } from '@echo-lingo/nest-common';
 import {
   Body,
@@ -44,6 +50,13 @@ export class TopicsController {
     @Query() query: Record<string, unknown>,
   ): Promise<TopicPage> {
     return this.topics.listOwn(userId, PageQuery.parse(query).page);
+  }
+
+  /** 200 LearningPath: the next topics for the learner's goals (declared before `:id`). */
+  @Get('path')
+  @Header('cache-control', 'no-store')
+  path(@CurrentUserId() userId: string): Promise<LearningPath> {
+    return this.topics.path(userId);
   }
 
   /** 200 signed TopicDraft (nothing saved); 422 refused, 429 daily limit, 503 unavailable. */

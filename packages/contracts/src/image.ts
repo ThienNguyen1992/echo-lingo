@@ -137,7 +137,6 @@ export const IMAGE_ERROR_CODES = {
   IMAGE_GONE: 'IMAGE_GONE',
   ...IMAGE_UPLOAD_ERROR_CODES,
 } as const;
-export type ImageErrorCode = (typeof IMAGE_ERROR_CODES)[keyof typeof IMAGE_ERROR_CODES];
 
 /** Types an uploaded photo may have (FR-024); checked again from the bytes by the server. */
 export const IMAGE_UPLOAD_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -183,12 +182,6 @@ export type ImagesEvent = z.infer<typeof ImagesEvent>;
 /** Image talk steps (research R8): 1 Describe, 2 Guess, 3 Opinion, 4 Closing. */
 export const ImageStep = z.int().min(1).max(4);
 export type ImageStep = z.infer<typeof ImageStep>;
-export const IMAGE_STEP_LABELS_VI = {
-  1: 'Mô tả',
-  2: 'Đoán',
-  3: 'Ý kiến',
-  4: 'Kết thúc',
-} as const satisfies Record<ImageStep, string>;
 
 /** The short fixed list of Image talk themes (spec Assumptions); the English subjects live in conversation-svc. */
 export const IMAGE_THEMES = [

@@ -2,12 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { createEnvelope, ROUTING_KEYS } from '@echo-lingo/contracts';
 import type { EventEnvelope, ReportFailureKind } from '@echo-lingo/contracts';
-import type { ProcessedEventStore } from '@echo-lingo/nest-common/messaging';
-import {
-  EventSubscriber,
-  InMemoryProcessedEventStore,
-  OutboxRelay,
-} from '@echo-lingo/nest-common/messaging';
+import { EventSubscriber, OutboxRelay } from '@echo-lingo/nest-common/messaging';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
 import { LlmError } from '../llm/llm-provider';
@@ -19,6 +14,7 @@ import type { NewOutboxEvent } from '../persistence/session.repository';
 import { SessionRepository } from '../persistence/session.repository';
 
 import { SessionReportBuilder } from './session-report.builder';
+import { SpokenTurnsChecker } from './spoken-turns.checker';
 import { ReportAnalysisFailed } from './transcript-analyzer';
 
 /** Durable queue for report generation; failed deliveries nack to `english.events.dlx` → dead queue. */
@@ -33,8 +29,6 @@ export interface ReportWorkerOptions {
   maxRetries: number;
   /** Delay between transient retries (ms). */
   retryDelayMs: number;
-  /** Tracks handled `eventId` deliveries across in-memory retries / redeliveries. */
-  processedEvents?: ProcessedEventStore;
 }
 
 const DEFAULT_OPTIONS: ReportWorkerOptions = {
@@ -52,7 +46,6 @@ const DEFAULT_OPTIONS: ReportWorkerOptions = {
 export class ReportWorker {
   private readonly logger = new Logger(ReportWorker.name);
   private readonly options: ReportWorkerOptions;
-  private readonly processed: ProcessedEventStore;
 
   constructor(
     private readonly sessions: SessionRepository,
@@ -60,11 +53,11 @@ export class ReportWorker {
     private readonly mistakes: MistakeRepository,
     private readonly reports: SessionReportRepository,
     private readonly builder: SessionReportBuilder,
+    private readonly spokenTurns: SpokenTurnsChecker,
     private readonly relay: OutboxRelay,
     @Optional() @Inject(REPORT_WORKER_OPTIONS) options: Partial<ReportWorkerOptions> = {},
   ) {
     this.options = { ...DEFAULT_OPTIONS, ...options };
-    this.processed = options.processedEvents ?? new InMemoryProcessedEventStore();
   }
 
   @EventSubscriber({ type: ROUTING_KEYS.SESSION_ENDED, queue: REPORT_QUEUE })
@@ -103,14 +96,15 @@ export class ReportWorker {
       return;
     }
 
+    // Before the retries: a failing model must not have the recordings scored again.
+    const pronunciationScores = await this.spokenTurns.check(session);
     let saved: boolean;
     try {
-      ({ saved } = await this.runWithBoundedRetries(session, envelope));
+      ({ saved } = await this.runWithBoundedRetries(session, envelope, pronunciationScores));
     } catch (error) {
       await this.endAsUnavailable(sessionId, error);
       throw error;
     }
-    await this.processed.markProcessed(envelope.eventId, envelope.type);
     if (saved) void this.relay.kick();
   }
 
@@ -132,10 +126,11 @@ export class ReportWorker {
   private async runWithBoundedRetries(
     session: SessionRecord,
     envelope: EventEnvelope<'session.ended' | 'session.report_requested'>,
+    pronunciationScores: readonly number[],
   ): Promise<{ saved: boolean }> {
     for (let attempt = 0; ; attempt += 1) {
       try {
-        return await this.buildAndSave(session, envelope.requestId);
+        return await this.buildAndSave(session, pronunciationScores, envelope.requestId);
       } catch (error) {
         if (!isTransientFailure(error) || attempt >= this.options.maxRetries) {
           this.logger.warn(
@@ -155,6 +150,7 @@ export class ReportWorker {
 
   private async buildAndSave(
     session: SessionRecord,
+    pronunciationScores: readonly number[],
     requestId?: string,
   ): Promise<{ saved: boolean }> {
     const [turns, savedMistakes] = await Promise.all([
@@ -167,6 +163,7 @@ export class ReportWorker {
       level: session.cefrLevel,
       messages: turns,
       savedMistakes,
+      pronunciationScores,
       durationSec: session.durationSec,
       topic: session.topicSnapshot,
     });

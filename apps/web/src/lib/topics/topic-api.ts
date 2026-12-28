@@ -1,5 +1,6 @@
 import {
   DocumentTopicDraft,
+  LearningPath,
   SessionDetail,
   Topic,
   TopicDraft,
@@ -33,6 +34,13 @@ export function fetchLibrary(filter: LibraryFilter): Promise<TopicPage> {
   if (filter.page > 1) params.set('page', String(filter.page));
   const query = params.toString();
   return apiAuthed(`/api/topics${query ? `?${query}` : ''}`, TopicPage);
+}
+
+export const learningPathKey = ['topics', 'path'] as const;
+
+/** `GET /api/topics/path`: the next topics for the learner's goals. */
+export function fetchLearningPath(): Promise<LearningPath> {
+  return apiAuthed('/api/topics/path', LearningPath);
 }
 
 /** `GET /api/topics/:id`. */

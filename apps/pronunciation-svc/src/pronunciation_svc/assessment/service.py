@@ -1,8 +1,10 @@
 """One scoring from start to finish (Facade): decode, score, rate, report.
 
 Nothing about the audio, the sentence words or the recognised sounds is logged or kept: the objects
-here live for one request (spec FR-017, SC-005). Hints come from the rules in `hints/`; the pitch
-lines (the learner's and the model's) are built here too.
+here live for one request (spec FR-017, SC-005). The one exception, agreed on 2026-12-26: for a
+practice sentence, what was heard for each sound goes to progress, which keeps the latest outcomes
+per sound (no word, no sentence). Hints come from the rules in `hints/`; the pitch lines (the
+learner's and the model's) are built here too.
 """
 
 import time
@@ -12,6 +14,7 @@ from fastapi import BackgroundTasks
 from starlette.concurrency import run_in_threadpool
 
 from pronunciation_svc.assessment.assessor import RawAssessment
+from pronunciation_svc.assessment.misheard import find_misheard
 from pronunciation_svc.assessment.model import (
     AssessmentResult,
     CustomAssessmentResult,
@@ -31,8 +34,8 @@ from pronunciation_svc.assessment.rating import (
 )
 from pronunciation_svc.errors import from_audio_error
 from pronunciation_svc.hints.rule import AttemptView
-from pronunciation_svc.practice.content import PracticeSentence
-from pronunciation_svc.reporting.port import AttemptScores
+from pronunciation_svc.practice.content import PHONES, PracticeSentence
+from pronunciation_svc.reporting.port import AttemptScores, Sounds
 from pronunciation_svc.services import Services
 from py_common import get_logger
 from py_common.audio import AudioError, decode_audio
@@ -42,6 +45,20 @@ _log = get_logger("pronunciation-svc.assessment")
 
 def _elapsed_ms(started: float) -> int:
     return round((time.perf_counter() - started) * 1000)
+
+
+def heard_sounds(words: Sequence[WordResult]) -> Sounds:
+    """What was heard for each sound. A word not said at all says nothing about its sounds."""
+    return tuple(
+        (
+            phone.expected,
+            "" if phone.heard is None else phone.heard if len(phone.heard) <= 4 else "?",
+        )
+        for word in words
+        if word.rating != "missing"
+        for phone in word.phones
+        if phone.expected in PHONES
+    )
 
 
 # Facade pattern (https://refactoring.guru/design-patterns/facade):
@@ -91,6 +108,7 @@ class AssessmentService:
                     fluency=scores.fluency,
                     prosody=scores.prosody,
                 ),
+                heard_sounds(result.words),
             )
         return result
 
@@ -147,6 +165,7 @@ class AssessmentService:
             prosody=scores.prosody if scores else None,
             words=words,
             hints=self._hints(sentence, words, scores.prosody) if scores else [],
+            misheard=find_misheard(words, self._services.content),
             pitch=pitch,
             durationSec=round(decoded.duration_sec, 3),
             timingsMs=Timings(decode=decode_ms, assess=assess_ms, reference=reference_ms),

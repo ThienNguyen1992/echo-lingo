@@ -136,10 +136,10 @@ function refuseBeforeProxy(req: ProxiedRequest, res: ServerResponse, url: string
 }
 
 /**
- * `POST /api/sessions/:id/turns` (feature 003) and the host's own turn `turns/host` (feature 009): reachable
- * from the gateway's relay only. The page asks for a host turn over the socket (`mc:advance`).
+ * Every turn (`turns`, `turns/audio`, `turns/image`, `turns/host`) is reachable from the gateway's relay
+ * only: the page uses the socket, where the limit of messages per minute counts.
  */
-const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/(?:turns(?:\/host)?|video-follow-ups)\/?(\?.*)?$/;
+const INTERNAL_ONLY = /^\/api\/sessions\/[^/]+\/(?:turns(?:\/[^/?]+)?|video-follow-ups)\/?(\?.*)?$/;
 
 /**
  * Features 006 & 007: `/api/media/videos/*` and `/api/media/images/*` are for conversation-svc

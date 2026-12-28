@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Practice sentences of one sound group */
+        /** Practice sentences, of one sound group or of every group */
         get: operations["list_sentences_practice_sentences_get"];
         put?: never;
         post?: never;
@@ -81,6 +81,23 @@ export interface paths {
         };
         /** Minimal pairs for "Hear and choose", of one group or of every group */
         get: operations["list_pairs_practice_pairs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice/sounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The 45 sounds of the chart */
+        get: operations["list_sounds_practice_sounds_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -133,6 +150,8 @@ export interface components {
             words: components["schemas"]["WordResult"][];
             /** Hints */
             hints: components["schemas"]["Hint"][];
+            /** Misheard */
+            misheard?: components["schemas"]["Misheard"][];
             pitch: components["schemas"]["Pitch"];
             /** Durationsec */
             durationSec: number;
@@ -193,6 +212,8 @@ export interface components {
             words: components["schemas"]["WordResult"][];
             /** Hints */
             hints: components["schemas"]["Hint"][];
+            /** Misheard */
+            misheard?: components["schemas"]["Misheard"][];
             pitch: components["schemas"]["Pitch"];
             /** Durationsec */
             durationSec: number;
@@ -243,6 +264,22 @@ export interface components {
             category: string;
             a: components["schemas"]["PairWord"];
             b: components["schemas"]["PairWord"];
+        };
+        /**
+         * Misheard
+         * @description A word that, as it was said, a listener might take for another word.
+         */
+        Misheard: {
+            /** Wordindex */
+            wordIndex: number;
+            /** Said */
+            said: string;
+            /** Saidvi */
+            saidVi: string | null;
+            /** Heardas */
+            heardAs: string;
+            /** Heardasvi */
+            heardAsVi: string;
         };
         /** PairWord */
         PairWord: {
@@ -315,6 +352,8 @@ export interface components {
             words: components["schemas"]["PracticeWord"][];
             /** Focus */
             focus?: string[];
+            /** Phones */
+            phones?: string[];
         };
         /** PracticeWord */
         PracticeWord: {
@@ -328,7 +367,7 @@ export interface components {
         /** SentencesOut */
         SentencesOut: {
             /** Category */
-            category: string;
+            category: string | null;
             /** Items */
             items: components["schemas"]["PracticeSentence"][];
         };
@@ -352,6 +391,34 @@ export interface components {
             checks: components["schemas"]["DependencyCheck"][];
             /** Timestamp */
             timestamp: string;
+        };
+        /**
+         * Sound
+         * @description One tile of the sound chart: how to say the sound and how Vietnamese learners miss it.
+         */
+        Sound: {
+            /** Id */
+            id: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "consonant" | "vowel" | "combined";
+            /** Examples */
+            examples: string[];
+            /** Howvi */
+            howVi: string;
+            /** Vntrapvi */
+            vnTrapVi: string;
+            /** Groupid */
+            groupId: string | null;
+        };
+        /** SoundsOut */
+        SoundsOut: {
+            /** Items */
+            items: components["schemas"]["Sound"][];
         };
         /** Timings */
         Timings: {
@@ -569,8 +636,8 @@ export interface operations {
     };
     list_sentences_practice_sentences_get: {
         parameters: {
-            query: {
-                category: string;
+            query?: {
+                category?: string | null;
             };
             header?: never;
             path?: never;
@@ -639,6 +706,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sounds_practice_sounds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoundsOut"];
                 };
             };
         };

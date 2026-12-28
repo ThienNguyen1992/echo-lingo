@@ -191,9 +191,6 @@ export const SessionPage = z.object({
 });
 export type SessionPage = z.infer<typeof SessionPage>;
 
-/** `page` query of `GET /sessions`. */
-export const SessionPageQuery = z.object({ page: z.coerce.number().int().min(1).default(1) });
-
 /** Internal `POST /sessions/:id/turns` body (gateway → conversation-svc). */
 export const TurnRequest = z.strictObject({
   text: TurnText,
@@ -288,3 +285,14 @@ export const TurnStreamEvent = z.discriminatedUnion('event', [
   z.object({ event: z.literal('error'), data: TurnStreamPayloads.error }),
 ]);
 export type TurnStreamEvent = z.infer<typeof TurnStreamEvent>;
+
+/**
+ * `POST /sessions/:id/hint`: help for a learner who does not know how to answer, from the lightest to
+ * the fullest. The web shows one level at a time, so the whole answer is read only when asked for.
+ */
+export const ReplyHint = z.object({
+  words: z.array(z.string().trim().min(1).max(60)).min(1).max(8),
+  phrase: z.string().trim().min(1).max(200),
+  example: z.string().trim().min(1).max(400),
+});
+export type ReplyHint = z.infer<typeof ReplyHint>;

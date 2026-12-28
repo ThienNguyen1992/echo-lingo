@@ -26,6 +26,8 @@ import type {
 } from '../../src/persistence/progress.repository';
 import {
   DEFAULT_WPM_WEIGHT_SEC,
+  outcomesBySound,
+  SOUND_HISTORY_LENGTH,
   ProgressRepository,
 } from '../../src/persistence/progress.repository';
 import type {
@@ -78,6 +80,7 @@ export class InMemoryStore {
     { userId: string; day: string; durationSec: number; turnCount: number }
   >();
   groupScores = new Map<string, AttemptToRecord['scores'] & { category: string; scoredAt: Date }>();
+  soundStats = new Map<string, string[]>();
   reviewCards: ReviewCardRecord[] = [];
   reviewLogs: ReviewLogRecord[] = [];
   /** Feature 015: events stored by `deleteWithEvent`, as the outbox table would. */
@@ -94,6 +97,7 @@ export class InMemoryStore {
     dropWhere(this.sessionWeights, (weight) => weight.userId === id);
     dropWhere(this.progressDays, (_row, key) => key.startsWith(`${id}|`));
     dropWhere(this.groupScores, (_row, key) => key.startsWith(`${id}|`));
+    dropWhere(this.soundStats, (_row, key) => key.startsWith(`${id}|`));
     this.reviewCards = this.reviewCards.filter((card) => card.userId !== id);
     this.reviewLogs = this.reviewLogs.filter((log) => log.userId !== id);
   }
@@ -157,10 +161,6 @@ export class InMemoryUserRepository extends UserRepository {
     return Promise.resolve(this.patch(id, { passwordHash, passwordChangedAt: at }));
   }
 
-  markEmailVerified(id: string) {
-    return Promise.resolve(this.patch(id, { emailVerified: true }));
-  }
-
   deleteWithEvent(id: string, event: OutboxEventToStore) {
     const { store } = this;
     if (!store.users.has(id)) return Promise.reject(new Error(`no user ${id}`));
@@ -200,10 +200,6 @@ export class InMemoryOutboxRepository extends OutboxRepository {
 export class InMemoryProfileRepository extends ProfileRepository {
   constructor(private readonly store: InMemoryStore) {
     super();
-  }
-
-  findByUserId(userId: string) {
-    return Promise.resolve(this.store.profiles.get(userId) ?? null);
   }
 
   update(userId: string, changes: ProfileChanges) {
@@ -281,10 +277,6 @@ export class InMemoryIdentityRepository extends IdentityRepository {
       (i) => i.provider === provider && i.providerSubject === providerSubject,
     );
     return Promise.resolve(found ?? null);
-  }
-
-  findByUser(userId: string) {
-    return Promise.resolve([...this.store.identities.values()].filter((i) => i.userId === userId));
   }
 
   link(identity: NewIdentity) {
@@ -372,6 +364,11 @@ export class InMemoryProgressRepository extends ProgressRepository {
     if (!latest || latest.scoredAt < occurredAt) {
       this.store.groupScores.set(groupKey, { ...scores, category, scoredAt: occurredAt });
     }
+    for (const [phone, outcomes] of outcomesBySound(attempt.sounds)) {
+      const soundKey = `${userId}|${phone}`;
+      const recent = [...(this.store.soundStats.get(soundKey) ?? []), ...outcomes];
+      this.store.soundStats.set(soundKey, recent.slice(-SOUND_HISTORY_LENGTH));
+    }
     return Promise.resolve('recorded');
   }
 
@@ -420,6 +417,13 @@ export class InMemoryProgressRepository extends ProgressRepository {
     const nextAvg = ((current.wpmAvg ?? 0) * current.wpmWeight + wpm * weight) / nextWeight;
     this.store.progressDays.set(key, { ...current, wpmAvg: nextAvg, wpmWeight: nextWeight });
     return Promise.resolve('recorded');
+  }
+
+  readSounds(userId: string) {
+    const own = [...this.store.soundStats].filter(([key]) => key.startsWith(`${userId}|`));
+    return Promise.resolve(
+      own.map(([key, recent]) => ({ phone: key.slice(userId.length + 1), recent })),
+    );
   }
 
   readProgress(userId: string, today: string) {

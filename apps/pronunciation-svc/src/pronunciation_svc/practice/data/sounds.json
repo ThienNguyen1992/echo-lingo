@@ -1,0 +1,407 @@
+[
+  {
+    "id": "p",
+    "symbol": "p",
+    "kind": "consonant",
+    "examples": ["pen", "cap", "happy"],
+    "howVi": "Mím hai môi lại rồi bật mạnh hơi ra, không rung dây thanh. Đầu từ có luồng hơi bật rõ.",
+    "vnTrapVi": "Ở cuối từ thường chỉ mím môi mà không bật hơi, nên \"cap\" nghe như bị cắt ngang.",
+    "groupId": "final-consonants"
+  },
+  {
+    "id": "b",
+    "symbol": "b",
+    "kind": "consonant",
+    "examples": ["bed", "bag", "about"],
+    "howVi": "Mím hai môi rồi mở ra, dây thanh rung. Hơi nhẹ hơn âm /p/.",
+    "vnTrapVi": "Ở cuối từ hay bị đọc thành /p/ hoặc nuốt mất, ví dụ \"cab\" nghe như \"cap\".",
+    "groupId": "final-consonants"
+  },
+  {
+    "id": "t",
+    "symbol": "t",
+    "kind": "consonant",
+    "examples": ["tea", "cat", "ten"],
+    "howVi": "Đầu lưỡi chạm lợi trên rồi bật hơi ra, không rung dây thanh.",
+    "vnTrapVi": "Hay nuốt ở cuối từ vì tiếng Việt chỉ chặn hơi mà không bật: \"cat\", \"night\" mất âm cuối.",
+    "groupId": "final-consonants"
+  },
+  {
+    "id": "d",
+    "symbol": "d",
+    "kind": "consonant",
+    "examples": ["day", "dog", "food"],
+    "howVi": "Đầu lưỡi chạm lợi trên rồi bật ra, dây thanh rung.",
+    "vnTrapVi": "Ở cuối từ hay bị nuốt hoặc đọc thành /t/: \"food\", \"red\".",
+    "groupId": "final-consonants"
+  },
+  {
+    "id": "k",
+    "symbol": "k",
+    "kind": "consonant",
+    "examples": ["key", "cat", "book"],
+    "howVi": "Cuống lưỡi chạm vòm mềm rồi bật hơi ra, không rung dây thanh.",
+    "vnTrapVi": "Ở cuối từ hay chỉ chặn hơi mà không bật: \"book\", \"like\" nghe cụt.",
+    "groupId": "final-consonants"
+  },
+  {
+    "id": "g",
+    "symbol": "ɡ",
+    "kind": "consonant",
+    "examples": ["game", "bag", "big"],
+    "howVi": "Giống /k/ nhưng rung dây thanh và hơi nhẹ hơn.",
+    "vnTrapVi": "Ở cuối từ hay bị đọc thành /k/ hoặc nuốt mất: \"bag\" nghe như \"back\".",
+    "groupId": "final-consonants"
+  },
+  {
+    "id": "f",
+    "symbol": "f",
+    "kind": "consonant",
+    "examples": ["fish", "food", "leaf"],
+    "howVi": "Răng trên chạm nhẹ môi dưới, thổi hơi qua khe, không rung.",
+    "vnTrapVi": "Ở cuối từ hay bị đọc thành /p/ hoặc bỏ mất: \"leaf\", \"half\".",
+    "groupId": null
+  },
+  {
+    "id": "v",
+    "symbol": "v",
+    "kind": "consonant",
+    "examples": ["van", "five", "have"],
+    "howVi": "Răng trên chạm nhẹ môi dưới như /f/, nhưng rung dây thanh.",
+    "vnTrapVi": "Cuối từ hay bị bỏ hoặc đọc thành /f/: \"five\", \"have\".",
+    "groupId": null
+  },
+  {
+    "id": "th-voiceless",
+    "symbol": "θ",
+    "kind": "consonant",
+    "examples": ["think", "three", "path"],
+    "howVi": "Đặt đầu lưỡi giữa hai hàm răng rồi thổi hơi ra, không rung dây thanh.",
+    "vnTrapVi": "Tiếng Việt không có âm này, hay đọc thành /t/ hoặc /s/: \"think\" thành \"tink\" hay \"sink\".",
+    "groupId": "th-sounds"
+  },
+  {
+    "id": "th-voiced",
+    "symbol": "ð",
+    "kind": "consonant",
+    "examples": ["this", "the", "mother"],
+    "howVi": "Vị trí lưỡi như /θ/ nhưng rung dây thanh.",
+    "vnTrapVi": "Hay đọc thành /d/ hoặc /z/: \"this\" thành \"dis\".",
+    "groupId": "th-sounds"
+  },
+  {
+    "id": "s",
+    "symbol": "s",
+    "kind": "consonant",
+    "examples": ["see", "bus", "soap"],
+    "howVi": "Đầu lưỡi gần lợi trên, hơi rít mảnh qua khe răng, môi dẹt.",
+    "vnTrapVi": "Ở cuối từ hay bị nuốt: \"bus\", \"rice\".",
+    "groupId": "sh-vs-s"
+  },
+  {
+    "id": "z",
+    "symbol": "z",
+    "kind": "consonant",
+    "examples": ["zoo", "nose", "buzz"],
+    "howVi": "Giống /s/ nhưng rung dây thanh.",
+    "vnTrapVi": "Đuôi /z/ hay bị bỏ hoặc đọc thành /s/: \"dogs\", \"eyes\".",
+    "groupId": "s-endings"
+  },
+  {
+    "id": "sh",
+    "symbol": "ʃ",
+    "kind": "consonant",
+    "examples": ["she", "shop", "fish"],
+    "howVi": "Môi chu nhẹ, mặt lưỡi nâng gần vòm miệng, thổi tiếng xì dày.",
+    "vnTrapVi": "Hay đọc thành /s/: \"ship\" thành \"sip\".",
+    "groupId": "sh-vs-s"
+  },
+  {
+    "id": "zh",
+    "symbol": "ʒ",
+    "kind": "consonant",
+    "examples": ["usually", "television", "pleasure"],
+    "howVi": "Miệng như khi đọc /ʃ/ nhưng rung dây thanh.",
+    "vnTrapVi": "Hay đọc thành /z/ hoặc /j/: \"usually\" nghe như \"u-giu-ly\".",
+    "groupId": null
+  },
+  {
+    "id": "ch",
+    "symbol": "tʃ",
+    "kind": "consonant",
+    "examples": ["chair", "cheap", "watch"],
+    "howVi": "Đầu lưỡi chặn ở lợi trên rồi bật ra thành tiếng /ʃ/, môi chu nhẹ.",
+    "vnTrapVi": "Hay đọc như \"ch\" tiếng Việt, thiếu hơi xì; ở cuối từ dễ bị cắt cụt.",
+    "groupId": null
+  },
+  {
+    "id": "j-sound",
+    "symbol": "dʒ",
+    "kind": "consonant",
+    "examples": ["juice", "age", "bridge"],
+    "howVi": "Giống /tʃ/ nhưng rung dây thanh.",
+    "vnTrapVi": "Hay đọc thành /z/ như \"gi\" tiếng Việt; cuối từ dễ mất: \"age\", \"bridge\".",
+    "groupId": null
+  },
+  {
+    "id": "h",
+    "symbol": "h",
+    "kind": "consonant",
+    "examples": ["he", "hat", "home"],
+    "howVi": "Thở nhẹ ra từ cổ họng, môi và lưỡi đã sẵn cho nguyên âm sau.",
+    "vnTrapVi": "Ít sai; chú ý không đọc quá nặng như \"kh\".",
+    "groupId": null
+  },
+  {
+    "id": "m",
+    "symbol": "m",
+    "kind": "consonant",
+    "examples": ["man", "name", "time"],
+    "howVi": "Mím hai môi, hơi đi ra đường mũi.",
+    "vnTrapVi": "Ở cuối từ nhớ khép môi hẳn: \"time\", \"name\".",
+    "groupId": null
+  },
+  {
+    "id": "n",
+    "symbol": "n",
+    "kind": "consonant",
+    "examples": ["nine", "pen", "name"],
+    "howVi": "Đầu lưỡi chạm lợi trên, hơi đi ra đường mũi.",
+    "vnTrapVi": "Sau nguyên âm đôi hay bị mất: \"nine\", \"fine\".",
+    "groupId": null
+  },
+  {
+    "id": "ng",
+    "symbol": "ŋ",
+    "kind": "consonant",
+    "examples": ["sing", "thing", "sink"],
+    "howVi": "Cuống lưỡi chạm vòm mềm, hơi đi ra đường mũi.",
+    "vnTrapVi": "Đuôi \"-ing\" hay bị đọc thành /n/.",
+    "groupId": null
+  },
+  {
+    "id": "l",
+    "symbol": "l",
+    "kind": "consonant",
+    "examples": ["leg", "like", "low"],
+    "howVi": "Đầu lưỡi chạm lợi trên, hơi đi qua hai bên lưỡi.",
+    "vnTrapVi": "Ở cuối từ hay bị bỏ hoặc đọc thành /n/: \"milk\", \"school\".",
+    "groupId": null
+  },
+  {
+    "id": "r",
+    "symbol": "ɹ",
+    "kind": "consonant",
+    "examples": ["red", "right", "rice"],
+    "howVi": "Cong nhẹ đầu lưỡi lên nhưng không chạm vòm miệng, môi hơi tròn.",
+    "vnTrapVi": "Hay rung lưỡi hoặc đọc thành /z/ như \"r\" tiếng Việt.",
+    "groupId": null
+  },
+  {
+    "id": "w",
+    "symbol": "w",
+    "kind": "consonant",
+    "examples": ["we", "way", "wine"],
+    "howVi": "Chu tròn môi rồi mở nhanh sang nguyên âm sau.",
+    "vnTrapVi": "Dễ lẫn với /v/; không để răng chạm môi.",
+    "groupId": null
+  },
+  {
+    "id": "y-sound",
+    "symbol": "j",
+    "kind": "consonant",
+    "examples": ["you", "few", "use"],
+    "howVi": "Mặt lưỡi nâng gần vòm cứng rồi lướt sang nguyên âm sau.",
+    "vnTrapVi": "Hay đọc thành /z/ hoặc bỏ mất trong \"few\", \"music\".",
+    "groupId": null
+  },
+  {
+    "id": "ee",
+    "symbol": "i",
+    "kind": "vowel",
+    "examples": ["see", "sheep", "eat"],
+    "howVi": "Môi kéo sang hai bên, lưỡi cao và căng, giữ hơi lâu.",
+    "vnTrapVi": "Hay đọc ngắn như /ɪ/: \"sheep\" thành \"ship\".",
+    "groupId": "vowel-length"
+  },
+  {
+    "id": "i-short",
+    "symbol": "ɪ",
+    "kind": "vowel",
+    "examples": ["sit", "ship", "fish"],
+    "howVi": "Miệng mở nhẹ, lưỡi thả lỏng, đọc nhanh và gọn.",
+    "vnTrapVi": "Hay đọc căng như /i/: \"ship\" thành \"sheep\".",
+    "groupId": "vowel-length"
+  },
+  {
+    "id": "e-short",
+    "symbol": "ɛ",
+    "kind": "vowel",
+    "examples": ["bed", "red", "men"],
+    "howVi": "Miệng mở vừa, lưỡi ở giữa và đưa ra trước.",
+    "vnTrapVi": "Dễ lẫn với /æ/ và /eɪ/: \"men\" và \"man\".",
+    "groupId": "ae-vs-e"
+  },
+  {
+    "id": "ae",
+    "symbol": "æ",
+    "kind": "vowel",
+    "examples": ["cat", "map", "bad"],
+    "howVi": "Hạ hàm thấp, miệng mở rộng, khóe môi kéo sang bên.",
+    "vnTrapVi": "Hay đọc thành /ɛ/: \"bad\" thành \"bed\".",
+    "groupId": "ae-vs-e"
+  },
+  {
+    "id": "ah",
+    "symbol": "ɑ",
+    "kind": "vowel",
+    "examples": ["hot", "top", "box"],
+    "howVi": "Miệng mở to, lưỡi thấp và lùi sau, môi không tròn.",
+    "vnTrapVi": "Hay đọc thành \"o\" tròn môi của tiếng Việt.",
+    "groupId": null
+  },
+  {
+    "id": "uh",
+    "symbol": "ʌ",
+    "kind": "vowel",
+    "examples": ["cup", "bus", "come"],
+    "howVi": "Miệng mở vừa, lưỡi ở giữa, âm ngắn và thả lỏng.",
+    "vnTrapVi": "Hay đọc thành \"a\" đầy đủ hoặc \"ă\" quá căng.",
+    "groupId": null
+  },
+  {
+    "id": "schwa",
+    "symbol": "ə",
+    "kind": "vowel",
+    "examples": ["about", "across", "the"],
+    "howVi": "Âm trung tính, miệng thả lỏng, đọc rất nhẹ ở âm tiết không nhấn.",
+    "vnTrapVi": "Hay đọc rõ theo chữ viết, làm mất nhịp của câu.",
+    "groupId": null
+  },
+  {
+    "id": "er",
+    "symbol": "ɚ",
+    "kind": "vowel",
+    "examples": ["teacher", "mother", "brother"],
+    "howVi": "Đọc /ə/ rồi cong lưỡi lên cho ra tiếng /r/.",
+    "vnTrapVi": "Hay bỏ tiếng /r/: \"teacher\" nghe như \"ticha\".",
+    "groupId": null
+  },
+  {
+    "id": "u-short",
+    "symbol": "ʊ",
+    "kind": "vowel",
+    "examples": ["book", "look", "foot"],
+    "howVi": "Môi tròn nhẹ, lưỡi thả lỏng, đọc ngắn.",
+    "vnTrapVi": "Hay đọc dài và căng như /u/: \"pull\" thành \"pool\".",
+    "groupId": "vowel-length"
+  },
+  {
+    "id": "oo",
+    "symbol": "u",
+    "kind": "vowel",
+    "examples": ["food", "pool", "two"],
+    "howVi": "Môi chu tròn, lưỡi cao và lùi sau, giữ hơi lâu.",
+    "vnTrapVi": "Hay đọc ngắn như /ʊ/.",
+    "groupId": "vowel-length"
+  },
+  {
+    "id": "ay",
+    "symbol": "eɪ",
+    "kind": "vowel",
+    "examples": ["day", "name", "make"],
+    "howVi": "Bắt đầu ở \"ê\" rồi trượt lên \"i\".",
+    "vnTrapVi": "Hay đọc thành \"ê\" đơn, mất phần trượt và cả âm cuối: \"name\".",
+    "groupId": null
+  },
+  {
+    "id": "eye",
+    "symbol": "aɪ",
+    "kind": "vowel",
+    "examples": ["my", "time", "five"],
+    "howVi": "Bắt đầu ở \"a\" rồi trượt lên \"i\".",
+    "vnTrapVi": "Phần trượt ngắn làm mất âm cuối đi sau: \"time\", \"five\".",
+    "groupId": null
+  },
+  {
+    "id": "oy",
+    "symbol": "ɔɪ",
+    "kind": "vowel",
+    "examples": ["boy", "coin", "noise"],
+    "howVi": "Bắt đầu ở \"o\" tròn môi rồi trượt lên \"i\".",
+    "vnTrapVi": "Trước phụ âm hay bỏ mất âm cuối: \"coin\", \"noise\".",
+    "groupId": null
+  },
+  {
+    "id": "ow",
+    "symbol": "aʊ",
+    "kind": "vowel",
+    "examples": ["how", "house", "down"],
+    "howVi": "Bắt đầu ở \"a\" rồi trượt về \"u\", môi tròn dần.",
+    "vnTrapVi": "Phụ âm đi sau hay bị mất: \"house\", \"down\".",
+    "groupId": null
+  },
+  {
+    "id": "oh",
+    "symbol": "oʊ",
+    "kind": "vowel",
+    "examples": ["home", "boat", "nose"],
+    "howVi": "Bắt đầu ở \"ô\" rồi trượt nhẹ về \"u\".",
+    "vnTrapVi": "Hay đọc thành \"ô\" đơn, không trượt.",
+    "groupId": null
+  },
+  {
+    "id": "ar",
+    "symbol": "ɑɹ",
+    "kind": "combined",
+    "examples": ["car", "arm", "card"],
+    "howVi": "Đọc /ɑ/ miệng mở to rồi cong lưỡi cho ra /r/.",
+    "vnTrapVi": "Hay bỏ /r/: \"card\" nghe như \"cad\".",
+    "groupId": null
+  },
+  {
+    "id": "air",
+    "symbol": "ɛɹ",
+    "kind": "combined",
+    "examples": ["air", "chair", "hair"],
+    "howVi": "Đọc /ɛ/ rồi cong lưỡi cho ra /r/.",
+    "vnTrapVi": "Hay thay /r/ bằng \"ơ\": \"chair\" thành \"che-ơ\".",
+    "groupId": null
+  },
+  {
+    "id": "ear",
+    "symbol": "ɪɹ",
+    "kind": "combined",
+    "examples": ["here", "near", "hear"],
+    "howVi": "Đọc /ɪ/ rồi cong lưỡi cho ra /r/.",
+    "vnTrapVi": "Hay thay /r/ bằng \"ơ\": \"here\" thành \"hia\".",
+    "groupId": null
+  },
+  {
+    "id": "or",
+    "symbol": "oɹ",
+    "kind": "combined",
+    "examples": ["four", "for", "more"],
+    "howVi": "Môi tròn đọc \"o\" rồi cong lưỡi cho ra /r/.",
+    "vnTrapVi": "Hay bỏ /r/: \"four\" nghe như \"fo\".",
+    "groupId": null
+  },
+  {
+    "id": "ure",
+    "symbol": "ʊɹ",
+    "kind": "combined",
+    "examples": ["tour", "sure", "cure"],
+    "howVi": "Đọc /ʊ/ môi tròn nhẹ rồi cong lưỡi cho ra /r/.",
+    "vnTrapVi": "Hay đọc thành \"ua\" mà không có /r/: \"tour\" thành \"tua\".",
+    "groupId": null
+  },
+  {
+    "id": "dark-l",
+    "symbol": "əl",
+    "kind": "combined",
+    "examples": ["table", "little", "apple"],
+    "howVi": "Đọc /ə/ rất ngắn rồi đưa đầu lưỡi lên lợi trên cho /l/.",
+    "vnTrapVi": "Hay đọc thành \"ồ\" hoặc bỏ /l/: \"table\" thành \"tây-bồ\".",
+    "groupId": null
+  }
+]

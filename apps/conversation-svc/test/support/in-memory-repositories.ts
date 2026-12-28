@@ -20,6 +20,7 @@ import type { NewMessage } from '../../src/persistence/message.repository';
 import { MessageRepository } from '../../src/persistence/message.repository';
 import { MAX_EARLIER_RULES, MistakeRepository } from '../../src/persistence/mistake.repository';
 import type { NewMistake } from '../../src/persistence/mistake.repository';
+import { EventOutbox } from '../../src/persistence/outbox.repository';
 import type {
   MessageImageRecord,
   MessageRecord,
@@ -172,6 +173,13 @@ export class InMemorySessionRepository extends SessionRepository {
     });
   }
 
+  practisedTopicIds(userId: string): Promise<string[]> {
+    const own = [...this.store.sessions.values()].filter((s) => s.userId === userId);
+    return Promise.resolve(
+      own.flatMap((s) => (s.status === 'ended' && s.turnCount > 0 && s.topicId) || []),
+    );
+  }
+
   lastImageTheme(userId: string): Promise<ImageStoredTheme | null> {
     const newest = [...this.store.sessions.values()]
       .filter((s) => s.userId === userId && s.imageTheme !== null)
@@ -314,6 +322,17 @@ export class InMemoryOutboxRepository extends OutboxRepository {
   markPublished(eventId: string, at: Date): Promise<void> {
     const event = this.store.outbox.find((e) => e.eventId === eventId);
     if (event && !event.publishedAt) event.publishedAt = at;
+    return Promise.resolve();
+  }
+}
+
+export class InMemoryEventOutbox extends EventOutbox {
+  constructor(private readonly store: InMemoryStore) {
+    super();
+  }
+
+  add(event: NewOutboxEvent): Promise<void> {
+    this.store.outbox.push({ ...event, createdAt: new Date(), publishedAt: null });
     return Promise.resolve();
   }
 }
@@ -461,20 +480,6 @@ export class InMemoryWordUseRepository extends WordUseRepository {
 export class InMemoryTopicGenerationRepository extends TopicGenerationRepository {
   constructor(private readonly store: InMemoryStore) {
     super();
-  }
-
-  recordAttempt(userId: string, at: Date): Promise<void> {
-    this.store.topicGenerations.push({ id: randomUUID(), userId, createdAt: at });
-    return Promise.resolve();
-  }
-
-  recentAttempts(userId: string, since: Date): Promise<Date[]> {
-    return Promise.resolve(
-      this.store.topicGenerations
-        .filter((row) => row.userId === userId && row.createdAt.getTime() > since.getTime())
-        .map((row) => row.createdAt)
-        .sort((a, b) => a.getTime() - b.getTime()),
-    );
   }
 
   /** Synchronous check-and-insert: atomic in a single Node.js tick, like the database lock. */
@@ -745,20 +750,6 @@ export class InMemoryMessageImageRepository extends MessageImageRepository {
       ),
     );
   }
-
-  latestWithStock(sessionId: string): Promise<MessageImageRecord[]> {
-    const partner = this.store
-      .messagesOf(sessionId)
-      .filter((m) => m.author === 'partner')
-      .reverse();
-    for (const message of partner) {
-      const rows = this.store.images
-        .filter((row) => row.messageId === message.id && row.kind === 'stock')
-        .sort((a, b) => a.position - b.position);
-      if (rows.length > 0) return Promise.resolve(rows.map((row) => ({ ...row })));
-    }
-    return Promise.resolve([]);
-  }
 }
 
 /** Same rules as PostgreSQL: one report per session, validated metrics, owner-scoped read. */
@@ -805,33 +796,29 @@ export class InMemorySessionReportRepository extends SessionReportRepository {
     return { report, saved: true };
   }
 
-  createPending(sessionId: string): Promise<SessionReportRecord> {
-    const existing = this.store.reports.get(sessionId);
-    if (existing) return Promise.resolve(cloneReport(existing));
-    return this.upsert({
-      sessionId,
-      status: 'pending',
-      summary: '',
-      corrections: [],
-      vocabulary: [],
-      goodPhrases: [],
-      reviewItems: [],
-      practiceMinutes: 0,
-      wordsPerMinute: null,
-      fillerCount: 0,
-      avgTurnWords: 0,
-      avgPronunciationScore: null,
-    });
-  }
-
   async markUnavailable(
     sessionId: string,
     failureKind: ReportFailureKind,
   ): Promise<SessionReportRecord | null> {
     const existing = this.store.reports.get(sessionId);
     if (existing && (existing.status === 'ready' || existing.status === 'short')) return null;
-    const pending = existing ?? (await this.createPending(sessionId));
-    const record: SessionReportRecord = { ...pending, status: 'unavailable', failureKind };
+    const row =
+      existing ??
+      (await this.upsert({
+        sessionId,
+        status: 'pending',
+        summary: '',
+        corrections: [],
+        vocabulary: [],
+        goodPhrases: [],
+        reviewItems: [],
+        practiceMinutes: 0,
+        wordsPerMinute: null,
+        fillerCount: 0,
+        avgTurnWords: 0,
+        avgPronunciationScore: null,
+      }));
+    const record: SessionReportRecord = { ...row, status: 'unavailable', failureKind };
     this.store.reports.set(sessionId, cloneReport(record));
     return cloneReport(record);
   }
@@ -893,6 +880,7 @@ export function inMemoryRepositories(store = new InMemoryStore()) {
       [SessionRepository, new InMemorySessionRepository(store)],
       [MessageRepository, new InMemoryMessageRepository(store)],
       [OutboxRepository, new InMemoryOutboxRepository(store)],
+      [EventOutbox, new InMemoryEventOutbox(store)],
       [TopicRepository, new InMemoryTopicRepository(store)],
       [TopicGenerationRepository, new InMemoryTopicGenerationRepository(store)],
       [WordUseRepository, new InMemoryWordUseRepository(store)],

@@ -1,8 +1,9 @@
 'use client';
 
+import type { VoiceId } from '@echo-lingo/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { modelAudio } from '@/lib/pronunciation/api';
+import { modelAudio, MODEL_VOICE } from '@/lib/pronunciation/api';
 
 export type ModelSpeed = 'normal' | 'slow';
 export type ModelState = 'idle' | 'loading' | 'playing' | 'failed';
@@ -11,7 +12,7 @@ export type ModelState = 'idle' | 'loading' | 'playing' | 'failed';
  * Plays the model reading of a text (sentence or word) at normal or slow speed. Each speed is made
  * once and kept for the visit (speech-svc caches too); everything is released on leaving.
  */
-export function useModelAudio(text: string) {
+export function useModelAudio(text: string, voice: VoiceId = MODEL_VOICE) {
   const [state, setState] = useState<ModelState>('idle');
   const [speed, setSpeed] = useState<ModelSpeed | null>(null);
   const urls = useRef(new Map<ModelSpeed, string>());
@@ -44,7 +45,7 @@ export function useModelAudio(text: string) {
     async (wanted: ModelSpeed): Promise<string | null> => {
       const kept = urls.current.get(wanted);
       if (kept) return kept;
-      const url = await modelAudio(text, wanted);
+      const url = await modelAudio(text, wanted, voice);
       if (!url) return null;
       if (!alive.current) {
         URL.revokeObjectURL(url);
@@ -53,7 +54,7 @@ export function useModelAudio(text: string) {
       urls.current.set(wanted, url);
       return url;
     },
-    [text],
+    [text, voice],
   );
 
   const play = useCallback(

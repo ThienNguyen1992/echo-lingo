@@ -1,5 +1,6 @@
 'use client';
 
+import { CircleCheck, Lightbulb } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -163,12 +164,21 @@ function TypingReveal({
   const tone = result.matched
     ? 'text-emerald-700 dark:text-emerald-400'
     : 'text-amber-700 dark:text-amber-400';
+  const Icon = result.matched ? CircleCheck : Lightbulb;
   return (
     <div
       data-testid="card-reveal"
-      className="flex flex-col gap-2 rounded-xl border bg-muted/40 p-4"
+      className={`rise-in flex flex-col gap-2 rounded-xl border p-4 ${
+        result.matched
+          ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950'
+          : 'border-amber-600 bg-amber-50 dark:bg-amber-950'
+      }`}
     >
-      <p data-testid="recall-feedback" className={`text-sm font-medium ${tone}`}>
+      <p
+        data-testid="recall-feedback"
+        className={`flex items-center gap-2 text-base font-semibold ${tone}`}
+      >
+        <Icon className="pop-in size-6" aria-hidden />
         {result.matched ? REVIEW_COPY.matchFeedback : REVIEW_COPY.mismatchFeedback}
       </p>
       <div className="flex items-center gap-2">
@@ -355,7 +365,10 @@ function CardFooter({
   );
 }
 
-/** Single flashcard UI: typed recall or pronunciation practice, listen, rate 1–4, remove (T017–T019). */
+/**
+ * Single flashcard UI: typed recall or pronunciation practice, listen, rate 1–4, remove (T017–T019).
+ * The caller gives it the card's id as `key`, so each card starts empty and slides in.
+ */
 export function ReviewCard({
   card,
   busy,
@@ -371,11 +384,6 @@ export function ReviewCard({
   const canRate = (!spec.needsTyping || check !== null) && !conflict;
   const matchedFlag = spec.needsTyping ? check?.matched : undefined;
 
-  useEffect(() => {
-    setTyped('');
-    setCheck(null);
-  }, [card.id]);
-
   useRatingShortcuts(canRate, busy, (rating) => onRate(rating, matchedFlag));
 
   function handleCheck(event: FormEvent) {
@@ -387,7 +395,7 @@ export function ReviewCard({
   return (
     <article
       data-testid="review-card"
-      className="flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-sm"
+      className="rise-in flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-sm"
     >
       <CardHeader card={card} busy={busy} onRemove={onRemove} />
       {spec.needsTyping ? (

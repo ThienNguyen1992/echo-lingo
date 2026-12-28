@@ -51,4 +51,6 @@ export const DISCARDED_NOTE = 'Mất kết nối nên bản ghi đã bị bỏ. 
 
 export const SPEAK_LABEL = 'Giữ để nói';
 export const SPEAK_HINT = 'Giữ nút (hoặc phím Space) để nói, thả ra khi xong.';
+export const CANCEL_HINT = 'Muốn huỷ: kéo ra xa nút rồi thả, hoặc bấm Esc.';
+export const CANCELLED_NOTE = 'Đã huỷ bản ghi, chưa gửi gì cả.';
 export const RECOGNISING_LABEL = 'Đang nhận dạng giọng nói…';

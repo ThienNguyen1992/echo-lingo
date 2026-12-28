@@ -1,5 +1,7 @@
-/** Maximum characters forwarded in `/pronunciation?text=…` so URLs stay safe and bounded (FB-24). */
-export const MAX_PRACTICE_TEXT_LENGTH = 300;
+import { CUSTOM_SENTENCE_MAX_LENGTH } from '@echo-lingo/contracts';
+
+/** Maximum characters forwarded in `/pronunciation?text=…`: a longer sentence cannot be scored (FB-24). */
+export const MAX_PRACTICE_TEXT_LENGTH = CUSTOM_SENTENCE_MAX_LENGTH;
 
 function normalizeSentence(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ');

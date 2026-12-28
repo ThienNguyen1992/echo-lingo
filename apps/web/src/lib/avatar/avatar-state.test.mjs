@@ -1,13 +1,8 @@
-// T026 (feature 009, US3): kiểm tra avatarStateOf, happyOf và đếm lỗi lượt gần nhất.
+// T026 (feature 009, US3): kiểm tra avatarStateOf và biểu cảm theo câu đang nói.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import {
-  AVATAR_STATE_LABELS,
-  avatarStateOf,
-  happyOf,
-  lastTurnCorrectionCount,
-} from './avatar-state.ts';
+import { AVATAR_STATE_LABELS, avatarStateOf, moodOf } from './avatar-state.ts';
 
 describe('avatarStateOf', () => {
   it('trả về listening khi đang ghi âm, kể cả khi ngắt lời lúc bạn AI đang nói', () => {
@@ -38,36 +33,35 @@ describe('avatarStateOf', () => {
   });
 });
 
-describe('happyOf', () => {
-  it('vui ở bước nhận xét và kết thúc bất kể có thẻ sửa lỗi hay không', () => {
-    assert.equal(happyOf({ stage: 'feedback', correctionCardsInLastTurn: 2 }), true);
-    assert.equal(happyOf({ stage: 'closing', correctionCardsInLastTurn: null }), true);
-  });
-
-  it('vui khi lượt gần nhất không có thẻ sửa lỗi nào', () => {
-    assert.equal(happyOf({ stage: 'main', correctionCardsInLastTurn: 0 }), true);
-    assert.equal(happyOf({ stage: null, correctionCardsInLastTurn: 0 }), true);
-  });
-
-  it('không vui khi có lỗi hoặc người học chưa nói lượt nào ở bước thường', () => {
-    assert.equal(happyOf({ stage: 'main', correctionCardsInLastTurn: 1 }), false);
-    assert.equal(happyOf({ stage: 'greeting', correctionCardsInLastTurn: null }), false);
-    assert.equal(happyOf({ stage: null, correctionCardsInLastTurn: undefined }), false);
-  });
-});
-
-describe('lastTurnCorrectionCount', () => {
-  it('trả về null khi chưa có tin nhắn của người học và đếm số thẻ ở lượt cuối', () => {
-    assert.equal(lastTurnCorrectionCount([{ author: 'partner' }]), null);
-    assert.equal(
-      lastTurnCorrectionCount([
-        { author: 'partner' },
-        { author: 'learner', corrections: [{ id: '1' }] },
-        { author: 'partner' },
-        { author: 'learner', corrections: [] },
-        { author: 'partner' },
-      ]),
-      0,
-    );
-  });
+describe('moodOf', () => {
+  const cases = {
+    happy: [
+      'Nice to meet you!',
+      'Wow, that’s great!',
+      'Congratulations on your new job!',
+      "I'm so glad you told me that.",
+      'Perfect!',
+    ],
+    sad: [
+      "I'm so sorry to hear that.",
+      'Oh no, what happened?',
+      'That must be really hard for you.',
+      'I’m really sorry about your grandmother, but it is great that you visited her.',
+    ],
+    neutral: [
+      undefined,
+      '',
+      'What did you do yesterday?',
+      "Sorry, I didn't catch that.",
+      "That's not great.",
+      "It isn't exciting at all.",
+      'We use the present perfect here.',
+      'That is not hard to learn.',
+    ],
+  };
+  for (const [mood, sentences] of Object.entries(cases)) {
+    for (const sentence of sentences) {
+      it(`${mood}: ${sentence}`, () => assert.equal(moodOf(sentence), mood));
+    }
+  }
 });

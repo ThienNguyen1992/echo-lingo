@@ -5,9 +5,8 @@ import type { LearningGoal, SpeechRate } from '@echo-lingo/contracts';
 import { useState } from 'react';
 
 import { FormField } from '@/components/auth/form-field';
-import { ServerError } from '@/components/auth/form-parts';
 import { GoalChoice, LevelChoice, card } from '@/components/onboarding/choices';
-import { SaveRow } from '@/components/settings/save-row';
+import { type Notice, SaveRow } from '@/components/settings/save-row';
 import { VoicePicker } from '@/components/settings/voice-picker';
 import { ApiError, apiPatch } from '@/lib/api-client';
 import { authErrorMessage } from '@/lib/auth/messages';
@@ -46,11 +45,11 @@ function issuesOf(error: unknown): { path: string }[] | null {
 function usePreferences(me: Me) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(me));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const update = (changes: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...changes }));
-    setState('idle');
+    setNotice(null);
   };
   const toggleGoal = (goal: LearningGoal) =>
     update({
@@ -61,26 +60,30 @@ function usePreferences(me: Me) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setServerError(null);
+    setNotice(null);
     const checked = UpdateProfileRequest.safeParse(changesOf(draft, draftOf(me)));
     if (!checked.success) {
       setErrors(fieldErrors(checked.error.issues.map((i) => ({ path: i.path.join('.') }))));
+      setNotice({ ok: false, text: 'Chưa lưu được. Hãy xem lại các ô đang báo lỗi.' });
       return;
     }
     setErrors({});
-    setState('saving');
+    setSaving(true);
     try {
       sessionUpdated({ user: await apiPatch('/api/users/me', checked.data, Me) });
-      setState('saved');
+      setNotice({ ok: true, text: 'Đã lưu.' });
     } catch (error) {
       const issues = issuesOf(error);
       if (issues) setErrors(fieldErrors(issues));
-      else setServerError(authErrorMessage(error));
-      setState('idle');
+      setNotice({
+        ok: false,
+        text: issues ? 'Chưa lưu được. Hãy xem lại các ô đang báo lỗi.' : authErrorMessage(error),
+      });
     }
+    setSaving(false);
   }
 
-  return { draft, errors, state, serverError, update, toggleGoal, submit };
+  return { draft, errors, saving, notice, setNotice, update, toggleGoal, submit };
 }
 
 /**
@@ -88,7 +91,8 @@ function usePreferences(me: Me) {
  * values are shown per field and nothing is saved; the saved profile is updated everywhere.
  */
 export function PreferencesForm({ me }: { me: Me }) {
-  const { draft, errors, state, serverError, update, toggleGoal, submit } = usePreferences(me);
+  const form = usePreferences(me);
+  const { draft, errors, update, toggleGoal, submit } = form;
 
   return (
     <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-8">
@@ -119,8 +123,13 @@ export function PreferencesForm({ me }: { me: Me }) {
         value={draft.saveRecordings}
         onChange={(saveRecordings) => update({ saveRecordings })}
       />
-      {serverError && <ServerError>{serverError}</ServerError>}
-      <SaveRow state={state} label="Lưu thay đổi" savedLabel="Đã lưu." primary />
+      <SaveRow
+        saving={form.saving}
+        label="Lưu thay đổi"
+        notice={form.notice}
+        setNotice={form.setNotice}
+        primary
+      />
     </form>
   );
 }

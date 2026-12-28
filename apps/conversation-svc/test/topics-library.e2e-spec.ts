@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
   ErrorResponse,
+  LearningPath,
   SessionDetail,
   Topic,
   TOPIC_PAGE_SIZE,
@@ -45,10 +46,41 @@ describe('library topics', () => {
     return topic.id;
   };
 
+  describe('GET /topics/path', () => {
+    const path = async () =>
+      LearningPath.parse(
+        (await http().get('/topics/path').set(USER_ID_HEADER, userId).expect(200)).body,
+      );
+
+    it('proposes topics for the goals, and counts one only once it is practised', async () => {
+      t.learners.goals = ['travel'];
+      const before = await path();
+      expect(before).toMatchObject({ level: 'B1', done: 0 });
+      const [first] = before.next;
+      if (!first) throw new Error('nothing proposed');
+      expect(first.category).toBe('travel');
+
+      const started = await http()
+        .post('/sessions')
+        .set(USER_ID_HEADER, userId)
+        .send({ mode: 'topic', topicId: first.id })
+        .expect(201);
+      expect((await path()).done).toBe(0);
+
+      const session = t.store.sessions.get(SessionDetail.parse(started.body).id);
+      Object.assign(session ?? {}, { status: 'ended', turnCount: 3 });
+      const after = await path();
+      expect(after).toMatchObject({ done: 1, total: before.total });
+      expect(after.next.map(({ id }) => id)).not.toContain(first.id);
+      t.store.sessions.delete(session?.id ?? '');
+    });
+  });
+
   describe('GET /topics', () => {
-    it('lists the 17 library topics by title with their cards', async () => {
+    it('lists the 71 library topics by title with their cards', async () => {
       const page = TopicPage.parse((await list().expect(200)).body);
-      expect(page).toMatchObject({ page: 1, pageSize: TOPIC_PAGE_SIZE, total: 17 });
+      expect(page).toMatchObject({ page: 1, pageSize: TOPIC_PAGE_SIZE, total: 71 });
+      expect(page.items).toHaveLength(TOPIC_PAGE_SIZE);
       const titles = page.items.map((item) => item.title);
       expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b)));
       expect(page.items.every((item) => item.kind === 'library')).toBe(true);
@@ -61,11 +93,12 @@ describe('library topics', () => {
       expect(b1.items.every((item) => item.level === 'B1')).toBe(true);
 
       const situations = TopicPage.parse((await list('?category=situations').expect(200)).body);
-      expect(situations.total).toBe(7);
+      expect(situations.total).toBe(13);
 
       const both = TopicPage.parse((await list('?level=B1&category=situations').expect(200)).body);
       expect(both.items.map((item) => item.title).sort()).toEqual([
         'Checking in at the airport',
+        'Opening a bank account',
         'Ordering food at a restaurant',
         'Shopping for clothes',
       ]);
@@ -77,13 +110,17 @@ describe('library topics', () => {
       expect(TopicPage.parse((await list('?q=zzzz').expect(200)).body).total).toBe(0);
     });
 
-    it('pages 24 at a time: page 2 of 17 topics is empty but keeps the total', async () => {
-      const page = TopicPage.parse((await list('?page=2').expect(200)).body);
-      expect(page).toMatchObject({ page: 2, total: 17, items: [] });
+    it('pages 24 at a time: page 3 has 23 topics and page 4 is empty', async () => {
+      const page3 = TopicPage.parse((await list('?page=3').expect(200)).body);
+      expect(page3).toMatchObject({ page: 3, total: 71 });
+      expect(page3.items).toHaveLength(23);
+
+      const page4 = TopicPage.parse((await list('?page=4').expect(200)).body);
+      expect(page4).toMatchObject({ page: 4, total: 71, items: [] });
     });
 
     it('never lists another learner’s own topic', async () => {
-      expect(t.store.topics.size).toBe(17);
+      expect(t.store.topics.size).toBe(71);
       t.store.topics.set('00000000-0000-4000-8000-000000000001', {
         ...anyTopic(),
         id: '00000000-0000-4000-8000-000000000001',
@@ -92,7 +129,7 @@ describe('library topics', () => {
         ownerId: randomUUID(),
         title: 'Secret own topic',
       });
-      expect(TopicPage.parse((await list().expect(200)).body).total).toBe(17);
+      expect(TopicPage.parse((await list().expect(200)).body).total).toBe(71);
       t.store.topics.delete('00000000-0000-4000-8000-000000000001');
     });
 

@@ -16,7 +16,6 @@
     "@hookform/resolvers": "^7.0.10",
     "@pixiv/three-vrm": "^3.6.1",
     "@tanstack/react-query": "^5.108.4",
-    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.87.0",
     "next": "^16.5.0",

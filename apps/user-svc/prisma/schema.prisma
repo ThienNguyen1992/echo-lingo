@@ -61,6 +61,7 @@ model User {
   identities    AuthIdentity[]
   progressDays   ProgressDaily[]
   groupScores    PronunciationGroupScore[]
+  soundStats     PronunciationSoundStat[]
   sessionWeights SessionProgressWeight[]
   reviewCards    ReviewCard[]
 
@@ -184,6 +185,20 @@ model PronunciationGroupScore {
 
   @@id([userId, category])
   @@map("pronunciation_group_scores")
+}
+
+/// feature 008 FR-017 (amended 2026-12-26): the latest outcomes of one sound, oldest first, at most
+/// 20: "=" said right, "" left out, otherwise the sound heard. No word, sentence or audio.
+model PronunciationSoundStat {
+  userId    String   @map("user_id") @db.Uuid
+  phone     String
+  recent    String[]
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, phone])
+  @@map("pronunciation_sound_stats")
 }
 
 /// feature 011 data-model.md: spaced-review flashcard owned by user-svc (FSRS state + soft delete).

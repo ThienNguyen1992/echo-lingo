@@ -44,6 +44,14 @@ describe('selectForLevel', () => {
     expect(ids(selectForLevel(mixed, 'A1'))).toEqual(['b', 'a']);
   });
 
+  it('puts clips under a minute last, and still uses them when nothing else exists', () => {
+    const clips = [make('clip19', 19), make('clip59', 59)];
+    expect(
+      ids(selectForLevel([...clips, make('min1', 60, false), make('mid08', 480)], 'A2')),
+    ).toEqual(['min1', 'mid08', 'clip19']);
+    expect(ids(selectForLevel(clips, 'A2'))).toEqual(['clip19', 'clip59']);
+  });
+
   it('returns at most three and never a video over 20 minutes', () => {
     const many = [make('x1', 60), make('x2', 70), make('x3', 80), make('x4', 90)];
     expect(selectForLevel(many, 'B1')).toHaveLength(3);

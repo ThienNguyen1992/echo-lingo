@@ -1,0 +1,51 @@
+{
+  "slug": "opening-a-bank-account",
+  "title": "Opening a bank account",
+  "summaryVi": "Làm thủ tục mở tài khoản ngân hàng mới và hỏi về phí cũng như thẻ thanh toán.",
+  "category": "situations",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a helpful personal banking adviser at City Trust Bank",
+    "learnerRole": "an international student opening your first local bank account",
+    "setting": "An adviser's desk inside a quiet bank branch on a weekday morning.",
+    "goals": [
+      "Explain what kind of account you need and show your documents",
+      "Ask about monthly fees and international transfers",
+      "Confirm how and when you will receive your debit card"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "savings account",
+      "forms": []
+    },
+    {
+      "text": "debit card",
+      "forms": []
+    },
+    {
+      "text": "deposit",
+      "forms": []
+    },
+    {
+      "text": "fee",
+      "forms": []
+    },
+    {
+      "text": "transfer",
+      "forms": []
+    },
+    {
+      "text": "document",
+      "forms": []
+    },
+    {
+      "text": "branch",
+      "forms": []
+    },
+    {
+      "text": "sign",
+      "forms": []
+    }
+  ]
+}

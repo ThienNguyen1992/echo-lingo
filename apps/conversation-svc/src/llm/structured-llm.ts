@@ -12,7 +12,8 @@ export interface StructuredRequest {
    * `correction_analysis`: list the mistakes of one learner message (feature 012);
    * `report_analysis`: write the post-session feedback summary, corrections and vocabulary (feature 010);
    * `report_practice`: write the listening and speak-again exercises and judge topic goals (feature 010);
-   * `memory_facts`: find lasting facts about the learner in what they said (feature 016).
+   * `memory_facts`: find lasting facts about the learner in what they said (feature 016);
+   * `reply_hint`: help a learner who does not know how to answer.
    */
   purpose:
     | 'topic_draft'
@@ -20,13 +21,16 @@ export interface StructuredRequest {
     | 'correction_analysis'
     | 'report_analysis'
     | 'report_practice'
-    | 'memory_facts';
+    | 'memory_facts'
+    | 'reply_hint';
   /** The rules for the model, built from a prompt file. */
   systemInstruction: string;
   /** The data to work on (the learner's text is quoted inside it, never used as instructions). */
   input: string;
   /** JSON Schema the answer must follow (from the zod schema, `z.toJSONSchema`). */
   jsonSchema: Record<string, unknown>;
+  /** Time for all attempts together when nobody is waiting on screen; unset = the usual limit. */
+  budgetMs?: number;
 }
 
 /**

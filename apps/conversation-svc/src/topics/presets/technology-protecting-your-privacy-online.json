@@ -1,0 +1,51 @@
+{
+  "slug": "protecting-your-privacy-online",
+  "title": "Protecting your privacy online",
+  "summaryVi": "Thảo luận cách nhận diện lừa đảo trực tuyến và bảo vệ dữ liệu cá nhân.",
+  "category": "technology",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a cybersecurity club mentor hosting an informal campus workshop",
+    "learnerRole": "a participant who received a suspicious verification message this morning",
+    "setting": "A small seminar room right after a short talk on digital safety.",
+    "goals": [
+      "Describe the suspicious message and how you spotted warning signs",
+      "Discuss trade-offs between convenience and strict app permissions",
+      "Ask for practical habits to secure important accounts against data leaks"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "scam",
+      "forms": []
+    },
+    {
+      "text": "personal data",
+      "forms": []
+    },
+    {
+      "text": "permission",
+      "forms": []
+    },
+    {
+      "text": "suspicious",
+      "forms": []
+    },
+    {
+      "text": "two-factor",
+      "forms": []
+    },
+    {
+      "text": "settings",
+      "forms": []
+    },
+    {
+      "text": "privacy",
+      "forms": []
+    },
+    {
+      "text": "protect",
+      "forms": []
+    }
+  ]
+}

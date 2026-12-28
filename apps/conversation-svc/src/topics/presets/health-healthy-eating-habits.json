@@ -1,0 +1,51 @@
+{
+  "slug": "healthy-eating-habits",
+  "title": "Healthy eating habits",
+  "summaryVi": "Chia sẻ cách ăn uống cân bằng và giảm đồ ăn nhanh trong tuần bận rộn.",
+  "category": "health",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a coworker who brings home-cooked lunch boxes to the office",
+    "learnerRole": "a colleague trying to cut down on sugary snacks and takeaway meals",
+    "setting": "A sunny office break room during lunch on Tuesday.",
+    "goals": [
+      "Describe what you usually eat on busy workdays",
+      "Ask for simple tips on preparing balanced meals at home",
+      "Choose one realistic habit you want to try this week"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "balanced diet",
+      "forms": []
+    },
+    {
+      "text": "vegetable",
+      "forms": []
+    },
+    {
+      "text": "snack",
+      "forms": []
+    },
+    {
+      "text": "homemade",
+      "forms": []
+    },
+    {
+      "text": "energy",
+      "forms": []
+    },
+    {
+      "text": "habit",
+      "forms": []
+    },
+    {
+      "text": "cut down",
+      "forms": []
+    },
+    {
+      "text": "eat",
+      "forms": ["ate", "eaten"]
+    }
+  ]
+}

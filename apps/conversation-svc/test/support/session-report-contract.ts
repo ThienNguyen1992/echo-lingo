@@ -59,25 +59,16 @@ export function sessionReportContract(setup: () => SessionReportTestHarness): vo
 
 /** Pending, finished and short reports are stored and read back as written. */
 function storageCases(setup: () => SessionReportTestHarness): void {
-  it('creates a pending row idempotently without overwriting a finished report', async () => {
+  it('keeps one row per session when a pending report is finished', async () => {
     const { repository, session } = setup();
     const { sessionId, userId } = await session();
 
-    const first = await repository.createPending(sessionId);
-    expect(first).toMatchObject({
-      status: 'pending',
-      summary: '',
-      corrections: [],
-      vocabulary: [],
-      wordsPerMinute: null,
-      avgPronunciationScore: null,
-    });
-    expect((await repository.createPending(sessionId)).id).toBe(first.id);
+    const first = await repository.upsert(readyReport(sessionId, { status: 'pending' }));
+    expect(first.status).toBe('pending');
 
     const updated = await repository.upsert(readyReport(sessionId));
     expect(updated.id).toBe(first.id);
     expect(updated.status).toBe('ready');
-    expect((await repository.createPending(sessionId)).status).toBe('ready');
     expect((await repository.findBySession(userId, sessionId))?.corrections).toHaveLength(1);
   });
 
@@ -277,7 +268,7 @@ function retryCases(setup: () => SessionReportTestHarness): void {
     expect(await repository.requestRetry(userId, sessionId, anEvent)).toEqual({
       outcome: 'missing',
     });
-    await repository.createPending(sessionId);
+    await repository.upsert(readyReport(sessionId, { status: 'pending' }));
     expect(await repository.requestRetry(userId, sessionId, anEvent)).toEqual({
       outcome: 'not_unavailable',
     });

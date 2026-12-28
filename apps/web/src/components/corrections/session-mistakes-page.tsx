@@ -9,10 +9,10 @@ export function SessionMistakesPage({ sessionId }: { sessionId: string }) {
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-8 py-10">
       <nav aria-label="Điều hướng" className="flex flex-wrap items-center gap-4 text-sm">
-        <Link href="/history" className="underline underline-offset-2">
+        <Link href="/history" className="underline">
           ← Lịch sử
         </Link>
-        <Link href={`/talk/${sessionId}`} className="underline underline-offset-2">
+        <Link href={`/talk/${sessionId}`} className="underline">
           Xem lại cuộc trò chuyện
         </Link>
       </nav>

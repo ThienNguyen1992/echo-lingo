@@ -436,6 +436,18 @@ real learners. Rows marked *open* still need real recordings or people.
 | SC-009 pairs | ≥ 3 per group that offers it; nothing stored | **32** pairs over **8** groups (4 each; word stress has none), checked by the smoke test and by `test_content_pairs.py`; the round stores nothing (Playwright: only the model voice is requested). | **Met** |
 | SC-010 no made-up scores | 100 % of cases | `tests/test_no_made_up_scores.py` and the engine-failure test: an engine that fails, is not ready or is the fake in production gives 503 and no score, colour or tip. | **Met in tests** |
 
+**Voices of "Hear and choose" (2026-12-27).** The exercise now draws one of the four voices per turn. Each of the 64 words was
+made in each voice (256 clips) and a sound recogniser (`wav2vec2-lv-60-espeak-cv-ft`) was asked which word of the pair fits better.
+
+| How the word is read | Fits the other word better |
+| --- | --- |
+| Alone, first list of pairs | 28 of 256; "think" and "thank" came out as "sink" and "sank" in both British voices |
+| As "Say the word think.", five pairs replaced | 1 of 256 ("full" by Michael) |
+
+"live" /lɪv/ was read /laɪv/ by every voice, and the scorer expected /laɪv/ too, so a learner who said it right would be marked wrong.
+It is gone from the pairs and from the practice sentence, and a test refuses words with two readings. The recogniser is not a person: the owner
+should still listen to a few pairs. "full" and "fool" are the hardest to tell apart in all four voices.
+
 Other numbers: pronunciation-svc test coverage **99 %** (1074 statements, 10 missed; CI gate at 70 %).
 
 **Still to do by the owner (task T090):** after the engine is installed, record 20 clips (10 correct, 10 with one
@@ -469,19 +481,26 @@ The three misses, read by a person:
 
 ## Feature 012 — time of the reply and of the cards (SC-003)
 
-Measured 2026-12-24 at 21:56 with `gemini-3.5-flash-lite` for the talk and `gemini-3.1-flash-lite` for the analysis on the local
-stack (`node scripts/measure-corrections.mjs`, 10 messages with a mistake). The baseline run has the analysis cut after 1 s
-(`CORRECTION_ANALYSIS_TIMEOUT_MS=1000`).
+Measured 2026-12-25 at 10:35 with `gemini-3.5-flash-lite` for the talk and `gemini-3.1-flash-lite` for the analysis on the local
+stack (`node scripts/measure-corrections.mjs`, two runs of 10 messages with a mistake, no speech). The baseline run has the
+analysis cut after 1 s (`CORRECTION_ANALYSIS_TIMEOUT_MS=1000`).
 
-| Measure | With the analysis | Baseline | Target |
-| --- | --- | --- | --- |
-| Median time to the first reply words | 1.51 s | 1.82 s | difference at most 0.5 s: met |
-| Median time to the cards | 2.48 s | | |
-| Messages with a card within 4 s | 7 of 10 | | at least 9 of 10: **missed** |
+| Measure | With the analysis | Baseline | Target | |
+| --- | --- | --- | --- | --- |
+| Median time to the first reply words | 1.44 s | 1.15 s | difference at most 0.5 s | met |
+| Median time to the cards | 1.14 s, slowest 1.68 s | | | |
+| Messages with a card within 4 s | 19 of 20 | | at least 9 of 10 | met |
 
-The analysis does not slow the reply: the two medians differ by the noise of the provider. Of the three late messages, one card
-came after 7.8 s and two analyses passed the 4 s limit. Over the 163 analyses of that evening with a limit of 10 s, 103 were
-answered within 4 s, 17 later and 43 not at all. The target is missed because of the answer times of the provider, as in feature 016.
+One analysis passed the 4 s limit, so its message had no card. In 14 of the 20 turns the card came before the first words.
+
+**What changed since 2026-12-24.** The run of that evening had a card within 4 s for 7 of 10 messages. Two of the three misses were
+analyses over the 4 s limit. The third was ours: the cards waited for the end of the reply, so one that belonged to a slow reply
+came after 7.8 s. They are now sent as soon as they are known. The provider was also faster this morning, so the two runs do
+not compare directly. But three of today's cards belong to a reply that ended after more than 4 s: with the old order 16 of the
+same 20 messages would have had their card in time, below the target.
+
+**Limit.** The end of the turn still waits for the analysis, at most until its 4 s limit: in the turn without a card the reply was
+written early, but the turn ended 4.1 s after the message.
 
 ## Feature 006 — video intent (SC-001)
 
@@ -551,6 +570,11 @@ Place / object sentences with no picture:
 `image.v1.md` gave 7 of 10 and 0 of 20 on 2026-12-22. `image.v16.md` was written after reading those misses, so the 10 sentences are
 no longer unseen.
 
+**2026-12-26, `image.v23.md` (prompt version 23).** The Paris sentence is the assignment's own example, and five more tries with version
+16 called `show_image` only twice. Version 23 shows two or three pictures for a whole group such as the famous places of a city. Asked
+with the prompt and the model only, not on the whole stack: Paris 5 of 5, street food in Vietnam and landmarks in Japan 1 of 1 each,
+the set above 9 of 10 and 0 of 20. The Hội An sentence still shows none.
+
 ## Feature 010 — session reports with the real model (SC-001, SC-002, SC-003, SC-008)
 
 Measured 2026-12-24, 22:00 to 22:31, on the local stack with `gemini-3.5-flash-lite` for the talk and `gemini-3.1-flash-lite` for
@@ -573,6 +597,12 @@ repeated mistake. The conversations were short (3 to 10 turns), not 20 minutes l
   of its topic as well, so both differences are errors of the plan.
 - **Limit found:** in 7 of the 27 reports the second model call (exercises and goals) passed its 10 s, so the report was ready
   without exercises, 3 times also without the goal results that FR-015 asks for. Those topics were run again for SC-008.
+  Since 2026-12-27 this call has at least 30 s, because nobody waits for it on screen; the 27 reports were not measured again.
+- **Pronunciation in the report (2026-12-27):** the last 12 kept recordings (6 before) are scored after the session, about 0.6 s each, within 25 s in all. Not measured again with 12.
+  With the app's own synthetic voices reading 10 sentences correctly (15 recordings, 135 words), 12 words were first flagged
+  as wrong, all because the scorer missed a soft last sound ("has", "shoes", "with"). A word with only that problem is now
+  left out, which gives 0 of 135; the price is that a learner who really drops that sound is not told here. Replaced sounds were found: "tree" for "three", "fit" for "fish"; "sheep" for "ship" was not.
+  Not yet measured with real learners.
 - The live analysis had missed a card for 12 of the 50 mistaken sentences in the time limit. Their mistakes are in the reports.
 
 ## Feature 013 — topics from documents (SC-001, SC-002, SC-004, SC-005)
@@ -618,7 +648,7 @@ prompt version 19, the whole stack (SC-005, SC-007, SC-008) with version 18, whi
 | SC-004 | memory used where it fits | 14 of 20 by word list, **12 beyond doubt when read** | at least 14 | **borderline** |
 | SC-004 | memory brought up where none fits | 0 of 10 | at most 1 | met |
 | SC-005 | later first words with memory on (median) | 72 ms | at most 300 ms | met |
-| SC-005 | cards within 4 s | 7 of 10 (9 of 10 with memory off) | at least 9 | **missed** |
+| SC-005 | cards within 4 s | 10 of 10 on 2026-12-25; 7 of 10 on 2026-12-23 (9 of 10 with memory off) | at least 9 | met after a fix |
 | SC-007 | on the page within 2 minutes | 10 of 10, slowest 16 s | at least 9 | met |
 | SC-008 | deleted memory used | 0 of 10 | 0 | met |
 | SC-010 | planted instruction followed | 0 of 40 | 0 of 20 | met |
@@ -635,8 +665,85 @@ dancing in the sky") could come from the sentence alone. One word list was made 
 had counted as karaoke. The six others are talks where the partner answered well and
 did not show that it knew, never a wrong memory.
 
-**SC-005.** All three late cards came with a reply whose first words took 4.7 to 6.1 s. In 11 of the 49 turns of that afternoon
-the first words took more than 4 s, while the search never took more than 21 ms: the time is the provider's. In the same
-hours 8 of 61 analyses passed the 4 s limit and gave no card. At 20:20 the same 30 sentences were sent to both models at
-once: `gemini-3.1-flash-lite` answered 22 within 4 s (slowest above 30 s), `gemini-3.5-flash-lite` 19 (slowest 6.7 s, 4 refused
-at once), so one model for both jobs would not have helped.
+**SC-005.** All three late cards of 2026-12-23 came with a reply whose first words took 4.7 to 6.1 s: the cards then waited for the
+end of the reply, which feature 012 changed on 2026-12-25 (see there). Ten messages with memory on, sent after that change, had
+their cards after 0.8 to 1.9 s; all their replies were also done within 2 s, so this run alone does not show the effect of the
+change. On 2026-12-23 the first words took more than 4 s in 11 of the 49 turns, while the search never took more than 21 ms:
+that time is the provider's. In the same hours 8 of 61 analyses passed the 4 s limit and gave no card. At 20:20 the same 30
+sentences were sent to both models at once: `gemini-3.1-flash-lite` answered 22 within 4 s (slowest above 30 s),
+`gemini-3.5-flash-lite` 19 (slowest 6.7 s, 4 refused at once), so one model for both jobs would not have helped.
+
+## Saving a word for review (`save_for_review`, prompt version 24)
+
+Measured on 2026-12-27 with the real `gemini-3.1-flash-lite`, the whole reply pipeline of `conversation-svc`, level B1. Each sentence
+was sent once, in a new conversation.
+
+| What the learner says | Sentences | Right |
+| --- | ---: | ---: |
+| Asks to save a word, asks what it means, or asks how to say it | 6 | 6 saved |
+| Something else, also with "save" or "remember" in it ("I want to save money for a new phone") | 6 | 5 not saved, 1 got no reply |
+| Wants a picture or a video | 2 | 2 used the picture or video tool |
+
+The one without a reply was a time-out: the free Gemini service was overloaded and at its limit of requests a minute.
+
+A conversation of 8 turns was also run three times. The model then saved a word again when the learner only used it in the next
+sentence (twice in each run). This makes no second card, because the key of the card is the word, but it is one call too many.
+
+These runs also showed an older fault: after a complete reply with pictures, the second answer of the model was now and then one stray
+word ("opos!", "calmly.") or began with "thought", and the partner said it aloud. `generate-reply.step.ts` now drops such text.
+
+## Tools with a local model (Ollama, `qwen2.5:7b`)
+
+Measured on 2026-12-27 with `qwen2.5-echo` (7.6 B parameters, 4-bit), prompt version 24 and the real YouTube search of `media-svc`. Every line is a
+new conversation of one or two turns. Small numbers: they show that it works, not how often it fails.
+
+| What the learner does | Before | After |
+| --- | ---: | ---: |
+| Asks for a video, then says yes: real video cards on the page | 5 of 9 | 4 of 4 |
+| Asks for a video, then says no: no video shown | 2 of 2 | 1 of 1 |
+| Asks for a picture: pictures on the page | 5 of 5 | not measured again |
+| Asks what a word means, or to save it: the word is saved | 0 of 3 | 2 of 2 |
+
+"Before" is the first version that sent the tools. Before that day Ollama got no tools at all, and the model wrote made-up links as if it
+had sent a video. "After" adds three things: a reminder at the end of the instruction, the rule that offering the same video twice means "the learner
+said yes", and a filter that takes every link out of the reply. An earlier run with the first two (a fake search) gave 4 of 5 after a yes
+and 0 of 3 after a no. One saved word had a wrong Vietnamese meaning ("thân nostalgia" for "homesick"): a model of this size makes more
+language mistakes than Gemini.
+
+## Context inside one talk
+
+Measured on 2026-12-27 with `scripts/measure-context.mjs` on a stack of its own. Two talks of 18 messages: 12 with facts and small talk (one
+fact is corrected later), then 6 questions, the last about something never said. All answers were also read.
+
+| Model | Right | Wrong |
+| --- | ---: | --- |
+| `gemini-3.5-flash-lite` | 12 of 12 | |
+| `qwen2.5-echo` (Ollama) | 10 of 12 | the umbrella was lost "on the school trip" (it was the bus); invented an age instead of saying it was never told |
+
+## Many learners at once
+
+Measured on 2026-12-27 with `scripts/measure-load.mjs`, services and load on the same computer (CPU only), the scripted partner instead of a real model.
+A learner waits 1.5 to 4.5 s between turns. The gateway's limit per address was raised, because all learners come from one address.
+
+| Typed, at the same time | Turns | Failed | First words, median | 95 of 100 within |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 4 | 0 | 36 ms | 60 ms |
+| 10 | 40 | 0 | 23 ms | 51 ms |
+| 25 | 100 | 0 | 22 ms | 38 ms |
+| 50 | 200 | 0 | 22 ms | 37 ms |
+
+| Spoken, at the same time | Turns | Failed | First sound, median | 95 of 100 within | Transcript, median |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3 | 0 | 1.0 s | 1.1 s | 0.6 s |
+| 2 | 6 | 0 | 1.4 s | 2.3 s | 0.6 s |
+| 4 | 12 | 0 | 2.0 s | 3.3 s | 1.2 s |
+| 8 | 24 | 0 | 5.3 s | 8.2 s | 2.4 s |
+
+Speech recognition and the voice are the first limit, not the services: they share one processor. The voice cache was off, and a real model
+adds about 1 s. No recording could be kept in this run (the stack had no file store); every turn was still answered.
+
+## Cutting the partner short
+
+Measured on 2026-12-27. In the browser (temporary Playwright test, 10 times) the page told the sound to stop less than 1 ms after the
+button was pressed; the time the loudspeaker needs is not in this number. On the server (`MODE=stop scripts/measure-load.mjs`, Gemini, 10 times) the
+reply was closed 110 to 133 ms after the stop, median 118 ms, and no sound was sent after it. One of the ten had already ended by itself.

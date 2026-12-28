@@ -22,6 +22,7 @@ const profile = (saveRecordings: boolean): LearnerProfile => ({
   saveRecordings,
   correctionMode: 'balanced',
   memoryEnabled: false,
+  goals: [],
 });
 
 function setup() {

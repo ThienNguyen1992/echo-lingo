@@ -29,7 +29,7 @@ export function CorrectionCard({ card, sessionId }: { card: Correction; sessionI
       data-category={card.category}
       data-dismissed={dismissed}
       className={cn(
-        'w-full max-w-[85%] rounded-xl border bg-card p-3 text-sm shadow-sm',
+        'rise-in w-full max-w-[85%] rounded-xl border bg-card p-3 text-sm shadow-sm',
         dismissed && 'opacity-60',
       )}
     >
@@ -44,15 +44,17 @@ export function CorrectionCard({ card, sessionId }: { card: Correction; sessionI
         ))}
       </dl>
       <EarlierMistake earlier={card.earlier} />
-      <SayAgain card={card} />
-      {sessionId && (
-        <DismissControl
-          sessionId={sessionId}
-          mistakeId={card.id}
-          dismissed={dismissed}
-          onDismissed={() => setDismissed(true)}
-        />
-      )}
+      <div className="flex flex-wrap items-start gap-x-2">
+        <SayAgain card={card} />
+        {sessionId && (
+          <DismissControl
+            sessionId={sessionId}
+            mistakeId={card.id}
+            dismissed={dismissed}
+            onDismissed={() => setDismissed(true)}
+          />
+        )}
+      </div>
     </aside>
   );
 }

@@ -102,7 +102,7 @@ export const MistakeList = z.object({
 });
 export type MistakeList = z.infer<typeof MistakeList>;
 
-/** Turn stream event `corrections`: the cards of this turn, before `done`. */
+/** Turn stream event `corrections`: the cards of this turn, as soon as they are known and before `done`. */
 export const CorrectionsEvent = z.object({
   messageId: Uuid,
   cards: z.array(Correction).min(1).max(MAX_CARDS_ACCURACY_FIRST),

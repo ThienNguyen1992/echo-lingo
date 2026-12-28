@@ -1,14 +1,16 @@
 import Link from 'next/link';
 
+import { MascotNote } from '@/components/mascot';
 import { WEAKNESS_COPY, neededText } from '@/lib/weakness/copy';
 
 /** The empty state: never an empty list without words (FR-009, US1 scenario 5). */
 export function WeaknessEmpty({ needed }: { needed: number }) {
   const notEnough = needed > 0;
   return (
-    <div
+    <MascotNote
+      mood={notEnough ? 'hello' : 'happy'}
       data-testid="weakness-empty"
-      className="flex flex-col gap-3 rounded-2xl border border-dashed bg-card p-6 text-sm"
+      className="text-sm"
     >
       <p className="font-medium">
         {notEnough ? WEAKNESS_COPY.emptyTitle : WEAKNESS_COPY.noWeaknessTitle}
@@ -24,6 +26,6 @@ export function WeaknessEmpty({ needed }: { needed: number }) {
       >
         {WEAKNESS_COPY.emptyCta}
       </Link>
-    </div>
+    </MascotNote>
   );
 }

@@ -80,7 +80,7 @@ def create_app(
             settings=settings,
             warm_up=warm_up,
             stt=stt_engine,
-            tts=CachingTts(tts_engine, settings.TTS_CACHE_ENTRIES),
+            tts=CachingTts(tts_engine, settings.TTS_CACHE_ENTRIES, settings.TTS_TIMEOUT_SEC),
             embedder=text_engine,
         )
         warm_up.mark_ready()

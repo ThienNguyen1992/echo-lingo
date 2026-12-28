@@ -39,6 +39,25 @@ function buildSharedPackages() {
   }
 }
 
+/** Database, Redis, RabbitMQ and MinIO run in WSL on Windows; without them the APIs never come up. */
+function startInfra() {
+  if (!IS_WIN) return;
+  const res = spawnSync(process.execPath, ['scripts/infra.mjs', 'up'], {
+    cwd: ROOT_DIR,
+    stdio: 'inherit',
+  });
+  if (res.status !== 0) {
+    console.warn('The infrastructure in WSL did not start; starting the apps anyway.');
+  }
+}
+
+/** WSL shuts down, and the infrastructure with it, when no session is open: hold one. */
+function wslKeepAlive() {
+  if (!IS_WIN) return [];
+  const distro = process.env.WSL_DISTRO ?? 'Ubuntu';
+  return [{ name: 'wsl', cmd: 'wsl', args: ['-d', distro, '-e', 'sleep', 'infinity'] }];
+}
+
 function getServices() {
   const uvicorn = resolveUvicorn();
   const nodeApps = ['web', 'api-gateway', 'user-svc', 'conversation-svc', 'media-svc'];
@@ -85,6 +104,7 @@ function getServices() {
         '--no-access-log',
       ],
     },
+    ...wslKeepAlive(),
   ];
 }
 
@@ -115,6 +135,7 @@ function loadLocalEnv() {
 function main() {
   loadLocalEnv();
   buildSharedPackages();
+  startInfra();
 
   const children = [];
   let shuttingDown = false;

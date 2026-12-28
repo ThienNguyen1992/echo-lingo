@@ -9,6 +9,7 @@ import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
 import { ToolsModule } from '../tools/tools.module';
 import { TargetWordMatcher } from '../vocabulary/target-word-matcher';
+import { WeaknessesModule } from '../weaknesses/weaknesses.module';
 
 import { ActiveTurns } from './active-turns';
 import { AudioTurnsController } from './audio-turns.controller';
@@ -21,6 +22,7 @@ import { ValidateHostTurnStep } from './host/validate-host-turn.step';
 import { ImageTurnsController } from './image-turns.controller';
 import { AcceptUploadStep } from './steps/accept-upload.step';
 import { AutoEndStep } from './steps/auto-end.step';
+import { AwaitCorrectionsStep } from './steps/await-corrections.step';
 import { DeliverCorrectionsStep } from './steps/deliver-corrections.step';
 import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
@@ -29,6 +31,7 @@ import { McStageStep } from './steps/mc-stage.step';
 import { PersistLearnerMessageStep } from './steps/persist-learner-message.step';
 import { PersistPartnerMessageStep } from './steps/persist-partner-message.step';
 import { RecallMemoriesStep } from './steps/recall-memories.step';
+import { RecallReviewWordsStep } from './steps/recall-review-words.step';
 import { ResolveCorrectionModeStep } from './steps/resolve-correction-mode.step';
 import { StartAnalysisStep } from './steps/start-analysis.step';
 import { StoreRecordingStep } from './steps/store-recording.step';
@@ -55,12 +58,14 @@ const STEPS = [
   PersistLearnerMessageStep,
   ResolveCorrectionModeStep,
   StartAnalysisStep,
+  DeliverCorrectionsStep,
   RecallMemoriesStep,
   TrackTargetWordsStep,
   McStageStep,
+  RecallReviewWordsStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
-  DeliverCorrectionsStep,
+  AwaitCorrectionsStep,
   McProgressStep,
   PersistPartnerMessageStep,
   AutoEndStep,
@@ -73,13 +78,15 @@ const AUDIO_STEPS = [
   PersistLearnerMessageStep,
   ResolveCorrectionModeStep,
   StartAnalysisStep,
+  DeliverCorrectionsStep,
   RecallMemoriesStep,
   TrackTargetWordsStep,
   StoreRecordingStep,
   McStageStep,
+  RecallReviewWordsStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
-  DeliverCorrectionsStep,
+  AwaitCorrectionsStep,
   McProgressStep,
   PersistPartnerMessageStep,
   AutoEndStep,
@@ -117,7 +124,15 @@ const HOST_TURN = [
 ];
 
 @Module({
-  imports: [SessionsModule, CorrectionsModule, ToolsModule, ImagesModule, McModule, MemoryModule],
+  imports: [
+    SessionsModule,
+    CorrectionsModule,
+    ToolsModule,
+    ImagesModule,
+    McModule,
+    MemoryModule,
+    WeaknessesModule,
+  ],
   controllers: [
     TurnsController,
     AudioTurnsController,

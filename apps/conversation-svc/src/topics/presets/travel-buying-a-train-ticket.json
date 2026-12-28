@@ -1,0 +1,51 @@
+{
+  "slug": "buying-a-train-ticket",
+  "title": "Buying a train ticket",
+  "summaryVi": "Mua vé tàu tại nhà ga, hỏi giờ khởi hành và số sân ga.",
+  "category": "travel",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a ticket clerk at the central railway station",
+    "learnerRole": "a visitor travelling to a coastal town for the day",
+    "setting": "The ticket window of a busy train station at ten in the morning.",
+    "goals": [
+      "Ask for a return ticket and check the departure time",
+      "Choose a window seat in standard class",
+      "Find out which platform the train leaves from"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "platform",
+      "forms": []
+    },
+    {
+      "text": "return ticket",
+      "forms": []
+    },
+    {
+      "text": "seat",
+      "forms": []
+    },
+    {
+      "text": "timetable",
+      "forms": []
+    },
+    {
+      "text": "arrive",
+      "forms": []
+    },
+    {
+      "text": "change trains",
+      "forms": []
+    },
+    {
+      "text": "leave",
+      "forms": ["left"]
+    },
+    {
+      "text": "pay",
+      "forms": ["paid"]
+    }
+  ]
+}

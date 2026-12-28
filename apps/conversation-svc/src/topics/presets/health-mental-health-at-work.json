@@ -1,0 +1,51 @@
+{
+  "slug": "mental-health-at-work",
+  "title": "Mental health at work",
+  "summaryVi": "Phân tích tình trạng kiệt sức nơi công sở và đề xuất chính sách làm việc bền vững.",
+  "category": "health",
+  "level": "C1",
+  "scenario": {
+    "partnerRole": "an operations director sceptical that lighter workloads can keep output high",
+    "learnerRole": "a team lead proposing practical changes after months of overtime",
+    "setting": "A quarterly review meeting in a quiet conference room.",
+    "goals": [
+      "Explain why chronic overtime erodes productivity and staff retention",
+      "Address concerns about missed targets with realistic workflow changes",
+      "Propose concrete boundaries around after-hours messaging and recovery time"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "burnout",
+      "forms": []
+    },
+    {
+      "text": "workload",
+      "forms": []
+    },
+    {
+      "text": "well-being",
+      "forms": []
+    },
+    {
+      "text": "retention",
+      "forms": []
+    },
+    {
+      "text": "productive",
+      "forms": []
+    },
+    {
+      "text": "overtime",
+      "forms": []
+    },
+    {
+      "text": "morale",
+      "forms": []
+    },
+    {
+      "text": "sustainable",
+      "forms": []
+    }
+  ]
+}

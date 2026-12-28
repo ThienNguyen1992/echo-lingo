@@ -1,13 +1,24 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { AudioLines, History, LibraryBig, MessagesSquare } from 'lucide-react';
+import {
+  AudioLines,
+  Clock,
+  Flame,
+  Gauge,
+  History,
+  LibraryBig,
+  MessagesSquare,
+  Mic,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { NextStepCard } from '@/components/dashboard/next-step-card';
 import { ProgressChart } from '@/components/dashboard/progress-chart';
 import { RecentSessions } from '@/components/dashboard/recent-sessions';
 import { WeaknessCard } from '@/components/dashboard/weakness-card';
+import { Mascot } from '@/components/mascot';
 import { DueCard } from '@/components/review/due-card';
 import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth/auth-provider';
@@ -56,12 +67,17 @@ export function DashboardView() {
 
   return (
     <section className="mx-auto flex max-w-5xl flex-col gap-8 py-8 sm:py-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Tổng quan</h1>
-        <p className="text-muted-foreground">
-          {name ? `Chào ${name}, ` : ''}hôm nay bạn muốn luyện gì?
-        </p>
+      <header className="rise-in flex items-center gap-5 rounded-3xl border bg-brand-soft p-6">
+        <Mascot mood="hello" className="w-24" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-3xl font-bold tracking-tight">Tổng quan</h1>
+          <p className="break-words text-brand-ink">
+            {name ? `Chào ${name}, ` : ''}hôm nay bạn muốn luyện gì?
+          </p>
+        </div>
       </header>
+
+      <NextStepCard />
 
       <DueCard />
 
@@ -71,7 +87,7 @@ export function DashboardView() {
 
       <RecentSessions />
 
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="rise-in-list grid gap-4 sm:grid-cols-2">
         {ACTIONS.map(({ href, icon: Icon, title, text }) => (
           <li key={href}>
             <Link
@@ -147,13 +163,19 @@ function ProgressBody({ data }: { data: LearnerProgress }) {
   const hasAttempts = data.series.some((entry) => entry.pronunciationAttempts > 0);
   const isEmpty = data.totalSessions === 0 && !hasAttempts;
   const kpis = [
-    { label: DASHBOARD_COPY.streakLabel, value: `${data.streak} ${DASHBOARD_COPY.streakUnit}` },
     {
+      icon: Flame,
+      label: DASHBOARD_COPY.streakLabel,
+      value: `${data.streak} ${DASHBOARD_COPY.streakUnit}`,
+    },
+    {
+      icon: Clock,
       label: DASHBOARD_COPY.minutesLabel,
       value: `${Math.round(data.totalMinutes * 10) / 10} ${DASHBOARD_COPY.minutesUnit}`,
       hint: `${data.totalSessions} ${DASHBOARD_COPY.sessionsSublabel}`,
     },
     {
+      icon: Gauge,
       label: DASHBOARD_COPY.wpmLabel,
       value:
         data.wpmAvg !== null
@@ -161,6 +183,7 @@ function ProgressBody({ data }: { data: LearnerProgress }) {
           : DASHBOARD_COPY.missingMetric,
     },
     {
+      icon: Mic,
       label: DASHBOARD_COPY.pronunciationLabel,
       value:
         data.pronunciationAvg !== null
@@ -171,12 +194,18 @@ function ProgressBody({ data }: { data: LearnerProgress }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <dl data-testid="dashboard-summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className="rounded-2xl border bg-card p-4">
-            <dt className="text-xs text-muted-foreground">{kpi.label}</dt>
-            <dd className="mt-1 text-xl font-bold">{kpi.value}</dd>
-            {kpi.hint && <p className="mt-0.5 text-xs text-muted-foreground">{kpi.hint}</p>}
+      <dl
+        data-testid="dashboard-summary"
+        className="rise-in-list grid grid-cols-2 gap-3 sm:grid-cols-4"
+      >
+        {kpis.map(({ icon: Icon, label, value, hint }) => (
+          <div key={label} className="rounded-2xl border bg-card p-4 shadow-sm">
+            <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Icon aria-hidden className="size-5 shrink-0 text-brand-ink" />
+              {label}
+            </dt>
+            <dd className="mt-2 text-xl font-bold">{value}</dd>
+            {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
           </div>
         ))}
       </dl>

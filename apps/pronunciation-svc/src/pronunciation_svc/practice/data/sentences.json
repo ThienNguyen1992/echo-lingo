@@ -30,7 +30,8 @@
         "focus": true
       }
     ],
-    "focus": ["t", "p", "k"]
+    "focus": ["t", "p", "k"],
+    "phones": ["p", "ʊ", "t", "ð", "ə", "ɹ", "ɛ", "d", "k", "æ", "p", "b", "æ", "k"]
   },
   {
     "id": "final-consonants-02",
@@ -68,7 +69,8 @@
         "focus": true
       }
     ],
-    "focus": ["t", "k", "ɡ"]
+    "focus": ["t", "k", "ɡ"],
+    "phones": ["h", "i", "l", "ʊ", "k", "t", "æ", "t", "ð", "ə", "b", "l", "æ", "k", "b", "æ", "ɡ"]
   },
   {
     "id": "final-consonants-03",
@@ -106,7 +108,27 @@
         "focus": true
       }
     ],
-    "focus": ["d", "k"]
+    "focus": ["d", "k"],
+    "phones": [
+      "w",
+      "i",
+      "n",
+      "i",
+      "d",
+      "f",
+      "u",
+      "d",
+      "ə",
+      "n",
+      "d",
+      "s",
+      "ʌ",
+      "m",
+      "m",
+      "ɪ",
+      "l",
+      "k"
+    ]
   },
   {
     "id": "final-consonants-04",
@@ -139,7 +161,8 @@
         "focus": true
       }
     ],
-    "focus": ["s", "t"]
+    "focus": ["s", "t"],
+    "phones": ["ʃ", "i", "l", "ɑ", "s", "t", "h", "ɚ", "b", "ʌ", "s", "p", "æ", "s"]
   },
   {
     "id": "final-consonants-05",
@@ -172,7 +195,26 @@
         "focus": true
       }
     ],
-    "focus": ["z", "t", "kst"]
+    "focus": ["z", "t", "kst"],
+    "phones": [
+      "p",
+      "l",
+      "i",
+      "z",
+      "ɹ",
+      "aɪ",
+      "t",
+      "ð",
+      "ə",
+      "n",
+      "ɛ",
+      "k",
+      "s",
+      "t",
+      "p",
+      "eɪ",
+      "dʒ"
+    ]
   },
   {
     "id": "final-consonants-06",
@@ -215,7 +257,99 @@
         "focus": true
       }
     ],
-    "focus": ["sk", "t"]
+    "focus": ["sk", "t"],
+    "phones": [
+      "æ",
+      "s",
+      "k",
+      "k",
+      "eɪ",
+      "t",
+      "t",
+      "u",
+      "s",
+      "ɪ",
+      "t",
+      "ɑ",
+      "n",
+      "ð",
+      "ə",
+      "m",
+      "æ",
+      "t"
+    ]
+  },
+  {
+    "id": "final-consonants-07",
+    "category": "final-consonants",
+    "text": "The little boy can point to the coin.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "little",
+        "ipa": "ˈlɪtəl",
+        "focus": false
+      },
+      {
+        "text": "boy",
+        "ipa": "bɔɪ",
+        "focus": false
+      },
+      {
+        "text": "can",
+        "ipa": "kæn",
+        "focus": true
+      },
+      {
+        "text": "point",
+        "ipa": "pɔɪnt",
+        "focus": true
+      },
+      {
+        "text": "to",
+        "ipa": "tə",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "coin",
+        "ipa": "kɔɪn",
+        "focus": true
+      }
+    ],
+    "focus": ["t", "n"],
+    "phones": [
+      "ð",
+      "ə",
+      "l",
+      "ɪ",
+      "t",
+      "əl",
+      "b",
+      "ɔɪ",
+      "k",
+      "æ",
+      "n",
+      "p",
+      "ɔɪ",
+      "n",
+      "t",
+      "t",
+      "u",
+      "ð",
+      "ə",
+      "k",
+      "ɔɪ",
+      "n"
+    ]
   },
   {
     "id": "th-sounds-01",
@@ -258,7 +392,27 @@
         "focus": true
       }
     ],
-    "focus": ["θ", "ð"]
+    "focus": ["θ", "ð"],
+    "phones": [
+      "aɪ",
+      "θ",
+      "ɪ",
+      "ŋ",
+      "k",
+      "ð",
+      "ɪ",
+      "s",
+      "ɪ",
+      "z",
+      "ð",
+      "ə",
+      "ɹ",
+      "aɪ",
+      "t",
+      "p",
+      "æ",
+      "θ"
+    ]
   },
   {
     "id": "th-sounds-02",
@@ -296,7 +450,27 @@
         "focus": false
       }
     ],
-    "focus": ["θ", "ð"]
+    "focus": ["θ", "ð"],
+    "phones": [
+      "θ",
+      "æ",
+      "ŋ",
+      "k",
+      "j",
+      "u",
+      "f",
+      "oɹ",
+      "ð",
+      "ə",
+      "θ",
+      "ɹ",
+      "i",
+      "ɡ",
+      "ɪ",
+      "f",
+      "t",
+      "s"
+    ]
   },
   {
     "id": "th-sounds-03",
@@ -334,7 +508,8 @@
         "focus": true
       }
     ],
-    "focus": ["ð"]
+    "focus": ["ð"],
+    "phones": ["m", "aɪ", "m", "ʌ", "ð", "ɚ", "ə", "n", "d", "f", "ɑ", "ð", "ɚ", "ɑɹ", "ð", "ɛɹ"]
   },
   {
     "id": "th-sounds-04",
@@ -377,7 +552,29 @@
         "focus": false
       }
     ],
-    "focus": ["θ", "ð"]
+    "focus": ["θ", "ð"],
+    "phones": [
+      "b",
+      "oʊ",
+      "θ",
+      "ʌ",
+      "v",
+      "ð",
+      "ɛ",
+      "m",
+      "θ",
+      "ɪ",
+      "ŋ",
+      "k",
+      "ð",
+      "æ",
+      "t",
+      "ɪ",
+      "z",
+      "t",
+      "ɹ",
+      "u"
+    ]
   },
   {
     "id": "th-sounds-05",
@@ -415,7 +612,27 @@
         "focus": true
       }
     ],
-    "focus": ["ð", "θ"]
+    "focus": ["ð", "θ"],
+    "phones": [
+      "ð",
+      "ə",
+      "w",
+      "ɛ",
+      "ð",
+      "ɚ",
+      "ɪ",
+      "z",
+      "n",
+      "aɪ",
+      "s",
+      "ɑ",
+      "n",
+      "θ",
+      "ɚ",
+      "z",
+      "d",
+      "eɪ"
+    ]
   },
   {
     "id": "th-sounds-06",
@@ -458,7 +675,32 @@
         "focus": false
       }
     ],
-    "focus": ["θ", "ð"]
+    "focus": ["θ", "ð"],
+    "phones": [
+      "ð",
+      "oʊ",
+      "z",
+      "θ",
+      "ɪ",
+      "n",
+      "b",
+      "ʊ",
+      "k",
+      "s",
+      "ɑɹ",
+      "w",
+      "ɚ",
+      "θ",
+      "θ",
+      "ɚ",
+      "d",
+      "i",
+      "d",
+      "ɑ",
+      "l",
+      "ɚ",
+      "z"
+    ]
   },
   {
     "id": "sh-vs-s-01",
@@ -486,7 +728,8 @@
         "focus": true
       }
     ],
-    "focus": ["ʃ", "s"]
+    "focus": ["ʃ", "s"],
+    "phones": ["ʃ", "i", "s", "ɛ", "l", "z", "s", "i", "ʃ", "ɛ", "l", "z"]
   },
   {
     "id": "sh-vs-s-02",
@@ -524,7 +767,8 @@
         "focus": true
       }
     ],
-    "focus": ["ʃ"]
+    "focus": ["ʃ"],
+    "phones": ["ð", "ə", "ʃ", "ɪ", "p", "ɪ", "z", "ɪ", "n", "ð", "ə", "ʃ", "ɑ", "p"]
   },
   {
     "id": "sh-vs-s-03",
@@ -567,7 +811,27 @@
         "focus": true
       }
     ],
-    "focus": ["s", "ʃ"]
+    "focus": ["s", "ʃ"],
+    "phones": [
+      "s",
+      "ɪ",
+      "t",
+      "d",
+      "aʊ",
+      "n",
+      "ə",
+      "n",
+      "d",
+      "ʃ",
+      "oʊ",
+      "m",
+      "i",
+      "ð",
+      "ə",
+      "ʃ",
+      "i",
+      "t"
+    ]
   },
   {
     "id": "sh-vs-s-04",
@@ -605,7 +869,26 @@
         "focus": true
       }
     ],
-    "focus": ["ʃ", "s"]
+    "focus": ["ʃ", "s"],
+    "phones": [
+      "aɪ",
+      "w",
+      "ɑ",
+      "ʃ",
+      "m",
+      "aɪ",
+      "h",
+      "æ",
+      "n",
+      "d",
+      "z",
+      "w",
+      "ɪ",
+      "ð",
+      "s",
+      "oʊ",
+      "p"
+    ]
   },
   {
     "id": "sh-vs-s-05",
@@ -643,7 +926,8 @@
         "focus": true
       }
     ],
-    "focus": ["ʃ"]
+    "focus": ["ʃ"],
+    "phones": ["ð", "ə", "f", "ɪ", "ʃ", "ɪ", "z", "ɑ", "n", "ð", "ə", "ʃ", "ɛ", "l", "f"]
   },
   {
     "id": "sh-vs-s-06",
@@ -681,7 +965,143 @@
         "focus": true
       }
     ],
-    "focus": ["ʃ", "s"]
+    "focus": ["ʃ", "s"],
+    "phones": ["ʃ", "i", "s", "ɛ", "d", "ʃ", "i", "s", "ɑ", "ə", "ʃ", "i", "p"]
+  },
+  {
+    "id": "sh-vs-s-07",
+    "category": "sh-vs-s",
+    "text": "Sure, we usually share a television.",
+    "words": [
+      {
+        "text": "Sure",
+        "ipa": "ʃʊr",
+        "focus": true
+      },
+      {
+        "text": "we",
+        "ipa": "wiː",
+        "focus": false
+      },
+      {
+        "text": "usually",
+        "ipa": "ˈjuːʒuəli",
+        "focus": false
+      },
+      {
+        "text": "share",
+        "ipa": "ʃɛr",
+        "focus": true
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "television",
+        "ipa": "ˈtɛləvɪʒən",
+        "focus": false
+      }
+    ],
+    "focus": ["ʃ", "s"],
+    "phones": [
+      "ʃ",
+      "ʊɹ",
+      "w",
+      "i",
+      "j",
+      "u",
+      "ʒ",
+      "ə",
+      "w",
+      "ə",
+      "l",
+      "i",
+      "ʃ",
+      "ɛɹ",
+      "ə",
+      "t",
+      "ɛ",
+      "l",
+      "ə",
+      "v",
+      "ɪ",
+      "ʒ",
+      "ə",
+      "n"
+    ]
+  },
+  {
+    "id": "sh-vs-s-08",
+    "category": "sh-vs-s",
+    "text": "It is a pleasure to share the treasure.",
+    "words": [
+      {
+        "text": "It",
+        "ipa": "ɪt",
+        "focus": false
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": false
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "pleasure",
+        "ipa": "ˈplɛʒər",
+        "focus": false
+      },
+      {
+        "text": "to",
+        "ipa": "tə",
+        "focus": false
+      },
+      {
+        "text": "share",
+        "ipa": "ʃɛr",
+        "focus": true
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "treasure",
+        "ipa": "ˈtrɛʒər",
+        "focus": false
+      }
+    ],
+    "focus": ["ʃ"],
+    "phones": [
+      "ɪ",
+      "t",
+      "ɪ",
+      "z",
+      "ə",
+      "p",
+      "l",
+      "ɛ",
+      "ʒ",
+      "ɚ",
+      "t",
+      "u",
+      "ʃ",
+      "ɛɹ",
+      "ð",
+      "ə",
+      "t",
+      "ɹ",
+      "ɛ",
+      "ʒ",
+      "ɚ"
+    ]
   },
   {
     "id": "ae-vs-e-01",
@@ -719,7 +1139,8 @@
         "focus": true
       }
     ],
-    "focus": ["æ", "ɛ"]
+    "focus": ["æ", "ɛ"],
+    "phones": ["ð", "ə", "m", "æ", "n", "s", "æ", "t", "ɑ", "n", "ð", "ə", "b", "ɛ", "d"]
   },
   {
     "id": "ae-vs-e-02",
@@ -752,7 +1173,8 @@
         "focus": true
       }
     ],
-    "focus": ["ɛ", "æ"]
+    "focus": ["ɛ", "æ"],
+    "phones": ["b", "ɛ", "n", "h", "æ", "z", "ə", "b", "æ", "d", "b", "æ", "k"]
   },
   {
     "id": "ae-vs-e-03",
@@ -795,7 +1217,29 @@
         "focus": true
       }
     ],
-    "focus": ["æ", "ɛ"]
+    "focus": ["æ", "ɛ"],
+    "phones": [
+      "p",
+      "æ",
+      "t",
+      "l",
+      "ɛ",
+      "f",
+      "t",
+      "ð",
+      "ə",
+      "p",
+      "ɛ",
+      "n",
+      "ə",
+      "n",
+      "d",
+      "ð",
+      "ə",
+      "m",
+      "æ",
+      "p"
+    ]
   },
   {
     "id": "ae-vs-e-04",
@@ -833,7 +1277,29 @@
         "focus": true
       }
     ],
-    "focus": ["ɛ", "æ"]
+    "focus": ["ɛ", "æ"],
+    "phones": [
+      "m",
+      "aɪ",
+      "f",
+      "ɹ",
+      "ɛ",
+      "n",
+      "d",
+      "ɪ",
+      "z",
+      "h",
+      "æ",
+      "p",
+      "i",
+      "ə",
+      "n",
+      "d",
+      "ɡ",
+      "l",
+      "æ",
+      "d"
+    ]
   },
   {
     "id": "ae-vs-e-05",
@@ -871,7 +1337,27 @@
         "focus": true
       }
     ],
-    "focus": ["ɛ", "æ"]
+    "focus": ["ɛ", "æ"],
+    "phones": [
+      "s",
+      "ɛ",
+      "n",
+      "d",
+      "ð",
+      "ə",
+      "b",
+      "l",
+      "æ",
+      "k",
+      "p",
+      "ɛ",
+      "t",
+      "ə",
+      "s",
+      "n",
+      "æ",
+      "k"
+    ]
   },
   {
     "id": "ae-vs-e-06",
@@ -914,7 +1400,28 @@
         "focus": true
       }
     ],
-    "focus": ["æ", "ɛ"]
+    "focus": ["æ", "ɛ"],
+    "phones": [
+      "w",
+      "i",
+      "h",
+      "æ",
+      "d",
+      "t",
+      "ɛ",
+      "n",
+      "k",
+      "æ",
+      "t",
+      "s",
+      "ə",
+      "n",
+      "d",
+      "ə",
+      "h",
+      "ɛ",
+      "n"
+    ]
   },
   {
     "id": "ed-endings-01",
@@ -957,7 +1464,28 @@
         "focus": false
       }
     ],
-    "focus": ["t"]
+    "focus": ["t"],
+    "phones": [
+      "h",
+      "i",
+      "w",
+      "ɑ",
+      "k",
+      "t",
+      "ə",
+      "n",
+      "d",
+      "t",
+      "ɑ",
+      "k",
+      "t",
+      "f",
+      "oɹ",
+      "æ",
+      "n",
+      "aʊ",
+      "ɚ"
+    ]
   },
   {
     "id": "ed-endings-02",
@@ -995,7 +1523,31 @@
         "focus": false
       }
     ],
-    "focus": ["d"]
+    "focus": ["d"],
+    "phones": [
+      "ʃ",
+      "i",
+      "k",
+      "l",
+      "i",
+      "n",
+      "d",
+      "ə",
+      "n",
+      "d",
+      "oʊ",
+      "p",
+      "ə",
+      "n",
+      "d",
+      "ð",
+      "ə",
+      "w",
+      "ɪ",
+      "n",
+      "d",
+      "oʊ"
+    ]
   },
   {
     "id": "ed-endings-03",
@@ -1038,7 +1590,36 @@
         "focus": false
       }
     ],
-    "focus": ["ɪd"]
+    "focus": ["ɪd"],
+    "phones": [
+      "w",
+      "i",
+      "w",
+      "ɑ",
+      "n",
+      "t",
+      "ɪ",
+      "d",
+      "t",
+      "u",
+      "v",
+      "ɪ",
+      "z",
+      "ɪ",
+      "t",
+      "ə",
+      "n",
+      "d",
+      "n",
+      "i",
+      "d",
+      "ə",
+      "d",
+      "h",
+      "ɛ",
+      "l",
+      "p"
+    ]
   },
   {
     "id": "ed-endings-04",
@@ -1071,7 +1652,28 @@
         "focus": true
       }
     ],
-    "focus": ["t", "d"]
+    "focus": ["t", "d"],
+    "phones": [
+      "aɪ",
+      "s",
+      "t",
+      "ɑ",
+      "p",
+      "t",
+      "l",
+      "ʊ",
+      "k",
+      "t",
+      "ə",
+      "n",
+      "d",
+      "l",
+      "ɪ",
+      "s",
+      "ə",
+      "n",
+      "d"
+    ]
   },
   {
     "id": "ed-endings-05",
@@ -1114,7 +1716,31 @@
         "focus": false
       }
     ],
-    "focus": ["d", "t"]
+    "focus": ["d", "t"],
+    "phones": [
+      "ð",
+      "eɪ",
+      "p",
+      "l",
+      "eɪ",
+      "d",
+      "ɡ",
+      "eɪ",
+      "m",
+      "z",
+      "ə",
+      "n",
+      "d",
+      "w",
+      "ɑ",
+      "tʃ",
+      "t",
+      "ə",
+      "m",
+      "u",
+      "v",
+      "i"
+    ]
   },
   {
     "id": "ed-endings-06",
@@ -1167,7 +1793,41 @@
         "focus": false
       }
     ],
-    "focus": ["ɪd"]
+    "focus": ["ɪd"],
+    "phones": [
+      "ð",
+      "ə",
+      "t",
+      "i",
+      "tʃ",
+      "ɚ",
+      "ɹ",
+      "ɪ",
+      "p",
+      "i",
+      "t",
+      "ɪ",
+      "d",
+      "ð",
+      "ə",
+      "w",
+      "ɚ",
+      "d",
+      "ə",
+      "n",
+      "d",
+      "ɛ",
+      "n",
+      "d",
+      "ə",
+      "d",
+      "ð",
+      "ə",
+      "k",
+      "l",
+      "æ",
+      "s"
+    ]
   },
   {
     "id": "s-endings-01",
@@ -1200,7 +1860,27 @@
         "focus": true
       }
     ],
-    "focus": ["ɪz", "s", "z"]
+    "focus": ["ɪz", "s", "z"],
+    "phones": [
+      "h",
+      "i",
+      "w",
+      "ɑ",
+      "tʃ",
+      "ə",
+      "z",
+      "k",
+      "æ",
+      "t",
+      "s",
+      "ə",
+      "n",
+      "d",
+      "d",
+      "ɑ",
+      "ɡ",
+      "z"
+    ]
   },
   {
     "id": "s-endings-02",
@@ -1238,7 +1918,31 @@
         "focus": true
       }
     ],
-    "focus": ["s", "z"]
+    "focus": ["s", "z"],
+    "phones": [
+      "m",
+      "aɪ",
+      "b",
+      "ɹ",
+      "ʌ",
+      "ð",
+      "ɚ",
+      "l",
+      "aɪ",
+      "k",
+      "s",
+      "b",
+      "ʊ",
+      "k",
+      "s",
+      "ə",
+      "n",
+      "d",
+      "ɡ",
+      "eɪ",
+      "m",
+      "z"
+    ]
   },
   {
     "id": "s-endings-03",
@@ -1281,7 +1985,33 @@
         "focus": true
       }
     ],
-    "focus": ["ɪz", "z"]
+    "focus": ["ɪz", "z"],
+    "phones": [
+      "ʃ",
+      "i",
+      "m",
+      "ɪ",
+      "s",
+      "ə",
+      "z",
+      "ð",
+      "ə",
+      "b",
+      "ʌ",
+      "s",
+      "ɪ",
+      "z",
+      "ə",
+      "n",
+      "d",
+      "ð",
+      "ə",
+      "t",
+      "ɹ",
+      "eɪ",
+      "n",
+      "z"
+    ]
   },
   {
     "id": "s-endings-04",
@@ -1329,7 +2059,33 @@
         "focus": true
       }
     ],
-    "focus": ["ɪz", "s", "z"]
+    "focus": ["ɪz", "s", "z"],
+    "phones": [
+      "ð",
+      "ə",
+      "b",
+      "ɑ",
+      "k",
+      "s",
+      "ə",
+      "z",
+      "ʌ",
+      "v",
+      "k",
+      "ʌ",
+      "p",
+      "s",
+      "ɑɹ",
+      "ɑ",
+      "n",
+      "ð",
+      "ə",
+      "t",
+      "eɪ",
+      "b",
+      "əl",
+      "z"
+    ]
   },
   {
     "id": "s-endings-05",
@@ -1367,7 +2123,33 @@
         "focus": true
       }
     ],
-    "focus": ["ɪz", "z"]
+    "focus": ["ɪz", "z"],
+    "phones": [
+      "ʃ",
+      "i",
+      "w",
+      "ɑ",
+      "ʃ",
+      "ɪ",
+      "z",
+      "d",
+      "ɪ",
+      "ʃ",
+      "ə",
+      "z",
+      "ə",
+      "n",
+      "d",
+      "k",
+      "l",
+      "i",
+      "n",
+      "z",
+      "ɹ",
+      "u",
+      "m",
+      "z"
+    ]
   },
   {
     "id": "s-endings-06",
@@ -1410,7 +2192,31 @@
         "focus": true
       }
     ],
-    "focus": ["z", "s"]
+    "focus": ["z", "s"],
+    "phones": [
+      "m",
+      "aɪ",
+      "d",
+      "æ",
+      "d",
+      "d",
+      "ɹ",
+      "aɪ",
+      "v",
+      "z",
+      "ə",
+      "n",
+      "d",
+      "m",
+      "aɪ",
+      "m",
+      "ɑ",
+      "m",
+      "w",
+      "ɑ",
+      "k",
+      "s"
+    ]
   },
   {
     "id": "vowel-length-01",
@@ -1448,7 +2254,8 @@
         "focus": true
       }
     ],
-    "focus": ["iː", "ɪ"]
+    "focus": ["iː", "ɪ"],
+    "phones": ["ð", "ə", "ʃ", "i", "p", "ɪ", "z", "ɑ", "n", "ð", "ə", "ʃ", "ɪ", "p"]
   },
   {
     "id": "vowel-length-02",
@@ -1486,7 +2293,28 @@
         "focus": true
       }
     ],
-    "focus": ["iː", "ɪ"]
+    "focus": ["iː", "ɪ"],
+    "phones": [
+      "p",
+      "l",
+      "i",
+      "z",
+      "f",
+      "ɪ",
+      "l",
+      "ð",
+      "ə",
+      "b",
+      "ɪ",
+      "n",
+      "w",
+      "ɪ",
+      "ð",
+      "b",
+      "i",
+      "n",
+      "z"
+    ]
   },
   {
     "id": "vowel-length-03",
@@ -1519,7 +2347,8 @@
         "focus": true
       }
     ],
-    "focus": ["ʊ", "uː"]
+    "focus": ["ʊ", "uː"],
+    "phones": ["l", "ʊ", "k", "æ", "t", "ð", "ə", "f", "ʊ", "l", "p", "u", "l"]
   },
   {
     "id": "vowel-length-04",
@@ -1557,7 +2386,8 @@
         "focus": true
       }
     ],
-    "focus": ["ɪ", "iː"]
+    "focus": ["ɪ", "iː"],
+    "phones": ["d", "ɪ", "d", "h", "i", "s", "ɪ", "t", "ɪ", "n", "ð", "ə", "s", "i", "t"]
   },
   {
     "id": "vowel-length-05",
@@ -1600,12 +2430,32 @@
         "focus": true
       }
     ],
-    "focus": ["ʊ", "uː"]
+    "focus": ["ʊ", "uː"],
+    "phones": [
+      "ð",
+      "ə",
+      "k",
+      "ʊ",
+      "k",
+      "t",
+      "ʊ",
+      "k",
+      "f",
+      "u",
+      "d",
+      "t",
+      "u",
+      "ð",
+      "ə",
+      "ɹ",
+      "u",
+      "m"
+    ]
   },
   {
     "id": "vowel-length-06",
     "category": "vowel-length",
-    "text": "Lee will live in the new house.",
+    "text": "Lee will sit in the new house.",
     "words": [
       {
         "text": "Lee",
@@ -1618,8 +2468,8 @@
         "focus": true
       },
       {
-        "text": "live",
-        "ipa": "lɪv",
+        "text": "sit",
+        "ipa": "sɪt",
         "focus": true
       },
       {
@@ -1643,7 +2493,149 @@
         "focus": false
       }
     ],
-    "focus": ["iː", "ɪ", "uː"]
+    "focus": ["iː", "ɪ", "uː"],
+    "phones": ["l", "i", "w", "ɪ", "l", "s", "ɪ", "t", "ɪ", "n", "ð", "ə", "n", "u", "h", "aʊ", "s"]
+  },
+  {
+    "id": "vowel-length-07",
+    "category": "vowel-length",
+    "text": "The boy is sure he can hear the noise.",
+    "words": [
+      {
+        "text": "The",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "boy",
+        "ipa": "bɔɪ",
+        "focus": false
+      },
+      {
+        "text": "is",
+        "ipa": "ɪz",
+        "focus": true
+      },
+      {
+        "text": "sure",
+        "ipa": "ʃʊr",
+        "focus": false
+      },
+      {
+        "text": "he",
+        "ipa": "hiː",
+        "focus": true
+      },
+      {
+        "text": "can",
+        "ipa": "kæn",
+        "focus": false
+      },
+      {
+        "text": "hear",
+        "ipa": "hɪr",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "noise",
+        "ipa": "nɔɪz",
+        "focus": false
+      }
+    ],
+    "focus": ["iː", "ɪ"],
+    "phones": [
+      "ð",
+      "ə",
+      "b",
+      "ɔɪ",
+      "ɪ",
+      "z",
+      "ʃ",
+      "ʊɹ",
+      "h",
+      "i",
+      "k",
+      "æ",
+      "n",
+      "h",
+      "ɪɹ",
+      "ð",
+      "ə",
+      "n",
+      "ɔɪ",
+      "z"
+    ]
+  },
+  {
+    "id": "vowel-length-08",
+    "category": "vowel-length",
+    "text": "Usually we enjoy a tour near here.",
+    "words": [
+      {
+        "text": "Usually",
+        "ipa": "ˈjuːʒuəli",
+        "focus": true
+      },
+      {
+        "text": "we",
+        "ipa": "wiː",
+        "focus": true
+      },
+      {
+        "text": "enjoy",
+        "ipa": "ɪnˈdʒɔɪ",
+        "focus": false
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "tour",
+        "ipa": "tʊr",
+        "focus": false
+      },
+      {
+        "text": "near",
+        "ipa": "nɪr",
+        "focus": false
+      },
+      {
+        "text": "here",
+        "ipa": "hɪr",
+        "focus": false
+      }
+    ],
+    "focus": ["iː", "uː"],
+    "phones": [
+      "j",
+      "u",
+      "ʒ",
+      "ə",
+      "w",
+      "ə",
+      "l",
+      "i",
+      "w",
+      "i",
+      "ɛ",
+      "n",
+      "dʒ",
+      "ɔɪ",
+      "ə",
+      "t",
+      "ʊɹ",
+      "n",
+      "ɪɹ",
+      "h",
+      "ɪɹ"
+    ]
   },
   {
     "id": "consonant-clusters-01",
@@ -1691,7 +2683,35 @@
         "focus": true
       }
     ],
-    "focus": ["str"]
+    "focus": ["str"],
+    "phones": [
+      "ʃ",
+      "i",
+      "ɪ",
+      "z",
+      "s",
+      "t",
+      "ɹ",
+      "ɑ",
+      "ŋ",
+      "ə",
+      "n",
+      "d",
+      "ð",
+      "ə",
+      "s",
+      "t",
+      "ɹ",
+      "i",
+      "t",
+      "ɪ",
+      "z",
+      "s",
+      "t",
+      "ɹ",
+      "eɪ",
+      "t"
+    ]
   },
   {
     "id": "consonant-clusters-02",
@@ -1734,7 +2754,34 @@
         "focus": true
       }
     ],
-    "focus": ["spl", "spr", "sp"]
+    "focus": ["spl", "spr", "sp"],
+    "phones": [
+      "ð",
+      "ə",
+      "k",
+      "ɪ",
+      "d",
+      "z",
+      "s",
+      "p",
+      "l",
+      "æ",
+      "ʃ",
+      "ə",
+      "n",
+      "d",
+      "s",
+      "p",
+      "ɹ",
+      "ɛ",
+      "d",
+      "ð",
+      "ə",
+      "s",
+      "p",
+      "aɪ",
+      "s"
+    ]
   },
   {
     "id": "consonant-clusters-03",
@@ -1777,7 +2824,33 @@
         "focus": true
       }
     ],
-    "focus": ["sk", "str"]
+    "focus": ["sk", "str"],
+    "phones": [
+      "s",
+      "k",
+      "ɑ",
+      "t",
+      "s",
+      "k",
+      "ɪ",
+      "p",
+      "s",
+      "t",
+      "u",
+      "s",
+      "k",
+      "u",
+      "l",
+      "ɪ",
+      "n",
+      "ð",
+      "ə",
+      "s",
+      "t",
+      "ɹ",
+      "i",
+      "t"
+    ]
   },
   {
     "id": "consonant-clusters-04",
@@ -1820,7 +2893,36 @@
         "focus": true
       }
     ],
-    "focus": ["skr"]
+    "focus": ["skr"],
+    "phones": [
+      "p",
+      "l",
+      "i",
+      "z",
+      "s",
+      "k",
+      "ɹ",
+      "ʌ",
+      "b",
+      "ð",
+      "ə",
+      "s",
+      "k",
+      "ɹ",
+      "i",
+      "n",
+      "ə",
+      "n",
+      "d",
+      "ð",
+      "ə",
+      "s",
+      "k",
+      "ɹ",
+      "æ",
+      "p",
+      "s"
+    ]
   },
   {
     "id": "consonant-clusters-05",
@@ -1863,7 +2965,34 @@
         "focus": true
       }
     ],
-    "focus": ["pl", "fl", "bl"]
+    "focus": ["pl", "fl", "bl"],
+    "phones": [
+      "ð",
+      "ə",
+      "p",
+      "l",
+      "eɪ",
+      "n",
+      "f",
+      "l",
+      "aɪ",
+      "z",
+      "p",
+      "æ",
+      "s",
+      "t",
+      "ð",
+      "ə",
+      "b",
+      "l",
+      "æ",
+      "k",
+      "k",
+      "l",
+      "aʊ",
+      "d",
+      "z"
+    ]
   },
   {
     "id": "consonant-clusters-06",
@@ -1906,7 +3035,98 @@
         "focus": true
       }
     ],
-    "focus": ["ɡr", "tr", "dr"]
+    "focus": ["ɡr", "tr", "dr"],
+    "phones": [
+      "ð",
+      "ə",
+      "ɡ",
+      "ɹ",
+      "eɪ",
+      "t",
+      "ɹ",
+      "ʌ",
+      "k",
+      "d",
+      "ɹ",
+      "oʊ",
+      "v",
+      "ə",
+      "k",
+      "ɹ",
+      "ɑ",
+      "s",
+      "ð",
+      "ə",
+      "b",
+      "ɹ",
+      "ɪ",
+      "dʒ"
+    ]
+  },
+  {
+    "id": "consonant-clusters-07",
+    "category": "consonant-clusters",
+    "text": "Please clear a place near the table.",
+    "words": [
+      {
+        "text": "Please",
+        "ipa": "pliːz",
+        "focus": true
+      },
+      {
+        "text": "clear",
+        "ipa": "klɪr",
+        "focus": true
+      },
+      {
+        "text": "a",
+        "ipa": "ə",
+        "focus": false
+      },
+      {
+        "text": "place",
+        "ipa": "pleɪs",
+        "focus": true
+      },
+      {
+        "text": "near",
+        "ipa": "nɪr",
+        "focus": false
+      },
+      {
+        "text": "the",
+        "ipa": "ðə",
+        "focus": false
+      },
+      {
+        "text": "table",
+        "ipa": "ˈteɪbəl",
+        "focus": false
+      }
+    ],
+    "focus": ["pl", "kl"],
+    "phones": [
+      "p",
+      "l",
+      "i",
+      "z",
+      "k",
+      "l",
+      "ɪɹ",
+      "ə",
+      "p",
+      "l",
+      "eɪ",
+      "s",
+      "n",
+      "ɪɹ",
+      "ð",
+      "ə",
+      "t",
+      "eɪ",
+      "b",
+      "əl"
+    ]
   },
   {
     "id": "word-stress-01",
@@ -1954,7 +3174,37 @@
         "focus": true
       }
     ],
-    "focus": []
+    "focus": [],
+    "phones": [
+      "ð",
+      "ə",
+      "t",
+      "i",
+      "tʃ",
+      "ɚ",
+      "ɡ",
+      "eɪ",
+      "v",
+      "ə",
+      "p",
+      "ɹ",
+      "ɛ",
+      "z",
+      "ə",
+      "n",
+      "t",
+      "t",
+      "u",
+      "ð",
+      "ə",
+      "s",
+      "t",
+      "u",
+      "d",
+      "ə",
+      "n",
+      "t"
+    ]
   },
   {
     "id": "word-stress-02",
@@ -2007,7 +3257,37 @@
         "focus": true
       }
     ],
-    "focus": []
+    "focus": [],
+    "phones": [
+      "aɪ",
+      "w",
+      "ɑ",
+      "n",
+      "t",
+      "t",
+      "u",
+      "ɹ",
+      "ə",
+      "k",
+      "oɹ",
+      "d",
+      "ə",
+      "v",
+      "ɪ",
+      "d",
+      "i",
+      "oʊ",
+      "ʌ",
+      "v",
+      "ð",
+      "ə",
+      "k",
+      "ɑ",
+      "n",
+      "s",
+      "ɚ",
+      "t"
+    ]
   },
   {
     "id": "word-stress-03",
@@ -2050,7 +3330,39 @@
         "focus": true
       }
     ],
-    "focus": []
+    "focus": [],
+    "phones": [
+      "ð",
+      "ə",
+      "f",
+      "oʊ",
+      "t",
+      "ə",
+      "ɡ",
+      "ɹ",
+      "æ",
+      "f",
+      "ɪ",
+      "z",
+      "b",
+      "ɛ",
+      "t",
+      "ɚ",
+      "ð",
+      "æ",
+      "n",
+      "ð",
+      "ə",
+      "f",
+      "ə",
+      "t",
+      "ɑ",
+      "ɡ",
+      "ɹ",
+      "ə",
+      "f",
+      "ɚ"
+    ]
   },
   {
     "id": "word-stress-04",
@@ -2093,7 +3405,43 @@
         "focus": true
       }
     ],
-    "focus": []
+    "focus": [],
+    "phones": [
+      "m",
+      "aɪ",
+      "f",
+      "eɪ",
+      "v",
+      "ɚ",
+      "ɪ",
+      "t",
+      "s",
+      "ə",
+      "b",
+      "dʒ",
+      "ɛ",
+      "k",
+      "t",
+      "ɪ",
+      "z",
+      "h",
+      "ɪ",
+      "s",
+      "t",
+      "ɚ",
+      "i",
+      "ə",
+      "n",
+      "d",
+      "dʒ",
+      "i",
+      "ɑ",
+      "ɡ",
+      "ɹ",
+      "ə",
+      "f",
+      "i"
+    ]
   },
   {
     "id": "word-stress-05",
@@ -2136,7 +3484,39 @@
         "focus": true
       }
     ],
-    "focus": []
+    "focus": [],
+    "phones": [
+      "ð",
+      "ə",
+      "m",
+      "æ",
+      "n",
+      "ə",
+      "dʒ",
+      "ɚ",
+      "d",
+      "ɪ",
+      "s",
+      "aɪ",
+      "d",
+      "ɪ",
+      "d",
+      "t",
+      "u",
+      "ɪ",
+      "n",
+      "k",
+      "ɹ",
+      "i",
+      "s",
+      "ð",
+      "ə",
+      "s",
+      "æ",
+      "l",
+      "ɚ",
+      "i"
+    ]
   },
   {
     "id": "word-stress-06",
@@ -2179,6 +3559,39 @@
         "focus": true
       }
     ],
-    "focus": []
+    "focus": [],
+    "phones": [
+      "w",
+      "i",
+      "n",
+      "i",
+      "d",
+      "ɪ",
+      "n",
+      "f",
+      "ɚ",
+      "m",
+      "eɪ",
+      "ʃ",
+      "ə",
+      "n",
+      "ə",
+      "b",
+      "aʊ",
+      "t",
+      "ð",
+      "ə",
+      "l",
+      "oʊ",
+      "k",
+      "əl",
+      "h",
+      "ɑ",
+      "s",
+      "p",
+      "ɪ",
+      "t",
+      "əl"
+    ]
   }
 ]

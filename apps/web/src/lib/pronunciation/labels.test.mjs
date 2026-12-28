@@ -3,7 +3,10 @@ import { test } from 'node:test';
 
 import {
   assessErrorMessage,
-  clock,
+  CUSTOM_DIFFERENT_SENTENCE,
+  CUSTOM_PRACTICE_PLACEHOLDER,
+  CUSTOM_PRACTICE_TITLE,
+  customScoreLine,
   micProblemMessage,
   PHONE_MARK,
   phoneAriaLabel,
@@ -81,13 +84,6 @@ test('a refused microphone says how to allow it', () => {
   assert.doesNotMatch(micProblemMessage('denied'), /gõ tin nhắn/, 'no chat advice on this page');
 });
 
-test('the recording timer is minutes and seconds', () => {
-  assert.equal(clock(0), '0:00');
-  assert.equal(clock(7.9), '0:07');
-  assert.equal(clock(65), '1:05');
-  assert.equal(clock(-3), '0:00');
-});
-
 test('every state of a sound has its own mark and word, so wrong sounds do not rely on colour', () => {
   const marks = Object.values(PHONE_MARK);
   assert.equal(new Set(marks.map((m) => m.symbol)).size, 4);
@@ -116,4 +112,15 @@ test('a tip shows its emphasised words without the asterisks', () => {
   ]);
   assert.deepEqual(splitEmphasis('Không có từ nhấn.'), [{ text: 'Không có từ nhấn.', em: false }]);
   assert.deepEqual(splitEmphasis(''), []);
+});
+
+test('a text that cannot be scored is not blamed on the recording', () => {
+  assert.match(assessErrorMessage(400, 'TEXT_INVALID'), /tiếng Anh/);
+});
+
+test('custom sentence practice labels have Vietnamese diacritics and format the score line', () => {
+  assert.equal(CUSTOM_PRACTICE_TITLE, 'Luyện câu của bạn');
+  assert.equal(CUSTOM_PRACTICE_PLACEHOLDER, 'Gõ một từ hoặc câu tiếng Anh');
+  assert.match(CUSTOM_DIFFERENT_SENTENCE, /câu khác/);
+  assert.equal(customScoreLine(72, 'Khá'), 'Điểm phát âm: 72/100 (Khá)');
 });

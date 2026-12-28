@@ -12,7 +12,13 @@ class AttemptScores:
     prosody: int
 
 
+# (expected, heard) of one sound; `heard` is "" for a sound left out.
+Sounds = tuple[tuple[str, str], ...]
+
+
 class AttemptReporter(Protocol):
-    async def report(self, user_id: str, category: str, scores: AttemptScores) -> None:
+    async def report(
+        self, user_id: str, category: str, scores: AttemptScores, sounds: Sounds = ()
+    ) -> None:
         """Never raises into the request: failures are logged by the adapter."""
         ...

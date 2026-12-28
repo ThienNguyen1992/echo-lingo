@@ -35,6 +35,8 @@ export const conversationEnvSchema = z.object({
   // Feature 004 (specs/004-voice-conversation/contracts/speech-api.md "Settings").
   /** speech-svc, used for speech-to-text and text-to-speech (internal only). */
   SPEECH_SVC_URL: env.url({ protocols: ['http', 'https'] }),
+  /** pronunciation-svc, asked to score kept recordings for the report; without it the report has no such words. */
+  PRONUNCIATION_SVC_URL: env.url({ protocols: ['http', 'https'] }),
   /** A spoken turn is "not understood" when the text is empty or confidence is below this. */
   STT_MIN_CONFIDENCE: z.coerce
     .number({ error: 'must be a number between 0 and 1' })

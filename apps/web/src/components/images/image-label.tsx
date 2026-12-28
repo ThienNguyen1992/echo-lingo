@@ -3,7 +3,7 @@ import type { ImageCard } from '@echo-lingo/contracts';
 import { IMAGE_COPY } from '@/lib/images/copy';
 import { creditLinks, imageLabel, LINK_REL, PROVIDER_NAMES } from '@/lib/images/label';
 
-const LINK = 'underline underline-offset-2 hover:text-foreground';
+const LINK = 'underline hover:text-foreground';
 
 /**
  * T035 (feature 007, FR-009, FR-010): the source line under a picture, "Ảnh thật · Unsplash · <tên>"

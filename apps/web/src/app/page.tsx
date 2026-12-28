@@ -1,6 +1,8 @@
 import { ArrowRight, AudioLines, BookMarked, MessagesSquare, Mic, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 
+import { Mascot } from '@/components/mascot';
+
 const BENEFITS = [
   {
     icon: MessagesSquare,
@@ -140,37 +142,41 @@ export default function HomePage() {
   );
 }
 
-/** A static mock of the conversation screen: it shows what the app does without any picture. */
+/** A CSS-animated mock of the conversation screen with the greeting parrot beside it. */
 function ConversationPreview() {
   return (
-    <div
-      aria-hidden
-      className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-3xl border bg-card p-5 shadow-lg sm:p-6"
-    >
-      <div className="flex items-center justify-between border-b pb-3">
-        <span className="font-semibold">Ordering food at a restaurant</span>
-        <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
-          B1
-        </span>
-      </div>
-      <p className="max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-muted px-4 py-2.5 text-sm">
-        Good evening! Do you have a reservation?
-      </p>
-      <p className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">
-        Yes, a table for two under Lan.
-      </p>
-      <p className="max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-muted px-4 py-2.5 text-sm">
-        Perfect. What would you like to drink?
-      </p>
-      <div className="flex items-center justify-between rounded-2xl bg-muted p-3">
-        <span className="flex gap-1">
-          {[10, 18, 26, 14, 22, 12, 20].map((height, i) => (
-            <span key={i} className="w-1 rounded-full bg-brand-ink/60" style={{ height }} />
-          ))}
-        </span>
-        <span className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow">
-          <Mic className="size-6" />
-        </span>
+    <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-3 sm:flex-row sm:items-end sm:gap-4">
+      <Mascot mood="hello" className="w-20 sm:mb-4 sm:w-24" />
+      <div
+        aria-hidden
+        data-testid="conversation-preview"
+        className="flex w-full min-w-0 flex-1 flex-col gap-4 rounded-3xl border bg-card p-5 shadow-lg sm:p-6"
+      >
+        <div className="flex items-center justify-between border-b pb-3">
+          <span className="font-semibold">Talking about study habits</span>
+          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
+            B1
+          </span>
+        </div>
+        <p className="preview-turn max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-muted px-4 py-2.5 text-sm">
+          How do you usually prepare before an exam?
+        </p>
+        <p className="preview-turn max-w-[85%] self-end rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">
+          I review my notes and practise speaking aloud.
+        </p>
+        <p className="preview-turn max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-muted px-4 py-2.5 text-sm">
+          Great habit! Which subject is your favourite?
+        </p>
+        <div className="flex items-center justify-between rounded-2xl bg-muted p-3">
+          <span className="flex items-center gap-1">
+            {[10, 18, 26, 14, 22, 12, 20].map((height, i) => (
+              <span key={i} className="w-1 rounded-full bg-brand-ink/60" style={{ height }} />
+            ))}
+          </span>
+          <span className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+            <Mic className="size-6" />
+          </span>
+        </div>
       </div>
     </div>
   );

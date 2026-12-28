@@ -32,9 +32,3 @@ export function addAttempt(
 }
 
 export const emptyAttempts = (): AttemptRecord[] => [];
-
-/** The sentence `step` places from `index`, kept inside the group (no wrapping round). */
-export function stepIndex(index: number, step: number, count: number): number {
-  if (count <= 0) return 0;
-  return Math.min(count - 1, Math.max(0, index + step));
-}

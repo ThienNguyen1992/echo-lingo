@@ -1,0 +1,51 @@
+{
+  "slug": "music-you-like",
+  "title": "Music you like",
+  "summaryVi": "Trò chuyện đơn giản về dòng nhạc, bài hát yêu thích và thói quen nghe nhạc.",
+  "category": "culture",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a classmate sharing earphones during a break",
+    "learnerRole": "a student talking about songs you enjoy listening to",
+    "setting": "A hallway bench between two morning classes.",
+    "goals": [
+      "Say what kind of music you like",
+      "Say when you usually listen to music",
+      "Ask if your classmate plays a musical instrument"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "song",
+      "forms": []
+    },
+    {
+      "text": "singer",
+      "forms": []
+    },
+    {
+      "text": "guitar",
+      "forms": []
+    },
+    {
+      "text": "piano",
+      "forms": []
+    },
+    {
+      "text": "happy",
+      "forms": []
+    },
+    {
+      "text": "loud",
+      "forms": []
+    },
+    {
+      "text": "listen",
+      "forms": []
+    },
+    {
+      "text": "sing",
+      "forms": ["sang", "sung"]
+    }
+  ]
+}

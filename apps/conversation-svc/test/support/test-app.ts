@@ -31,6 +31,7 @@ import { TEST_ENV } from './test-env';
 /** LearnerProfileClient without user-svc: every learner has `level` (change it per test). */
 export class FakeLearnerProfileClient {
   currentLevel: CefrLevel = 'B1';
+  goals: LearnerProfile['goals'] = ['everyday_conversation'];
   /** Voice, speed and recording consent of every learner (change them per test). */
   preferredVoice: VoiceId = 'af_heart';
   speechRate: SpeechRate = 'normal';
@@ -50,6 +51,7 @@ export class FakeLearnerProfileClient {
       saveRecordings: this.saveRecordings,
       correctionMode: this.correctionMode,
       memoryEnabled: this.memoryEnabled,
+      goals: this.goals,
     });
   }
 }

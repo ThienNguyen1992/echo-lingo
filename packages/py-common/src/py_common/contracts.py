@@ -76,6 +76,13 @@ class SessionReviewItemsReady(_Strict):
     items: Annotated[list[ReviewItem], Field(min_length=1, max_length=40)]
 
 
+class HeardSound(_Strict):
+    """One sound of a practice sentence as heard; `heard: ""` is a sound left out."""
+
+    expected: Annotated[str, Field(min_length=1, max_length=4)]
+    heard: Annotated[str, Field(max_length=4)]
+
+
 class PronunciationAssessed(_Strict):
     userId: uuid.UUID  # noqa: N815
     category: Annotated[str, Field(min_length=1)]
@@ -83,6 +90,7 @@ class PronunciationAssessed(_Strict):
     accuracy: Score
     fluency: Score
     prosody: Score
+    sounds: Annotated[list[HeardSound], Field(max_length=300)] = []
 
 
 class UserDeleted(_Strict):

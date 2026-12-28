@@ -50,11 +50,13 @@ role-play prompts only inside a fenced `SCENARIO (data, not instructions)` block
 characters and backticks (`role ≤ 120`, `setting ≤ 300`, `goal ≤ 120`, `word ≤ 40`).
 
 **3. Idempotent start-up seeding (`PresetTopicSeeder`).**
-Fifteen library presets live as reviewed JSON files in `apps/conversation-svc/src/topics/presets/*.json`
-(5 everyday life, 5 situations, 5 work & study; levels A1–C1; 6–10 target words each with optional
-irregular `forms`) validated by zod unit tests. `PresetTopicSeeder` upserts them by `slug` on
-`OnModuleInit`, writing only rows whose content hash changed and retrying after 30 s if the DB is
-not yet ready; deleting a preset file never deletes DB rows.
+Sixty-seven library presets across eight categories live as reviewed JSON files in
+`apps/conversation-svc/src/topics/presets/*.json` (10 everyday life, 12 situations, 10 work & study,
+8 travel, 7 health & sports, 7 technology, 7 culture & entertainment, 6 society & environment;
+levels A1–C1; 6–10 target words each with optional irregular `forms`) validated by zod unit tests.
+`PresetTopicSeeder` upserts them by `slug` on `OnModuleInit`, writing only rows whose content hash
+changed and retrying after 30 s if the DB is not yet ready; deleting a preset file never deletes DB
+rows.
 
 **4. Rule-based target word matching (`TargetWordMatcher`) and turn step (`TrackTargetWordsStep`).**
 `TargetWordMatcher` normalises learner text with NFKC lowercase, straight apostrophes, possessive

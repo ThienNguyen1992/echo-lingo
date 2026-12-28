@@ -145,7 +145,7 @@ describe('WeaknessProfile and Weakness bounds', () => {
 });
 
 describe('PracticePreview, StartWeaknessPracticeRequest and WeaknessPracticeReport', () => {
-  it('makes StartWeaknessPracticeRequest strict and bounded to 5/10/15', () => {
+  it('makes StartWeaknessPracticeRequest strict and bounded to 5/10/15/20', () => {
     expect(StartWeaknessPracticeRequest.safeParse({}).success).toBe(true);
     expect(StartWeaknessPracticeRequest.safeParse({ lengthMin: 5 }).success).toBe(true);
     expect(StartWeaknessPracticeRequest.safeParse({ lengthMin: 7 }).success).toBe(false);

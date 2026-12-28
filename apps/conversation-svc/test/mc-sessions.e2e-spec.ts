@@ -54,7 +54,7 @@ describe('guided sessions (e2e)', () => {
   }
 
   describe('creating', () => {
-    it.each([5, 10, 15])('plans a %i-minute session from the greeting', async (lengthMin) => {
+    it.each([5, 10, 15, 20])('plans a %i-minute session from the greeting', async (lengthMin) => {
       const session = await started({ mode: 'free', lengthMin });
       expect(session.plan).toMatchObject({
         lengthMin,
@@ -77,7 +77,7 @@ describe('guided sessions (e2e)', () => {
       expect(session.plan?.lengthMin).toBe(10);
     });
 
-    it.each([7, 0, 20, '5', null])('refuses the length %p', async (lengthMin) => {
+    it.each([7, 0, 25, '5', null])('refuses the length %p', async (lengthMin) => {
       const res = await create({ mode: 'free', lengthMin }).expect(400);
       expect(ErrorResponse.parse(res.body).code).toBe('VALIDATION_FAILED');
     });

@@ -1,0 +1,51 @@
+{
+  "slug": "at-the-pharmacy",
+  "title": "At the pharmacy",
+  "summaryVi": "Mô tả triệu chứng cảm nhẹ và hỏi dược sĩ cách dùng thuốc an toàn.",
+  "category": "health",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a helpful pharmacist behind the counter at Green Cross Pharmacy",
+    "learnerRole": "a customer with a sore throat and a mild headache",
+    "setting": "A quiet neighbourhood pharmacy on a cool evening.",
+    "goals": [
+      "Describe your symptoms and how long you have had them",
+      "Tell the pharmacist whether you have any medicine allergies",
+      "Ask how often to take the medicine and whether to take it after meals"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "headache",
+      "forms": []
+    },
+    {
+      "text": "sore throat",
+      "forms": []
+    },
+    {
+      "text": "cough",
+      "forms": []
+    },
+    {
+      "text": "medicine",
+      "forms": []
+    },
+    {
+      "text": "tablet",
+      "forms": []
+    },
+    {
+      "text": "allergy",
+      "forms": []
+    },
+    {
+      "text": "twice",
+      "forms": []
+    },
+    {
+      "text": "take",
+      "forms": ["took"]
+    }
+  ]
+}

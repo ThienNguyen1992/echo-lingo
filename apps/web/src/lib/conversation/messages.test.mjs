@@ -132,6 +132,7 @@ describe('sessionLabel (T066)', () => {
       'Chủ đề của tôi: My interview',
     );
     assert.equal(sessionLabel({ mode: 'topic', topicTitle: null }), 'Chủ đề có sẵn');
+    assert.equal(sessionLabel({ mode: 'image', topicTitle: null }), 'Nói về bức ảnh');
     assert.equal(sessionLabel({ mode: 'custom', topicTitle: '   ' }), 'Chủ đề của tôi');
   });
 });

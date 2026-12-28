@@ -159,7 +159,7 @@ async function measureWords() {
   };
 
   const analyse = async (said, rules) => {
-    const mistakes = await ask(() => analyser.analyse(said, 'B1', undefined, rules));
+    const mistakes = await ask(() => analyser.analyse(said, 'B1', rules));
     return {
       mistakes: mistakes.map(({ wrong, category, explanationVi, rule }) => ({
         wrong,

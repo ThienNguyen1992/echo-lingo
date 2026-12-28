@@ -8,6 +8,7 @@ import { BalancedPolicy } from '../src/corrections/policies/balanced.policy';
 import { PolicyRegistry } from '../src/corrections/policies/policy-registry';
 import type { MessageRecord, MistakeRecord, SessionRecord } from '../src/persistence/records';
 import { SpeakingEmitter } from '../src/turns/speaking-emitter';
+import { AwaitCorrectionsStep } from '../src/turns/steps/await-corrections.step';
 import { DeliverCorrectionsStep } from '../src/turns/steps/deliver-corrections.step';
 import { StartAnalysisStep } from '../src/turns/steps/start-analysis.step';
 import { newTurnContext } from '../src/turns/turn-step';
@@ -15,7 +16,7 @@ import type { TurnContext, TurnEmitter } from '../src/turns/turn-step';
 
 import { InMemoryStore, InMemoryMistakeRepository } from './support/in-memory-repositories';
 
-// T023 (feature 012, US1): the two steps around the reply, on fakes (no network, no database).
+// T023, T066, T067 (feature 012, US1): the steps beside the reply, on fakes (no network, no database).
 
 const SESSION_ID = '0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c11';
 const LEARNER_ID = '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f';
@@ -71,19 +72,21 @@ function setup(analyse: MistakeAnalyser['analyse']) {
   const analyser = { analyse: jest.fn(analyse) } as unknown as MistakeAnalyser;
   const start = new StartAnalysisStep(analyser, policies, mistakes);
   const deliver = new DeliverCorrectionsStep(policies, mistakes);
+  const wait = new AwaitCorrectionsStep();
+  const controller = new AbortController();
   const events: string[] = [];
   const emit = emitter(events);
   const context: TurnContext = {
     ...newTurnContext({
       session: { id: SESSION_ID, userId: 'u1', cefrLevel: 'B1' } as TurnContext['session'],
       body: {},
-      signal: new AbortController().signal,
+      signal: controller.signal,
       emit,
     }),
     learnerMessage: { id: LEARNER_ID, seq: 2, content: SAID } as MessageRecord,
     correctionMode: 'balanced',
   };
-  return { store, mistakes, analyser, start, deliver, events, emit, context };
+  return { store, mistakes, analyser, start, deliver, wait, controller, events, emit, context };
 }
 
 let logged: string[];
@@ -104,7 +107,7 @@ describe('StartAnalysisStep', () => {
     });
     expect(order).toEqual(['next']); // the chain went on while the analysis is still pending
     await new Promise(setImmediate);
-    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', t.context.signal, []);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', []);
     finish([TENSE]);
     await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE] });
   });
@@ -123,9 +126,7 @@ describe('StartAnalysisStep', () => {
     await t.start.handle(t.context, () => Promise.resolve());
     await t.context.analysis;
     expect(read).toHaveBeenCalledWith('u1', SESSION_ID);
-    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', t.context.signal, [
-      'a before a noun',
-    ]);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', ['a before a noun']);
   });
 
   it.each([
@@ -138,7 +139,7 @@ describe('StartAnalysisStep', () => {
     await t.start.handle(t.context, () => Promise.resolve());
     await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE] });
     expect(Date.now() - started).toBeLessThan(300);
-    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', t.context.signal, []);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', []);
     expect(logged.join('\n')).not.toContain('supermarket');
   });
 
@@ -153,13 +154,15 @@ describe('StartAnalysisStep', () => {
   });
 });
 
-describe('DeliverCorrectionsStep', () => {
+describe('DeliverCorrectionsStep and AwaitCorrectionsStep', () => {
   async function run(t: ReturnType<typeof setup>) {
     await t.start.handle(t.context, () => Promise.resolve());
-    await t.deliver.handle(t.context, () => {
-      t.events.push('next');
-      return Promise.resolve();
-    });
+    await t.deliver.handle(t.context, () =>
+      t.wait.handle(t.context, () => {
+        t.events.push('next');
+        return Promise.resolve();
+      }),
+    );
   }
 
   it('sends the cards before the next step and saves every mistake with cardShown', async () => {
@@ -202,15 +205,40 @@ describe('DeliverCorrectionsStep', () => {
     expect(t.store.mistakes).toHaveLength(0);
   });
 
-  it('a stopped turn delivers nothing', async () => {
+  it('sends the cards while the reply is still being written (SC-003)', async () => {
     const t = setup(() => Promise.resolve([TENSE]));
-    const controller = new AbortController();
-    t.context.signal = controller.signal;
     await t.start.handle(t.context, () => Promise.resolve());
-    controller.abort();
-    await t.deliver.handle(t.context, () => Promise.resolve());
-    expect(t.emit.cards).toHaveLength(0);
+    await t.deliver.handle(t.context, async () => {
+      await new Promise(setImmediate); // the model is writing
+      t.events.push('reply written');
+    });
+    expect(t.events).toEqual(['corrections', 'reply written']);
+  });
+
+  it('a stopped turn waits for nothing, and its mistakes are saved all the same (T066)', async () => {
+    let finish: (m: AnalysedMistake[]) => void = () => undefined;
+    const t = setup(() => new Promise((resolve) => (finish = resolve)));
+    const turn = run(t);
+    await new Promise(setImmediate);
+    expect(t.events).toEqual([]); // the reply is written, `done` is held for the cards
+    t.controller.abort();
+    await turn;
+    expect(t.events).toEqual(['next']);
     expect(t.store.mistakes).toHaveLength(0);
+    finish([TENSE]);
+    await t.context.delivery;
+    expect(t.store.mistakes).toEqual([
+      expect.objectContaining({ category: 'tense', cardShown: true }),
+    ]);
+  });
+
+  it('a reply that failed before its first word keeps the mistakes too (T066)', async () => {
+    const t = setup(() => Promise.resolve([TENSE]));
+    await t.start.handle(t.context, () => Promise.resolve());
+    const failed = t.deliver.handle(t.context, () => Promise.reject(new Error('model down')));
+    await expect(failed).rejects.toThrow('model down');
+    await t.context.delivery;
+    expect(t.store.mistakes).toHaveLength(1);
   });
 
   it('a failure while saving is logged without text and does not stop the turn', async () => {
@@ -275,6 +303,7 @@ describe('the earlier mistake on a card (feature 016, US3)', () => {
   async function cardOf(t: ReturnType<typeof setup>) {
     await t.start.handle(t.context, () => Promise.resolve());
     await t.deliver.handle(t.context, () => Promise.resolve());
+    await t.context.delivery;
     expect(t.emit.cards[0]?.cards).toHaveLength(1);
     return t.emit.cards[0]?.cards[0];
   }
@@ -317,8 +346,8 @@ describe('the earlier mistake on a card (feature 016, US3)', () => {
   });
 });
 
-describe('reply and cards in one stream (feature 012, FR-009)', () => {
-  it('the speaking emitter sends the cards after the last audio and before done', async () => {
+describe('reply and cards in one stream (feature 012, SC-003)', () => {
+  it('the speaking emitter does not hold the cards for the audio', async () => {
     const events: string[] = [];
     const inner = emitter(events);
     const speaker = new SpeakingEmitter(inner, {
@@ -348,8 +377,6 @@ describe('reply and cards in one stream (feature 012, FR-009)', () => {
     });
     speaker.done({ id: LEARNER_ID } as never, 1);
     await speaker.finish();
-    expect(events.at(-1)).toBe('done');
-    expect(events.at(-2)).toBe('corrections');
-    expect(events.indexOf('audio:0')).toBeLessThan(events.indexOf('corrections'));
+    expect(events).toEqual(['delta:Hello there. ', 'corrections', 'audio:0', 'done']);
   });
 });

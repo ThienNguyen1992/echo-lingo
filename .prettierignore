@@ -14,3 +14,5 @@ test-results/
 specs/
 tasks/
 *.md
+# Written by scripts/gen-word-phones.py, one word a line.
+apps/pronunciation-svc/src/pronunciation_svc/practice/data/words.json

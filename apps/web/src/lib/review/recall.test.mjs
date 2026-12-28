@@ -8,7 +8,6 @@ import {
   answersMatch,
   checkRecallAnswer,
   describeCard,
-  needsTyping,
   normaliseAnswer,
   suggestedRating,
 } from './recall.ts';
@@ -29,7 +28,6 @@ describe('recall helpers (T014)', () => {
       prompt: 'Yesterday I go home.',
       answer: 'Yesterday I went home.',
     };
-    assert.equal(needsTyping(grammarMistake), true);
     assert.deepEqual(describeCard(grammarMistake), {
       needsTyping: true,
       frontText: 'Yesterday I go home.',
@@ -43,7 +41,6 @@ describe('recall helpers (T014)', () => {
       prompt: 'take off',
       answer: 'cất cánh',
     };
-    assert.equal(needsTyping(wordCard), true);
     assert.deepEqual(describeCard(wordCard), {
       needsTyping: true,
       frontText: 'cất cánh',
@@ -59,7 +56,6 @@ describe('recall helpers (T014)', () => {
       prompt: 'think',
       answer: 'I think so.',
     };
-    assert.equal(needsTyping(pronCard), false);
     assert.deepEqual(describeCard(pronCard), {
       needsTyping: false,
       frontText: 'I think so.',

@@ -49,6 +49,13 @@ export const FAKE_TOPIC_DRAFT = {
 
 export const LEVEL_LINE = /^Level: (A1|A2|B1|B2|C1|C2)$/m;
 
+/** The help every stuck learner gets from the fake model. */
+export const FAKE_REPLY_HINT = {
+  words: ['usually', 'on weekends', 'with my friends'],
+  phrase: 'On weekends I usually…',
+  example: 'On weekends I usually play football with my friends.',
+} as const;
+
 /** Fixed post-session feedback report returned by the fake model for deterministic tests (FB-06). */
 export const FAKE_REPORT_ANALYSIS = {
   summary:
@@ -124,6 +131,7 @@ export class FakeStructuredLlm extends StructuredLlm {
     if (request.purpose === 'report_analysis') return reportAnswer(text);
     if (request.purpose === 'report_practice') return practiceAnswer(text);
     if (request.purpose === 'memory_facts') return fakeMemoryFacts(request.input);
+    if (request.purpose === 'reply_hint') return hintAnswer(text);
     return topicAnswer(request, text);
   }
 
@@ -140,6 +148,11 @@ export class FakeStructuredLlm extends StructuredLlm {
       if (signal.aborted) throw new LlmError('unavailable', 'aborted', { transient: true });
     }
   }
+}
+
+function hintAnswer(text: string): unknown {
+  if (text.includes(FAKE_STRUCTURED_TRIGGERS.INVALID_SHAPE)) return { words: [] };
+  return structuredClone(FAKE_REPLY_HINT);
 }
 
 /** The answer for a topic draft or review (feature 005). */

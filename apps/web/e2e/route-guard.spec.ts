@@ -84,3 +84,40 @@ test('public pages stay open to visitors', async ({ page }) => {
     await expect(page).toHaveURL(new RegExp(`${path === '/' ? '/$' : path}`));
   }
 });
+
+test('reduced motion shows all 3 home conversation lines at once, and auth screens show one greeting parrot', async ({
+  page,
+}) => {
+  await mockAuth(page, { session: false });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  const preview = page.getByTestId('conversation-preview');
+  const lines = [
+    'How do you usually prepare before an exam?',
+    'I review my notes and practise speaking aloud.',
+    'Great habit! Which subject is your favourite?',
+  ];
+  for (const line of lines) {
+    const item = preview.getByText(line, { exact: true });
+    await expect(item).toBeVisible();
+    const state = await item.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { opacity: style.opacity, animationName: style.animationName };
+    });
+    expect(state).toEqual({ opacity: '1', animationName: 'none' });
+  }
+  await expect(page.locator('[data-mood="hello"]')).toBeVisible();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  await expect(page.locator('[data-mood="hello"]:visible')).toHaveCount(1);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.locator('[data-mood="hello"]:visible')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await page.goto('/register');
+  await expect(page.locator('[data-mood="hello"]:visible')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

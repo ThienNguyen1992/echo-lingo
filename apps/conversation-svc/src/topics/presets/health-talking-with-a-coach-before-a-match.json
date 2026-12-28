@@ -1,0 +1,51 @@
+{
+  "slug": "talking-with-a-coach-before-a-match",
+  "title": "Talking with a coach before a match",
+  "summaryVi": "Thảo luận chiến thuật, thể lực và tâm lý cùng huấn luyện viên trước trận đấu.",
+  "category": "health",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "an encouraging club coach reviewing tactics before kick-off",
+    "learnerRole": "a team player recovering from minor fatigue ahead of an important game",
+    "setting": "The sideline of a community stadium thirty minutes before the match.",
+    "goals": [
+      "Be honest about your current fitness and stamina today",
+      "Discuss how your side should handle the opponent's counter-attacks",
+      "Agree on your role in the first half and when to signal for a substitution"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "stamina",
+      "forms": []
+    },
+    {
+      "text": "warm up",
+      "forms": []
+    },
+    {
+      "text": "strategy",
+      "forms": []
+    },
+    {
+      "text": "opponent",
+      "forms": []
+    },
+    {
+      "text": "pace",
+      "forms": []
+    },
+    {
+      "text": "injury",
+      "forms": []
+    },
+    {
+      "text": "focus",
+      "forms": []
+    },
+    {
+      "text": "substitute",
+      "forms": []
+    }
+  ]
+}

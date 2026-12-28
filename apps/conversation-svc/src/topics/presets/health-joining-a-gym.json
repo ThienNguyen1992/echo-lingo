@@ -1,0 +1,51 @@
+{
+  "slug": "joining-a-gym",
+  "title": "Joining a gym",
+  "summaryVi": "Tìm hiểu gói tập, giờ mở cửa và đăng ký thành viên tại phòng tập thể hình.",
+  "category": "health",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a friendly front-desk trainer at Active Life Gym",
+    "learnerRole": "a visitor looking for a beginner-friendly fitness club",
+    "setting": "The reception area of a neighbourhood gym after work.",
+    "goals": [
+      "Say why you want to join and how often you plan to exercise",
+      "Ask about the monthly price, opening hours and beginner classes",
+      "Ask if you can try one free session before signing up"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "membership",
+      "forms": []
+    },
+    {
+      "text": "trainer",
+      "forms": []
+    },
+    {
+      "text": "exercise",
+      "forms": []
+    },
+    {
+      "text": "locker",
+      "forms": []
+    },
+    {
+      "text": "towel",
+      "forms": []
+    },
+    {
+      "text": "beginner",
+      "forms": []
+    },
+    {
+      "text": "monthly",
+      "forms": []
+    },
+    {
+      "text": "join",
+      "forms": []
+    }
+  ]
+}

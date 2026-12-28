@@ -1,0 +1,51 @@
+{
+  "slug": "renting-an-apartment",
+  "title": "Renting an apartment",
+  "summaryVi": "Xem căn hộ cho thuê, hỏi kỹ điều khoản hợp đồng và thương lượng chi phí.",
+  "category": "situations",
+  "level": "B2",
+  "scenario": {
+    "partnerRole": "a private landlord showing a one-bedroom flat on the fourth floor",
+    "learnerRole": "a prospective tenant viewing the flat before signing a lease",
+    "setting": "The bright living room of a furnished flat during an afternoon viewing.",
+    "goals": [
+      "Ask what utilities are included in the monthly rent",
+      "Check the deposit terms, notice period and repair responsibilities",
+      "Negotiate a small adjustment or move-in date before deciding"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "lease",
+      "forms": []
+    },
+    {
+      "text": "landlord",
+      "forms": []
+    },
+    {
+      "text": "utilities",
+      "forms": []
+    },
+    {
+      "text": "furnished",
+      "forms": []
+    },
+    {
+      "text": "deposit",
+      "forms": []
+    },
+    {
+      "text": "maintenance",
+      "forms": []
+    },
+    {
+      "text": "neighbourhood",
+      "forms": []
+    },
+    {
+      "text": "move in",
+      "forms": []
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""GET /practice/categories and /practice/sentences (T025, T028)."""
+"""GET /practice/categories, /practice/sentences and /practice/sounds (T025, T028)."""
 
 import pytest
 
@@ -51,10 +51,20 @@ def test_an_unknown_group_is_404(client) -> None:
     assert (res.status_code, res.json()["code"]) == (404, "CATEGORY_NOT_FOUND")
 
 
-def test_the_group_parameter_is_required(client) -> None:
-    res = client.get("/practice/sentences")
-    assert (res.status_code, res.json()["code"]) == (422, "VALIDATION_FAILED")
-    assert res.json()["details"]["issues"][0]["path"] == "query.category"
+def test_without_a_group_every_sentence_is_listed_with_its_sounds(client) -> None:
+    body = client.get("/practice/sentences").json()
+    assert body["category"] is None
+    assert len({s["category"] for s in body["items"]}) >= 8
+    assert all(s["phones"] for s in body["items"])
+
+
+def test_the_sound_chart_is_served_whole(client) -> None:
+    res = client.get("/practice/sounds")
+    assert res.status_code == 200
+    assert res.headers["cache-control"] == "private, max-age=3600"
+    items = res.json()["items"]
+    assert len(items) == 45
+    assert set(items[0]) == {"id", "symbol", "kind", "examples", "howVi", "vnTrapVi", "groupId"}
 
 
 def test_content_is_not_served_before_the_engine_is_ready(settings) -> None:

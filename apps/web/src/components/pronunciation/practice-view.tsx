@@ -9,6 +9,7 @@ import { AttemptsList } from '@/components/pronunciation/attempts-list';
 import { ComparePanel } from '@/components/pronunciation/compare-panel';
 import { HintsPanel } from '@/components/pronunciation/hints-panel';
 import { ListenButtons } from '@/components/pronunciation/listen-buttons';
+import { MisheardCard } from '@/components/pronunciation/misheard-card';
 import { RecordControls } from '@/components/pronunciation/record-controls';
 import { ScorePanel } from '@/components/pronunciation/score-panel';
 import { SentenceNav } from '@/components/pronunciation/sentence-nav';
@@ -32,7 +33,7 @@ import { useModelAudio } from '@/lib/pronunciation/use-model-audio';
 const statusOf = (error: unknown) => (error instanceof ApiError ? error.status : undefined);
 const noRetryOn404 = (count: number, error: unknown) => statusOf(error) !== 404 && count < 2;
 
-function Notice({ text }: { text: string }) {
+export function Notice({ text }: { text: string }) {
   return (
     <p role="status" className="rounded-xl border bg-card p-4 text-sm">
       {text}
@@ -113,6 +114,7 @@ function Outcome({
   return (
     <>
       <ScorePanel result={result} />
+      <MisheardCard items={result.misheard} />
       <button
         type="button"
         className={`${BUTTON} w-fit`}
@@ -138,7 +140,7 @@ function Outcome({
   );
 }
 
-function SentencePractice({
+export function SentencePractice({
   category,
   categories,
   sentence,

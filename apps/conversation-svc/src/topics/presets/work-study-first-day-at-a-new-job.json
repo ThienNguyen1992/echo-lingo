@@ -1,0 +1,51 @@
+{
+  "slug": "first-day-at-a-new-job",
+  "title": "First day at a new job",
+  "summaryVi": "Làm quen với đồng nghiệp và hỏi những thông tin cơ bản trong ngày đầu đi làm.",
+  "category": "work_study",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a welcoming coworker sitting at the next desk",
+    "learnerRole": "a new staff member arriving on your very first morning",
+    "setting": "An open-plan office kitchen while waiting for the kettle to boil.",
+    "goals": [
+      "Introduce yourself and say which team you joined",
+      "Ask about lunch hours and where people usually eat",
+      "Ask who can help you set up your office pass"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "colleague",
+      "forms": []
+    },
+    {
+      "text": "office",
+      "forms": []
+    },
+    {
+      "text": "manager",
+      "forms": []
+    },
+    {
+      "text": "lunch break",
+      "forms": []
+    },
+    {
+      "text": "team",
+      "forms": []
+    },
+    {
+      "text": "floor",
+      "forms": []
+    },
+    {
+      "text": "start",
+      "forms": []
+    },
+    {
+      "text": "help",
+      "forms": []
+    }
+  ]
+}

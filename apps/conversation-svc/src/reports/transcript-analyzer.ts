@@ -143,22 +143,29 @@ function usableTurns(
   return messages.filter((m) => m.state !== 'failed' && m.content.trim().length > 0);
 }
 
-function mapSavedMistakes(
+/**
+ * Saved mistakes as report lines: the whole sentence, or for pronunciation only the word. A report holds
+ * at most `maxCorrections`; the few pronunciation words come last and keep their place.
+ */
+export function mapSavedMistakes(
   turns: readonly Pick<MessageRecord, 'id' | 'author' | 'content'>[],
   mistakes: readonly MistakeRecord[],
 ): ReportCorrectionItem[] {
   const byMessage = new Map(
     turns.filter((t) => t.author === 'learner').map((t) => [t.id, t.content]),
   );
-  return mistakes
-    .filter((m) => m.dismissedAt === null)
-    .map((m) => ({
-      original: (byMessage.get(m.messageId) ?? m.wrong).slice(0, REPORT_LIMITS.original.max),
-      corrected: m.corrected.slice(0, REPORT_LIMITS.corrected.max),
-      explanationVi: m.explanationVi.slice(0, REPORT_LIMITS.explanationVi.max),
-      type: m.kind,
-      category: m.category,
-    }));
+  const kept = mistakes.filter((m) => m.dismissedAt === null);
+  const spoken = kept.filter((m) => m.kind === 'pronunciation');
+  const inText = kept.filter((m) => m.kind !== 'pronunciation');
+  const original = (m: MistakeRecord) =>
+    m.kind === 'pronunciation' ? m.wrong : (byMessage.get(m.messageId) ?? m.wrong);
+  return [...inText.slice(0, REPORT_LIMITS.maxCorrections - spoken.length), ...spoken].map((m) => ({
+    original: original(m).slice(0, REPORT_LIMITS.original.max),
+    corrected: m.corrected.slice(0, REPORT_LIMITS.corrected.max),
+    explanationVi: m.explanationVi.slice(0, REPORT_LIMITS.explanationVi.max),
+    type: m.kind,
+    category: m.category,
+  }));
 }
 
 function formatPromptInput(
@@ -167,9 +174,10 @@ function formatPromptInput(
   saved: readonly ReportCorrection[],
 ): string {
   const lines = [`Level: ${level}`];
-  if (saved.length > 0) {
+  const inText = saved.filter((item) => item.type !== 'pronunciation');
+  if (inText.length > 0) {
     lines.push('EXISTING MISTAKES (already recorded; do not repeat):');
-    for (const item of saved) {
+    for (const item of inText) {
       lines.push(`- "${quoteLine(item.original)}" -> "${quoteLine(item.corrected)}"`);
     }
   }

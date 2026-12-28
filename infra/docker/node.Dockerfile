@@ -3,6 +3,8 @@
 # APP is the folder name under apps/ (api-gateway, user-svc, conversation-svc, media-svc, web).
 
 ARG NODE_IMAGE=node:24-trixie-slim
+# Also picks the runtime stage at the end of this file.
+ARG APP
 
 # ---------- deps: full install (dev deps included) for building --------------------------------
 FROM ${NODE_IMAGE} AS deps
@@ -26,8 +28,10 @@ FROM deps AS build
 ARG APP
 # Browser-side API base URL is inlined into the web bundle at build time (ignored by Nest apps).
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+# NEXT_OUTPUT: see apps/web/next.config.ts.
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
-    NEXT_TELEMETRY_DISABLED=1
+    NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_OUTPUT=standalone
 COPY tsconfig.base.json ./
 COPY packages/ packages/
 COPY apps/${APP}/ apps/${APP}/
@@ -37,20 +41,37 @@ RUN npm run build --workspace=packages/contracts --workspace=packages/nest-commo
 # Collect the app's runtime files in /out (this stage stays intact for compose.override.yml dev).
 RUN mkdir -p /out \
  && cp -a apps/${APP}/. /out/ \
- && rm -rf /out/node_modules /out/src /out/test /out/.next/cache
+ && rm -rf /out/node_modules /out/src /out/test /out/.next/cache \
+ && mkdir -p /out/public
 
-# ---------- runtime: production dependencies + build output only ------------------------------
-FROM ${NODE_IMAGE} AS runtime
-ARG APP
+# ---------- web runtime: Next's standalone output, no second install --------------------------
+FROM ${NODE_IMAGE} AS runtime-web
 # The web client re-checks the gateway URL it was built with when it starts (FR-010).
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000
-# npm only launches the app: keep its banner, lifecycle errors and update notices out of the
-# logs, so a container prints nothing but the app's own JSON lines.
+# HOSTNAME: Docker sets it to the container id, and Next's server would listen there only.
 ENV NODE_ENV=production \
     NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_TELEMETRY_DISABLED=1 \
-    NPM_CONFIG_LOGLEVEL=silent \
-    NPM_CONFIG_UPDATE_NOTIFIER=false \
+    HOSTNAME=0.0.0.0
+WORKDIR /repo
+# The server and only the dependencies it was traced to use.
+COPY --from=build /repo/apps/web/.next/standalone ./
+COPY --from=build /repo/apps/web/.next/static apps/web/.next/static
+COPY --from=build /out/public apps/web/public
+# The start script, and what it needs to check the settings (zod has no dependencies).
+COPY --from=build /out/scripts apps/web/scripts
+COPY --from=build /out/env.config.ts apps/web/
+COPY --from=build /repo/node_modules/zod node_modules/zod
+USER node
+WORKDIR /repo/apps/web
+# Wraps the server's output in JSON log lines; compose adds `init: true` so signals reach it.
+# The flag: env.config.ts is read as a module without saying so, and only JSON lines may print.
+CMD ["node", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/start.mjs"]
+
+# ---------- Nest runtime: production dependencies + build output only ---------------------------
+FROM ${NODE_IMAGE} AS runtime-nest
+ARG APP
+ENV NODE_ENV=production \
     APP=${APP}
 WORKDIR /repo
 COPY --from=deps /repo/package.json /repo/package-lock.json ./
@@ -70,6 +91,14 @@ COPY --from=build /out apps/${APP}
 # Non-root user (the official image ships `node`, uid 1000).
 USER node
 WORKDIR /repo/apps/${APP}
-# `npm start` runs `node dist/main.js` (Nest) or `next start` (web); compose adds `init: true`
-# so signals reach the process and shutdown hooks run.
-CMD ["npm", "start"]
+# Node directly, without npm in between; compose adds `init: true` so signals reach the process
+# and shutdown hooks run.
+CMD ["node", "dist/main.js"]
+
+FROM runtime-nest AS runtime-api-gateway
+FROM runtime-nest AS runtime-user-svc
+FROM runtime-nest AS runtime-conversation-svc
+FROM runtime-nest AS runtime-media-svc
+
+# The default target: the runtime of the app being built.
+FROM runtime-${APP:-nest}

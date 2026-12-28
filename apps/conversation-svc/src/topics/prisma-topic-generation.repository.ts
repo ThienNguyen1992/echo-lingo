@@ -12,19 +12,6 @@ export class PrismaTopicGenerationRepository extends TopicGenerationRepository {
     super();
   }
 
-  async recordAttempt(userId: string, at: Date): Promise<void> {
-    await this.prisma.topicGeneration.create({ data: { userId, createdAt: at } });
-  }
-
-  async recentAttempts(userId: string, since: Date): Promise<Date[]> {
-    const rows = await this.prisma.topicGeneration.findMany({
-      where: { userId, createdAt: { gt: since } },
-      orderBy: { createdAt: 'asc' },
-      select: { createdAt: true },
-    });
-    return rows.map((row) => row.createdAt);
-  }
-
   /** A per-learner transaction-scoped advisory lock serialises the count and the insert. */
   async tryRecordAttempt(
     userId: string,

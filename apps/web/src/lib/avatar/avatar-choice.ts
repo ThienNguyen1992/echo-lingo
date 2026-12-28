@@ -73,11 +73,11 @@ export interface AvatarDecision {
 
 /**
  * Quyết định dùng bản 2D hay 3D kèm thông báo ngắn cho người học khi có fallback.
- * Nếu người học chọn hẳn 2D thì không hiện thông báo.
+ * Chỉ người đã chọn hẳn 3D mới cần biết vì sao không thấy nó; `auto` lùi về 2D trong im lặng.
  */
 export function decideAvatar({ choice, webgl, modelOk }: AvatarDecisionInput): AvatarDecision {
   if (choice === '2d') return { mode: '2d', notice: null };
-  if (!webgl) return { mode: '2d', notice: AVATAR_NOTICE_NO_WEBGL };
-  if (!modelOk) return { mode: '2d', notice: AVATAR_NOTICE_MODEL_ERROR };
-  return { mode: '3d', notice: null };
+  if (webgl && modelOk) return { mode: '3d', notice: null };
+  if (choice === 'auto') return { mode: '2d', notice: null };
+  return { mode: '2d', notice: webgl ? AVATAR_NOTICE_MODEL_ERROR : AVATAR_NOTICE_NO_WEBGL };
 }

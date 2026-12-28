@@ -1,0 +1,51 @@
+{
+  "slug": "asking-a-teacher-for-help",
+  "title": "Asking a teacher for help",
+  "summaryVi": "Nhờ giáo viên giải thích lại bài học chưa hiểu và xin gợi ý ôn tập.",
+  "category": "work_study",
+  "level": "A2",
+  "scenario": {
+    "partnerRole": "a patient English teacher holding afternoon office hours",
+    "learnerRole": "a student who found today's grammar lesson confusing",
+    "setting": "The classroom right after the bell rings at the end of class.",
+    "goals": [
+      "Say which part of the lesson you did not understand",
+      "Ask for an extra example or exercise to practise at home",
+      "Check when the next homework assignment is due"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "homework",
+      "forms": []
+    },
+    {
+      "text": "question",
+      "forms": []
+    },
+    {
+      "text": "example",
+      "forms": []
+    },
+    {
+      "text": "explain",
+      "forms": []
+    },
+    {
+      "text": "difficult",
+      "forms": []
+    },
+    {
+      "text": "lesson",
+      "forms": []
+    },
+    {
+      "text": "practise",
+      "forms": []
+    },
+    {
+      "text": "understand",
+      "forms": ["understood"]
+    }
+  ]
+}

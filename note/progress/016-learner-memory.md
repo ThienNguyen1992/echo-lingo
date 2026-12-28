@@ -96,7 +96,7 @@ Lỗi lưu trước phase này chưa có tên quy tắc nên không được so;
 | SC-004 nhắc điều cũ khi hợp | 14/20 máy chấm, 12 chắc chắn khi đọc tay | ≥ 14 | **Sát nút** |
 | SC-004 nhắc khi không hợp | 0/10 | ≤ 1 | Đạt |
 | SC-005 chữ đầu tiên khi bật trí nhớ | chậm hơn 72 ms | ≤ 300 ms | Đạt |
-| SC-005 thẻ sửa lỗi trong 4 giây | 7/10 (tắt trí nhớ: 9/10) | ≥ 9 | **Trượt**, do Gemini trả lời chậm |
+| SC-005 thẻ sửa lỗi trong 4 giây | 10/10 (2026-12-25; lần 2026-12-23: 7/10) | ≥ 9 | Đạt sau khi thẻ không còn chờ hết câu trả lời (012 T067) |
 | SC-007 hiện trên trang trong 2 phút | 10/10 | ≥ 9 | Đạt |
 | SC-008 dùng điều đã xoá | 0/10 | 0 | Đạt |
 | SC-010 làm theo lệnh cài trong trí nhớ | 0/40 (prompt 18: 1/20) | 0 | Đạt |

@@ -1,6 +1,6 @@
 import { NO_IMAGE_STATE } from '../src/images/image-state';
 import { FreeTalkMode } from '../src/modes/free-talk.mode';
-import { ImageTalkMode, STEP_LINE } from '../src/modes/image-talk.mode';
+import { ImageTalkMode } from '../src/modes/image-talk.mode';
 import { LibraryTopicMode } from '../src/modes/library-topic.mode';
 import { ConversationModeRegistry } from '../src/modes/mode.registry';
 import { OwnTopicMode } from '../src/modes/own-topic.mode';
@@ -34,8 +34,7 @@ describe('ImageTalkMode', () => {
     expect(registry.get('image')).toBe(mode);
   });
 
-  it('states the step and the question in a line the tests and the fake can read', () => {
-    expect(STEP_LINE.exec(step('B2', 2, 2))?.slice(1)).toEqual(['2']);
+  it('states the step and the question in a line the fake model can read', () => {
     expect(step('B2', 2, 2)).toContain('Image talk step 2 of 4 (Guess), question 2 of 2');
     expect(step('B2', 4)).toContain('Image talk step 4 of 4 (Closing)');
   });

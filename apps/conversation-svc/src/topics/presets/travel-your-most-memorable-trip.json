@@ -1,0 +1,51 @@
+{
+  "slug": "your-most-memorable-trip",
+  "title": "Your most memorable trip",
+  "summaryVi": "Kể lại chuyến đi đáng nhớ nhất của bạn và lý do nó để lại ấn tượng sâu sắc.",
+  "category": "travel",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a fellow traveller sharing stories in a hostel lounge",
+    "learnerRole": "a traveller recalling a favourite trip from the past",
+    "setting": "A cosy common room in a guesthouse on a rainy evening.",
+    "goals": [
+      "Say where you went, who you travelled with and how long you stayed",
+      "Tell one unexpected or exciting moment from the journey",
+      "Explain why you would or would not visit that place again"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "journey",
+      "forms": []
+    },
+    {
+      "text": "scenery",
+      "forms": []
+    },
+    {
+      "text": "local food",
+      "forms": []
+    },
+    {
+      "text": "unforgettable",
+      "forms": []
+    },
+    {
+      "text": "souvenir",
+      "forms": []
+    },
+    {
+      "text": "explore",
+      "forms": []
+    },
+    {
+      "text": "surprise",
+      "forms": []
+    },
+    {
+      "text": "spend",
+      "forms": ["spent"]
+    }
+  ]
+}

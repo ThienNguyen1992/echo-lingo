@@ -269,7 +269,7 @@ test.describe('"AI nhớ gì về bạn" (FR-013, FR-014)', () => {
     await page.getByRole('link', { name: 'Xem trí nhớ của AI' }).click();
     await expect(rows(page)).toHaveCount(1);
     await page.getByRole('link', { name: 'Về Cài đặt' }).click();
-    await page.getByRole('button', { name: 'Đăng xuất' }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Đăng xuất' }).click();
 
     gateway.me = { ...learner(true), id: '11111111-4e5f-4a6b-9c7d-8e9f0a1b2c3d' };
     let release = () => {};

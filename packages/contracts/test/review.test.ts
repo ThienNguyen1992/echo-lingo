@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   REVIEW_LIMITS,
-  REVIEW_RATINGS,
   ReviewCardView,
   ReviewQueue,
   ReviewRating,
@@ -28,7 +27,6 @@ const validCard = {
 describe('review contracts (feature 011)', () => {
   it('fixes the spaced-review limits and ratings 1..4', () => {
     expect(REVIEW_LIMITS).toEqual({ newPerDay: 20, roundSize: 20, retentionDays: 30 });
-    expect(REVIEW_RATINGS).toEqual([1, 2, 3, 4]);
     for (const r of [1, 2, 3, 4]) expect(ReviewRating.safeParse(r).success).toBe(true);
     for (const bad of [0, 5, 1.5, '3']) expect(ReviewRating.safeParse(bad).success).toBe(false);
   });

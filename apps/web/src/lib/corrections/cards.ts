@@ -32,8 +32,15 @@ export interface CardLine {
   lang: 'en' | 'vi';
 }
 
-/** The four lines of a card, in order (FR-010). */
-export function cardLines(card: Correction): [CardLine, CardLine, CardLine, CardLine] {
+/** The lines of a card, in order (FR-010): four, or three for a word that was not said clearly. */
+export function cardLines(card: Correction): CardLine[] {
+  if (card.kind === 'pronunciation') {
+    return [
+      { key: 'said', label: 'Bạn nói', text: card.said, lang: 'en' },
+      { key: 'corrected', label: 'Từ cần luyện', text: card.corrected, lang: 'en' },
+      { key: 'why', label: 'Vì sao', text: card.explanationVi, lang: 'vi' },
+    ];
+  }
   return [
     { key: 'said', label: 'Bạn nói', text: card.said, lang: 'en' },
     { key: 'corrected', label: 'Đúng là', text: card.corrected, lang: 'en' },

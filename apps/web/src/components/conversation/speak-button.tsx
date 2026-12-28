@@ -2,11 +2,13 @@
 
 import { Mic } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { CSSProperties, PointerEvent } from 'react';
 
 import { RecordingIndicator } from '@/components/conversation/recording-indicator';
 import { cn } from '@/lib/utils';
 import {
+  CANCEL_HINT,
+  CANCELLED_NOTE,
   DISCARDED_NOTE,
   LIMIT_NOTE,
   micProblemText,
@@ -35,8 +37,17 @@ interface SpeakButtonProps {
   onRecordingChange?(recording: boolean): void;
 }
 
+/** How far the pointer is dragged from the press before releasing cancels. */
+const CANCEL_DISTANCE_PX = 80;
+
+function speakButtonText(recording: boolean, draggedAway: boolean): string {
+  if (!recording) return SPEAK_LABEL;
+  return draggedAway ? 'Thả ra để huỷ' : 'Thả ra để gửi';
+}
+
 /**
- * T035/T071: hold the button (or Space when no text field has focus), talk, release. Under 0.5 s is
+ * T035/T071: hold the button (or Space when no text field has focus), talk, release. Dragging
+ * away before releasing, or pressing Escape, throws the recording away. Under 0.5 s is
  * dropped with a hint; at 60 s it stops by itself; a lost connection discards the recording with
  * a message (nothing half-sent). Pressing it while the partner speaks interrupts the partner. Without microphone support the button is replaced by a note.
  */
@@ -49,6 +60,9 @@ export function SpeakButton({
 }: SpeakButtonProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const heldBySpace = useRef(false);
+  const pressedAt = useRef({ x: 0, y: 0 });
+  /** The pointer was dragged away while held: releasing now cancels. */
+  const [draggedAway, setDraggedAway] = useState(false);
 
   const onEvent = useCallback(
     (event: RecorderEvent) => {
@@ -67,9 +81,25 @@ export function SpeakButton({
     onRecordingChange?.(recording);
   }, [recording, onRecordingChange]);
 
+  const cancel = useCallback(() => {
+    if (status === 'idle') return;
+    discard();
+    setNotice(CANCELLED_NOTE);
+  }, [status, discard]);
+
+  useEffect(() => {
+    if (status === 'idle') return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') cancel();
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [status, cancel]);
+
   const begin = useCallback(() => {
     if (disabled || !connected) return;
     setNotice(null);
+    setDraggedAway(false);
     onInterrupt?.();
     start();
   }, [disabled, connected, start, onInterrupt]);
@@ -124,30 +154,52 @@ export function SpeakButton({
     } catch {
       // No capture (e.g. a synthetic event): the release on the button still ends the clip.
     }
+    pressedAt.current = { x: event.clientX, y: event.clientY };
     begin();
   };
 
+  // Measured from the press, not the button's edge: the button moves up when the meter appears.
+  const isFar = (event: PointerEvent<HTMLButtonElement>) =>
+    Math.hypot(event.clientX - pressedAt.current.x, event.clientY - pressedAt.current.y) >
+    CANCEL_DISTANCE_PX;
+
   return (
     <div className="flex flex-col items-start gap-1">
-      <button
-        type="button"
-        aria-label={SPEAK_LABEL}
-        aria-pressed={recording}
-        title={SPEAK_HINT}
-        disabled={disabled || !connected}
-        onPointerDown={press}
-        onPointerUp={stop}
-        onPointerCancel={stop}
-        onContextMenu={(event) => event.preventDefault()}
-        className={cn(
-          'flex h-10 touch-none select-none items-center gap-2 rounded-lg border bg-card px-4 text-sm font-medium disabled:opacity-50',
-          recording ? 'border-destructive bg-destructive text-white' : 'hover:bg-accent',
+      <div className="relative">
+        {recording && (
+          <span
+            aria-hidden
+            data-testid="speak-ring"
+            style={{ '--speak-level': level.toFixed(3) } as CSSProperties}
+            className="speak-ring pointer-events-none absolute inset-0 rounded-lg"
+          />
         )}
-      >
-        <Mic className="size-4" aria-hidden />
-        {recording ? 'Thả ra để gửi' : SPEAK_LABEL}
-      </button>
-      {recording && <RecordingIndicator level={level} seconds={seconds} />}
+        <button
+          type="button"
+          aria-label={SPEAK_LABEL}
+          aria-pressed={recording}
+          title={SPEAK_HINT}
+          disabled={disabled || !connected}
+          onPointerDown={press}
+          onPointerMove={(event) => recording && setDraggedAway(isFar(event))}
+          onPointerUp={(event) => (isFar(event) ? cancel() : stop())}
+          onPointerCancel={stop}
+          onContextMenu={(event) => event.preventDefault()}
+          className={cn(
+            'relative flex h-10 touch-none select-none items-center gap-2 rounded-lg border bg-card px-4 text-sm font-medium disabled:opacity-50',
+            recording ? 'border-destructive bg-destructive text-white' : 'hover:bg-accent',
+          )}
+        >
+          <Mic className="size-4" aria-hidden />
+          {speakButtonText(recording, draggedAway)}
+        </button>
+      </div>
+      {recording && (
+        <>
+          <RecordingIndicator level={level} seconds={seconds} />
+          <p className="text-xs text-muted-foreground">{CANCEL_HINT}</p>
+        </>
+      )}
       {notice && (
         <p role="status" className="max-w-xs text-xs text-muted-foreground">
           {notice}

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import type { NextConfig } from 'next';
 
@@ -20,6 +20,11 @@ validateWebEnv();
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The Docker image ships only the server and what it uses; local builds keep `next start`.
+  ...(process.env.NEXT_OUTPUT === 'standalone' && {
+    output: 'standalone' as const,
+    outputFileTracingRoot: join(process.cwd(), '..', '..'),
+  }),
   // Feature 007: the two photo services' own image hosts, and nothing else.
   images: {
     remotePatterns: [

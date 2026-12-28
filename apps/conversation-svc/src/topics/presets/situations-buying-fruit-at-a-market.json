@@ -1,0 +1,51 @@
+{
+  "slug": "buying-fruit-at-a-market",
+  "title": "Buying fruit at a market",
+  "summaryVi": "Hỏi giá và chọn mua trái cây tươi tại một sạp hàng ngoài chợ.",
+  "category": "situations",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a friendly fruit seller at a morning street market",
+    "learnerRole": "a shopper buying fruit for your family",
+    "setting": "A colourful fruit stall stacked with apples, bananas and oranges.",
+    "goals": [
+      "Say which fruits you want and how many",
+      "Ask if the fruit is fresh and sweet",
+      "Ask for the total price and a bag"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "apple",
+      "forms": []
+    },
+    {
+      "text": "banana",
+      "forms": []
+    },
+    {
+      "text": "orange",
+      "forms": []
+    },
+    {
+      "text": "fresh",
+      "forms": []
+    },
+    {
+      "text": "cheap",
+      "forms": []
+    },
+    {
+      "text": "kilo",
+      "forms": []
+    },
+    {
+      "text": "bag",
+      "forms": []
+    },
+    {
+      "text": "buy",
+      "forms": ["bought"]
+    }
+  ]
+}

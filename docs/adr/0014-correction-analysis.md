@@ -27,10 +27,11 @@ One developer, a public repository, a laptop demo with a free-tier model.
 
 **A separate structured call, started beside the reply.** `StartAnalysisStep` starts `MistakeAnalyser.analyse`
 right after the learner message is stored, as a promise that is not awaited. The partner's reply streams as
-before. `DeliverCorrectionsStep` awaits the promise after the reply is written, so it only waits for the part
-the reply did not cover. The call is aborted by its own limit `CORRECTION_ANALYSIS_TIMEOUT_MS` (4 s, counted from
-the start of the analysis) and by Stop. A late or failed analysis means no card for that message and a log line
-with the kind of failure only. The analyser knows only the `StructuredLlm` port (the same one as topic
+before. `DeliverCorrectionsStep` starts the second half beside the reply too: once the analysis answers, it saves
+the mistakes and sends the cards. `AwaitCorrectionsStep`, after the reply is written, holds `done` back for the
+part the reply did not cover. Only the limit `CORRECTION_ANALYSIS_TIMEOUT_MS` (4 s, counted from the start of the
+analysis) ends the call. A late or failed analysis means no card for that message and a log line with the kind of
+failure only. The analyser knows only the `StructuredLlm` port (the same one as topic
 generation), so tests and CI use the fake.
 
 **Closed categories, checked after parsing.** The model answers `{ mistakes: [...] }` under a JSON schema made
@@ -51,8 +52,11 @@ never caches it, so a switch made on the settings page or in the chat header app
 survives reload, sign-out and another device. The mode in force is copied onto each saved mistake.
 
 **Every mistake is saved, card or not.** `DeliverCorrectionsStep` saves all found mistakes in one write with
-`cardShown`, then sends the cards as one `corrections` event, **before** `done` (so the learner never sees the
-reply finish and a card jump in). `GET /sessions/:id/mistakes` lists them; a dismissed one stays saved but is
+`cardShown`, then sends the cards as one `corrections` event as soon as they are known and always **before**
+`done` (so the learner never sees the reply finish and a card jump in). Until 2026-12-25 the event waited for the
+last audio of the reply; a card known after 2 s could then be seen after 8 s (SC-003). When the learner presses
+Stop, talks over the partner or loses the connection, or the reply fails, the turn ends at once but the delivery
+goes on: the message is stored, so its mistakes are saved and a reload shows the cards (FR-006, FR-019). `GET /sessions/:id/mistakes` lists them; a dismissed one stays saved but is
 hidden from the list. A failure anywhere in these steps ends in "no card", never in a failed reply (FR-026).
 
 **"Say it again".** `POST /assess/custom` of pronunciation-svc scores a recording against any sentence of 1–200
@@ -95,7 +99,7 @@ fault of the threshold: a mistake of one word is a small difference, so repeatin
   measuring scripts wait between turns); the analysis is only as good as the model, so SC-001 is measured, not assumed.
 - **Limits**: the analysis time limit, the 80 % rule and the minimum score of 30 are not tuned on real learners; "Say it
   again" checks that the sentence was said, not that the corrected word replaced the wrong one.
-- **Measured** on 2026-12-24 with `gemini-3.1-flash-lite` (`docs/metrics.md`): 47 of 50 mistaken sentences corrected and no
-  correct one touched (SC-001 met, when the provider answers); the reply is not slower, but only 7 of 10 messages had
-  their card within 4 s (SC-003 missed, slow provider). A lost card is not a lost mistake: the report of the session
-  still lists it. The engine numbers of "Say it again" are above.
+- **Measured** with `gemini-3.1-flash-lite` (`docs/metrics.md`): 47 of 50 mistaken sentences corrected and no correct one
+  touched (2026-12-24, SC-001 met, when the provider answers); the reply is not slower and 19 of 20 messages had their card
+  within 4 s (2026-12-25, SC-003 met; 7 of 10 while the cards still waited for the end of the reply). A card lost to a late
+  analysis is not a lost mistake: the report of the session still lists it. The engine numbers of "Say it again" are above.

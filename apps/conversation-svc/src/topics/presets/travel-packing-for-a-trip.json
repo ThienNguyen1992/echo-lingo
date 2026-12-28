@@ -1,0 +1,51 @@
+{
+  "slug": "packing-for-a-trip",
+  "title": "Packing for a trip",
+  "summaryVi": "Kiểm tra danh sách quần áo và vật dụng cần mang theo trước chuyến đi ngắn.",
+  "category": "travel",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a family member helping you check your suitcase before leaving",
+    "learnerRole": "a traveller packing for a three-day beach trip",
+    "setting": "Your living room the evening before an early morning bus.",
+    "goals": [
+      "Name at least three clothes or items in your bag",
+      "Ask if you need a jacket or an umbrella",
+      "Check that you have your ticket and money"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "bag",
+      "forms": []
+    },
+    {
+      "text": "shirt",
+      "forms": []
+    },
+    {
+      "text": "shoes",
+      "forms": []
+    },
+    {
+      "text": "hat",
+      "forms": []
+    },
+    {
+      "text": "camera",
+      "forms": []
+    },
+    {
+      "text": "ticket",
+      "forms": []
+    },
+    {
+      "text": "umbrella",
+      "forms": []
+    },
+    {
+      "text": "wear",
+      "forms": ["wore", "worn"]
+    }
+  ]
+}

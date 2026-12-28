@@ -6,7 +6,7 @@ import { useId } from 'react';
 import { useSessionLength } from '@/lib/mc/use-session-length';
 
 /**
- * Feature 009 (US1): how long the next conversation lasts, 5, 10 or 15 minutes. It is a setting of this
+ * Feature 009 (US1): how long the next conversation lasts, 5, 10, 15 or 20 minutes. It is a setting of this
  * device; every way of starting a conversation sends the chosen length with `POST /api/sessions`.
  */
 export function SessionLengthPicker() {

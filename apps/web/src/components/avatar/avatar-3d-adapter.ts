@@ -5,7 +5,7 @@ import type * as THREE from 'three';
 import type { AvatarRenderer } from './avatar-renderer';
 
 import { AVATAR_MODEL_TIMEOUT_MS, AVATAR_MODEL_URL } from '@/lib/avatar/avatar-choice';
-import type { AvatarState } from '@/lib/avatar/avatar-state';
+import type { AvatarMood, AvatarState } from '@/lib/avatar/avatar-state';
 import { MOUTH_GAIN } from '@/lib/avatar/mouth-level';
 
 type ThreeModule = typeof THREE;
@@ -89,7 +89,7 @@ async function loadVrmWithTimeout<T>(
 /**
  * T028 — Mẫu Adapter (https://refactoring.guru/design-patterns/adapter):
  * bọc Three.js và `@pixiv/three-vrm` bằng dynamic `import()` sau giao diện `AvatarRenderer`,
- * điều khiển biểu cảm `aa`, `blink`, `happy` và dọn sạch WebGL/geometry/texture khi unmount.
+ * điều khiển biểu cảm `aa`, `blink`, `happy`, `sad` và dọn sạch WebGL/geometry/texture khi unmount.
  */
 export class Avatar3DAdapter implements AvatarRenderer {
   private readonly modelUrl: string;
@@ -108,7 +108,7 @@ export class Avatar3DAdapter implements AvatarRenderer {
 
   private state: AvatarState = 'idle';
   private mouth = 0;
-  private happy = false;
+  private mood: AvatarMood = 'neutral';
   private reducedMotion = false;
   private disposed = false;
   private rafId = 0;
@@ -138,9 +138,8 @@ export class Avatar3DAdapter implements AvatarRenderer {
     this.vrm?.expressionManager?.setValue('aa', Math.min(1, this.mouth * MOUTH_GAIN));
   }
 
-  setHappy(happy: boolean): void {
-    this.happy = happy;
-    this.vrm?.expressionManager?.setValue('happy', happy ? 0.85 : 0);
+  setMood(mood: AvatarMood): void {
+    this.mood = mood;
   }
 
   setReducedMotion(reduced: boolean): void {
@@ -296,7 +295,8 @@ export class Avatar3DAdapter implements AvatarRenderer {
     const manager = this.vrm?.expressionManager;
     if (!manager) return;
     manager.setValue('aa', Math.min(1, this.mouth * MOUTH_GAIN));
-    manager.setValue('happy', this.happy ? 0.85 : 0);
+    manager.setValue('happy', this.mood === 'happy' ? 0.85 : 0);
+    manager.setValue('sad', this.mood === 'sad' ? 0.6 : 0);
     if (this.reducedMotion) {
       manager.setValue('blink', 0);
       return;

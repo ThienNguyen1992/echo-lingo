@@ -1,6 +1,7 @@
-import { calculateStreak, streakFromInstants } from '../src/progress/streak';
+import { calculateStreak } from '../src/progress/streak';
+import { dayOf } from '../src/progress/vietnam-day';
 
-describe('calculateStreak / streakFromInstants (FB-14)', () => {
+describe('calculateStreak (FB-14)', () => {
   it('returns 0 when there is no practice', () => {
     expect(calculateStreak([], new Date('2026-12-17T10:00:00.000Z'))).toBe(0);
   });
@@ -26,15 +27,17 @@ describe('calculateStreak / streakFromInstants (FB-14)', () => {
       new Date('2026-12-15T17:00:00.000Z'), // 00:00:00 ICT on 2026-12-16
     ];
     // At 16:59:59Z (still 23:59:59 ICT on Dec 15 -> actually Dec 16 hasn't started; if queried on Dec 16 12:00 ICT):
-    expect(streakFromInstants(items, new Date('2026-12-16T05:00:00.000Z'))).toBe(2);
+    expect(calculateStreak(items.map(dayOf), new Date('2026-12-16T05:00:00.000Z'))).toBe(2);
     // At 00:01 ICT on Dec 17, Dec 16 counts as yesterday so the 2-day streak is preserved:
-    expect(streakFromInstants(items, new Date('2026-12-16T17:01:00.000Z'))).toBe(2);
+    expect(calculateStreak(items.map(dayOf), new Date('2026-12-16T17:01:00.000Z'))).toBe(2);
     // Two sessions both on Dec 15 ICT (01:00 ICT = Dec 14 18:00Z and 23:59 ICT = Dec 15 16:59Z) = 1 day:
     const sameVietnamDay = [
       new Date('2026-12-14T18:00:00.000Z'), // 01:00 ICT Dec 15
       new Date('2026-12-15T16:59:59.000Z'), // 23:59:59 ICT Dec 15
     ];
-    expect(streakFromInstants(sameVietnamDay, new Date('2026-12-15T16:59:59.000Z'))).toBe(1);
+    expect(calculateStreak(sameVietnamDay.map(dayOf), new Date('2026-12-15T16:59:59.000Z'))).toBe(
+      1,
+    );
   });
 
   it('crosses month boundaries cleanly (regular Feb, leap Feb, 30/31-day months)', () => {

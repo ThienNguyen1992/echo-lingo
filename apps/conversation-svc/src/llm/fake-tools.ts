@@ -90,6 +90,19 @@ function pictureStep(last: string, instruction: string): FakeToolStep | null {
   return null;
 }
 
+/** "Save the word …": the partner puts it into the review list. */
+const SAVE_WISH = /\bsave (?:the )?(?:word|phrase) ["']?([^"'.?!]+)/i;
+
+function saveStep(last: string): FakeToolStep | null {
+  const phrase = SAVE_WISH.exec(last)?.[1]?.trim();
+  if (!phrase) return null;
+  const args = { phrase, meaning_vi: `nghĩa của ${phrase}`, example: `I use "${phrase}".` };
+  return {
+    text: 'Good choice! I am putting it in your review list. Can you use it in a sentence?',
+    call: { name: 'save_for_review', args },
+  };
+}
+
 export interface FakeToolStep {
   /** The text the fake says first. */
   text: string;
@@ -125,6 +138,8 @@ export function scriptedToolStep(request: LlmRequest, last: string): FakeToolSte
   if (names.size === 0 || request.purpose !== 'reply') return null;
   const agreed = agreementStep(request, last);
   if (agreed) return agreed;
+  const saved = names.has('save_for_review') ? saveStep(last) : null;
+  if (saved) return saved;
   const picture = names.has('show_image') ? pictureStep(last, request.systemInstruction) : null;
   if (picture) return picture;
   return names.has('offer_video') ? offerStep(last) : null;
@@ -137,6 +152,11 @@ export function textAfterTool(
   pictures?: LlmPicture[],
 ): string {
   if (call?.name === 'show_image') return textAfterImage(result, pictures);
+  if (call?.name === 'save_for_review') {
+    return result['status'] === 'ok'
+      ? 'It is in your review list now.'
+      : "Sorry, I couldn't save it now.";
+  }
   switch (result['status']) {
     case 'ok':
       return 'Here are some videos for you. Watch one, then tell me what you think!';

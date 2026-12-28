@@ -40,6 +40,16 @@ class Hint(BaseModel):
     titleVi: str
 
 
+class Misheard(BaseModel):
+    """A word that, as it was said, a listener might take for another word."""
+
+    wordIndex: int = Field(ge=0)
+    said: str
+    saidVi: str | None
+    heardAs: str
+    heardAsVi: str
+
+
 class PitchPoint(BaseModel):
     t: float = Field(ge=0, le=1)
     hz: float | None = Field(ge=0)
@@ -66,6 +76,7 @@ class AssessmentResult(BaseModel):
     prosody: int | None = Field(ge=0, le=100)
     words: list[WordResult]
     hints: list[Hint]
+    misheard: list[Misheard] = Field(default_factory=list)
     pitch: Pitch
     durationSec: float = Field(ge=0)
     timingsMs: Timings

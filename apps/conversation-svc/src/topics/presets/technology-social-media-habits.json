@@ -1,0 +1,51 @@
+{
+  "slug": "social-media-habits",
+  "title": "Social media habits",
+  "summaryVi": "Trò chuyện về lợi ích và phiền toái của mạng xã hội cùng cách kiểm soát thời gian dùng.",
+  "category": "technology",
+  "level": "B1",
+  "scenario": {
+    "partnerRole": "a friend who recently muted notifications for a whole month",
+    "learnerRole": "someone reflecting on how much time goes into scrolling short videos",
+    "setting": "A quiet tea house on Sunday afternoon with phones face down on the table.",
+    "goals": [
+      "Explain what you enjoy most about social media and what wastes your time",
+      "Ask how your friend felt after turning off notifications",
+      "Share one boundary you would like to set for your own phone use"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "notification",
+      "forms": []
+    },
+    {
+      "text": "scroll",
+      "forms": []
+    },
+    {
+      "text": "account",
+      "forms": []
+    },
+    {
+      "text": "distracting",
+      "forms": []
+    },
+    {
+      "text": "follow",
+      "forms": []
+    },
+    {
+      "text": "limit",
+      "forms": []
+    },
+    {
+      "text": "stay in touch",
+      "forms": []
+    },
+    {
+      "text": "spend",
+      "forms": ["spent"]
+    }
+  ]
+}

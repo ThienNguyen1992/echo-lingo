@@ -1,0 +1,51 @@
+{
+  "slug": "my-phone-and-my-apps",
+  "title": "My phone and my apps",
+  "summaryVi": "Kể về chiếc điện thoại và những ứng dụng bạn mở mỗi ngày.",
+  "category": "technology",
+  "level": "A1",
+  "scenario": {
+    "partnerRole": "a friendly cousin showing off a new phone case",
+    "learnerRole": "a learner talking about how you use your phone every day",
+    "setting": "A living room sofa after Sunday lunch.",
+    "goals": [
+      "Name two apps you use every day",
+      "Say whether you prefer sending messages or making calls",
+      "Ask what your cousin uses a phone for most"
+    ]
+  },
+  "targetWords": [
+    {
+      "text": "phone",
+      "forms": []
+    },
+    {
+      "text": "app",
+      "forms": []
+    },
+    {
+      "text": "message",
+      "forms": []
+    },
+    {
+      "text": "photo",
+      "forms": []
+    },
+    {
+      "text": "screen",
+      "forms": []
+    },
+    {
+      "text": "battery",
+      "forms": []
+    },
+    {
+      "text": "call",
+      "forms": []
+    },
+    {
+      "text": "use",
+      "forms": []
+    }
+  ]
+}

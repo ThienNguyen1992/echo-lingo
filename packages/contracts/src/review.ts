@@ -11,7 +11,6 @@ export const REVIEW_LIMITS = {
 } as const;
 
 /** Four FSRS self-rating buttons: 1 Again, 2 Hard, 3 Good, 4 Easy. */
-export const REVIEW_RATINGS = [1, 2, 3, 4] as const;
 export const ReviewRating = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]);
 export type ReviewRating = z.infer<typeof ReviewRating>;
 

@@ -10,8 +10,8 @@ import { TargetWordCount } from './topics.js';
  */
 
 /** data-model.md Session.length_min: the lengths a learner can choose, in minutes. */
-export const SESSION_LENGTHS_MIN = [5, 10, 15] as const;
-export const SessionLengthMin = z.union([z.literal(5), z.literal(10), z.literal(15)]);
+export const SESSION_LENGTHS_MIN = [5, 10, 15, 20] as const;
+export const SessionLengthMin = z.literal(SESSION_LENGTHS_MIN);
 export type SessionLengthMin = z.infer<typeof SessionLengthMin>;
 export const DEFAULT_SESSION_LENGTH_MIN: SessionLengthMin = 10;
 

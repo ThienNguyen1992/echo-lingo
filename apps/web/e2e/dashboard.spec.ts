@@ -1,4 +1,10 @@
-import type { AuthResponse, Me, SessionPage, SessionSummary } from '@echo-lingo/contracts';
+import type {
+  AuthResponse,
+  LearningPath,
+  Me,
+  SessionPage,
+  SessionSummary,
+} from '@echo-lingo/contracts';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page, Route } from '@playwright/test';
 
@@ -76,6 +82,26 @@ const ENDED_SESSION: SessionSummary = {
   imageTheme: null,
 };
 
+const PATH: LearningPath = {
+  goals: ['travel'],
+  startLevel: 'B1',
+  level: 'B2',
+  done: 1,
+  total: 5,
+  next: [
+    {
+      id: '5a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d',
+      kind: 'library',
+      title: 'When your flight is cancelled',
+      summaryVi: 'Xử lý khi chuyến bay bị huỷ.',
+      category: 'travel',
+      level: 'B2',
+      targetWordCount: 8,
+      createdAt: '2026-12-15T08:00:00.000Z',
+    },
+  ],
+};
+
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
@@ -100,6 +126,9 @@ function handleDashboardRoute(route: Route, populated: boolean, seenDays: string
     seenDays.push(param);
     const days = param === '30' ? 30 : 7;
     return route.fulfill({ status: 200, headers: CORS, json: makeProgress(days, populated) });
+  }
+  if (url.pathname === '/api/topics/path') {
+    return route.fulfill({ status: 200, headers: CORS, json: PATH });
   }
   if (url.pathname === '/api/sessions') {
     const body: SessionPage = {
@@ -157,6 +186,20 @@ test('shows streak, minutes, pronunciation avg, 7/30-day SVG chart toggle, and r
   await expect(recent.getByRole('link', { name: 'Xem báo cáo' })).toHaveAttribute(
     'href',
     `/history/${SESSION_ID}`,
+  );
+});
+
+test('proposes the next topics for the learner goals', async ({ page, context }) => {
+  await setupDashboard(page, context, true);
+  await page.goto('/dashboard');
+
+  const card = page.getByTestId('dashboard-next-step');
+  await expect(card).toContainText('Mục tiêu: Du lịch');
+  await expect(card).toContainText('Thử lên B2');
+  await expect(card.getByRole('progressbar', { name: 'đã luyện 1/5 chủ đề' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'When your flight is cancelled' })).toHaveAttribute(
+    'href',
+    `/topics/${PATH.next[0]?.id}`,
   );
 });
 

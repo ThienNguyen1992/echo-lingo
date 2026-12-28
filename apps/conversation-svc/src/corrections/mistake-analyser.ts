@@ -62,12 +62,10 @@ export class MistakeAnalyser {
   async analyse(
     message: string,
     level: CefrLevel,
-    signal?: AbortSignal,
     earlierRules: readonly string[] = [],
   ): Promise<AnalysedMistake[]> {
     if ((message.match(WORD) ?? []).length < MIN_WORDS) return [];
     const limit = AbortSignal.timeout(this.config.CORRECTION_ANALYSIS_TIMEOUT_MS);
-    const combined = signal ? AbortSignal.any([signal, limit]) : limit;
     const started = Date.now();
     let answer: unknown;
     try {
@@ -85,7 +83,7 @@ export class MistakeAnalyser {
           ].join('\n'),
           jsonSchema: ANALYSIS_JSON_SCHEMA,
         },
-        combined,
+        limit,
       );
     } catch (error) {
       throw this.failure(error, limit, started);

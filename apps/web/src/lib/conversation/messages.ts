@@ -35,6 +35,7 @@ export const MODE_LABEL: Record<string, string> = {
   free: 'Trò chuyện tự do',
   topic: 'Chủ đề có sẵn',
   custom: 'Chủ đề của tôi',
+  image: 'Nói về bức ảnh',
 };
 
 /**

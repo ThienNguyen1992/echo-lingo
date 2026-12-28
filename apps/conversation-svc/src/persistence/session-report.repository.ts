@@ -135,8 +135,6 @@ export abstract class SessionReportRepository {
     item: NewSessionReport,
     event: (report: SessionReportRecord) => NewOutboxEvent | NewOutboxEvent[],
   ): Promise<{ report: SessionReportRecord; saved: boolean }>;
-  /** Inserts a `pending` row if no report exists yet for `sessionId`; otherwise returns the existing one. */
-  abstract createPending(sessionId: string): Promise<SessionReportRecord>;
   /** Reads a report only when the session belongs to `userId`; returns `null` otherwise. */
   abstract findBySession(userId: string, sessionId: string): Promise<SessionReportRecord | null>;
   /** Reads a report by `sessionId` for internal workers (idempotency checks). */
@@ -202,15 +200,6 @@ export class PrismaSessionReportRepository extends SessionReportRepository {
       }
       return { report, saved: true };
     });
-  }
-
-  async createPending(sessionId: string): Promise<SessionReportRecord> {
-    await this.prisma.sessionReport.createMany({
-      data: [{ sessionId, status: 'pending' }],
-      skipDuplicates: true,
-    });
-    const row = await this.prisma.sessionReport.findUniqueOrThrow({ where: { sessionId } });
-    return toRecord(row);
   }
 
   async findBySession(userId: string, sessionId: string): Promise<SessionReportRecord | null> {

@@ -1,4 +1,4 @@
-import type { AvatarState } from '@/lib/avatar/avatar-state';
+import type { AvatarMood, AvatarState } from '@/lib/avatar/avatar-state';
 
 /**
  * Mẫu Adapter (https://refactoring.guru/design-patterns/adapter): hợp nhất bộ vẽ nhân vật 2D (SVG)
@@ -8,6 +8,6 @@ export interface AvatarRenderer {
   mount(container: HTMLElement): void;
   setState(state: AvatarState): void;
   setMouth(level: number): void;
-  setHappy(happy: boolean): void;
+  setMood(mood: AvatarMood): void;
   dispose(): void;
 }

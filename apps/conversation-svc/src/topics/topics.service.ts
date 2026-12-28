@@ -12,6 +12,7 @@ import type {
   CreateTopicDraftRequest,
   CreateTopicRequest,
   DocumentTopicDraft,
+  LearningPath,
   Topic,
   TopicDraft,
   TopicPage,
@@ -21,11 +22,14 @@ import { Injectable } from '@nestjs/common';
 
 import { DocumentReadError } from '../documents/document-text-extractor';
 import { DocumentTextReader } from '../documents/document-text.reader';
+import { LearnerProfileClient } from '../learners/learner-profile.client';
 import { LLM_ERROR_MESSAGES } from '../llm/llm-error-code';
 import type { TopicRecord } from '../persistence/records';
+import { SessionRepository } from '../persistence/session.repository';
 
 import { DraftFingerprint } from './draft-fingerprint';
 import { GenerationLimit } from './generation-limit';
+import { buildLearningPath } from './learning-path';
 import { TopicGenerator } from './topic-generator';
 import { toCard, toTopic } from './topic-view';
 import { TopicRepository } from './topic.repository';
@@ -102,6 +106,8 @@ export class TopicsService {
     private readonly fingerprint: DraftFingerprint,
     private readonly limit: GenerationLimit,
     private readonly reader: DocumentTextReader,
+    private readonly learners: LearnerProfileClient,
+    private readonly sessions: SessionRepository,
   ) {}
 
   /** The library, filtered and paged, 24 per page, by title (FR-004, FR-005). */
@@ -111,6 +117,17 @@ export class TopicsService {
       { skip: (query.page - 1) * TOPIC_PAGE_SIZE, take: TOPIC_PAGE_SIZE },
     );
     return { items: items.map(toCard), page: query.page, pageSize: TOPIC_PAGE_SIZE, total };
+  }
+
+  /** What to practise next for the learner's goals (home page). */
+  async path(userId: string): Promise<LearningPath> {
+    const [learner, library, practised] = await Promise.all([
+      this.learners.profile(userId),
+      // shortcut: reads the whole library (71 topics), page it when it has more than a few hundred.
+      this.topics.listLibrary({}, { skip: 0, take: 1000 }),
+      this.sessions.practisedTopicIds(userId),
+    ]);
+    return buildLearningPath(learner, library.items, new Set(practised));
   }
 
   /** The learner's own topics, newest first, 24 per page (FR-021, FR-022). */

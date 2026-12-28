@@ -58,7 +58,7 @@ function RecentRow({ session }: { session: SessionSummary }) {
       </div>
       <Link
         href={ended ? `/history/${session.id}` : `/talk/${session.id}`}
-        className="shrink-0 font-medium text-primary underline underline-offset-2"
+        className="shrink-0 font-medium text-primary underline"
       >
         {ended ? DASHBOARD_COPY.viewReport : DASHBOARD_COPY.continueTalk}
       </Link>

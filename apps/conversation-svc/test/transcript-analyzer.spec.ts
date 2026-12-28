@@ -121,6 +121,39 @@ describe('report-schema & TranscriptAnalyzer (FB-04, FB-05, FB-06)', () => {
     expect(llm.requests[0]?.input).toContain('EXISTING MISTAKES');
   });
 
+  it('keeps the pronunciation words and at most 15 mistakes, and tells the model only the text ones', async () => {
+    const llm = new FakeStructuredLlm();
+    const mistake = (position: number, kind: MistakeRecord['kind']): MistakeRecord => ({
+      id: `err-${position}`,
+      sessionId: 'sess-1',
+      messageId: 'm1',
+      position,
+      kind,
+      category: 'other',
+      changesMeaning: false,
+      wrong: `word${position}`,
+      corrected: `word${position}`,
+      natural: 'I sink so.',
+      explanationVi: 'Giải thích.',
+      mode: 'balanced',
+      cardShown: false,
+      dismissedAt: null,
+      createdAt: new Date(),
+    });
+    const result = await analyzerFor(llm).analyse({
+      level: 'B1',
+      messages: [{ id: 'm1', author: 'learner', content: 'I sink so.', state: 'complete' }],
+      savedMistakes: [
+        ...Array.from({ length: 20 }, (_, i) => mistake(i, 'grammar')),
+        mistake(20, 'pronunciation'),
+      ],
+    });
+    expect(result.corrections).toHaveLength(15);
+    expect(result.corrections.at(-1)).toMatchObject({ type: 'pronunciation', original: 'word20' });
+    expect(result.corrections[0]?.original).toBe('I sink so.');
+    expect(llm.requests[0]?.input).not.toContain('word20');
+  });
+
   it('retries once on invalid JSON or schema shape, succeeds on second try, or fails after retry', async () => {
     let calls = 0;
     const recoverLlm = new ScriptedStructuredLlm(async () => {

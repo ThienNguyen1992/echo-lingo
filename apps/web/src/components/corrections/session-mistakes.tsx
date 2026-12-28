@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * T044 (feature 012, FR-020): "Lỗi trong buổi này", every mistake of one session in message order,
- * whether or not a card was shown, with its kind. A dismissed mistake is greyed and marked.
+ * with its kind and whether a card was shown (SC-006). A dismissed mistake is greyed and marked.
  */
 export function SessionMistakes({ sessionId }: { sessionId: string }) {
   const mistakes = useQuery({
@@ -74,6 +74,9 @@ function MistakeItem({ mistake }: { mistake: Mistake }) {
     >
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full border px-2 py-0.5">{kindLabel(mistake.kind)}</span>
+        <span className="rounded-full border px-2 py-0.5">
+          {mistake.cardShown ? 'Đã hiện thẻ' : 'Không hiện thẻ'}
+        </span>
         {mistake.dismissed && (
           <span className="rounded-full border px-2 py-0.5 text-muted-foreground">
             Không phải lỗi

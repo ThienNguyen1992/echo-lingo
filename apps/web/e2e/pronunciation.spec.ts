@@ -1,13 +1,18 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 import {
   ALL_GOOD,
+  CUSTOM_SCORED,
+  MISHEARD,
   mockPronunciationGateway,
   NO_MODEL,
   NO_PITCH,
   PAIRS,
   SCORED,
+  SENTENCE,
   SENTENCES,
   UNUSABLE,
   WARNING,
@@ -36,6 +41,193 @@ test('the categories page lists the sound groups and opens one', async ({ page, 
   await expect(
     page.getByRole('heading', { name: 'I think this is the right path.' }),
   ).toBeVisible();
+});
+
+test('custom sentence practice is always visible, scores a typed sentence, opens word sounds, shows tips and clears on edit', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const calls = await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation');
+
+  const panel = page.getByTestId('custom-sentence-practice');
+  await expect(panel.getByRole('heading', { name: 'Luyện câu của bạn' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Đóng' })).toHaveCount(0);
+
+  const input = panel.getByPlaceholder('Gõ một từ hoặc câu tiếng Anh');
+  await expect(input).toHaveValue('');
+  await expect(panel.getByRole('button', { name: 'Nghe mẫu' })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: 'Ghi âm' })).toBeDisabled();
+
+  await input.fill('I think this is the right path.');
+  await panel.getByRole('button', { name: 'Ghi âm' }).click();
+  await expect(panel.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await page.waitForTimeout(900);
+  await panel.getByRole('button', { name: 'Dừng và chấm điểm' }).click();
+
+  await expect(panel.getByText('Điểm phát âm: 72/100 (Khá)')).toBeVisible();
+  expect(calls.customAssess).toEqual([{ text: 'I think this is the right path.' }]);
+
+  // Keyboard activation on the red word opens the sound comparison table, and 375 px stays tidy.
+  const redWord = panel.getByRole('button', { name: 'think, Cần sửa, 20 điểm' });
+  await redWord.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'think' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('row', { name: 'Âm chuẩn /θ/, bạn đọc /t/: sai' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  const tips = panel.getByRole('region', { name: 'Gợi ý sửa lỗi' });
+  await expect(tips.getByRole('heading', { name: 'Cách sửa' })).toBeVisible();
+  await expect(tips.getByRole('heading', { name: 'Âm th' })).toBeVisible();
+  await expect(tips.getByRole('heading', { name: 'Âm cuối' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  // Editing the typed sentence clears the previous score, words and tips.
+  await input.fill('Hello there.');
+  await expect(panel.getByText('Điểm phát âm: 72/100 (Khá)')).toBeHidden();
+  await expect(panel.getByRole('region', { name: 'Gợi ý sửa lỗi' })).toBeHidden();
+});
+
+test('a word said wrong is shown as the word a listener might hear, in both practices', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const calls = await mockPronunciationGateway(page, context, {
+    assessResult: { ...SCORED, misheard: MISHEARD },
+    customAssessResult: { ...CUSTOM_SCORED, misheard: MISHEARD },
+  });
+  const card = page.getByRole('region', { name: 'Người nghe có thể hiểu thành' });
+
+  await page.goto('/pronunciation/th-sounds');
+  await recordOnce(page);
+  await expect(card).toContainText(
+    'Bạn muốn nói think (nghĩ) → có thể nghe giống sink (bồn rửa, chìm)',
+  );
+  await card.getByRole('button', { name: 'Nghe “think”' }).click();
+  await card.getByRole('button', { name: 'Nghe “sink”' }).click();
+  await expect.poll(() => calls.tts.map((call) => call.text)).toEqual(['think', 'sink']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await page.goto('/pronunciation');
+  const panel = page.getByTestId('custom-sentence-practice');
+  await panel.getByPlaceholder('Gõ một từ hoặc câu tiếng Anh').fill('I think so.');
+  await recordOnce(page);
+  await expect(card).toContainText('có thể nghe giống sink');
+});
+
+test('the sound chart: open a sound from the keyboard, hear a word, go to its group', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const calls = await mockPronunciationGateway(page, context);
+  await page.goto('/pronunciation');
+  await page.getByRole('link', { name: /Bảng 45 âm/ }).click();
+  await expect(page).toHaveURL(/\/pronunciation\/sounds$/);
+  await expect(page.getByRole('region', { name: 'Nguyên âm' })).toContainText('see');
+
+  const tile = page.getByRole('button', { name: 'Âm θ, ví dụ think' });
+  await tile.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: '/θ/' });
+  await expect(dialog).toContainText('Đặt đầu lưỡi giữa hai hàm răng');
+  await expect(dialog).toContainText('Hay đọc thành /t/ hoặc /s/.');
+  await dialog.getByRole('button', { name: 'Nghe “three”' }).click();
+  await expect.poll(() => calls.tts.map((call) => call.text)).toEqual(['three']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(tile).toBeFocused();
+
+  await page.getByRole('button', { name: 'Âm i, ví dụ see' }).click();
+  // No group to go to: only the practice of the sound itself.
+  await expect(page.getByRole('dialog').getByRole('link')).toHaveText(['Luyện âm này']);
+  await page.keyboard.press('Escape');
+
+  await tile.click();
+  await dialog.getByRole('link', { name: 'Luyện nhóm “Âm "th"”' }).click();
+  await expect(page).toHaveURL(/\/pronunciation\/th-sounds$/);
+});
+
+test('the sound map colours the chart and leads to a practice of the weak sounds', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockPronunciationGateway(page, context, {
+    soundStats: [
+      { phone: 'θ', total: 12, correct: 5, confusions: [{ heard: 't', count: 4 }] },
+      { phone: 'i', total: 4, correct: 0, confusions: [{ heard: '', count: 4 }] },
+    ],
+  });
+  await page.goto('/pronunciation/sounds');
+
+  const weak = page.getByRole('button', { name: 'Âm θ, ví dụ think. Cần luyện' });
+  await expect(weak).toContainText('Cần luyện');
+  await expect(
+    page.getByRole('button', { name: 'Âm i, ví dụ see. Chưa đủ dữ liệu' }),
+  ).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Chú giải màu' })).toBeVisible();
+  await weak.click();
+  const dialog = page.getByRole('dialog', { name: '/θ/' });
+  await expect(dialog).toContainText('Đúng 5/12 lần gần nhất');
+  await expect(dialog).toContainText('Bạn hay đọc thành /t/ (4 lần)');
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await page.getByRole('link', { name: 'Luyện âm yếu nhất' }).click();
+  await expect(page).toHaveURL(/\/pronunciation\/drill\?sounds=%CE%B8$/);
+  await expect(page.getByText('Luyện âm /θ/')).toBeVisible();
+  await expect(page.getByRole('heading', { name: SENTENCE.text })).toBeVisible();
+  await recordOnce(page);
+  await expect(page.getByRole('button', { name: 'Ghi âm lại' })).toBeEnabled();
+
+  await page.goto('/pronunciation/drill?sounds=zz');
+  await expect(page.getByText('Chưa có câu luyện cho âm này.')).toBeVisible();
+});
+
+test('custom practice: a late model reading is dropped, and the text is locked while recording', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { plays: number };
+    counter.plays = 0;
+    HTMLMediaElement.prototype.play = () => {
+      counter.plays += 1;
+      return Promise.resolve();
+    };
+  });
+  await mockPronunciationGateway(page, context);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/speech/tts', async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.fallback();
+  });
+  await page.goto('/pronunciation');
+
+  const panel = page.getByTestId('custom-sentence-practice');
+  const input = panel.getByPlaceholder('Gõ một từ hoặc câu tiếng Anh');
+  await input.fill('Old sentence.');
+  await panel.getByRole('button', { name: 'Nghe mẫu' }).click();
+  await input.fill('New sentence.');
+  const late = page.waitForEvent('requestfinished', (r) => r.url().includes('/api/speech/tts'));
+  release();
+  await late;
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(0);
+
+  await panel.getByRole('button', { name: 'Ghi âm' }).click();
+  await expect(panel.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await expect(input).not.toBeEditable();
+  await page.waitForTimeout(900);
+  await panel.getByRole('button', { name: 'Dừng và chấm điểm' }).click();
+  await expect(input).toBeEditable();
 });
 
 test('listening: normal and slow ask the model voice, and no score shows before recording', async ({
@@ -215,12 +407,14 @@ test('each problem group gets a tip card with its drawing, most serious first', 
   await expect(cards.nth(0)).toContainText('Cần chú ý: think, this');
   await expect(cards.nth(1)).toContainText('Khẩu hình');
 
-  // The drawing is there and really loaded.
+  // The mouth says the sound, and the learner can compare the sounds of the group.
   const drawing = cards.nth(0).getByRole('img', { name: /Hình minh họa vị trí miệng và lưỡi/ });
-  await expect(drawing).toBeVisible();
-  await expect
-    .poll(() => drawing.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
-    .toBe(true);
+  await expect(drawing).toHaveAccessibleName(/\/θ\/$/);
+  await expect(drawing.locator('animate').first()).toBeAttached();
+  await expect(cards.nth(0)).toContainText('Không rung dây thanh');
+  await cards.nth(0).getByRole('button', { name: '/ð/' }).click();
+  await expect(drawing).toHaveAccessibleName(/\/ð\/$/);
+  await expect(cards.nth(0)).toContainText('Rung dây thanh');
 
   await expect(cards.nth(1).getByRole('link', { name: /Luyện nhóm/ })).toHaveAttribute(
     'href',
@@ -545,12 +739,15 @@ async function openListening(page: Page) {
   await expect(page.getByRole('heading', { name: /Nghe và chọn/ })).toBeVisible();
 }
 
+/** The model voice says the word at the end of a short sentence. */
+const wordOf = (text = '') => /^Say the word (.+)\.$/.exec(text)?.[1] ?? '';
+
 /** The word just played is the last text the model voice was asked for. */
 async function playAndAnswer(page: Page, calls: { tts: { text: string }[] }, rightAnswer: boolean) {
   const before = calls.tts.length;
   await page.getByRole('button', { name: 'Nghe từ' }).click();
   await expect.poll(() => calls.tts.length).toBe(before + 1);
-  const played = calls.tts[before]?.text ?? '';
+  const played = wordOf(calls.tts[before]?.text);
   const pair = PAIRS.find((p) => p.a.text === played || p.b.text === played);
   const side = pair?.a.text === played ? 'a' : 'b';
   const pick = rightAnswer ? side : side === 'a' ? 'b' : 'a';
@@ -588,7 +785,7 @@ test('both words show with IPA and meaning, and the sound is the model voice say
   }
   await page.getByRole('button', { name: 'Nghe từ' }).click();
   await expect.poll(() => calls.tts.length).toBe(1);
-  expect([pair.a.text, pair.b.text]).toContain(calls.tts[0]?.text);
+  expect([pair.a.text, pair.b.text]).toContain(wordOf(calls.tts[0]?.text));
   expect(calls.tts[0]?.speed).toBe('normal');
 });
 
@@ -624,9 +821,11 @@ test('a right answer is told at once, a wrong one names the word played, and bot
   expect(
     calls.tts
       .slice(replayFrom)
-      .map((c) => c.text)
+      .map((c) => wordOf(c.text))
       .sort(),
   ).toEqual([first.pair?.a.text, first.pair?.b.text].sort());
+  // The replays keep the voice of the turn, so the two words differ only in the sound.
+  expect(new Set(calls.tts.map((c) => c.voice)).size).toBe(1);
 
   await page.getByRole('button', { name: 'Cặp tiếp theo' }).click();
   const second = await playAndAnswer(page, calls, false);
@@ -650,6 +849,21 @@ test('the next pair is never the one just played', async ({ page, context }) => 
   await expect(page.getByRole('status', { name: 'Số câu đúng trong buổi này' })).toHaveText(
     'Đúng 8/8',
   );
+});
+
+test('the voice changes from pair to pair', async ({ page, context }) => {
+  // The page draws its voices from Math.random: this makes the draws walk through [0, 1).
+  await page.addInitScript(() => {
+    let n = 0;
+    Math.random = () => (n++ * 0.37) % 1;
+  });
+  const calls = await mockPronunciationGateway(page, context);
+  await openListening(page);
+  for (let round = 0; round < 8; round += 1) {
+    await playAndAnswer(page, calls, true);
+    await page.getByRole('button', { name: 'Cặp tiếp theo' }).click();
+  }
+  expect(new Set(calls.tts.map((c) => c.voice)).size).toBeGreaterThan(1);
 });
 
 test('from a pair the learner can go to the practice sentences of the same group', async ({
@@ -683,7 +897,7 @@ test('answers are kept only for the visit: nothing is stored and nothing is sent
   expect(new Set(posted.filter((path) => path !== '/api/auth/refresh'))).toEqual(
     new Set(['/api/speech/tts']),
   );
-  expect(pairWords).toContain(calls.tts[0]?.text);
+  expect(pairWords).toContain(wordOf(calls.tts[0]?.text));
 
   // Leaving and coming back starts the count again.
   await page.goto('/pronunciation');
@@ -747,6 +961,48 @@ figure('figure: the sound groups with the latest score', async ({ page, context 
   await page.screenshot({ path: `${FIGURES}/008-group-list.png` });
 });
 
+figure('figure: the sound chart', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await mockPronunciationGateway(page, context);
+  // The whole chart, as the service ships it, not the two sounds of the mock.
+  const items = JSON.parse(
+    readFileSync('../pronunciation-svc/src/pronunciation_svc/practice/data/sounds.json', 'utf-8'),
+  ) as unknown[];
+  await page.route('**/api/pronunciation/practice/sounds', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*' },
+      contentType: 'application/json',
+      body: JSON.stringify({ items }),
+    }),
+  );
+  await page.goto('/pronunciation/sounds');
+  await expect(page.getByRole('button', { name: /^Âm θ/ })).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/008-sound-chart.png` });
+});
+
+figure('figure: the sound map', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1100, height: 980 });
+  const stats = (phone: string, correct: number) => ({ phone, total: 10, correct, confusions: [] });
+  await mockPronunciationGateway(page, context, {
+    soundStats: [stats('θ', 3), stats('ð', 5), stats('ʃ', 7), stats('s', 8), stats('p', 10)],
+  });
+  const items = JSON.parse(
+    readFileSync('../pronunciation-svc/src/pronunciation_svc/practice/data/sounds.json', 'utf-8'),
+  ) as unknown[];
+  await page.route('**/api/pronunciation/practice/sounds', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*' },
+      contentType: 'application/json',
+      body: JSON.stringify({ items }),
+    }),
+  );
+  await page.goto('/pronunciation/sounds');
+  await expect(page.getByRole('button', { name: /^Âm θ.*Cần luyện/ })).toBeVisible();
+  await page.screenshot({ path: `${FIGURES}/008-sound-map.png` });
+});
+
 figure('figure: score and coloured words', async ({ page, context }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await mockPronunciationGateway(page, context);
@@ -783,8 +1039,28 @@ figure('figure: tip cards with the mouth drawing', async ({ page, context }) => 
   await recordOnce(page);
   const tips = page.getByRole('region', { name: 'Gợi ý sửa lỗi' });
   const drawing = tips.getByRole('img', { name: /Hình minh họa vị trí miệng và lưỡi/ }).first();
-  await expect
-    .poll(() => drawing.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
-    .toBe(true);
+  await expect(drawing).toBeVisible();
   await tips.screenshot({ path: `${FIGURES}/008-tip-card.png` });
+});
+
+figure('figure: custom sentence practice with score and tips', async ({ page, context }) => {
+  // The misheard card fades in; a picture taken on the way is pale.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1100, height: 950 });
+  await mockPronunciationGateway(page, context, {
+    customAssessResult: { ...CUSTOM_SCORED, misheard: MISHEARD },
+  });
+  await page.goto('/pronunciation');
+  const panel = page.getByTestId('custom-sentence-practice');
+  await panel
+    .getByPlaceholder('Gõ một từ hoặc câu tiếng Anh')
+    .fill('I think this is the right path.');
+  await panel.getByRole('button', { name: 'Ghi âm' }).click();
+  await expect(panel.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+  await page.waitForTimeout(900);
+  await panel.getByRole('button', { name: 'Dừng và chấm điểm' }).click();
+  const tips = panel.getByRole('region', { name: 'Gợi ý sửa lỗi' });
+  const drawing = tips.getByRole('img', { name: /Hình minh họa vị trí miệng và lưỡi/ }).first();
+  await expect(drawing).toBeVisible();
+  await panel.screenshot({ path: `${FIGURES}/008-custom-practice.png` });
 });

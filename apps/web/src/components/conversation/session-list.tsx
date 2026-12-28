@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { DeleteRecordings } from '@/components/conversation/delete-recordings';
+import { LoadProblem, MascotNote } from '@/components/mascot';
 import { Pager } from '@/components/pager';
 import { apiAuthed, ApiError } from '@/lib/api-client';
 import { conversationErrorText, formatDuration, sessionLabel } from '@/lib/conversation/messages';
@@ -34,9 +35,9 @@ export function SessionList() {
   if (sessions.isError) {
     const code = sessions.error instanceof ApiError ? sessions.error.body?.code : undefined;
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <LoadProblem onRetry={() => void sessions.refetch()}>
         {conversationErrorText(code ?? 'UPSTREAM_UNAVAILABLE')}
-      </p>
+      </LoadProblem>
     );
   }
   const { items, total, pageSize } = sessions.data;
@@ -60,12 +61,15 @@ function SessionRow({ session }: { session: SessionSummary }) {
   const ended = session.status === 'ended';
   const label = sessionLabel(session);
   return (
-    <li className="flex flex-col gap-1">
+    <li className="flex flex-col rounded-lg border bg-card">
       <Link
         href={`/talk/${session.id}`}
-        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-4 hover:bg-accent"
+        className={cn(
+          'flex flex-col gap-2 rounded-t-lg p-4 hover:bg-accent sm:flex-row sm:items-center sm:justify-between',
+          !ended && 'rounded-b-lg',
+        )}
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
           <span className="truncate font-medium" title={label}>
             {label}
           </span>
@@ -73,7 +77,7 @@ function SessionRow({ session }: { session: SessionSummary }) {
             {dateFormat.format(new Date(session.startedAt))}
           </time>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground sm:shrink-0">
           {session.targetWords && (
             <span>
               {session.targetWords.used}/{session.targetWords.total} từ mục tiêu
@@ -96,7 +100,7 @@ function SessionRow({ session }: { session: SessionSummary }) {
       {ended && (
         <Link
           href={`/history/${session.id}`}
-          className="self-end px-1 text-sm underline underline-offset-2"
+          className="rounded-b-lg border-t px-4 py-2 text-right text-sm underline hover:bg-accent"
         >
           Lỗi trong buổi này
         </Link>
@@ -107,14 +111,17 @@ function SessionRow({ session }: { session: SessionSummary }) {
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
-      <p className="text-muted-foreground">Bạn chưa có cuộc trò chuyện nào.</p>
+    <MascotNote mood="hello">
+      <p className="font-medium">Bạn chưa có cuộc trò chuyện nào.</p>
+      <p className="text-sm text-muted-foreground">
+        Nói xong một buổi, bạn sẽ xem lại lời thoại và báo cáo ở đây.
+      </p>
       <Link
         href="/talk"
         className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
       >
         Bắt đầu trò chuyện tự do
       </Link>
-    </div>
+    </MascotNote>
   );
 }

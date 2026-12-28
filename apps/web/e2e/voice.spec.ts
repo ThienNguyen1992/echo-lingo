@@ -93,6 +93,8 @@ const SESSIONS = {
   interruptStop: session('a1000000-0000-4000-8000-00000000000e'),
   voiceControls: session('a1000000-0000-4000-8000-00000000000f'),
   subtitles: session('a1000000-0000-4000-8000-000000000011'),
+  cancel: session('a1000000-0000-4000-8000-000000000012'),
+  hint: session('a1000000-0000-4000-8000-000000000013'),
   history: {
     ...session('a1000000-0000-4000-8000-000000000010'),
     status: 'ended' as const,
@@ -188,6 +190,60 @@ test('hold the button, release → the transcript is the learner message, then t
   await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeHidden();
   // Typing still works next to speaking.
   await expect(page.getByLabel('Tin nhắn của bạn')).toBeEnabled();
+});
+
+for (const way of ['dragging away', 'pressing Escape'] as const) {
+  test(`${way} throws the recording away and sends nothing`, async ({ page, context }) => {
+    await openConversation(page, context, SESSIONS.cancel);
+    await pressSpeak(page);
+    await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeVisible();
+    await page.waitForTimeout(900);
+    if (way === 'pressing Escape') {
+      await page.keyboard.press('Escape');
+    } else {
+      await page.mouse.move(5, 5);
+      await expect(page.getByText('Thả ra để huỷ')).toBeVisible();
+    }
+    await page.mouse.up();
+
+    await expect(page.getByText('Đã huỷ bản ghi, chưa gửi gì cả.')).toBeVisible();
+    await expect(page.getByRole('status', { name: 'Đang ghi âm' })).toBeHidden();
+    await page.waitForTimeout(500);
+    await expect(messagesOf(page).locator('[data-author="learner"]')).toHaveCount(0);
+  });
+}
+
+test('the hint shows words, then a sentence starter, then an example answer', async ({
+  page,
+  context,
+}) => {
+  await openConversation(page, context, SESSIONS.hint);
+  let asked = 0;
+  await page.route(`**/api/sessions/${SESSIONS.hint.id}/hint`, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    asked += 1;
+    await route.fulfill({
+      status: 200,
+      headers: CORS,
+      json: { words: ['usually', 'weekends'], phrase: 'I usually…', example: 'I usually read.' },
+    });
+  });
+
+  await page.getByRole('button', { name: 'Gợi ý', exact: true }).click();
+  await expect(page.getByText('usually · weekends')).toBeVisible();
+  await expect(page.getByText('I usually…')).toBeHidden();
+  await page.getByRole('button', { name: 'Gợi ý thêm' }).click();
+  await expect(page.getByText('I usually…')).toBeVisible();
+  await expect(page.getByText('I usually read.')).toBeHidden();
+  await page.getByRole('button', { name: 'Xem câu mẫu' }).click();
+  await expect(page.getByText('I usually read.')).toBeVisible();
+  expect(asked).toBe(1);
+
+  // Answering starts over for the partner's next message.
+  await page.getByLabel('Tin nhắn của bạn').fill('I like reading.');
+  await pressEnterToSend(page);
+  await expect(page.getByText('usually · weekends')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Gợi ý', exact: true })).toBeEnabled();
 });
 
 test('a recording shorter than half a second is dropped with a hint', async ({ page, context }) => {

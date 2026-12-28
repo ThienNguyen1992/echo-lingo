@@ -65,7 +65,6 @@ export const VIDEO_ERROR_CODES = {
   VIDEO_QUOTA_EXHAUSTED: 'VIDEO_QUOTA_EXHAUSTED',
   VIDEO_UNAVAILABLE: 'VIDEO_UNAVAILABLE',
 } as const;
-export type VideoErrorCode = (typeof VIDEO_ERROR_CODES)[keyof typeof VIDEO_ERROR_CODES];
 
 /** A card under a partner message (data-model.md `message_videos`, without the description). */
 export const VideoCard = VideoCandidate.omit({ description: true }).extend({

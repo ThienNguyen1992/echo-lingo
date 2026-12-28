@@ -10,6 +10,7 @@ import { MessageSpeechController } from './message-speech.controller';
 import { MistakesController } from './mistakes.controller';
 import { MistakesService } from './mistakes.service';
 import { OpenerWriter } from './opener-writer';
+import { ReplyHintService } from './reply-hint.service';
 import { SessionReportsService } from './session-reports.service';
 import { SessionStarter } from './session-starter.service';
 import { SessionsController } from './sessions.controller';
@@ -27,6 +28,7 @@ import { SessionsService } from './sessions.service';
     SessionsService,
     SessionStarter,
     OpenerWriter,
+    ReplyHintService,
     SessionReportsService,
     MistakesService,
     MessagePlaybackService,

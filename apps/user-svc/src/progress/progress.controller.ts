@@ -1,4 +1,4 @@
-import type { PronunciationProgress } from '@echo-lingo/contracts';
+import type { PronunciationProgress, PronunciationSounds } from '@echo-lingo/contracts';
 import { CurrentUserId } from '@echo-lingo/nest-common';
 import { Controller, Get, Header, Query } from '@nestjs/common';
 
@@ -19,6 +19,12 @@ export class ProgressController {
   @Header('cache-control', 'no-store')
   read(@CurrentUserId() userId: string): Promise<PronunciationProgress> {
     return this.progress.read(userId);
+  }
+
+  @Get('me/pronunciation-sounds')
+  @Header('cache-control', 'no-store')
+  readSounds(@CurrentUserId() userId: string): Promise<PronunciationSounds> {
+    return this.progress.readSounds(userId);
   }
 
   @Get('me/progress')
