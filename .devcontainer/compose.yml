@@ -1,0 +1,16 @@
+# Codespaces only: one online address (port 8080) for web and API. Used together with ../compose.yml
+# through COMPOSE_FILE in .env (.devcontainer/setup.sh); paths are relative to the repository root.
+services:
+  proxy:
+    image: node:24-trixie-slim
+    restart: unless-stopped
+    networks: [backend]
+    ports: ['8080:8080']
+    command: ['node', '/proxy.mjs']
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-}
+    volumes:
+      - ./scripts/codespaces-proxy.mjs:/proxy.mjs:ro
+    depends_on:
+      web: { condition: service_healthy }
+      api-gateway: { condition: service_healthy }

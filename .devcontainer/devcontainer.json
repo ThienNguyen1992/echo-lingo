@@ -1,14 +1,14 @@
 // GitHub Codespaces: the whole platform in one machine (docs/deploy.md).
-// Open it from VS Code on your computer: ports 3000 and 4000 then answer on localhost.
+// Port 8080 is the online address of web and API together (.devcontainer/compose.yml).
 {
   "name": "EchoLingo",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  // bookworm: the docker-in-docker feature can fail on newer Debian, leaving no `docker`.
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
   "features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
   "hostRequirements": { "cpus": 4 },
-  "forwardPorts": [3000, 4000],
+  "forwardPorts": [8080],
   "portsAttributes": {
-    "3000": { "label": "Web" },
-    "4000": { "label": "API" }
+    "8080": { "label": "Web (online)" }
   },
   // Codespaces secrets become environment variables, which compose reads before .env.
   "secrets": {
@@ -20,6 +20,5 @@
     "GOOGLE_CLIENT_ID": { "description": "Google sign-in (optional)." },
     "GOOGLE_CLIENT_SECRET": { "description": "Google sign-in (optional)." }
   },
-  "postCreateCommand": "sh .devcontainer/setup.sh",
-  "postStartCommand": "docker compose -f compose.yml up -d --wait"
+  "postStartCommand": "sh .devcontainer/setup.sh && docker compose up -d --wait --build"
 }
