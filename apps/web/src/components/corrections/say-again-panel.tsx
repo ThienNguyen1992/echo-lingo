@@ -62,7 +62,7 @@ function Panel({
     <section
       aria-label="Nói lại câu đúng"
       data-testid="say-again-panel"
-      className="mt-3 flex flex-col gap-3 rounded-lg border bg-background p-3"
+      className="mt-3 flex w-full flex-col gap-3 rounded-lg border bg-background p-3"
     >
       <p className="text-sm">
         {prompt}{' '}

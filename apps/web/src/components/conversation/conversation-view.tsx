@@ -148,7 +148,7 @@ function HeaderActions({
   onEnd: () => void;
 }) {
   return (
-    <div className="ml-auto flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <ModeSwitcher />
       <VoiceControls />
       <VoiceSwitch on={partnerVoice} onChange={setPartnerVoice} />
@@ -562,13 +562,14 @@ function PartnerHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-center gap-3">
+    <header>
       <AvatarPanel
         state={avatarState}
         mood={mood}
         role={role}
         category={topic?.category ?? null}
         player={player}
+        actions={children}
       >
         <h1 className="flex flex-wrap items-center gap-2 font-semibold">
           {PARTNER_NAME}
@@ -583,7 +584,6 @@ function PartnerHeader({
           <p className="text-xs text-muted-foreground">Trò chuyện tự do · trình độ {cefrLevel}</p>
         )}
       </AvatarPanel>
-      {children}
     </header>
   );
 }

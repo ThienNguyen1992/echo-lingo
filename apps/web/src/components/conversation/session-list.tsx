@@ -61,10 +61,13 @@ function SessionRow({ session }: { session: SessionSummary }) {
   const ended = session.status === 'ended';
   const label = sessionLabel(session);
   return (
-    <li className="flex flex-col gap-1">
+    <li className="flex flex-col rounded-lg border bg-card">
       <Link
         href={`/talk/${session.id}`}
-        className="flex flex-col gap-2 rounded-lg border bg-card p-4 hover:bg-accent sm:flex-row sm:items-center sm:justify-between"
+        className={cn(
+          'flex flex-col gap-2 rounded-t-lg p-4 hover:bg-accent sm:flex-row sm:items-center sm:justify-between',
+          !ended && 'rounded-b-lg',
+        )}
       >
         <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
           <span className="truncate font-medium" title={label}>
@@ -95,7 +98,10 @@ function SessionRow({ session }: { session: SessionSummary }) {
         </div>
       </Link>
       {ended && (
-        <Link href={`/history/${session.id}`} className="self-end px-1 text-sm underline">
+        <Link
+          href={`/history/${session.id}`}
+          className="rounded-b-lg border-t px-4 py-2 text-right text-sm underline hover:bg-accent"
+        >
           Lỗi trong buổi này
         </Link>
       )}

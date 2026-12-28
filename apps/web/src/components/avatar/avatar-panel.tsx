@@ -111,13 +111,23 @@ interface AvatarPanelProps {
   category?: TopicCategory | null;
   player: Pick<AudioQueuePlayer, 'analyser'>;
   children?: ReactNode;
+  /** Buttons of the room, shown with the partner. */
+  actions?: ReactNode;
 }
 
 /**
  * T027/T030: khung hiển thị nhân vật AI cùng nhãn trạng thái ("Đang nghe / Đang nghĩ / Đang nói").
  * Luôn dựng bản 2D trước, chỉ hoán đổi sang 3D khi WebGL và `/avatar/partner.vrm` sẵn sàng.
  */
-export function AvatarPanel({ state, mood, role, category, player, children }: AvatarPanelProps) {
+export function AvatarPanel({
+  state,
+  mood,
+  role,
+  category,
+  player,
+  children,
+  actions,
+}: AvatarPanelProps) {
   const { choice } = useAvatarChoice();
   const reducedMotion = usePrefersReducedMotion();
   const { show3d, notice, mount3d, markReady, markFailed } = useAvatarMode(choice);
@@ -133,7 +143,8 @@ export function AvatarPanel({ state, mood, role, category, player, children }: A
 
   return (
     <div
-      className="flex min-w-0 items-center gap-3"
+      // Phones put the actions under the picture; wider screens put them beside it, so the chat is taller.
+      className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2"
       data-testid="avatar-panel"
       data-avatar-mode={show3d ? '3d' : '2d'}
       data-avatar-state={state}
@@ -175,6 +186,7 @@ export function AvatarPanel({ state, mood, role, category, player, children }: A
           </p>
         )}
       </div>
+      {actions && <div className="col-span-2 sm:col-span-1 sm:col-start-2">{actions}</div>}
     </div>
   );
 }
@@ -205,7 +217,7 @@ function AvatarViewport({
   onRenderer3d: (r: AvatarRenderer | null) => void;
 }) {
   return (
-    <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl border bg-brand-soft sm:size-32">
+    <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl border bg-brand-soft sm:row-span-2 sm:size-28">
       {category && <AvatarScene category={category} />}
       {!show3d && (
         <Avatar2D

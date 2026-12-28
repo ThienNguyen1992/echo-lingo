@@ -90,10 +90,10 @@ function Card({
   const firstSound = GROUP_SOUNDS[category.id]?.[0];
   const plan = firstSound ? mouthPlan(firstSound) : undefined;
   return (
-    <li className="flex flex-col gap-2">
+    <li className="flex flex-col rounded-xl border bg-card shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md">
       <Link
         href={`/pronunciation/${category.id}`}
-        className="flex flex-1 flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="flex flex-1 flex-col gap-3 rounded-xl p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <span className="flex items-start justify-between gap-3">
           <span className="flex min-w-0 flex-col gap-1.5">
@@ -116,14 +116,16 @@ function Card({
         </span>
       </Link>
       {hasPairs && (
-        <Link
-          href={`/pronunciation/${category.id}/listen`}
-          aria-describedby={titleId}
-          className={`${BUTTON} w-fit`}
-        >
-          <Headphones className="size-4" aria-hidden />
-          {PAIRS_ENTRY}
-        </Link>
+        <div className="border-t px-5 py-3">
+          <Link
+            href={`/pronunciation/${category.id}/listen`}
+            aria-describedby={titleId}
+            className={`${BUTTON} w-fit`}
+          >
+            <Headphones className="size-4" aria-hidden />
+            {PAIRS_ENTRY}
+          </Link>
+        </div>
       )}
     </li>
   );
