@@ -1,7 +1,7 @@
 # Phạm vi và mức ưu tiên
 
 Đề bài chia tính năng thành ba mức và yêu cầu nhóm **đánh giá lại** mức ưu tiên theo thời lượng, năng lực, số người và chi phí.
-Tài liệu này ghi lại kết quả đánh giá đó, tới ngày 2026-12-27.
+Tài liệu này ghi lại kết quả đánh giá đó, tới ngày 2026-12-29.
 
 ## 1. Bốn điều kiện thực tế
 
@@ -29,21 +29,22 @@ người làm dự án tự chấm để xếp thứ tự, không phải số đ
 | Luyện phát âm cơ bản | Bắt buộc | 3 | 3 | Làm | Xong |
 | Báo cáo và ôn tập | Bắt buộc | 3 | 2 | Làm | Xong |
 | Phát âm cấp âm vị | Nâng cao | 3 | 2 | **Đẩy lên sớm**: đã phải chấm phát âm thì chấm theo âm vị mới chỉ ra được âm sai | Xong, chưa đo độ chính xác với người thật |
-| Lộ trình dài hạn | Nâng cao | 3 | 1 | **Làm gọn**: dùng lại dữ liệu đã có, không thêm lời gọi AI | Xong mức cơ bản (mục 3) |
-| Avatar, khớp môi | Nâng cao | 1 | 2 | **Giữ ở mức 2D**: miệng theo âm lượng ([ADR-0021](adr/0021-avatar-technology.md)) | Bản 2D xong; bản 3D có code, chưa có file nhân vật |
+| Lộ trình dài hạn | Nâng cao | 3 | 1 | **Làm gọn**: dùng lại dữ liệu đã có, không thêm lời gọi AI | Xong, có mốc từng trình độ và nhịp tuần (mục 3) |
+| Avatar, khớp môi | Nâng cao | 1 | 2 | **Giữ ở mức 2D**: miệng theo âm lượng ([ADR-0021](adr/0021-avatar-technology.md)) | Bản 2D xong, có 5 nét mặt; bản 3D có code, chưa có file nhân vật |
 | Biểu cảm, tương tác video | Mở rộng | 1 | 3 | **Không làm** | Lý do ở mục 4 |
 
 ## 3. Lộ trình dài hạn gồm những gì
 
 - **Bước tiếp theo** (Trang chủ): gợi ý ba chủ đề chưa luyện, theo mục tiêu người học đã chọn (du lịch, phỏng vấn, IELTS…) và trình độ. Luyện
   hết một trình độ thì gợi ý trình độ kế tiếp.
+- **Lộ trình tới C1**: mỗi trình độ còn bao nhiêu chủ đề, 7 ngày qua luyện được mấy chủ đề, và giữ nhịp 3 chủ đề mỗi tuần thì khi nào xong trình độ này.
 - **Điểm yếu**: gom lỗi lặp lại qua nhiều buổi và tạo buổi luyện riêng.
 - **Ôn tập ngắt quãng**: từ và cụm từ quay lại đúng lúc sắp quên.
 - **Trí nhớ**: AI nhớ điều người học đã kể, nếu người học đồng ý.
 - **Biểu đồ tiến bộ** theo 7 và 30 ngày.
 
-Giới hạn: hệ thống không tự đổi trình độ trong hồ sơ, vì chưa có bài kiểm tra nào đủ tin để kết luận người học đã lên trình. Lộ trình cũng chưa có
-lịch học theo tuần hay ngày thi.
+Giới hạn: hệ thống không tự đổi trình độ trong hồ sơ, vì chưa có bài kiểm tra nào đủ tin để kết luận người học đã lên trình. Nhịp 3 chủ đề
+mỗi tuần là số cố định, và lộ trình chưa tính theo ngày thi.
 
 ## 4. Những gì chủ động không làm
 

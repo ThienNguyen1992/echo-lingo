@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { CorrectionsModule } from '../corrections/corrections.module';
+import { ExplanationChecker } from '../explanations/explanation-checker';
 import { ImageUploadValidator } from '../images/image-upload.validator';
 import { ImagesModule } from '../images/images.module';
 import { McModule } from '../mc/mc.module';
@@ -23,6 +24,7 @@ import { ImageTurnsController } from './image-turns.controller';
 import { AcceptUploadStep } from './steps/accept-upload.step';
 import { AutoEndStep } from './steps/auto-end.step';
 import { AwaitCorrectionsStep } from './steps/await-corrections.step';
+import { CheckExplanationStep } from './steps/check-explanation.step';
 import { DeliverCorrectionsStep } from './steps/deliver-corrections.step';
 import { GenerateReplyStep } from './steps/generate-reply.step';
 import { LoadHistoryStep } from './steps/load-history.step';
@@ -65,6 +67,7 @@ const STEPS = [
   RecallReviewWordsStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
+  CheckExplanationStep,
   AwaitCorrectionsStep,
   McProgressStep,
   PersistPartnerMessageStep,
@@ -86,6 +89,7 @@ const AUDIO_STEPS = [
   RecallReviewWordsStep,
   SynthesizeSpeechStep,
   GenerateReplyStep,
+  CheckExplanationStep,
   AwaitCorrectionsStep,
   McProgressStep,
   PersistPartnerMessageStep,
@@ -142,6 +146,7 @@ const HOST_TURN = [
   ],
   providers: [
     ...new Set([...STEPS, ...AUDIO_STEPS, ...IMAGE_STEPS, ...FOLLOW_UP, ...HOST_TURN]),
+    ExplanationChecker,
     ImageUploadValidator,
     TargetWordMatcher,
     {

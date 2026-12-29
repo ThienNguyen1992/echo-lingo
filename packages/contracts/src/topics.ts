@@ -162,7 +162,7 @@ export const TopicPage = z.object({
 });
 export type TopicPage = z.infer<typeof TopicPage>;
 
-/** How many topics the home page proposes at once. */
+/** How many topics the home page proposes at once: one week of practice. */
 export const LEARNING_PATH_SIZE = 3;
 
 /**
@@ -176,6 +176,12 @@ export const LearningPath = z.object({
   /** Topics of this step already practised, of `total`. */
   done: z.int().min(0),
   total: z.int().min(0),
+  /** The whole way, from `startLevel` up to C1. */
+  levels: z
+    .array(z.object({ level: TopicLevel, done: z.int().min(0), total: z.int().min(0) }))
+    .min(1),
+  /** Different topics practised in the last 7 days, whatever their level. */
+  thisWeek: z.int().min(0),
   /** Empty when every topic up to C1 is practised. */
   next: z.array(TopicCard).max(LEARNING_PATH_SIZE),
 });

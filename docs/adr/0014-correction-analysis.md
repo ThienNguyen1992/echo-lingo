@@ -91,6 +91,15 @@ fault of the threshold: a mistake of one word is a small difference, so repeatin
 | Free-text categories | The model can say anything | Cannot count a repeat reliably; the list of mistakes cannot group | A closed list of 14 is enough for Balanced's "repeated" |
 | An `if` on the mode in the step | Short | Every new mode edits the same code | One class per mode keeps Open/Closed |
 
+### Update 2026-12-29: the partner's own explanations are read again
+
+- A reply that explains a word or a rule can teach something wrong, and nobody but the learner reads it. `CheckExplanationStep` asks the
+  analysis model to answer the question itself first and then judge the reply. When the reply is wrong, a line "Sửa lại: …" is added under it.
+- The line is part of the reply, so it needs no new event, no new column and no new screen, and the model sees it in its next turn.
+- Only such replies are checked. The words are on the page already, but the turn ends up to `CORRECTION_ANALYSIS_TIMEOUT_MS` later. A check that
+  fails changes nothing.
+- With one local model the partner checks itself and can repeat its own mistake; with Gemini the check is another model.
+
 ## Consequences (Hệ quả)
 
 - **Easier**: a new mode is one policy class and one registry line; tests and CI run on the fake analysis, with

@@ -132,6 +132,9 @@ export class FakeStructuredLlm extends StructuredLlm {
     if (request.purpose === 'report_practice') return practiceAnswer(text);
     if (request.purpose === 'memory_facts') return fakeMemoryFacts(request.input);
     if (request.purpose === 'reply_hint') return hintAnswer(text);
+    if (request.purpose === 'explanation_check') {
+      return { asked: '', answer: '', wrong: false, correctionVi: null };
+    }
     return topicAnswer(request, text);
   }
 

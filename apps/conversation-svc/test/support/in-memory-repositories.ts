@@ -173,8 +173,10 @@ export class InMemorySessionRepository extends SessionRepository {
     });
   }
 
-  practisedTopicIds(userId: string): Promise<string[]> {
-    const own = [...this.store.sessions.values()].filter((s) => s.userId === userId);
+  practisedTopicIds(userId: string, since = new Date(0)): Promise<string[]> {
+    const own = [...this.store.sessions.values()].filter(
+      (s) => s.userId === userId && s.endedAt !== null && s.endedAt >= since,
+    );
     return Promise.resolve(
       own.flatMap((s) => (s.status === 'ended' && s.turnCount > 0 && s.topicId) || []),
     );

@@ -48,10 +48,16 @@ describe('moodOf', () => {
       'That must be really hard for you.',
       'I’m really sorry about your grandmother, but it is great that you visited her.',
     ],
+    surprised: [
+      'Wow, you ran ten kilometres?',
+      'Really? Tell me more.',
+      'Oh, you went to the beach with your friends yesterday?',
+    ],
+    curious: ['What did you do yesterday?', 'Can you keep a secret?'],
     neutral: [
       undefined,
       '',
-      'What did you do yesterday?',
+      'I really like the sea.',
       "Sorry, I didn't catch that.",
       "That's not great.",
       "It isn't exciting at all.",

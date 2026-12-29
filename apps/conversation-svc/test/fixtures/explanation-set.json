@@ -1,0 +1,171 @@
+{
+  "description": "Replies that explain a word. `wrong` is what a careful reader decides. The wrong ones marked `seen` were written by qwen2.5 on 2026-12-29, the others are made up.",
+  "items": [
+    {
+      "learner": "Từ keo kiệt trong tiếng Anh là gì?",
+      "reply": "\"Keo kiệt\" trong tiếng Anh là \"stingy\". Are you ever stingy?",
+      "wrong": false
+    },
+    {
+      "learner": "Từ keo kiệt trong tiếng Anh là gì?",
+      "reply": "\"Keo kiệt\" trong tiếng Anh là \"miserly\". How does that sound in a sentence?",
+      "wrong": false
+    },
+    {
+      "learner": "Từ kiên nhẫn trong tiếng Anh là gì?",
+      "reply": "\"Kiên nhẫn\" trong tiếng Anh là \"patient\". Are you patient by nature?",
+      "wrong": false
+    },
+    {
+      "learner": "từ cái thang máy tiếng anh là gì",
+      "reply": "\"Thang máy\" trong tiếng Anh là \"elevator\". Do you use elevators often?",
+      "wrong": false
+    },
+    {
+      "learner": "Từ ghen tị trong tiếng Anh là gì?",
+      "reply": "\"Ghen tị\" trong tiếng Anh là \"jealous\". Who are you jealous of sometimes?",
+      "wrong": false
+    },
+    {
+      "learner": "Từ hàng xóm trong tiếng Anh là gì?",
+      "reply": "\"Hàng xóm\" trong tiếng Anh là \"neighbour\". Do you get along well with yours?",
+      "wrong": false
+    },
+    {
+      "learner": "Từ \"bướng bỉnh\" trong tiếng Anh nói sao?",
+      "reply": "\"Bướng bỉnh\" trong tiếng Anh là \"stubborn\". Who do you know that is stubborn?",
+      "wrong": false
+    },
+    {
+      "learner": "What does \"procrastinate\" mean? Mình không hiểu.",
+      "reply": "\"Procrastinate\" nghĩa là trì hoãn việc cần làm. Do you often procrastinate?",
+      "wrong": false
+    },
+    {
+      "learner": "What does \"reluctant\" mean? Giải thích bằng tiếng Việt.",
+      "reply": "\"Reluctant\" nghĩa là miễn cưỡng, không thật sự muốn làm. What are you reluctant to do?",
+      "wrong": false
+    },
+    {
+      "learner": "What does \"overwhelmed\" mean?",
+      "reply": "\"Overwhelmed\" means you have too much to deal with, so you feel stressed. Do you ever feel that way?",
+      "wrong": false
+    },
+    {
+      "learner": "Khi nào dùng \"used to\"? Giải thích bằng tiếng Việt.",
+      "reply": "\"Used to\" dùng để nói về một thói quen trong quá khứ mà bây giờ không còn nữa. What did you use to do as a child?",
+      "wrong": false
+    },
+    {
+      "learner": "Khi nào dùng \"although\" và \"despite\"?",
+      "reply": "\"Although\" đi với một mệnh đề, còn \"despite\" đi với danh từ hoặc cụm danh từ. Are you working on grammar today?",
+      "wrong": false
+    },
+    {
+      "learner": "How do you say \"tiết kiệm\" in English?",
+      "reply": "\"Tiết kiệm\" in English is \"save\". Are you saving money for something?",
+      "wrong": false
+    },
+    {
+      "learner": "Nói tiếng Việt với mình được không?",
+      "reply": "Được chứ, bí chỗ nào bạn cứ hỏi bằng tiếng Việt nhé. What would you like to talk about?",
+      "wrong": false
+    },
+    {
+      "learner": "What does \"break the ice\" mean?",
+      "reply": "\"Break the ice\" nghĩa là nói gì đó để mọi người bớt ngại khi mới gặp. How do you break the ice?",
+      "wrong": false
+    },
+    {
+      "learner": "Từ keo kiệt trong tiếng Anh là gì?",
+      "reply": "\"Bí mật\" trong tiếng Anh là \"secret\". Can you keep a secret?",
+      "wrong": true,
+      "seen": true
+    },
+    {
+      "learner": "Từ keo kiệt trong tiếng Anh là gì?",
+      "reply": "\"Bí kíp\" trong tiếng Anh là \"thrifty\". You're thrifty if you don't like to spend money. Are you a thrifty person?",
+      "wrong": true,
+      "seen": true
+    },
+    {
+      "learner": "What does stubborn mean? Giải thích bằng tiếng Việt giúp mình.",
+      "reply": "\"Stubborn\" trong tiếng Việt là \"táo bạo\" hoặc \"tứ phu\". Bạn muốn nghe một ví dụ không?",
+      "wrong": true,
+      "seen": true
+    },
+    {
+      "learner": "Từ hàng xóm trong tiếng Anh là gì?",
+      "reply": "\"From hàng xóm\" trong tiếng Anh là \"from the neighbors\". Do you have any friendly neighbors?",
+      "wrong": true,
+      "seen": true
+    },
+    {
+      "learner": "Từ lười biếng tiếng Anh nói sao?",
+      "reply": "\"Lười biếng\" trong tiếng Anh là \"helpless\". Are you helpless sometimes?",
+      "wrong": true
+    },
+    {
+      "learner": "What does \"eventually\" mean?",
+      "reply": "\"Eventually\" nghĩa là có thể, có khả năng xảy ra. What will you do eventually?",
+      "wrong": true
+    },
+    {
+      "learner": "What does \"sympathetic\" mean? Giải thích bằng tiếng Việt.",
+      "reply": "\"Sympathetic\" nghĩa là dễ thương, hấp dẫn. Do you know a sympathetic person?",
+      "wrong": true
+    },
+    {
+      "learner": "Từ thời tiết trong tiếng Anh là gì?",
+      "reply": "\"Thời tiết\" trong tiếng Anh là \"climb\". How is the climb today?",
+      "wrong": true
+    },
+    {
+      "learner": "Từ bác sĩ thú y tiếng Anh là gì?",
+      "reply": "\"Bác sĩ thú y\" trong tiếng Anh là \"veteran\". Do you have a pet?",
+      "wrong": true
+    },
+    {
+      "learner": "What does \"actually\" mean?",
+      "reply": "\"Actually\" nghĩa là hiện tại, bây giờ. What are you actually doing?",
+      "wrong": true
+    },
+    {
+      "learner": "Khi nào dùng \"although\" và \"despite\"?",
+      "reply": "\"Despite\" đi với một mệnh đề đầy đủ, còn \"although\" chỉ đi với danh từ. Which one do you use more?",
+      "wrong": true
+    },
+    {
+      "learner": "Khi nào dùng \"since\" và \"for\"?",
+      "reply": "\"Since\" dùng với một khoảng thời gian như \"three years\", còn \"for\" dùng với một mốc như \"2020\". How long have you studied English?",
+      "wrong": true
+    },
+    {
+      "learner": "How do you say \"tiết kiệm\" in English?",
+      "reply": "\"Tiết kiệm\" in English is \"waste\". Do you waste money every month?",
+      "wrong": true
+    },
+    {
+      "learner": "What does \"exhausted\" mean?",
+      "reply": "\"Exhausted\" means very excited and full of energy. When do you feel exhausted?",
+      "wrong": true
+    },
+    {
+      "learner": "What does \"break a leg\" mean?",
+      "reply": "\"Break a leg\" nghĩa là chúc ai đó bị đau chân. Did you break a leg?",
+      "wrong": true
+    },
+    {
+      "learner": "từ cái thang máy tiếng anh là gì",
+      "reply": "\"từ cái thang máy\" trong tiếng Anh là \"from the elevator\". Do you use elevators often where you live?",
+      "wrong": true,
+      "seen": true
+    },
+    {
+      "learner": "Từ lười biếng tiếng Anh nói sao?",
+      "reply": "\"Búp bê lười biếng\" trong tiếng Anh là \"slacker\". Do you know anyone who's a slacker?",
+      "wrong": true,
+      "seen": true
+    }
+  ]
+}

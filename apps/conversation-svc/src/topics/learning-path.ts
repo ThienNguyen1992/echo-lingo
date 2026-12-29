@@ -24,6 +24,7 @@ export function buildLearningPath(
   learner: { cefrLevel: CefrLevel; goals: readonly LearningGoal[] },
   library: readonly TopicRecord[],
   practised: ReadonlySet<string>,
+  thisWeek: number,
 ): LearningPath {
   const goals = learner.goals.length > 0 ? learner.goals : (['everyday_conversation'] as const);
   const rank = (topic: TopicRecord) => {
@@ -44,6 +45,12 @@ export function buildLearningPath(
     level: step.level,
     done: step.topics.length - step.left.length,
     total: step.topics.length,
+    levels: steps.map(({ level, topics, left }) => ({
+      level,
+      done: topics.length - left.length,
+      total: topics.length,
+    })),
+    thisWeek,
     next: step.left
       .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title))
       .slice(0, LEARNING_PATH_SIZE)

@@ -19,7 +19,7 @@ EchoLingo cần hiển thị bạn trò chuyện AI như một nhân vật có b
 4. **Cài đặt theo thiết bị `echo.avatar` (`auto | 3d | 2d`, mặc định `auto`) và tự động quay về 2D.**
    Phòng học luôn hiển thị bản 2D trước để vào cuộc trò chuyện ngay (FR-017). Ở chế độ `auto` hoặc `3d`, ứng dụng kiểm tra WebGL và probe `/avatar/partner.vrm` (HEAD/GET trong `8 s`); bất kỳ lỗi nào hoặc tắt WebGL đều quay về 2D và không văng lỗi (FR-016, SC-007). Chỉ người đã chọn hẳn `3d` mới thấy một dòng thông báo ngắn tiếng Việt; `auto` quay về trong im lặng.
 5. **Thống nhất 2D và 3D sau interface `AvatarRenderer`** (mẫu Adapter).
-6. **Biểu cảm theo câu đang nói (`moodOf`)**: khen hay vui thì cười, chia buồn thì lo lắng, còn lại bình thường. Nhận bằng danh sách cụm từ tiếng Anh ngay trong trình duyệt, không gọi thêm mô hình.
+6. **Biểu cảm theo câu đang nói (`moodOf`)**: khen hay vui thì cười, chia buồn thì lo lắng, nghe chuyện bất ngờ thì ngạc nhiên, đặt câu hỏi thì tò mò, còn lại bình thường. Nhận bằng danh sách cụm từ tiếng Anh ngay trong trình duyệt, không gọi thêm mô hình.
 
 ## Phạm vi: MVP và nâng cao
 

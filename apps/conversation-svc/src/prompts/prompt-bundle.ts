@@ -60,8 +60,11 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  * - 25: `length.v25.md` (the learner may use Vietnamese; a question about a word gets one short Vietnamese
  *   explanation) and `save-for-review.v25.md` (no longer forbids it), asked for by the lecturer; the other
  *   parts are unchanged.
+ * - 26: + `explanation-check.v26.md` (a second reading of a reply that explains a word), used by the check
+ *   only, and `length.v26.md` ("từ" in a question means "the word", which a small model read as "from"); the
+ *   other parts are unchanged.
  */
-export const PROMPT_VERSION = 25;
+export const PROMPT_VERSION = 26;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

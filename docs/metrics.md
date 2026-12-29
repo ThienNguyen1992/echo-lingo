@@ -769,3 +769,18 @@ The answers were read by hand, a small sample. Asked for the English word or a V
 | --- | ---: | --- |
 | `gemini-3.5-flash-lite` | 11 of 11 | six of them with an earlier wording of the instructions |
 | `qwen2.5-echo` (Ollama) | 7 of 10 | says another word back, or explains with wrong Vietnamese; Chinese characters appeared in earlier runs |
+
+## Checking the partner's explanations
+
+`scripts/eval-explanations.mjs`, measured on 2026-12-29: 32 replies that explain a word or a rule, 17 of them wrong (6 were really written by
+`qwen2.5-echo`, the others are made up). A call that failed twice gives no verdict and is not counted.
+
+| Model of the check | Wrong ones corrected | Right ones "corrected" | No verdict | Time, median |
+| --- | ---: | ---: | ---: | ---: |
+| `gemini-3.1-flash-lite` | 16 of 16 | 0 of 12 | 4 | 1.0 s |
+| `qwen2.5-echo` (Ollama) | 15 of 17 | 0 of 15 | 0 | 2.2 s |
+
+- "Corrected" means that a line was added. With Gemini the lines were right when read by hand. With `qwen2.5-echo` a few were clumsy, and in the running app
+  one repeated the same mistake ("from the elevator"): a model that checks itself is a weak check.
+- The free Gemini key refuses many calls when they come fast (1 to 1.5 s apart). Then there is no check and the reply stays as it was.
+- The set is small, and its prompt was changed once after reading the misses of `qwen2.5-echo`.

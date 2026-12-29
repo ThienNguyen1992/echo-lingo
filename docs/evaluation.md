@@ -42,6 +42,7 @@ Cách chia nhóm, thời gian và người chấm: xem [pedagogy.md, phần Các
 | AI-5 | 30 câu, có câu muốn xem video và câu không | Nhận ra ít nhất 85 %, mời đúng ít nhất 90 % | đo | 17/18 và 17/17 |
 | AI-6 | 30 câu, có câu cần hình và câu không | Ít nhất 8/10, hiện thừa tối đa 1/20 | đo | 9/10 và 0/20 |
 | AI-7 | Nhờ lưu từ, hỏi nghĩa của từ | Lưu đủ, không lưu khi không cần | đo | Lưu 6/6; 5/6 câu khác không lưu, 1 câu không có trả lời |
+| AI-9 | 32 câu giải nghĩa từ, 17 câu dạy sai và 15 câu dạy đúng | Bắt ít nhất 80 % câu sai, báo nhầm tối đa 1 câu đúng | đo | Gemini 16/16 và 0/12 khi AI có trả lời (4 lượt bị nghẽn); qwen2.5 15/17 và 0/15 |
 | AI-8 | Mức tự nhiên của cuộc nói chuyện | Người dùng chấm trung bình ít nhất 4/5 | người | Chưa đo |
 
 ### Chất lượng phần mềm
@@ -62,7 +63,7 @@ Cách chia nhóm, thời gian và người chấm: xem [pedagogy.md, phần Các
 | --- | --- | --- | --- | --- |
 | TN-1 | Nói xong, chờ nghe câu trả lời | Tối đa 3 giây ở 9 trên 10 lượt | đo | 10/10, trung vị 2,76 giây, đo bằng giọng máy |
 | TN-2 | Bấm nói khi AI đang nói | Im trong 0,5 giây, không nói tiếp câu cũ | tự động / đo | Trang ra lệnh dừng tiếng sau dưới 1 ms; máy chủ kết thúc câu sau 118 ms (chậm nhất 133 ms); không có tiếng nào sau đó |
-| TN-3 | Người mới tự làm 6 việc, không ai giúp | Ít nhất 4 trên 5 người làm xong mỗi việc | người | Chưa đo |
+| TN-3 | Người mới tự làm 7 việc, không ai giúp | Ít nhất 4 trên 5 người làm xong mỗi việc | người | Chưa đo |
 | TN-4 | Phiếu dễ dùng SUS | Trung bình ít nhất 68 trên 100 | người | Chưa đo |
 | TN-5 | Phiếu hài lòng | Trung bình ít nhất 4 trên 5 | người | Chưa đo |
 
