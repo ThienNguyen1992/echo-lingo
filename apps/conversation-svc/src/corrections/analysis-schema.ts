@@ -6,6 +6,8 @@ import {
 } from '@echo-lingo/contracts';
 import { z } from 'zod';
 
+import { isMostlyVietnamese } from '../common/vietnamese';
+
 /**
  * What the model answers for one learner message (feature 012, research R3): the mistakes it
  * found, none when the message is fine. The texts keep the limits of data-model.md `Mistake.*`.
@@ -50,7 +52,7 @@ export function normaliseText(value: string): string {
 
 /**
  * Keeps the items that can be shown: the wrong part really is in the message, the correction
- * changes the message, nobody repeats an item. Orders them by where the wrong part is, keeps at
+ * changes the message and is English, nobody repeats an item. Orders them by where the wrong part is, keeps at
  * most `MAX_MISTAKES_PER_MESSAGE` (research R3).
  */
 export function acceptableMistakes(message: string, items: readonly unknown[]): AnalysedMistake[] {
@@ -63,6 +65,7 @@ export function acceptableMistakes(message: string, items: readonly unknown[]): 
     const item = parsed.data;
     const at = haystack.indexOf(normaliseText(item.wrong));
     if (at < 0 || normaliseText(item.corrected) === haystack) continue;
+    if (isMostlyVietnamese(item.corrected)) continue;
     const key = `${normaliseText(item.wrong)}|${normaliseText(item.corrected)}`;
     if (seen.has(key)) continue;
     seen.add(key);

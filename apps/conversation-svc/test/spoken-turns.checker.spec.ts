@@ -122,6 +122,16 @@ describe('SpokenTurnsChecker', () => {
     ]);
   });
 
+  it('never scores a turn with Vietnamese in it', async () => {
+    const { checker, scorer, session } = await setup([
+      'I forgot. Từ bí mật là gì?',
+      'We think so.',
+    ]);
+    scorer.answers.set('I forgot. Từ bí mật là gì?', scored(10, [['I', 'wrong', 5]]));
+    scorer.answers.set('We think so.', scored(90, [['We']]));
+    await expect(checker.check(session)).resolves.toEqual([90]);
+  });
+
   it('scores only the latest kept recordings, and keeps few words', async () => {
     const sentences = Array.from(
       { length: MAX_SCORED_TURNS + 2 },

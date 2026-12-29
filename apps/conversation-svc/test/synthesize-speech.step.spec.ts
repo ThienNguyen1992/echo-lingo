@@ -101,6 +101,20 @@ describe('SynthesizeSpeechStep', () => {
     ]);
   });
 
+  it('writes a Vietnamese sentence without announcing speech for it', async () => {
+    const speech = new FakeSpeechClient();
+    const { ctx, events } = context();
+    const pieces = ['"Bí mật" trong tiếng Anh ', 'là "secret". ', 'Can you keep a secret?'];
+    await build(speech).handle(ctx, model(ctx, pieces));
+
+    expect(events.filter((e) => e.startsWith('delta'))).toHaveLength(3);
+    expect(events.filter((e) => !e.startsWith('delta'))).toEqual([
+      'sentence:0:Can you keep a secret?',
+      'audio:0:ok',
+      'done',
+    ]);
+  });
+
   it('speaks the first sentence before the model has finished', async () => {
     const speech = new FakeSpeechClient();
     const { ctx, events } = context();

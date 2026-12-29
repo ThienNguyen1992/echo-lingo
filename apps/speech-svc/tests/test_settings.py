@@ -53,6 +53,7 @@ def test_engine_defaults(monkeypatch) -> None:
         "base.en",
         "kokoro",
     )
+    assert settings.STT_MODEL_VI == "small"
     assert (settings.TTS_SLOW_SPEED, settings.TTS_NORMAL_SPEED, settings.TTS_CACHE_ENTRIES) == (
         0.8,
         1.0,

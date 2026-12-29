@@ -12,6 +12,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
 import { quoteBlock, quoteLine } from '../common/quote-data';
+import { hasVietnameseLetters } from '../common/vietnamese';
 import type { ConversationConfig } from '../config/env.schema';
 import { draftHasContactData, redactContactData } from '../documents/contact-data';
 import { LLM_ERROR_MESSAGES, llmErrorCode } from '../llm/llm-error-code';
@@ -42,12 +43,6 @@ const REVIEW_JSON_SCHEMA = z.toJSONSchema(ReviewResultSchema) as Record<string, 
 
 /** A draft is generated at most twice when its Vietnamese summary has no accented letter. */
 const GENERATE_ATTEMPTS = 2;
-const VIETNAMESE_LETTERS = /[àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
-
-/** True when the text has at least one letter that only Vietnamese uses (a diacritic). */
-export function hasVietnameseLetters(text: string): boolean {
-  return VIETNAMESE_LETTERS.test(text);
-}
 
 function buildReviewInput(draft: TopicContent): string {
   const { scenario, targetWords } = draft;

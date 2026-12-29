@@ -3,6 +3,7 @@ import type { ReplaySentence } from '@echo-lingo/contracts';
 import { APP_CONFIG, ApiException } from '@echo-lingo/nest-common';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { isMostlyVietnamese } from '../common/vietnamese';
 import type { ConversationConfig } from '../config/env.schema';
 import { LearnerProfileClient } from '../learners/learner-profile.client';
 import type { LearnerProfile } from '../learners/learner-profile.client';
@@ -69,7 +70,11 @@ export class MessagePlaybackService {
     if (sentences.length === 0) {
       throw new ApiException(422, ERROR_CODES.VALIDATION_FAILED, 'This message has no text');
     }
-    return { sentences, profile: await this.learners.profile(userId) };
+    return {
+      // Like the first time: the voices know English sounds only.
+      sentences: sentences.filter((sentence) => !isMostlyVietnamese(sentence)),
+      profile: await this.learners.profile(userId),
+    };
   }
 
   /** Speaks the sentences, handing each over in order as soon as it is ready; nothing is stored. */

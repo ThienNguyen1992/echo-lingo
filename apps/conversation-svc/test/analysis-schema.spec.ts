@@ -96,6 +96,16 @@ describe('acceptableMistakes', () => {
     ).toEqual([]);
   });
 
+  it('drops a correction of Vietnamese, keeps the English word for a Vietnamese one', () => {
+    const message = 'I want to "tiết kiệm" money. Hôm qua mình đi biển với bạn.';
+    const vietnamese = item({
+      wrong: 'mình đi biển với bạn',
+      corrected: 'Hôm qua mình đi biển cùng bạn.',
+    });
+    const english = item({ wrong: 'tiết kiệm', corrected: 'I want to save money.' });
+    expect(acceptableMistakes(message, [vietnamese, english])).toMatchObject([english]);
+  });
+
   it('drops a repeated item', () => {
     expect(acceptableMistakes(MESSAGE, [item(), item({ natural: 'Another way.' })])).toHaveLength(
       1,

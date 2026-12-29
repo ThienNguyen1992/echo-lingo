@@ -717,7 +717,7 @@ fact is corrected later), then 6 questions, the last about something never said.
 
 | Model | Right | Wrong |
 | --- | ---: | --- |
-| `gemini-3.5-flash-lite` | 12 of 12 | |
+| `gemini-3.5-flash-lite` | 11 of 11 | six of them with an earlier wording of the instructions |
 | `qwen2.5-echo` (Ollama) | 10 of 12 | the umbrella was lost "on the school trip" (it was the bus); invented an age instead of saying it was never told |
 
 ## Many learners at once
@@ -747,3 +747,25 @@ adds about 1 s. No recording could be kept in this run (the stack had no file st
 Measured on 2026-12-27. In the browser (temporary Playwright test, 10 times) the page told the sound to stop less than 1 ms after the
 button was pressed; the time the loudspeaker needs is not in this number. On the server (`MODE=stop scripts/measure-load.mjs`, Gemini, 10 times) the
 reply was closed 110 to 133 ms after the stop, median 118 ms, and no sound was sent after it. One of the ten had already ended by itself.
+
+## Speaking Vietnamese
+
+Measured on 2026-12-29 on the demo machine (CPU only), 25 recordings: English, Vietnamese and mixed ones cut from a recorded lecture
+in a room, English from the project's own voice, and noise. The model for Vietnamese is `small`.
+
+| Recording | Result | Time to the text |
+| --- | --- | --- |
+| Clear English | same text as before, the second model is not used | 0.5 to 1.1 s |
+| Vietnamese (10) | all 10 become Vietnamese text, some words are misheard | about 2.1 to 2.3 s |
+| English then Vietnamese (2) | both parts are written | about 2.5 s |
+| Noise | nothing, as before | |
+
+Under a long constant load the computer slows down and Vietnamese takes 5 to 7 s. One Vietnamese word inside a clear English sentence can still
+be written as an English word. No learner has tried it yet.
+
+The answers were read by hand, a small sample. Asked for the English word or a Vietnamese explanation:
+
+| Model | Right | Notes |
+| --- | ---: | --- |
+| `gemini-3.5-flash-lite` | 11 of 11 | six of them with an earlier wording of the instructions |
+| `qwen2.5-echo` (Ollama) | 7 of 10 | says another word back, or explains with wrong Vietnamese; Chinese characters appeared in earlier runs |

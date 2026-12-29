@@ -76,7 +76,7 @@ Có thể thay Gemini bằng Ollama (model chạy tại máy) hoặc một AI gi
 
 | Model | Việc |
 | --- | --- |
-| faster-whisper (`base.en`) | Đổi giọng nói thành chữ |
+| faster-whisper (`base.en`, thêm `small`) | Đổi giọng nói thành chữ. `small` nghe lại khi người học nói tiếng Việt |
 | Kokoro-82M | Đọc câu trả lời, 4 giọng Mỹ và Anh |
 | OpenPronounce (PyTorch) | Chấm phát âm đến từng âm |
 

@@ -50,6 +50,14 @@ describe('MistakeAnalyser.analyse', () => {
     ]);
   });
 
+  it('does not ask about a message in Vietnamese', async () => {
+    const llm = new ScriptedLlm(answerLikeFake);
+    await expect(analyserWith(llm).analyse('Hôm qua mình đi biển với bạn.', 'B1')).resolves.toEqual(
+      [],
+    );
+    expect(llm.requests).toHaveLength(0);
+  });
+
   it('asks with the purpose, the schema, the level and the message as quoted data', async () => {
     const llm = new ScriptedLlm(answerLikeFake);
     await analyserWith(llm).analyse("She don't like coffee.", 'B2');
@@ -122,12 +130,6 @@ describe('MistakeAnalyser.analyse', () => {
       expect(llm.requests).toHaveLength(0);
     },
   );
-
-  it('leaves a Vietnamese-only message to the model, which finds nothing', async () => {
-    const llm = new ScriptedLlm(answerLikeFake);
-    await expect(analyserWith(llm).analyse('Tôi muốn đi mua sắm', 'B1')).resolves.toEqual([]);
-    expect(llm.requests).toHaveLength(1);
-  });
 
   it('drops an invented mistake whose wrong part is not in the message', async () => {
     const llm = new ScriptedLlm(() =>

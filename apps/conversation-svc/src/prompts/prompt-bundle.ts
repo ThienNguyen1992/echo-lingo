@@ -57,8 +57,11 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   after the assignment's own example showed none in 3 of 5 tries; the other parts are unchanged.
  * - 24: + `save-for-review.v24.md` (when the partner saves a word in the review list) added to every reply;
  *   the other parts are unchanged.
+ * - 25: `length.v25.md` (the learner may use Vietnamese; a question about a word gets one short Vietnamese
+ *   explanation) and `save-for-review.v25.md` (no longer forbids it), asked for by the lecturer; the other
+ *   parts are unchanged.
  */
-export const PROMPT_VERSION = 24;
+export const PROMPT_VERSION = 25;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

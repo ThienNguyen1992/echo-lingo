@@ -3,6 +3,7 @@ import { APP_CONFIG } from '@echo-lingo/nest-common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { quoteBlock, quoteLine } from '../common/quote-data';
+import { isMostlyVietnamese } from '../common/vietnamese';
 import type { ConversationConfig } from '../config/env.schema';
 import { LlmError } from '../llm/llm-provider';
 import { StructuredLlm } from '../llm/structured-llm';
@@ -64,7 +65,7 @@ export class MistakeAnalyser {
     level: CefrLevel,
     earlierRules: readonly string[] = [],
   ): Promise<AnalysedMistake[]> {
-    if ((message.match(WORD) ?? []).length < MIN_WORDS) return [];
+    if ((message.match(WORD) ?? []).length < MIN_WORDS || isMostlyVietnamese(message)) return [];
     const limit = AbortSignal.timeout(this.config.CORRECTION_ANALYSIS_TIMEOUT_MS);
     const started = Date.now();
     let answer: unknown;
