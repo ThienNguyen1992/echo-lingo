@@ -14,6 +14,8 @@ import { writeFileSync } from 'node:fs';
 
 import { io } from 'socket.io-client';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 const LEVELS = (process.env.LEVELS ?? 'A2,C1').split(',');
@@ -86,12 +88,14 @@ function metrics(reply) {
 
 /** A throw-away learner at `level`; returns the access token that says so. */
 async function signUp(level) {
-  const reg = await api('POST', '/api/auth/register', undefined, {
+  const credentials = {
     email: `measure-${level.toLowerCase()}-${randomUUID()}@example.com`,
     password: `measure-${randomUUID()}`,
-  });
+  };
+  const reg = await api('POST', '/api/auth/register', undefined, credentials);
   const token = reg.json?.accessToken;
   if (!token) throw new Error(`register failed: ${reg.status}`);
+  deleteAtExit({ ...credentials, token });
   const patch = await fetch(new URL('/api/users/me', GATEWAY), {
     method: 'PATCH',
     headers: {

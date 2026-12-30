@@ -9,6 +9,8 @@ import { randomUUID } from 'node:crypto';
 
 import { io } from 'socket.io-client';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 
@@ -67,11 +69,13 @@ function wav(silent) {
   return Buffer.concat([head, samples]);
 }
 
-const reg = await api('POST', '/api/auth/register', undefined, {
+const credentials = {
   email: `smoke-voice-${randomUUID()}@example.com`,
   password: 'smoke-password-123',
-});
+};
+const reg = await api('POST', '/api/auth/register', undefined, credentials);
 const token = reg.json?.accessToken;
+deleteAtExit({ ...credentials, token });
 check(reg.status === 201 && typeof token === 'string', 'register → access token');
 
 const saved = await api('PATCH', '/api/users/me', token, { saveRecordings: true });

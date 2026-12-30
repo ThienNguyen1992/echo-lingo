@@ -165,6 +165,7 @@ curl.exe http://localhost:4001/health
 npm run lint          # ESLint + Prettier
 npm run typecheck
 npm test              # Vitest (contracts) + Jest (NestJS) + node:test (scripts)
+npm run test:int      # repositories on a real PostgreSQL, in their own *_test databases
 uv run pytest         # Python tests
 uvx ruff check .      # Python lint
 ```

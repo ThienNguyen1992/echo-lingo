@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto';
 
 import { io } from 'socket.io-client';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 
@@ -41,11 +43,13 @@ function once(socket, event, ms = 15_000) {
 }
 
 async function registerLearner(prefix) {
-  const reg = await api('POST', '/api/auth/register', undefined, {
+  const credentials = {
     email: `${prefix}-${randomUUID()}@example.com`,
     password: 'smoke-password-123',
-  });
+  };
+  const reg = await api('POST', '/api/auth/register', undefined, credentials);
   const token = reg.json?.accessToken;
+  deleteAtExit({ ...credentials, token });
   check(reg.status === 201 && typeof token === 'string', `${prefix}: register -> access token`);
   return token;
 }

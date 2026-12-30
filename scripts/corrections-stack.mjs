@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 
 import { io } from 'socket.io-client';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 export const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 
@@ -20,7 +22,7 @@ export async function api(method, path, token, body) {
   return { status: res.status, json: await res.json().catch(() => undefined) };
 }
 
-/** A throw-away learner; the level and mode go in the profile like the Settings page does. */
+/** A throw-away learner, deleted when the script ends; the level and mode go in the profile like the Settings page does. */
 export async function registerLearner({ prefix, cefrLevel = 'B1', correctionMode = 'balanced' }) {
   const credentials = {
     email: `${prefix}-${randomUUID()}@example.com`,
@@ -29,6 +31,7 @@ export async function registerLearner({ prefix, cefrLevel = 'B1', correctionMode
   const res = await api('POST', '/api/auth/register', undefined, credentials);
   if (res.status !== 201 || !res.json?.accessToken)
     throw new Error(`register failed: ${res.status}`);
+  deleteAtExit({ ...credentials, token: res.json.accessToken });
   await setProfile(res.json.accessToken, { cefrLevel, correctionMode });
   return { credentials, token: res.json.accessToken };
 }

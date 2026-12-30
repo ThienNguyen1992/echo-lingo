@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto';
 
 import { io } from 'socket.io-client';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 
@@ -54,11 +56,13 @@ async function checkEarlyHostTurn(token, sessionId) {
   socket.disconnect();
 }
 
-const reg = await api('POST', '/api/auth/register', undefined, {
+const credentials = {
   email: `smoke-mc-${randomUUID()}@example.com`,
   password: 'smoke-password-123',
-});
+};
+const reg = await api('POST', '/api/auth/register', undefined, credentials);
 const token = reg.json?.accessToken;
+deleteAtExit({ ...credentials, token });
 check(reg.status === 201 && typeof token === 'string', 'register → access token');
 
 const fiveMin = await api('POST', '/api/sessions', token, { mode: 'free', lengthMin: 5 });

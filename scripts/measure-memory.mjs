@@ -27,6 +27,7 @@ import {
 } from './corrections-stack.mjs';
 import { rankByMeaning } from './eval-memory-lib.mjs';
 import { judge, keysOf, linesOf, renderReport, rulesOf } from './measure-memory-lib.mjs';
+import { deleteAccount } from './test-accounts.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const SET = JSON.parse(
@@ -288,9 +289,8 @@ async function round(i) {
   const { id } = await talkOnStack(token, [said]);
   const { messages } = await get(`/api/sessions/${id}`, token);
   const after = messages.filter((m) => m.author === 'partner').map((m) => m.content);
-  for (const { credentials } of [withMemory, without]) {
-    const { password } = credentials;
-    await api('DELETE', '/api/users/me', await login(credentials), { password });
+  for (const { credentials, token } of [withMemory, without]) {
+    await deleteAccount({ ...credentials, token });
   }
   return { memories: memories.map(({ text }) => text), pageMs, ...times, after };
 }

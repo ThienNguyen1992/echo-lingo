@@ -23,6 +23,7 @@ import {
   percentile,
   summarizeConversation,
 } from './measure-topics-lib.mjs';
+import { deleteAtExit } from './test-accounts.mjs';
 
 // A stale Windows GEMINI_API_KEY would hide the project's .env: run with it unset.
 try {
@@ -116,6 +117,7 @@ async function registerLearner() {
   if (res.status !== 201 || !res.json?.accessToken) {
     throw new Error(`register failed: ${res.status}`);
   }
+  deleteAtExit({ ...credentials, token: res.json.accessToken });
   await api('PATCH', '/api/users/me', res.json.accessToken, { cefrLevel: 'B1' });
   return credentials;
 }

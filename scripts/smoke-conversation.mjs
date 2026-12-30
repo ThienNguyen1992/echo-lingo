@@ -13,6 +13,8 @@ import { randomUUID } from 'node:crypto';
 import amqp from 'amqplib';
 import { io } from 'socket.io-client';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 const RABBITMQ_URL = process.env.RABBITMQ_URL;
@@ -62,11 +64,13 @@ await channel.consume(queue, (msg) => {
   channel.ack(msg);
 });
 
-const reg = await api('POST', '/api/auth/register', undefined, {
+const credentials = {
   email: `smoke-conv-${randomUUID()}@example.com`,
   password: 'smoke-password-123',
-});
+};
+const reg = await api('POST', '/api/auth/register', undefined, credentials);
 const token = reg.json?.accessToken;
+deleteAtExit({ ...credentials, token });
 check(reg.status === 201 && typeof token === 'string', 'register → access token');
 
 const created = await api('POST', '/api/sessions', token, { mode: 'free' });
