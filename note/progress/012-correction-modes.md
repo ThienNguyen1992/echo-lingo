@@ -257,3 +257,21 @@ Chạy `/speckit-converge` ngày 2026-12-25: 28 FR, 9 SC, 27 kịch bản nghi�
 | 10.4 | Thử tay | Gõ "Yesterday I go to the supermarket.", bấm Dừng ngay, chờ 4 giây rồi tải lại trang | Thẻ sửa lỗi nằm dưới tin nhắn |
 
 **Checkpoint:** đã chạy ngày 2026-12-25: conversation-svc 1.393 test, api-gateway 174, contracts 278, web unit 351, script 95, Playwright 230 pass ở lần chạy đủ; 5 test lỗi do máy quá tải (chạy lại riêng thì pass hết); eslint 0 lỗi, typecheck sạch. Chưa chạy: test cần PostgreSQL (không đổi truy vấn nào, CI sẽ chạy), Docker CI.
+
+## Thêm sau — sửa lỗi bằng model trên máy, giữ lỗi khi nói (2026-12-30) ✅
+
+Nhánh `final`. Số đo và cách đo: `docs/metrics.md`; lý do: `docs/adr/0014-correction-analysis.md`.
+
+- **Model trên máy sửa lỗi theo từng bước nhỏ** (`LocalReview`): viết lại câu, so khác biệt, kiểm lại, chọn lời giải thích viết sẵn.
+  Sửa đúng 68/71 câu sai (96 %, trước 83 %), báo nhầm 2/71 câu đúng. Bộ câu do nhóm viết, không phải của người học thật.
+- **Giữ lỗi ngữ pháp khi nói**: Whisper tự chữa "He stop" thành "stopped" nên trước đây không có thẻ. Giờ `conversation-svc` gọi
+  `POST /assess/endings` của `pronunciation-svc`, model âm thanh nghe xem đuôi -ed / -s có được nói không. Trên giọng máy: tìm ra 10/25 đuôi
+  bị thêm, bỏ nhầm 1/97 đuôi đúng; chờ thêm khoảng 0,1 giây cho mỗi giây nói.
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.1 | Bên chấm phát âm | `cd apps/pronunciation-svc; ../../.venv/Scripts/python.exe -m pytest -q` | 501 pass, 5 bỏ qua (cần model thật) |
+| T.2 | Nói sai | chế độ "Ưu tiên chính xác", nói "He stop at a cafe on the way home yesterday." | câu hiện "stop", có thẻ sửa thành "stopped" |
+| T.3 | Nói đúng | nói "He stopped at a cafe on the way home yesterday." | không có thẻ |
+
+**Chưa kiểm:** giọng người Việt thật, phòng ồn; động từ bất quy tắc ("drank") và chỗ nối âm ("liked to") còn bị sót.

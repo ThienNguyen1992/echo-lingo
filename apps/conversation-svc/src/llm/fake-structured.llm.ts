@@ -56,6 +56,13 @@ export const FAKE_REPLY_HINT = {
   example: 'On weekends I usually play football with my friends.',
 } as const;
 
+/** The meaning every tapped word gets from the fake model. */
+export const FAKE_WORD_MEANING = {
+  phrase: 'look forward to',
+  meaningVi: 'mong đợi',
+  example: 'I look forward to the weekend.',
+} as const;
+
 /** Fixed post-session feedback report returned by the fake model for deterministic tests (FB-06). */
 export const FAKE_REPORT_ANALYSIS = {
   summary:
@@ -132,6 +139,7 @@ export class FakeStructuredLlm extends StructuredLlm {
     if (request.purpose === 'report_practice') return practiceAnswer(text);
     if (request.purpose === 'memory_facts') return fakeMemoryFacts(request.input);
     if (request.purpose === 'reply_hint') return hintAnswer(text);
+    if (request.purpose === 'word_meaning') return structuredClone(FAKE_WORD_MEANING);
     if (request.purpose === 'explanation_check') {
       return { asked: '', answer: '', wrong: false, correctionVi: null };
     }

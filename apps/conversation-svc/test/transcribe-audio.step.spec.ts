@@ -6,6 +6,8 @@ import { TranscribeAudioStep } from '../src/turns/steps/transcribe-audio.step';
 import { newTurnContext } from '../src/turns/turn-step';
 import type { TurnContext } from '../src/turns/turn-step';
 
+import { FakePronunciationClient } from './support/pronunciation';
+
 // T025 (feature 004, US1): the first link of a spoken turn.
 
 const PROFILE = {
@@ -61,10 +63,15 @@ function context(recording: string): TurnContext {
 describe('TranscribeAudioStep', () => {
   const learners = { profile: jest.fn() };
   const repeats = new RepeatCounter();
+  const pronunciation = new FakePronunciationClient();
   const step = (speech = new FakeSpeechClient()) =>
-    new TranscribeAudioStep(speech, learners as unknown as LearnerProfileClient, repeats, {
-      STT_MIN_CONFIDENCE: 0.35,
-    });
+    new TranscribeAudioStep(
+      speech,
+      learners as unknown as LearnerProfileClient,
+      repeats,
+      pronunciation,
+      { STT_MIN_CONFIDENCE: 0.35 },
+    );
 
   beforeEach(() => {
     learners.profile.mockReset().mockResolvedValue(PROFILE);
@@ -85,6 +92,21 @@ describe('TranscribeAudioStep', () => {
     expect(ctx.timer.has('sttMs')).toBe(true);
     expect(learners.profile).toHaveBeenCalledWith('user-1');
     expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes off the endings recognition added, for the page and for the correction', async () => {
+    pronunciation.said.set('Last week I watched it', 'Last week I watch it');
+    const ctx = context('say:Last week I watched it');
+    await step().handle(ctx, jest.fn());
+    expect(ctx.input).toBe('Last week I watch it');
+    expect(ctx.emit.transcript).toHaveBeenCalledWith('Last week I watch it', 2000);
+  });
+
+  it('asks only about a short turn with a word that has such an ending', async () => {
+    pronunciation.texts.length = 0;
+    for (const said of ['I go to school', 'I watched it. '.repeat(15)])
+      await step().handle(context(`say:${said}`), jest.fn());
+    expect(pronunciation.texts).toEqual([]);
   });
 
   it('reads the profile while recognition runs, not after it', async () => {

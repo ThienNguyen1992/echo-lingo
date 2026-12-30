@@ -1,6 +1,8 @@
 import { Logger } from '@nestjs/common';
 
-import { LlmError, LlmProvider } from './llm-provider';
+import { OTHER_SCRIPT } from '../common/vietnamese';
+
+import { LlmError, LlmProvider, turnsWithNote } from './llm-provider';
 import type {
   ChatTurn,
   LlmEvent,
@@ -11,6 +13,11 @@ import type {
   LlmUsage,
 } from './llm-provider';
 import { LinkStripper } from './strip-links';
+
+/** How often the model may answer when a whole reply is not English. */
+const MAX_ATTEMPTS = 2;
+/** Nothing said yet, or a whole sentence. */
+const SENTENCE_END = /(?:^|[.!?…]["'”’)]*)\s*$/;
 
 /** The one HTTP call the adapter needs (lets the tests replace `fetch`). */
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -50,6 +57,8 @@ interface OllamaMessage {
  * `assistant`. Token counts are logged, never the text. Uses the built-in `fetch`, no SDK.
  * Tools are declared as Ollama functions; a model without tool support is asked again without them.
  * It ignores `LlmRequest.pictures`: the learner sees them, the local model is told that it does not.
+ * A reply that slips into Chinese ends there; when nothing is left, the model is asked once more.
+ * shortcut: a learner who writes Chinese and asks about it may get an error; let it through when that happens.
  */
 export class OllamaProvider extends LlmProvider {
   private readonly logger = new Logger(OllamaProvider.name);
@@ -63,24 +72,65 @@ export class OllamaProvider extends LlmProvider {
 
   async *streamChat(request: LlmRequest, signal: AbortSignal): AsyncIterable<LlmEvent> {
     const state: StreamState = { finishReason: 'stop' };
-    const links = new LinkStripper();
     let said = '';
     try {
-      for await (const chunk of readChunks(await this.open(request, signal))) {
-        if (signal.aborted) return;
-        const text = links.push(readChunk(chunk, state));
+      for await (const text of this.englishTexts(request, signal, state)) {
         said += text;
-        if (text) yield { type: 'text', text };
+        yield { type: 'text', text };
       }
-      const rest = links.end();
-      if (rest) yield { type: 'text', text: rest };
-      if (state.call) yield { type: 'tool_call', call: { ...state.call, raw: said + rest } };
+      if (signal.aborted) return;
+      if (state.call) yield { type: 'tool_call', call: { ...state.call, raw: said } };
     } catch (error) {
       if (signal.aborted) return;
       throw toLlmError(error);
     }
     this.logger.log(`ollama ${request.purpose}: ${describeUsage(state)}`);
     yield { type: 'done', finishReason: state.finishReason, usage: state.usage };
+  }
+
+  /**
+   * The text of the reply until it turns Chinese; asked for once more when it starts that way. Words already
+   * sent stay and trail off with "…": waiting for whole sentences made the voice start 0.9 s later.
+   */
+  private async *englishTexts(
+    request: LlmRequest,
+    signal: AbortSignal,
+    state: StreamState,
+  ): AsyncGenerator<string> {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      let said = '';
+      let left = false;
+      for await (const text of this.texts(request, signal, state)) {
+        const at = text.search(OTHER_SCRIPT);
+        left = at >= 0;
+        const english = left ? text.slice(0, at) : text;
+        said += english;
+        if (english) yield english;
+        // Leaving the loop also stops the model.
+        if (left) break;
+      }
+      if (!left) return;
+      this.logger.warn(`ollama ${request.purpose}: left English, reply cut`);
+      if (!SENTENCE_END.test(said)) yield '…';
+      if (said.trim() || state.call) return;
+    }
+    throw new LlmError('unavailable', 'ollama did not answer in English', { transient: true });
+  }
+
+  /** The text of one answer of the model, without links. */
+  private async *texts(
+    request: LlmRequest,
+    signal: AbortSignal,
+    state: StreamState,
+  ): AsyncGenerator<string> {
+    const links = new LinkStripper();
+    for await (const chunk of readChunks(await this.open(request, signal))) {
+      if (signal.aborted) return;
+      const text = links.push(readChunk(chunk, state));
+      if (text) yield text;
+    }
+    const rest = links.end();
+    if (rest) yield rest;
   }
 
   private async open(
@@ -105,7 +155,7 @@ export class OllamaProvider extends LlmProvider {
     const turns: ChatTurn[] =
       request.purpose === 'opener'
         ? [{ role: 'learner', text: request.instruction ?? 'Start the conversation.' }]
-        : request.history;
+        : turnsWithNote(request);
     return {
       model: this.options.model,
       stream: true,
@@ -221,7 +271,7 @@ async function* readChunks(body: ReadableStream<Uint8Array>): AsyncGenerator<Oll
   if (pending.trim()) yield JSON.parse(pending) as OllamaChunk;
 }
 
-function statusError(status: number): LlmError {
+export function statusError(status: number): LlmError {
   if (status === 429)
     return new LlmError('rate_limited', 'ollama rate limited', { transient: true });
   const transient = status >= 500 || status === 408;

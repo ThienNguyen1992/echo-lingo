@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 
+import { GRAMMAR_NOTES } from '../src/corrections/grammar-notes';
 import { MistakeAnalyser } from '../src/corrections/mistake-analyser';
 import { fakeAnalysis } from '../src/llm/fake-analysis';
 import { LlmError } from '../src/llm/llm-provider';
@@ -222,5 +223,113 @@ describe('MistakeAnalyser.analyse', () => {
         expect(line).not.toContain(secret);
       }
     }
+  });
+});
+
+describe('the review of a local model', () => {
+  const message = "She don't like coffee.";
+  const fixed = "She doesn't like coffee.";
+  const listed = {
+    wrong: "don't",
+    corrected: fixed,
+    natural: 'She hates coffee.',
+    explanationVi: 'Một lý do sai của mô hình nhỏ.',
+    kind: 'grammar',
+    category: 'tense',
+    rule: 'a rule in the words of the model',
+    changesMeaning: false,
+  };
+  interface Answers {
+    list?: unknown[];
+    rewrite?: () => unknown;
+    verdict?: () => unknown;
+    note?: () => unknown;
+    local?: boolean;
+  }
+  const answering = ({
+    list = [],
+    rewrite = () => ({ corrected: message }),
+    verdict = () => ({ difference: 'd', correct: 'only_A' }),
+    note = () => ({ change: 'c', note: 'third_person', changesMeaning: true }),
+    local = true,
+  }: Answers) =>
+    new ScriptedLlm((request) => {
+      if (request.purpose === 'correction_rewrite') return Promise.resolve(rewrite());
+      if (request.purpose === 'correction_check') return Promise.resolve(verdict());
+      if (request.purpose === 'correction_note') return Promise.resolve(note());
+      if (local) request.onLocalAnswer?.();
+      return Promise.resolve({ mistakes: list });
+    });
+  const analyse = (llm: ScriptedLlm, said = message) => analyserWith(llm).analyse(said, 'A2');
+  const asked = (llm: ScriptedLlm, purpose: string) =>
+    llm.requests.filter((request) => request.purpose === purpose).map(({ input }) => input);
+  const fails = () => {
+    throw new LlmError('unavailable', message);
+  };
+
+  it('keeps a listed correction only when it is right and the learner’s sentence is wrong', async () => {
+    const llm = answering({ list: [listed] });
+    await expect(analyse(llm)).resolves.toHaveLength(1);
+    expect(asked(llm, 'correction_check')).toEqual([`A: "${fixed}"\nB: "${message}"`]);
+    for (const correct of ['only_B', 'both', 'neither']) {
+      const verdict = () => ({ difference: 'd', correct });
+      await expect(analyse(answering({ list: [listed], verdict }))).resolves.toEqual([]);
+    }
+  });
+
+  it('adds a mistake that only the rewritten message shows, with the reason of a written note', async () => {
+    const llm = answering({ rewrite: () => ({ corrected: fixed }) });
+    await expect(analyse(llm)).resolves.toEqual([
+      {
+        wrong: "don't",
+        corrected: fixed,
+        natural: fixed,
+        explanationVi: `Dùng “doesn't” thay cho “don't”. ${GRAMMAR_NOTES.third_person.vi}`,
+        kind: 'grammar',
+        category: 'subject_verb_agreement',
+        rule: GRAMMAR_NOTES.third_person.rule,
+        changesMeaning: true,
+      },
+    ]);
+  });
+
+  it('asks once about what both found, and never shows the reason the model wrote', async () => {
+    const llm = answering({ list: [listed], rewrite: () => ({ corrected: fixed }) });
+    const [card, ...others] = await analyse(llm);
+    expect(others).toEqual([]);
+    expect(card?.natural).toBe(listed.natural);
+    expect(card?.explanationVi).not.toContain(listed.explanationVi);
+    expect(asked(llm, 'correction_check')).toHaveLength(1);
+  });
+
+  it('trusts the rewritten message where both changed the same words, and keeps the other cards', async () => {
+    const said = "She don't like black coffee and she have two cats.";
+    const list = [
+      { ...listed, corrected: said.replace("don't", "didn't") },
+      { ...listed, wrong: 'have', corrected: said.replace('have', 'has') },
+    ];
+    const rewrite = () => ({ corrected: said.replace("don't", "doesn't") });
+    const found = await analyse(answering({ list, rewrite }), said);
+    expect(found.map((mistake) => mistake.corrected)).toEqual([
+      said.replace("don't", "doesn't"),
+      said.replace('have', 'has'),
+    ]);
+  });
+
+  it('loses only the part that failed, and never logs the message', async () => {
+    const list = [listed];
+    await expect(analyse(answering({ list, rewrite: fails }))).resolves.toHaveLength(1);
+    await expect(analyse(answering({ list, verdict: fails }))).resolves.toEqual([]);
+    for (const note of [fails, () => ({ note: 'no such note' })]) {
+      const [card] = await analyse(answering({ list, note }));
+      expect(card?.explanationVi).toBe(`Dùng “doesn't” thay cho “don't”.`);
+    }
+    expect(logged.join('\n')).not.toContain('coffee');
+  });
+
+  it('is not asked of Gemini, whose free requests are few', async () => {
+    const llm = answering({ list: [listed], local: false, verdict: fails });
+    await expect(analyse(llm)).resolves.toHaveLength(1);
+    expect(llm.requests).toHaveLength(1);
   });
 });

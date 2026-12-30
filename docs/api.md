@@ -67,6 +67,8 @@ there, and the web client and the services check their data against the same sch
 | `GET /api/sessions` | `page` | `200 SessionPage` | History |
 | `GET /api/sessions/:id` | | `200 SessionDetail` | One conversation with its messages |
 | `POST /api/sessions/:id/hint` | | `200 ReplyHint` | An idea for what to say |
+| `POST /api/sessions/:id/messages/:messageId/word-meaning` | `WordMeaningRequest` | `200 ReportWord` | What a tapped word means in a partner message |
+| `POST /api/sessions/:id/saved-words` | `ReportWord` | `204` | Puts that word in the review list |
 | `POST /api/sessions/:id/mc/skip-warmup` | | `200 SkipWarmupResult` | Leaves the warm-up |
 | `POST /api/sessions/:id/end` | | `200 SessionSummary` | Ends it; the report starts by itself |
 | `GET /api/sessions/:id/report` | | `200` report, `202` still being made | The session report |
@@ -81,6 +83,7 @@ there, and the web client and the services check their data against the same sch
 | `POST /api/weaknesses/practice` | `StartWeaknessPracticeRequest` | `201 SessionDetail` | Starts a practice conversation |
 | `GET /api/memories` | | `200 MemoryList` | What the partner remembers about the learner |
 | `DELETE /api/memories/:id` | | `204` | Makes it forget one fact |
+| `GET /api/ai/activity` | | `200 AiActivity` | The last model calls: model, purpose, result, time; no text and no learner |
 
 The routes that run a turn (`/sessions/:id/turns`, `/turns/audio`, `/turns/image`, `/turns/host`,
 `/video-follow-ups`) belong to the gateway's socket relay: from outside they answer `404`. A web page uses the
@@ -98,6 +101,7 @@ socket below, where the limit of turns per minute counts.
 | `GET /api/pronunciation/sounds` | `pronunciation-svc` | The chart of 45 sounds |
 | `POST /api/pronunciation/assess` | `pronunciation-svc` | Scores a recording of a practice sentence |
 | `POST /api/pronunciation/assess/custom` | `pronunciation-svc` | Scores a recording of the learner's own sentence |
+| `POST /api/pronunciation/assess/endings` | `pronunciation-svc` | The heard text without the -ed and -s endings that were not said |
 
 FastAPI writes the full OpenAPI description of these two services; it is kept in
 [`packages/contracts/generated`](../packages/contracts/generated). Speech-to-text (`/stt`) and text vectors

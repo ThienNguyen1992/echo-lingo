@@ -1,0 +1,89 @@
+import {
+  createEnvelope,
+  ERROR_CODES,
+  ReportWord,
+  ROUTING_KEYS,
+  Uuid,
+  WordMeaningRequest,
+} from '@echo-lingo/contracts';
+import { ApiException } from '@echo-lingo/nest-common';
+import { Injectable, Logger } from '@nestjs/common';
+import { z } from 'zod';
+
+import { quoted } from '../common/quote-data';
+import { OTHER_SCRIPT } from '../common/vietnamese';
+import { LLM_ERROR_MESSAGES, llmErrorCode } from '../llm/llm-error-code';
+import { StructuredLlm } from '../llm/structured-llm';
+import { MessageRepository } from '../persistence/message.repository';
+import { EventOutbox } from '../persistence/outbox.repository';
+import { PromptBundle } from '../prompts/prompt-bundle';
+import { wordItem } from '../reports/review-items';
+
+import { SessionsService } from './sessions.service';
+
+/** Under the gateway's 10 s proxy timeout, so the learner gets our error rather than a 504. */
+const LOOKUP_BUDGET_MS = 8_000;
+const MEANING_JSON_SCHEMA = z.toJSONSchema(ReportWord) as Record<string, unknown>;
+
+/** What a word the learner tapped in a partner message means there, and keeping it for review. */
+@Injectable()
+export class WordMeaningService {
+  private readonly logger = new Logger(WordMeaningService.name);
+
+  constructor(
+    private readonly sessions: SessionsService,
+    private readonly messages: MessageRepository,
+    private readonly llm: StructuredLlm,
+    private readonly bundle: PromptBundle,
+    private readonly outbox: EventOutbox,
+  ) {}
+
+  // shortcut: a word used twice with two meanings in one message gets one answer, send its position when that matters.
+  async meaning(
+    userId: string,
+    sessionId: string,
+    messageId: string,
+    { word }: WordMeaningRequest,
+  ): Promise<ReportWord> {
+    const session = await this.sessions.requireOwned(userId, sessionId);
+    const message = Uuid.safeParse(messageId).success
+      ? await this.messages.findInSession(session.id, messageId)
+      : null;
+    // Only words of the partner's own text, so this is no free door to the model.
+    if (message?.author !== 'partner' || !message.content.includes(word)) {
+      throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Word not found');
+    }
+    try {
+      const answer = await this.llm.generateObject(
+        {
+          purpose: 'word_meaning',
+          systemInstruction: this.bundle.part('word-meaning'),
+          input: [
+            `Level: ${session.cefrLevel}`,
+            `Word: ${quoted(word)}`,
+            `Message: ${quoted(message.content)}`,
+          ].join('\n'),
+          jsonSchema: MEANING_JSON_SCHEMA,
+        },
+        AbortSignal.timeout(LOOKUP_BUDGET_MS),
+      );
+      return ReportWord.refine(({ meaningVi }) => !OTHER_SCRIPT.test(meaningVi)).parse(answer);
+    } catch (error) {
+      // An answer of the wrong shape counts as unavailable too.
+      const code = llmErrorCode(error);
+      this.logger.warn(`word meaning failed for session ${session.id}: ${code}`);
+      throw new ApiException(503, code, LLM_ERROR_MESSAGES[code]);
+    }
+  }
+
+  /** Puts the word in the learner's own review list, through the outbox like the report's words. */
+  async save(userId: string, sessionId: string, word: ReportWord): Promise<void> {
+    const session = await this.sessions.requireOwned(userId, sessionId);
+    const envelope = createEnvelope(ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY, {
+      userId,
+      sessionId: session.id,
+      items: [wordItem(word)],
+    });
+    await this.outbox.add({ eventId: envelope.eventId, type: envelope.type, envelope });
+  }
+}

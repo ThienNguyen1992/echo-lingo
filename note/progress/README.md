@@ -2,9 +2,9 @@
 
 > Mỗi feature có một file riêng trong thư mục này. Cập nhật **sau mỗi lần commit + push một
 > phase** (quy trình ở cuối file).
-> Cập nhật lần cuối: **2026-12-25**, sau khi chạy converge 012 và sửa cả 7 việc: thẻ sửa lỗi ra sớm, lỗi vẫn
-> được lưu khi ngắt lời, đo lại bằng Gemini thật thì SC-003 của 012 và SC-005 của 016 đều đạt. Cùng ngày xoá
-> khoảng 550 dòng code không ai dùng (R-030 trong `docs/refactoring-log.md`).
+> Cập nhật lần cuối: **2026-12-30**, sau đợt làm thêm trên nhánh `final`: model chạy trên máy sửa lỗi và trò chuyện
+> tốt hơn (012, 003), lỗi ngữ pháp khi nói không còn bị tự sửa mất (012), trang theo dõi AI, Gemini hết lượt thì
+> chuyển sang Ollama (003), test có database riêng (001). Mỗi file ghi trong mục "Thêm sau … 2026-12-30".
 
 ## Tổng quan
 

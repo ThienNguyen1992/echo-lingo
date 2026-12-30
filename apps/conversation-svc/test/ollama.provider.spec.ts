@@ -44,14 +44,21 @@ function server(answer: Response | Error) {
   return { fetchFn, calls };
 }
 
-async function events(provider: OllamaProvider, signal = new AbortController().signal) {
+async function events(
+  provider: OllamaProvider,
+  signal = new AbortController().signal,
+  request = REQUEST,
+) {
   const all: LlmEvent[] = [];
-  for await (const event of provider.streamChat(REQUEST, signal)) all.push(event);
+  for await (const event of provider.streamChat(request, signal)) all.push(event);
   return all;
 }
 
 describe('OllamaProvider', () => {
-  beforeEach(() => jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined));
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
   afterEach(() => jest.restoreAllMocks());
 
   it('streams text pieces, then done with usage; sends system, history and the limit', async () => {
@@ -74,6 +81,59 @@ describe('OllamaProvider', () => {
         { role: 'user', content: 'I am fine.' },
       ],
       options: { num_predict: 256 },
+    });
+  });
+
+  /** Real replies of qwen2.5-echo, the last one a made-up case. */
+  it.each([
+    [
+      "It's a big reward! It's so colorful and有序地摆放它们。",
+      "It's a big reward! It's so colorful and…",
+    ],
+    ['I really love making越南菜，比如春卷。Do you like it?', 'I really love making…'],
+    ['I like pho. 你呢？', 'I like pho. '],
+  ])('ends a reply where it turns Chinese: %s', async (text, expected) => {
+    for (const size of [1, 4, 100]) {
+      const pieces = text.match(new RegExp(`.{1,${size}}`, 'gu')) ?? [];
+      const { fetchFn, calls } = server(reply([...pieces.map(piece), finished()]));
+      const all = await events(new OllamaProvider(OPTIONS, fetchFn));
+      expect(all.map((event) => (event.type === 'text' ? event.text : '')).join('')).toBe(expected);
+      expect(all.at(-1)).toMatchObject({ type: 'done' });
+      expect(calls).toHaveLength(1);
+    }
+  });
+
+  it('asks once more when a reply starts in Chinese, then fails', async () => {
+    const answers = ['太好了。', 'I like it.', '太好了。', '太好了。'];
+    const fetchFn = jest.fn<Promise<Response>, []>(() =>
+      Promise.resolve(reply([piece(answers.shift() ?? ''), finished()])),
+    );
+    const provider = new OllamaProvider(OPTIONS, fetchFn);
+    await expect(
+      collectText(provider.streamChat(REQUEST, new AbortController().signal)),
+    ).resolves.toBe('I like it.');
+    await expect(events(provider)).rejects.toMatchObject({ kind: 'unavailable' });
+    expect(fetchFn).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps Vietnamese and a reply without an end mark', async () => {
+    const text = '"Bí mật" trong tiếng Anh là "secret". Can you keep a secret';
+    const { fetchFn } = server(reply([piece(text), finished()]));
+    const provider = new OllamaProvider(OPTIONS, fetchFn);
+    await expect(
+      collectText(provider.streamChat(REQUEST, new AbortController().signal)),
+    ).resolves.toBe(text);
+  });
+
+  it('puts the note of a reply under the last learner turn', async () => {
+    const { fetchFn, calls } = server(reply([piece('Hi'), finished()]));
+    await events(new OllamaProvider(OPTIONS, fetchFn), undefined, {
+      ...REQUEST,
+      turnNote: '(A2, a story)',
+    });
+    expect((calls[0]?.body.messages as unknown[]).at(-1)).toEqual({
+      role: 'user',
+      content: 'I am fine.\n\n(A2, a story)',
     });
   });
 

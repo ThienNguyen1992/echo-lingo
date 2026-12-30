@@ -1,4 +1,4 @@
-"""The real engine on three synthetic clips (T021). Needs the model (a 1.2 GB download on first
+"""The real engine on synthetic clips (T021). Needs the model (a 1.2 GB download on first
 use), so it only runs with `REAL_PRONUNCIATION=1`; the rest of the suite uses the fake engine.
 
     REAL_PRONUNCIATION=1 MODEL_CACHE_DIR=<folder> uv run --package pronunciation-svc \
@@ -7,6 +7,7 @@ use), so it only runs with `REAL_PRONUNCIATION=1`; the rest of the suite uses th
 The clips say "I think this is the right path." (clean), "I tink dis is de right pat." and
 "I thin thi i the righ pa.", read by the offline Windows voice Microsoft David (16 kHz mono): a
 synthetic voice, not a learner, so they prove the wiring and the order of the scores, not accuracy.
+The two "stopped" clips say "He stop at a cafe ..." and "He stopped at a cafe ..." (Kokoro).
 """
 
 import os
@@ -47,7 +48,11 @@ SENTENCE = PracticeSentence(
 
 
 def _clip(name: str) -> np.ndarray:
-    with wave.open(str(FIXTURES / f"th-sounds-01-{name}.wav")) as wav:
+    return _wav(f"th-sounds-01-{name}")
+
+
+def _wav(name: str) -> np.ndarray:
+    with wave.open(str(FIXTURES / f"{name}.wav")) as wav:
         pcm = np.frombuffer(wav.readframes(wav.getnframes()), dtype=np.int16)
     return pcm.astype(np.float32) / 32768
 
@@ -84,3 +89,9 @@ def test_a_pitch_line_with_gaps_comes_with_every_result(engine) -> None:
 def test_an_empty_clip_is_unusable(engine) -> None:
     raw = engine.assess(np.zeros(16_000, np.float32), SENTENCE)
     assert assess_quality(raw).quality == "unusable"
+
+
+def test_an_ending_the_recogniser_added_is_taken_off_and_a_spoken_one_kept(engine) -> None:
+    heard = "He stopped at a cafe on the way home yesterday."
+    assert engine.as_said(_wav("stopped-dropped"), heard) == heard.replace("stopped", "stop")
+    assert engine.as_said(_wav("stopped-said"), heard) == heard

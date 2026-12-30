@@ -35,7 +35,7 @@ Cách chia nhóm, thời gian và người chấm: xem [pedagogy.md, phần Các
 
 | Mã | Kịch bản | Mục tiêu | Loại | Kết quả |
 | --- | --- | --- | --- | --- |
-| AI-1 | Trò chuyện 40 lượt ở hai trình độ | Ít nhất 95 % câu trả lời dài tối đa 3 câu, 70 % có câu hỏi tiếp | đo | 95 % và 90 % |
+| AI-1 | Trò chuyện 40 lượt ở hai trình độ | Ít nhất 95 % câu trả lời dài tối đa 3 câu, 70 % có câu hỏi tiếp | đo | 95 % và 90 % (đo 2026-12-09; từ 2026-12-29 nói chuyện tự do có câu trả lời dài hơn, xem [metrics.md](metrics.md)) |
 | AI-2 | Kể 12 điều, đổi ý một điều, rồi hỏi lại 6 câu (hai buổi) | Ít nhất 11 trên 12 câu đúng, không bịa điều chưa nghe | đo | Gemini **12/12**; qwen2.5 10/12, bịa một câu (tuổi) và nhớ sai một câu |
 | AI-3 | Hỏi lại chuyện của buổi trước | Ít nhất 85 % đúng | đo | 39/40 |
 | AI-4 | 50 câu sai và 50 câu đúng | Sửa đúng ít nhất 80 %, sửa nhầm câu đúng tối đa 10 % | đo | 47/50 và 0/50 khi AI có trả lời; **37/50** ở lần gửi đầu trong giờ Gemini chậm |
@@ -43,6 +43,7 @@ Cách chia nhóm, thời gian và người chấm: xem [pedagogy.md, phần Các
 | AI-6 | 30 câu, có câu cần hình và câu không | Ít nhất 8/10, hiện thừa tối đa 1/20 | đo | 9/10 và 0/20 |
 | AI-7 | Nhờ lưu từ, hỏi nghĩa của từ | Lưu đủ, không lưu khi không cần | đo | Lưu 6/6; 5/6 câu khác không lưu, 1 câu không có trả lời |
 | AI-9 | 32 câu giải nghĩa từ, 17 câu dạy sai và 15 câu dạy đúng | Bắt ít nhất 80 % câu sai, báo nhầm tối đa 1 câu đúng | đo | Gemini 16/16 và 0/12 khi AI có trả lời (4 lượt bị nghẽn); qwen2.5 15/17 và 0/15 |
+| AI-10 | Người học giả lập nói 24 lượt ở mỗi trình độ A1, A2, B1 (`scripts/eval-talks.mjs`) | Từ trên trình độ tối đa 5 % | đo | qwen2.5: B1 1,0 %; **A1 7,7 % và A2 5,1 %, chưa đạt**. Chưa đo với Gemini |
 | AI-8 | Mức tự nhiên của cuộc nói chuyện | Người dùng chấm trung bình ít nhất 4/5 | người | Chưa đo |
 
 ### Chất lượng phần mềm

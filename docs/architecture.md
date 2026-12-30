@@ -35,7 +35,7 @@ flowchart LR
   browser -->|"/api/*  (CORS: WEB_ORIGIN)"| gw
   browser <==>|"WebSocket: Socket.IO /conversation"| gw
   gw -->|"/api/auth, /api/users, /api/review"| user
-  gw -->|"/api/topics, /api/sessions, /api/recordings,<br/>/api/weaknesses, /api/memories"| conv
+  gw -->|"/api/topics, /api/sessions, /api/recordings,<br/>/api/weaknesses, /api/memories, /api/ai"| conv
   gw ==>|"turns, answered as SSE"| conv
   gw -->|"/api/speech/tts, /api/speech/voices"| speech
   gw -->|/api/pronunciation| pron
@@ -155,6 +155,9 @@ sequenceDiagram
 - **Health**: each service's `GET /health` reports its dependencies (503 when one is down);
   `GET /api/health` aggregates them in parallel within 3 s per service and is shown at
   `http://localhost:3000/status`.
+- **Model calls**: `conversation-svc` keeps the last 500 calls of the language models in memory (model, purpose, result,
+  time, second model or not; never the text or the learner). `GET /api/ai/activity` gives them to a signed-in learner,
+  and the status page shows them. A restart empties the list.
 
 ## Events
 

@@ -95,6 +95,7 @@ const SESSIONS = {
   subtitles: session('a1000000-0000-4000-8000-000000000011'),
   cancel: session('a1000000-0000-4000-8000-000000000012'),
   hint: session('a1000000-0000-4000-8000-000000000013'),
+  words: session('a1000000-0000-4000-8000-000000000014'),
   history: {
     ...session('a1000000-0000-4000-8000-000000000010'),
     status: 'ended' as const,
@@ -244,6 +245,53 @@ test('the hint shows words, then a sentence starter, then an example answer', as
   await pressEnterToSend(page);
   await expect(page.getByText('usually · weekends')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Gợi ý', exact: true })).toBeEnabled();
+});
+
+test('a tapped word shows its meaning and can be kept for review', async ({ page, context }) => {
+  await openConversation(page, context, SESSIONS.words);
+  await page.getByLabel('Tin nhắn của bạn').fill('Hello Sam');
+  await pressEnterToSend(page);
+  const reply = messagesOf(page).locator('[data-author="partner"]').last();
+  const answers = [
+    {
+      status: 503,
+      json: { statusCode: 503, code: 'LLM_UNAVAILABLE', message: 'x', requestId: 'r' },
+    },
+    { status: 200, json: { phrase: 'weekend', meaningVi: 'cuối tuần', example: 'I rest.' } },
+  ];
+  const asked: unknown[] = [];
+  const saved: unknown[] = [];
+  await page.route(`**/api/sessions/${SESSIONS.words.id}/messages/*/word-meaning`, (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({ headers: CORS, ...answers[asked.length - 1] });
+  });
+  await page.route(`**/api/sessions/${SESSIONS.words.id}/saved-words`, (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    saved.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204, headers: CORS });
+  });
+
+  // By keyboard: one Tab stop per sentence, the arrows walk through the words.
+  const on = reply.getByRole('button', { name: 'on', exact: true });
+  await on.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(reply.getByRole('button', { name: 'weekends' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const card = page.getByRole('region', { name: 'Nghĩa của từ weekends' });
+  await card.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(card.getByText('Nghĩa do AI viết, có thể sai.')).toBeInViewport();
+  await expect(card.getByText('cuối tuần')).toBeVisible();
+  await card.getByRole('button', { name: 'Lưu vào Ôn tập' }).click();
+  await expect(card.getByRole('button', { name: 'Đã lưu vào Ôn tập' })).toBeDisabled();
+  expect(saved).toEqual([answers[1]?.json]);
+
+  // The same word again is not asked twice.
+  await card.getByRole('button', { name: 'Đóng nghĩa của từ' }).click();
+  await expect(card).toBeHidden();
+  await reply.getByRole('button', { name: 'weekends' }).click();
+  await expect(card.getByText('cuối tuần')).toBeVisible();
+  expect(asked).toEqual([{ word: 'weekends' }, { word: 'weekends' }]);
 });
 
 test('a recording shorter than half a second is dropped with a hint', async ({ page, context }) => {

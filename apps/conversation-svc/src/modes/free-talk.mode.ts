@@ -14,6 +14,7 @@ export class FreeTalkMode extends ConversationModeStrategy {
   readonly promptParts = ['free-talk'] as const;
   override readonly usesMemory = true;
   override readonly usesReviewWords = true;
+  override readonly variesReplies = true;
 
   override partnerRole(): PartnerRole {
     return 'partner';

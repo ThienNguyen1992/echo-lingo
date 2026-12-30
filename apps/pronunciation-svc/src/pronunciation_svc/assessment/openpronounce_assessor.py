@@ -31,6 +31,7 @@ from pronunciation_svc.assessment.assessor import (
     RawWord,
     silent_assessment,
 )
+from pronunciation_svc.assessment.openpronounce_endings import as_said, heard_in
 from pronunciation_svc.practice.content import PracticeSentence
 from pronunciation_svc.settings import PronunciationSettings
 
@@ -133,3 +134,6 @@ class OpenPronounceAssessor:
         waveform = np.ascontiguousarray(samples, dtype=np.float32)
         result = self._engine.assess(waveform, sentence.text, **OPTIONS)
         return to_raw(result, sentence, extract_f0(waveform))
+
+    def as_said(self, samples: np.ndarray, text: str) -> str:
+        return as_said(text, heard_in(np.ascontiguousarray(samples, dtype=np.float32)))

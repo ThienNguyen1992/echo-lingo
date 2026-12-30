@@ -122,7 +122,7 @@ export class ResilientLlmProvider extends LlmProvider {
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        attempt.abort();
+        attempt.abort(new DOMException('no reply in time', 'TimeoutError'));
         reject(
           new LlmError('unavailable', 'no reply within the first-chunk timeout', {
             transient: true,

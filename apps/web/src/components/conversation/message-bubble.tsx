@@ -11,6 +11,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { ListenAgain } from '@/components/conversation/listen-again';
+import { TappableText, WordMeaningCard } from '@/components/conversation/word-meaning';
 import { CorrectionCard } from '@/components/corrections/correction-card';
 import { SpokenCheckCard } from '@/components/corrections/spoken-check-card';
 import { AnotherImageButton } from '@/components/images/another-image-button';
@@ -99,6 +100,8 @@ export function MessageBubble(props: MessageBubbleProps) {
           sentences={props.sentences}
           speaking={props.speaking ?? null}
           onShow={() => setRevealed(true)}
+          sessionId={props.sessionId}
+          messageId={props.messageId}
         />
       )}
       <BubbleMeta
@@ -142,7 +145,15 @@ function MessagePictures({
   );
 }
 
-/** The bubble itself: the text (cut into sentences when spoken), or the stand-in while hidden. */
+/** Only a stored partner message has words to look up. */
+function tappableIds(author: MessageAuthor, sessionId?: string, messageId?: string) {
+  return author === 'partner' && sessionId && messageId ? { sessionId, messageId } : null;
+}
+
+/**
+ * The bubble itself: the text (cut into sentences when spoken) and the meaning of the word tapped in it,
+ * or the stand-in while hidden.
+ */
 function BubbleBody({
   author,
   content,
@@ -151,6 +162,8 @@ function BubbleBody({
   sentences,
   speaking,
   onShow,
+  sessionId,
+  messageId,
 }: {
   author: MessageAuthor;
   content: string;
@@ -159,20 +172,34 @@ function BubbleBody({
   sentences?: SpokenSentence[];
   speaking: number | null;
   onShow: () => void;
+  sessionId?: string;
+  messageId?: string;
 }) {
+  const [word, setWord] = useState<string | null>(null);
   if (hidden) {
     return <HiddenText speaking={speaking !== null} live={live} onShow={onShow} />;
   }
+  const ids = !live && tappableIds(author, sessionId, messageId);
   return (
-    <p
-      className={cn(
-        'max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm',
-        author === 'learner' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+    <>
+      <p
+        className={cn(
+          'max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm',
+          author === 'learner' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+        )}
+      >
+        <BubbleText
+          content={content}
+          sentences={sentences}
+          speaking={speaking}
+          onWord={ids ? setWord : undefined}
+        />
+        {live && (content ? <Cursor /> : <TypingDots />)}
+      </p>
+      {ids && word && (
+        <WordMeaningCard key={word} {...ids} word={word} onClose={() => setWord(null)} />
       )}
-    >
-      <BubbleText content={content} sentences={sentences} speaking={speaking} />
-      {live && (content ? <Cursor /> : <TypingDots />)}
-    </p>
+    </>
   );
 }
 
@@ -266,12 +293,15 @@ function BubbleText({
   content,
   sentences,
   speaking,
+  onWord,
 }: {
   content: string;
   sentences?: SpokenSentence[];
   speaking: number | null;
+  onWord?: (word: string) => void;
 }) {
-  if (!sentences || sentences.length === 0) return <>{content}</>;
+  const show = (text: string) => (onWord ? <TappableText text={text} onWord={onWord} /> : text);
+  if (!sentences || sentences.length === 0) return <>{show(content)}</>;
   const segments = segmentBySentences(
     content,
     sentences.map((sentence) => sentence.text),
@@ -281,7 +311,7 @@ function BubbleText({
       {segments.map((segment, position) => (
         <Segment
           key={position}
-          text={segment.text}
+          text={show(segment.text)}
           heard={segment.index !== null && segment.index === speaking}
           silent={segment.index !== null && sentences[segment.index]?.audio === 'none'}
           sentence={segment.index !== null}
@@ -298,7 +328,7 @@ function Segment({
   silent,
   sentence,
 }: {
-  text: string;
+  text: ReactNode;
   heard: boolean;
   silent: boolean;
   sentence: boolean;

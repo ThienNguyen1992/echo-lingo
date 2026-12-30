@@ -72,6 +72,9 @@ Phần gọi thẳng Gemini chỉ khoảng 340 dòng trong 2 file. Đổi sang m
 
 Có thể thay Gemini bằng Ollama (model chạy tại máy) hoặc một AI giả dùng cho test, chỉ bằng cách đổi `LLM_PROVIDER`.
 
+Khi dùng Gemini, đặt thêm `LLM_FALLBACK_MODEL` (tên một model Ollama đã tải) thì lúc Gemini hết lượt miễn phí hoặc bị lỗi,
+Ollama trả lời thay ngay trong lượt đó. Câu bị Gemini từ chối vì an toàn thì không chuyển sang Ollama.
+
 ### 2. Ba model giọng nói tự chạy
 
 | Model | Việc |

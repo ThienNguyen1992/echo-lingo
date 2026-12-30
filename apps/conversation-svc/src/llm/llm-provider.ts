@@ -54,6 +54,11 @@ export interface LlmRequest {
   systemInstruction: string;
   /** Recent history ending with the learner turn to answer (empty for an opener). */
   history: ChatTurn[];
+  /**
+   * A reply only: a short note put under the last learner turn, where a small model still follows it. It
+   * stays out of `history`, which holds what was said.
+   */
+  turnNote?: string;
   /** For an opener: what the mode wants the partner to open with. */
   instruction?: string;
   /** Functions the model may call in this reply (feature 006); a provider without support ignores them. */
@@ -65,6 +70,13 @@ export interface LlmRequest {
    * turn, or after the tool's answer in a tool round.
    */
   pictures?: LlmPicture[];
+}
+
+/** The conversation as the model gets it: the history, with the note under its last turn. */
+export function turnsWithNote({ history, turnNote }: LlmRequest): ChatTurn[] {
+  const last = history.at(-1);
+  if (!turnNote || !last) return history;
+  return [...history.slice(0, -1), { ...last, text: `${last.text}\n\n${turnNote}` }];
 }
 
 /** Token counts reported by the model, logged per turn (never the text). */

@@ -59,6 +59,13 @@ Stop, talks over the partner or loses the connection, or the reply fails, the tu
 goes on: the message is stored, so its mistakes are saved and a reload shows the cards (FR-006, FR-019). `GET /sessions/:id/mistakes` lists them; a dismissed one stays saved but is
 hidden from the list. A failure anywhere in these steps ends in "no card", never in a failed reply (FR-026).
 
+**Spoken messages are corrected as they were said (2026-12-29).** Speech recognition repairs grammar, so a missing -ed or
+-s never reached the analysis. `TranscribeAudioStep` now asks `POST /assess/endings` of pronunciation-svc, whose sound model
+knows no grammar, and takes off the endings that were not said before the text is shown, stored and analysed. It is done
+before the reply and not beside it, so the message on the page and the card always quote the same words; the price is about
+0.1 s for each second of speech. When it fails, the recognised text is used. A larger Whisper model and a prompt with learner
+mistakes were tried and rejected (`docs/metrics.md`, "Spoken grammar mistakes").
+
 **"Say it again".** `POST /assess/custom` of pronunciation-svc scores a recording against any sentence of 1–200
 characters with the feature 008 engine, keeps nothing and sends no progress event. It answers `matchesSentence`:
 true when the engine does not report a mismatch, at least 80 % of the words were heard and the overall score is at
@@ -99,6 +106,27 @@ fault of the threshold: a mistake of one word is a small difference, so repeatin
 - Only such replies are checked. The words are on the page already, but the turn ends up to `CORRECTION_ANALYSIS_TIMEOUT_MS` later. A check that
   fails changes nothing.
 - With one local model the partner checks itself and can repeat its own mistake; with Gemini the check is another model.
+
+### Update 2026-12-29: a local model looks twice at its corrections
+
+- `qwen2.5-echo` "corrected" 15 of 50 right sentences. When the local model gave the answer (also when it only stands in for Gemini) the analyser now asks again, for each correction,
+  which of the two sentences is right, and keeps the card only when the learner's sentence is wrong and the new one is right. No answer means no card.
+- Asked "is this sentence correct?" the model approved half of the real mistakes; asked to compare two sentences it does not.
+- Gemini is not asked again: it had 0 of 50 false corrections, and its free requests are few.
+- A correction that is only a part ("the tallest") is put back into the message by code, for every model.
+- The second look has its own `CORRECTION_ANALYSIS_TIMEOUT_MS`, so with a local model a card can come up to twice that limit after the message.
+
+### Update 2026-12-29: small steps for a local model
+
+- One answer that finds, sorts and explains is too much for a 7B model. When the local model answered, `LocalReview` now works in small steps: the model writes the message
+  again without mistakes; code (`sentence-edits.ts`) finds the changed places, also in the corrections of the list; the model compares each place with
+  what the learner said (the second look above); the model chooses the reason.
+- The reasons are written by a person (`grammar-notes.ts`), and code lets the model choose only notes that fit the changed words. When none fits, the card says only what
+  was changed. The rule names are then always the same, which helps to find earlier mistakes of the same rule.
+- Voting between several rewrites was tried and was not better. An instruction with all grammar notes for the whole message was tried before and helped little.
+- Price: one more model call for a right message, three or more for a message with mistakes. They cost no money but take time; the reply does
+  not wait for them, `done` and the cards do.
+- Gemini still answers in one call.
 
 ## Consequences (Hệ quả)
 

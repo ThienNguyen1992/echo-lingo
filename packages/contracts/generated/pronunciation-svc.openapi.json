@@ -1,6 +1,20 @@
 {
   "components": {
     "schemas": {
+      "AsSaidResult": {
+        "description": "The heard text as the learner said it: endings that were not said are taken off.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "AsSaidResult",
+        "type": "object"
+      },
       "AssessmentResult": {
         "properties": {
           "accuracy": {
@@ -172,6 +186,28 @@
           "audio"
         ],
         "title": "Body_assess_custom_assess_custom_post",
+        "type": "object"
+      },
+      "Body_assess_endings_assess_endings_post": {
+        "properties": {
+          "audio": {
+            "contentMediaType": "application/octet-stream",
+            "description": "opus in webm/ogg, wav, mp4/aac or mp3",
+            "title": "Audio",
+            "type": "string"
+          },
+          "text": {
+            "description": "What speech recognition heard",
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audio",
+          "text"
+        ],
+        "title": "Body_assess_endings_assess_endings_post",
         "type": "object"
       },
       "CategoriesOut": {
@@ -1194,6 +1230,60 @@
           }
         },
         "summary": "Score one recording of a sentence the learner chose (Say it again)"
+      }
+    },
+    "/assess/endings": {
+      "post": {
+        "description": "Speech recognition repairs grammar; this gives the correction what was really said.",
+        "operationId": "assess_endings_assess_endings_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_assess_endings_assess_endings_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsSaidResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "AUDIO_INVALID (recording) or TEXT_INVALID (the sentence to say)"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: the gateway sent no verified user"
+          },
+          "413": {
+            "description": "AUDIO_TOO_LARGE: the file is over 10 MB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "ASSESS_BUSY (header Retry-After) or UPSTREAM_UNAVAILABLE (the scoring engine is still loading)"
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT: scoring took longer than the limit"
+          }
+        },
+        "summary": "The text heard in a recording, without the -ed and -s endings that were not said"
       }
     },
     "/health": {

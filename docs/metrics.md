@@ -784,3 +784,161 @@ The answers were read by hand, a small sample. Asked for the English word or a V
   one repeated the same mistake ("from the elevator"): a model that checks itself is a weak check.
 - The free Gemini key refuses many calls when they come fast (1 to 1.5 s apart). Then there is no check and the reply stays as it was.
 - The set is small, and its prompt was changed once after reading the misses of `qwen2.5-echo`.
+
+## The meaning of a tapped word
+
+`POST /sessions/:id/messages/:messageId/word-meaning`, measured on 2026-12-29 with prompt version 27: 12 words, each in a partner message of
+its own, among them phrasal verbs ("look forward to"), an idiom ("on the house") and a word with two meanings ("bank" of a river). The answers
+were read by the assistant, one try each: a small sample.
+
+| Model | Right | Wrong or unusable | Median time |
+| --- | ---: | --- | ---: |
+| `gemini-3.5-flash-lite` | 11 of 12 | one garbled Vietnamese text ("on the house") | 1.0 s |
+| `qwen2.5-echo` (Ollama) | 6 of 12 | five wrong, such as "nghèo nhà" for "homesick"; one too late (first call, the model was loading) | 1.2 s |
+
+Use Gemini when a learner relies on these meanings. The card says that the meaning comes from an AI and can be wrong.
+
+## A local model that checks its corrections
+
+Measured on 2026-12-29 with `qwen2.5-echo` (Ollama) through the real `MistakeAnalyser`, prompt version 28, one run each. "Accepted" is one of
+the keyed answers; the first row is the same 100 sentences as in "Feature 012 — correction accuracy".
+
+| Set | Mistakes with an accepted correction | Mistakes with any card | Right sentences "corrected" | Too late (4 s) | Time, median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100 keyed sentences, before | 31 of 50 | not counted | 15 of 50 | 0 | not measured |
+| 100 keyed sentences, now | 42 of 50 | 44 of 50 | 1 of 50 | 0 | 2.2 s |
+| 42 new sentences | 17 of 21 | 19 of 21 | 1 of 21 | 2 | 2.2 s |
+| 42 new sentences while the same model also writes replies | 13 of 21 | 15 of 21 | 1 of 21 | 6 | 2.3 s |
+
+- The way of asking was chosen on the 100 keyed sentences, so the 42 new ones are the fairer test. Both sets were written for this project; they are
+  not sentences of real learners.
+- The last row is harder than a real talk: the model was never idle. `CORRECTION_ANALYSIS_TIMEOUT_MS=8000` should lose fewer cards; that was not measured.
+- Grammar notes for Vietnamese learners in the instruction (a first step to RAG) gave only 2 more hits of 50 and are not used.
+
+## A local model that also rewrites the message
+
+Measured on 2026-12-29 with `qwen2.5-echo` through the real `MistakeAnalyser` after `LocalReview` was added: the same two sets, one run each.
+
+| Set | Mistakes with an accepted correction | Mistakes with any card | Right sentences "corrected" |
+| --- | ---: | ---: | ---: |
+| 100 keyed sentences, list and check (the section above) | 42 of 50 | 44 of 50 | 1 of 50 |
+| 100 keyed sentences, now | 47 of 50 | 48 of 50 | 1 of 50 |
+| 42 new sentences, list and check | 17 of 21 | 19 of 21 | 1 of 21 |
+| 42 new sentences, now | 21 of 21 | 21 of 21 | 1 of 21 |
+
+- Together 68 of 71 mistakes (96 %), before 59 of 71 (83 %), with 2 of 71 right sentences "corrected". Real learners will be harder:
+  both sets were written for this project, and the steps were chosen with them.
+- The limit was 10 s for each stage, because a 3D game used the graphics card at the same time. With it the median was about 7 s and the 4 s
+  limit lost 39 of 100 sentences. The time on an idle machine was not measured. In a second run of the new sentences one was too late even at 10 s.
+- The two false alarms: "I want to travel" → "to read", and "Hanoi" → "Vietnam".
+- Reasons: `qwen2.5-echo` often explained a right correction with a false rule, sometimes partly in Chinese. It now only chooses one of the written
+  notes of `grammar-notes.ts`. Of the 48 cards of the keyed set 4 had a note about another rule; the conditions of those notes were made stricter
+  after that. Checked on 13 sentences only: 1 note was still about another rule, and its condition was made stricter too.
+
+## Replies that are not always praise and a question
+
+Measured on 2026-12-29 through the real `GenerateReplyStep` with prompt version 28: scripted talks of 6 learner messages (a trip, work, sad news),
+read by the assistant. A small sample.
+
+| Model | Talks | Longest story | Sad news | Asked for a picture |
+| --- | ---: | --- | --- | --- |
+| `qwen2.5-echo` | 3 | 7 sentences at A2, 11 at B1 | comfort in 2 or 3 sentences | tool called |
+| `gemini-3.5-flash-lite` | 6 | 6 sentences at A1, 10 at A2, 10 at B1 | comfort in 1 to 3 sentences | tool called in 1 of 2; the other reply said "Here is a photo" without one |
+| `gemini-3.1-flash-lite` | 1 | 12 at B1 | not tried | not tried |
+
+- Before, `qwen2.5-echo` answered every message with 3 or 4 sentences, nearly always praise and a question. The same rules at the end of the long
+  instruction changed nothing for it; under the learner's message they work.
+- In one early run 3 of 12 replies of `gemini-3.5-flash-lite` stopped in the middle of a sentence. It did not happen in its next 24 replies, and the
+  cause was not found.
+- The partner's stories are made up, and nothing checks the facts in them.
+- C1 with `qwen2.5-echo` stayed close to B1 in a try before this version (10.2 against 9.4 words a sentence).
+
+## The kind of reply follows the learner
+
+Measured on 2026-12-29 with `qwen2.5-echo` through the real `GenerateReplyStep`: 10 scripted moments (A1 to B1), each at 2 places of the turn order,
+answered by the version before and by the one with `talk-moves.ts`. One reply each, read by the assistant.
+
+| The learner | Before | Now |
+| --- | --- | --- |
+| is stuck ("I don't know.", two very short answers), 8 replies | 6 to 136 words; 4 were a story of the partner or a repeated question | 22 to 43 words; all ask something easy, 6 as a choice of two |
+| asks something, 6 replies | 1 told a story and did not answer | all answer |
+| begins to tell a lot, 6 replies | 3 changed to a story of the partner, 3 only commented (one was "That sounds nice.") | all stay with the learner's story, 5 ask about it |
+
+- A story in place of an answer still came once in the first try, so a direct question now gets the `answer` reply and never a story.
+- The state is read with word lists and message length, not by a model: no waiting time, but other words for the same feeling are missed.
+- `qwen2.5-echo` often ends an answer with "What about you?" although the note says not to.
+- Not measured with Gemini, and not with real learners.
+
+Talking to the running app showed two more faults, fixed on the same day and measured with the same model:
+
+- **A message in Vietnamese** got an answer without any English in 22 of 42 replies (7 messages, A2 and B1, 3 times each, late in an English talk): the
+  rules at the top of the prompt were forgotten. A note right under the message (`vietnamese` in `turn-note.v28.md`) made it 0 of 42; 2 still ended
+  with a Vietnamese sentence. For "How do you say … in English?" the answer around the word is now in English too.
+- **A question one turn after sad news** ("Can you tell me a story about your trip?") got comfort again and no answer in 4 of 6 replies; now all 6 answer.
+
+## Spoken grammar mistakes
+
+Speech recognition repairs grammar: "last week my friend **call** me" came back as "called", so the correction never saw the mistake. Measured on
+2026-12-29 with 220 sentences read by Kokoro (100 with a mistake, 120 right ones), recognised by `base.en`:
+
+- Of the 100 wrong sentences, 65 came back word for word and 14 fully repaired. Most of what was repaired is a missing -ed or -s.
+- Giving Whisper a prompt with learner mistakes made it worse (10 of 62 wrong sentences kept, invented words at the end); the bigger `small` kept
+  49 of 62 against 46 and took twice as long.
+
+Now `POST /assess/endings` asks the sound model that already scores pronunciation (`wav2vec2-lv-60-espeak-cv-ft`, it knows sounds and no grammar)
+which fits better, the word with its ending or without it, and the ending that was not said is taken off before the text is shown and analysed:
+
+| Endings recognition added | Found | Said endings checked | Taken off by mistake |
+| ---: | ---: | ---: | ---: |
+| 25 | 10 | 97 | 1 ("asked me") |
+
+- A word is not judged when the next one starts with the same kind of sound ("liked to", "asked them"): a clear speaker drops the ending there too,
+  and judging them took 4 right endings off.
+- The learner waits about 0.1 s longer for each second of speech, only when the text has such a word. Turns over 10 s are not checked. When
+  pronunciation-svc is down or slow, the recognised text is used as it is.
+- Still missed: verbs with their own past form ("drink" heard as "drank"), small words, and endings the sound model hears although they were not said.
+- In the running app "He stop at a cafe … yesterday" and "My mother love old songs" now get their card; "He stopped at a cafe" gets none.
+- Synthetic voices only. Real learners, accents and noisy rooms are not measured.
+
+## Keeping the learner's level
+
+`scripts/eval-talks.mjs`, measured on 2026-12-29 with `qwen2.5-echo`: the model also plays three Vietnamese learners, each talks for 8 turns per
+level with the real `GenerateReplyStep`. "Above the level" is the share of words that the CEFR-J Wordlist 1.5 puts at a higher level, counted once
+per reply; names are left out. The list ends at B2, so it says nothing about C1.
+
+| Level | Above the level, before | Now | Words a sentence, before | Now | Asked for |
+| --- | ---: | ---: | ---: | ---: | --- |
+| A1 | 6.3 % | 7.7 % | 6.2 | 5.8 | 4 to 8 |
+| A2 | 4.2 % | 5.1 % | 9.0 | 8.0 | 6 to 11 |
+| B1 | 1.3 % | 1.0 % | 11.5 | 13.3 | 9 to 15 |
+| C1 | - | - | 12.7 | 14.6 | 16 to 26 |
+
+One run each, and the played learners answer differently each time: a change of 1 or 2 points says little.
+
+- What is in use: from B1 up, after a reply with too short sentences, the next note asks for richer ones. It helps at B1 and C1; C1 is still below what
+  the prompt asks for. Nothing tried made the words of A1 and A2 easier without harm.
+- Tried and dropped, on the same learner messages with another ending of the note:
+  - telling the model after a reply which of its words were too hard: A1 7.6 → 9.1 %, A2 4.6 → 5.0 %;
+  - whole example sentences: A2 down to 1.2 %, but `qwen2.5-echo` then told the story of the example again and again;
+  - pairs of words ("wet", not "soaked"): A1 7.7 → 6.3 %, A2 5.5 → 3.5 %, but the model then used the words of the pairs everywhere ("exams can be
+    very wet"): "wet" 10 times and "very good" 12 times in 24 replies at A2, none before.
+- Most words above A1 are A2 words ("sometimes", "bit"); about 3 % are two levels or more above.
+- Read by hand, one of about 290 replies had broken words in the middle ("Pho Quocecided to try"). The text filters lose no letters in 11,560 random
+  runs, so the model wrote it. The partner also contradicts itself about its own life now and then,
+  and recommends cafés that nobody checked.
+- 4 of 432 replies slipped into Chinese in the middle, one of them almost whole. Since then `OllamaProvider` ends a reply where it turns Chinese
+  ("I really love making…") and asks once more when it starts that way. Told to add a Chinese sentence, the model got it through 4 times of 4 before
+  and never after. Sending only whole sentences would cut cleaner, but the voice then started about 0.9 s later in every reply.
+- Not measured with Gemini.
+
+## Ollama takes over from Gemini
+
+Measured on 2026-12-29 with `LLM_PROVIDER=gemini` and `LLM_FALLBACK_MODEL=qwen2.5-echo`, through the real classes, one run each.
+
+| Case | Result |
+| --- | --- |
+| Gemini cannot answer (a model name that does not exist) | 6 of 6 replies came from Ollama; first text after 0.4 to 1.1 s |
+| 42 new sentences sent fast, so Google refused some (error 429) | 23 calls refused, Ollama asked in all of them; 18 of 21 mistakes with an accepted correction, 0 of 21 right sentences "corrected", 3 too late (4 s) |
+| Gemini works | 6 of 6 replies from Gemini, first text after 0.8 to 3.1 s |
+
+The local model was already loaded. After a pause it must load first, which was not measured here.

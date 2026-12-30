@@ -38,7 +38,7 @@ from pronunciation_svc.practice.content import PHONES, PracticeSentence
 from pronunciation_svc.reporting.port import AttemptScores, Sounds
 from pronunciation_svc.services import Services
 from py_common import get_logger
-from py_common.audio import AudioError, decode_audio
+from py_common.audio import AudioError, DecodedAudio, decode_audio
 
 _log = get_logger("pronunciation-svc.assessment")
 
@@ -124,13 +124,18 @@ class AssessmentService:
         matches = result.quality != "unusable" and matches_sentence(raw)
         return CustomAssessmentResult(**result.model_dump(), matchesSentence=matches)
 
-    async def _score(
-        self, data: bytes, sentence: PracticeSentence, *, with_reference: bool
-    ) -> tuple[AssessmentResult, "Scores | None", RawAssessment]:
-        settings = self._services.settings
+    async def as_said(self, data: bytes, text: str) -> str:
+        """The heard text without the endings the learner did not say (nothing is kept)."""
         started = time.perf_counter()
+        decoded = await self._decode(data)
+        said = await self._services.assessor.as_said(decoded.samples, text)
+        _log.info("endings checked", changed=said != text, ms=_elapsed_ms(started))
+        return said
+
+    async def _decode(self, data: bytes) -> DecodedAudio:
+        settings = self._services.settings
         try:
-            decoded = await run_in_threadpool(
+            return await run_in_threadpool(
                 decode_audio,
                 data,
                 max_bytes=settings.AUDIO_MAX_BYTES,
@@ -138,6 +143,13 @@ class AssessmentService:
             )
         except AudioError as error:
             raise from_audio_error(error, settings.AUDIO_MAX_BYTES) from None
+
+    async def _score(
+        self, data: bytes, sentence: PracticeSentence, *, with_reference: bool
+    ) -> tuple[AssessmentResult, "Scores | None", RawAssessment]:
+        settings = self._services.settings
+        started = time.perf_counter()
+        decoded = await self._decode(data)
         decode_ms = _elapsed_ms(started)
 
         started = time.perf_counter()

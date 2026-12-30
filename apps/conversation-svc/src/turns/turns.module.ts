@@ -6,6 +6,7 @@ import { ImageUploadValidator } from '../images/image-upload.validator';
 import { ImagesModule } from '../images/images.module';
 import { McModule } from '../mc/mc.module';
 import { MemoryModule } from '../memory/memory.module';
+import { PronunciationModule } from '../pronunciation/pronunciation.module';
 import { SessionsModule } from '../sessions/sessions.module';
 import { RepeatCounter } from '../speech/repeat-counter';
 import { ToolsModule } from '../tools/tools.module';
@@ -135,6 +136,7 @@ const HOST_TURN = [
     ImagesModule,
     McModule,
     MemoryModule,
+    PronunciationModule,
     WeaknessesModule,
   ],
   controllers: [

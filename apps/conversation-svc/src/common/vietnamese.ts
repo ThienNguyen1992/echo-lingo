@@ -1,5 +1,9 @@
 const VIETNAMESE_LETTERS = /[àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
 
+/** Chinese, Japanese and Korean letters: a small local model slips into them. */
+export const OTHER_SCRIPT =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
 /** True when the text has at least one letter that only Vietnamese uses (a diacritic). */
 export function hasVietnameseLetters(text: string): boolean {
   return VIETNAMESE_LETTERS.test(text);

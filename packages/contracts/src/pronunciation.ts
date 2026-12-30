@@ -115,3 +115,7 @@ export const CustomAssessmentResult = z
     error: 'an unusable recording has no score and is never a match',
   });
 export type CustomAssessmentResult = z.infer<typeof CustomAssessmentResult>;
+
+/** `POST /assess/endings`: the heard text without the -ed and -s endings that were not said. */
+export const AsSaidResult = z.object({ text: z.string().min(1) });
+export type AsSaidResult = z.infer<typeof AsSaidResult>;

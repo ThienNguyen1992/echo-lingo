@@ -50,6 +50,30 @@ export function normaliseText(value: string): string {
     .replace(/^[\s.,!?;:"'“”‘’]+|[\s.,!?;:"'“”‘’]+$/g, '');
 }
 
+/** A corrected part has at most this many words more than the wrong part ("go" → "have gone"). */
+const PART_EXTRA_WORDS = 1;
+const words = (value: string): string[] => normaliseText(value).split(' ');
+
+/**
+ * The whole message with the correction in it. A small model often answers only the changed part ("the
+ * tallest"), which is no sentence to show or to compare. An answer that reaches an end of the message where
+ * the wrong part does not is the whole message already; a part that is not in it exactly once stays as it is.
+ */
+export function wholeCorrection(
+  message: string,
+  { wrong, corrected }: Pick<AnalysedMistake, 'wrong' | 'corrected'>,
+): string {
+  const [all, bad, good] = [words(message), words(wrong), words(corrected)];
+  const reaches = (at: 0 | -1) => good.at(at) === all.at(at) && bad.at(at) !== all.at(at);
+  if (good.length > bad.length + PART_EXTRA_WORDS || reaches(0) || reaches(-1)) return corrected;
+  const part = wrong.trim().replace(/[.,!?;:]+$/, '');
+  const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pieces = message.split(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu'));
+  if (!part || pieces.length !== 2) return corrected;
+  const whole = pieces.join(corrected.trim().replace(/[.,!?;:]+$/, ''));
+  return whole.length <= MISTAKE_LIMITS.corrected.max ? whole : corrected;
+}
+
 /**
  * Keeps the items that can be shown: the wrong part really is in the message, the correction
  * changes the message and is English, nobody repeats an item. Orders them by where the wrong part is, keeps at
@@ -62,7 +86,7 @@ export function acceptableMistakes(message: string, items: readonly unknown[]): 
   for (const raw of items) {
     const parsed = AnalysedMistake.safeParse(raw);
     if (!parsed.success) continue;
-    const item = parsed.data;
+    const item = { ...parsed.data, corrected: wholeCorrection(message, parsed.data) };
     const at = haystack.indexOf(normaliseText(item.wrong));
     if (at < 0 || normaliseText(item.corrected) === haystack) continue;
     if (isMostlyVietnamese(item.corrected)) continue;

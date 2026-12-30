@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 
 import { quoted } from '../common/quote-data';
-import { hasVietnameseLetters, isMostlyVietnamese } from '../common/vietnamese';
+import { hasVietnameseLetters, isMostlyVietnamese, OTHER_SCRIPT } from '../common/vietnamese';
 import type { ConversationConfig } from '../config/env.schema';
 import { StructuredLlm } from '../llm/structured-llm';
 import { PromptBundle } from '../prompts/prompt-bundle';
@@ -22,8 +22,6 @@ const CHECK_JSON_SCHEMA = z.toJSONSchema(ExplanationCheck) as Record<string, unk
 /** The learner asks about a word, a phrase or a rule. */
 const ASKS =
   /what.{0,60}\bmean|meaning of|how (do|can|would) (i|you|we) say|difference between|nghĩa|là gì|nói sao|tiếng anh|giải thích|khi nào dùng/iu;
-/** Chinese, Japanese and Korean letters: a small local model slips into them. */
-const OTHER_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
 /** True when the reply explains a word or a rule, so a mistake in it would be learned. */
 export function explainsSomething(learner: string, reply: string): boolean {

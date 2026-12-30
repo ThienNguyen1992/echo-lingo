@@ -7,6 +7,8 @@ it finishes in the background).
 """
 
 import asyncio
+from collections.abc import Callable
+from typing import ParamSpec, TypeVar
 
 import numpy as np
 from starlette.concurrency import run_in_threadpool
@@ -17,6 +19,8 @@ from pronunciation_svc.practice.content import PracticeSentence
 from py_common import get_logger
 
 _log = get_logger("pronunciation-svc.limits")
+P = ParamSpec("P")
+T = TypeVar("T")
 
 
 # Decorator pattern (https://refactoring.guru/design-patterns/decorator):
@@ -43,6 +47,12 @@ class ConcurrencyLimitedAssessor:
         self._inner.warm_up()
 
     async def assess(self, samples: np.ndarray, sentence: PracticeSentence) -> RawAssessment:
+        return await self._run(self._inner.assess, samples, sentence)
+
+    async def as_said(self, samples: np.ndarray, text: str) -> str:
+        return await self._run(self._inner.as_said, samples, text)
+
+    async def _run(self, score: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
         if self._in_flight >= self._capacity:
             raise assess_busy()
         self._in_flight += 1
@@ -50,7 +60,7 @@ class ConcurrencyLimitedAssessor:
             async with self._slots:
                 try:
                     return await asyncio.wait_for(
-                        run_in_threadpool(self._inner.assess, samples, sentence),
+                        run_in_threadpool(score, *args, **kwargs),
                         timeout=self._timeout,
                     )
                 except TimeoutError:

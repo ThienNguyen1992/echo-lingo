@@ -4,7 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, UploadFile
 
-from pronunciation_svc.assessment.model import AssessmentResult, CustomAssessmentResult
+from pronunciation_svc.assessment.model import (
+    AsSaidResult,
+    AssessmentResult,
+    CustomAssessmentResult,
+)
 from pronunciation_svc.assessment.service import AssessmentService
 from pronunciation_svc.errors import (
     audio_invalid,
@@ -40,6 +44,16 @@ def current_user_id(
     return x_user_id
 
 
+async def _read(audio: UploadFile, services: Services) -> bytes:
+    limit = services.settings.AUDIO_MAX_BYTES
+    data = await audio.read(limit + 1)
+    if len(data) > limit:
+        raise audio_too_large(limit)
+    if not data:
+        raise audio_invalid("The recording is empty")
+    return data
+
+
 @router.post(
     "/assess",
     response_model=AssessmentResult,
@@ -56,12 +70,7 @@ async def assess(
     sentence = services.content.sentence(sentence_id)
     if sentence is None:
         raise sentence_not_found()
-    limit = services.settings.AUDIO_MAX_BYTES
-    data = await audio.read(limit + 1)
-    if len(data) > limit:
-        raise audio_too_large(limit)
-    if not data:
-        raise audio_invalid("The recording is empty")
+    data = await _read(audio, services)
     return await AssessmentService(services).assess(data, sentence, user_id, background)
 
 
@@ -90,10 +99,24 @@ async def assess_custom(
     sentence_text = (text or "").strip()
     if len(sentence_text) > CUSTOM_TEXT_MAX or not can_be_scored(sentence_text):
         raise text_invalid(f"The text must be 1 to {CUSTOM_TEXT_MAX} characters of English words")
-    limit = services.settings.AUDIO_MAX_BYTES
-    data = await audio.read(limit + 1)
-    if len(data) > limit:
-        raise audio_too_large(limit)
-    if not data:
-        raise audio_invalid("The recording is empty")
+    data = await _read(audio, services)
     return await AssessmentService(services).assess_custom(data, custom_sentence(sentence_text))
+
+
+@router.post(
+    "/assess/endings",
+    response_model=AsSaidResult,
+    responses=CUSTOM_ERRORS,
+    summary="The text heard in a recording, without the -ed and -s endings that were not said",
+)
+async def assess_endings(
+    audio: Annotated[UploadFile, File(description="opus in webm/ogg, wav, mp4/aac or mp3")],
+    services: Annotated[Services, Depends(get_services)],
+    _user_id: Annotated[str, Depends(current_user_id)],
+    text: Annotated[str, Form(description="What speech recognition heard", max_length=2000)],
+) -> AsSaidResult:
+    """Speech recognition repairs grammar; this gives the correction what was really said."""
+    if not can_be_scored(text):
+        raise text_invalid("The text must be English words")
+    said = await AssessmentService(services).as_said(await _read(audio, services), text)
+    return AsSaidResult(text=said)

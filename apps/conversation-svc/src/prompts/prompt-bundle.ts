@@ -63,8 +63,14 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  * - 26: + `explanation-check.v26.md` (a second reading of a reply that explains a word), used by the check
  *   only, and `length.v26.md` ("từ" in a question means "the word", which a small model read as "from"); the
  *   other parts are unchanged.
+ * - 27: + `word-meaning.v27.md` (the meaning of a word the learner tapped), used by that lookup only; the
+ *   other parts are unchanged.
+ * - 28: + `turn-note.v28.md` (under the learner's message: how to speak at the level, and in a free talk
+ *   what kind of reply suits the learner now, see `talk-moves.ts`) and `length.v28.md` (that note
+ *   may ask for more than 3 sentences), because every reply was praise and a question, and too simple for C1; + `correction-rewrite.v28.md`,
+ *   `correction-check.v28.md` and `correction-note.v28.md` (how a local model's corrections are reviewed); the other parts are unchanged.
  */
-export const PROMPT_VERSION = 26;
+export const PROMPT_VERSION = 28;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

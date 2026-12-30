@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 
 import { LlmError } from './llm-provider';
 import type { FetchLike } from './ollama.provider';
-import { toLlmError } from './ollama.provider';
+import { statusError, toLlmError } from './ollama.provider';
 import { parseJson, STRUCTURED_MAX_OUTPUT_TOKENS, StructuredLlm } from './structured-llm';
 import type { StructuredRequest } from './structured-llm';
 
@@ -53,13 +53,7 @@ export class OllamaStructuredLlm extends StructuredLlm {
         }),
         signal,
       });
-      if (!response.ok) {
-        const transient = response.status >= 500 || response.status === 408;
-        const kind = response.status === 429 ? 'rate_limited' : 'unavailable';
-        throw new LlmError(kind, `ollama answered ${response.status}`, {
-          transient: transient || kind === 'rate_limited',
-        });
-      }
+      if (!response.ok) throw statusError(response.status);
       answer = (await response.json()) as OllamaAnswer;
     } catch (error) {
       throw toLlmError(error);
@@ -68,6 +62,8 @@ export class OllamaStructuredLlm extends StructuredLlm {
     this.logger.log(
       `ollama ${request.purpose}: prompt=${answer.prompt_eval_count ?? '?'} output=${answer.eval_count ?? '?'}`,
     );
-    return parseJson(answer.message?.content);
+    const value = parseJson(answer.message?.content);
+    request.onLocalAnswer?.();
+    return value;
   }
 }

@@ -71,6 +71,12 @@ export abstract class ConversationModeStrategy {
    */
   readonly usesReviewWords: boolean = false;
 
+  /**
+   * Replies differ in length and kind (a story, an opinion, a short comment). Off by default: a scene needs
+   * short lines that lead to its goals, and a picture talk has its own steps.
+   */
+  readonly variesReplies: boolean = false;
+
   /** Feature 005: the kind of topic a conversation in this mode is about; null when it has none. */
   readonly topicKind: TopicKind | null = null;
 
