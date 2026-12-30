@@ -11,6 +11,7 @@ import type { CorrectionPolicy, PolicyDecision, PolicyInput } from './correction
 @Injectable()
 export class FluencyFirstPolicy implements CorrectionPolicy {
   readonly mode = 'fluency_first' as const;
+  readonly maxDoubts = 0;
 
   // The input is not looked at: no mistake ever gets a card in this mode.
   decide(_input: PolicyInput): PolicyDecision {

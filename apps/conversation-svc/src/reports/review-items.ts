@@ -36,6 +36,18 @@ export function groupOf(correction: Pick<ReportCorrection, 'type' | 'category'>)
     : 'expression';
 }
 
+/** The review item of a word; the same word saved twice is one card. */
+export function wordItem(word: ReportWord): ReviewItem {
+  return {
+    itemKey: itemKey('word', word.phrase),
+    kind: 'word',
+    group: 'vocabulary',
+    prompt: word.phrase,
+    answer: word.meaningVi,
+    example: word.example,
+  };
+}
+
 /**
  * The things worth reviewing, in the stable form of feature 011: every mistake, every new word and
  * every good phrase, once each, at most `maxReviewItems`. Mistakes come first so a long report
@@ -62,16 +74,7 @@ export function buildReviewItems(input: {
       answer: c.corrected,
     });
   }
-  for (const w of input.vocabulary) {
-    add({
-      itemKey: itemKey('word', w.phrase),
-      kind: 'word',
-      group: 'vocabulary',
-      prompt: w.phrase,
-      answer: w.meaningVi,
-      example: w.example,
-    });
-  }
+  for (const w of input.vocabulary) add(wordItem(w));
   for (const p of input.goodPhrases) {
     add({
       itemKey: itemKey('phrase', p.phrase),

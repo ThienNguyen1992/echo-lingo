@@ -66,6 +66,17 @@ are never written; the no-log test covers a spoken turn.
 | Store recordings in PostgreSQL | One system | Large blobs in the DB, no lifecycle rule | MinIO is already in the stack with a 30-day rule |
 | Wait for the upload before the reply | Simple | A slow disk delays the turn; a failure becomes a turn error | The recording is a convenience, not the product |
 
+### Update 2026-12-29: the learner may speak Vietnamese
+
+- `base.en` stays the first model: clear English gives the same text in the same time. A second model, `small`
+  (`STT_MODEL_VI`, `off` = English only), hears the recording again only when the first one is unsure or leaves
+  more than a second of speech without words.
+- One multilingual model for everything was not taken: `base` is poor in Vietnamese, `small` makes every English turn
+  slower, `large-v3-turbo` needs about 13 s per recording on this CPU.
+- The voices and the pronunciation scorer know English sounds only. A Vietnamese sentence of the reply is shown and not
+  read aloud, and a turn with Vietnamese in it is not scored and gets no grammar card for its Vietnamese.
+- The first start downloads about 490 MB more. Measurements: [metrics.md](../metrics.md#speaking-vietnamese).
+
 ## Consequences (Hệ quả)
 
 - **Easier**: tests and CI run with `STT_ENGINE=fake TTS_ENGINE=fake` and no download; a new engine is one

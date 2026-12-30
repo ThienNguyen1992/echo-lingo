@@ -24,7 +24,7 @@ const LIBRARY = [
   topic('f-packing', 'A1', 'travel'),
 ];
 const path = (done: string[], goals: LearningGoal[] = ['travel'], cefrLevel = 'B1' as const) =>
-  buildLearningPath({ cefrLevel, goals }, LIBRARY, new Set(done));
+  buildLearningPath({ cefrLevel, goals }, LIBRARY, new Set(done), 2);
 const ids = (p: ReturnType<typeof path>) => p.next.map(({ id }) => id);
 
 describe('buildLearningPath', () => {
@@ -44,6 +44,16 @@ describe('buildLearningPath', () => {
     const p = path(['a-hotel', 'b-luggage', 'c-trip']);
     expect(p).toMatchObject({ startLevel: 'B1', level: 'B2', done: 0, total: 1 });
     expect(ids(p)).toEqual(['e-flight']);
+  });
+
+  it('shows every level up to C1 and the pace of the week', () => {
+    const p = path(['a-hotel', 'b-luggage', 'c-trip']);
+    expect(p.levels).toEqual([
+      { level: 'B1', done: 3, total: 3 },
+      { level: 'B2', done: 0, total: 1 },
+      { level: 'C1', done: 0, total: 0 },
+    ]);
+    expect(p.thisWeek).toBe(2);
   });
 
   it('has nothing left when everything up to C1 is done', () => {

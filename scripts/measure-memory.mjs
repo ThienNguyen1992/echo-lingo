@@ -27,6 +27,7 @@ import {
 } from './corrections-stack.mjs';
 import { rankByMeaning } from './eval-memory-lib.mjs';
 import { judge, keysOf, linesOf, renderReport, rulesOf } from './measure-memory-lib.mjs';
+import { deleteAccount } from './test-accounts.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const SET = JSON.parse(
@@ -122,7 +123,8 @@ async function measureWords() {
   const chat = GeminiProvider.create(env.GEMINI_API_KEY, { model: MODEL, maxOutputTokens: 256 });
   const extractor = new FactExtractor(structured, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 30_000 });
   // The app allows 4 s; here only the answer counts, the time is measured on the stack.
-  const analyser = new MistakeAnalyser(structured, bundle, {
+  const noOpinion = { check: async () => null }; // only a local model's answer is checked again
+  const analyser = new MistakeAnalyser(structured, bundle, noOpinion, {
     CORRECTION_ANALYSIS_TIMEOUT_MS: 30_000,
   });
   const mode = new FreeTalkMode();
@@ -159,7 +161,7 @@ async function measureWords() {
   };
 
   const analyse = async (said, rules) => {
-    const mistakes = await ask(() => analyser.analyse(said, 'B1', rules));
+    const mistakes = await ask(async () => (await analyser.analyse(said, 'B1', rules)).mistakes);
     return {
       mistakes: mistakes.map(({ wrong, category, explanationVi, rule }) => ({
         wrong,
@@ -288,9 +290,8 @@ async function round(i) {
   const { id } = await talkOnStack(token, [said]);
   const { messages } = await get(`/api/sessions/${id}`, token);
   const after = messages.filter((m) => m.author === 'partner').map((m) => m.content);
-  for (const { credentials } of [withMemory, without]) {
-    const { password } = credentials;
-    await api('DELETE', '/api/users/me', await login(credentials), { password });
+  for (const { credentials, token } of [withMemory, without]) {
+    await deleteAccount({ ...credentials, token });
   }
   return { memories: memories.map(({ text }) => text), pageMs, ...times, after };
 }

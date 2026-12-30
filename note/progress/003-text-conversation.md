@@ -416,3 +416,25 @@ Branch `feature-03-text-conversation-ollama-provider` (1 commit, tách khỏi 9 
   ≤ 3 câu 62,5 %, có dạng đã sửa 55 % — kém Gemini (95 % / 85 %), nên dùng để dev offline, không thay Gemini khi demo.
 - Test: `npm.cmd test --workspace=conversation-svc -- ollama fake-llm` (pass); chạy tay: `ollama pull qwen2.5:7b`,
   đặt `LLM_PROVIDER=ollama`, `LLM_MODEL_CHAT=qwen2.5:7b` trong `.env`, `npm.cmd run dev:local`.
+
+## Thêm sau — trò chuyện đa dạng, theo dõi AI, dự phòng (2026-12-30) ✅
+
+Nhánh `final`. Số đo và cách đo: `docs/metrics.md`.
+
+- **Câu trả lời đa dạng** (prompt v28): kể chuyện, hỏi, an ủi, trả lời thẳng, tuỳ người học đang bí, hỏi, kể dài hay buồn
+  (`src/turns/moves/`); không còn lúc nào cũng khen rồi hỏi.
+- **Giữ trình độ**: từ B1 trở lên, câu quá ngắn thì lượt sau được nhắc nói dài hơn (`scripts/eval-talks.mjs`).
+- **Chặn chữ Trung** khi dùng Ollama; người học nhắn tiếng Việt vẫn được trả lời bằng tiếng Anh.
+- **Dự phòng**: đặt `LLM_FALLBACK_MODEL` thì Ollama trả lời khi Gemini lỗi hoặc hết lượt.
+- **Theo dõi AI**: `GET /api/ai/activity` và bảng trên trang `/status` (số lần gọi, thời gian, lỗi, chuyển sang dự phòng).
+- **Chạm vào từ** trong câu của AI để xem nghĩa và lưu vào Ôn tập.
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.1 | Test tự động | `npm.cmd test --workspace=conversation-svc` | 1554 pass |
+| T.2 | Trò chuyện | nhắn "I don't know." rồi "Can you tell me a story?" | câu hỏi dễ hơn, rồi một câu chuyện dài |
+| T.3 | Theo dõi AI | mở `http://localhost:3000/status` sau vài lượt nói | thấy số lần gọi và thời gian |
+
+**Chưa kiểm:** người học thật; phần lớn chỉ đo với `qwen2.5-echo`.
+
+**Dọn code (2026-12-30):** `conversation-view.tsx` tách thêm `message-list.tsx` và `chat-footer.tsx`; thẻ ảnh/video và hàm đếm từ chỉ còn một chỗ.

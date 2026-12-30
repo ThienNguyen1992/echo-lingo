@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { quoted } from '../common/quote-data';
 import type { LlmToolDeclaration } from '../llm/llm-provider';
 import { EventOutbox } from '../persistence/outbox.repository';
-import { itemKey } from '../reports/review-items';
+import { wordItem } from '../reports/review-items';
 
 import { ConversationTool } from './conversation-tool';
 import type { ToolContext, ToolOutcome } from './conversation-tool';
@@ -43,23 +43,13 @@ export class SaveForReviewTool extends ConversationTool {
       example: args['example'],
     });
     if (!word.success) return { result: { status: 'invalid' }, continueWithResult: true };
-    const { phrase, meaningVi, example } = word.data;
     const envelope = createEnvelope(ROUTING_KEYS.SESSION_REVIEW_ITEMS_READY, {
       userId: context.userId,
       sessionId: context.sessionId,
-      items: [
-        {
-          itemKey: itemKey('word', phrase),
-          kind: 'word',
-          group: 'vocabulary',
-          prompt: phrase,
-          answer: meaningVi,
-          example,
-        },
-      ],
+      items: [wordItem(word.data)],
     });
     await this.outbox.add({ eventId: envelope.eventId, type: envelope.type, envelope });
     // Saved: the reply the model already wrote is complete. Only a failure needs another line.
-    return { result: { status: 'ok', saved: quoted(phrase) }, continueWithResult: false };
+    return { result: { status: 'ok', saved: quoted(word.data.phrase) }, continueWithResult: false };
   }
 }

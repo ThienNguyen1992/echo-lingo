@@ -35,9 +35,16 @@ export function scored(
 export class FakePronunciationClient extends PronunciationClient {
   readonly answers = new Map<string, CustomAssessmentResult>();
   readonly texts: string[] = [];
+  /** What the learner really said, by recognised text; any other text was said in full. */
+  readonly said = new Map<string, string>();
 
   assess(_userId: string, _recording: StoredRecording, text: string) {
     this.texts.push(text);
     return Promise.resolve(this.answers.get(text) ?? null);
+  }
+
+  asSaid(_userId: string, _recording: unknown, text: string) {
+    this.texts.push(text);
+    return Promise.resolve(this.said.get(text) ?? text);
   }
 }

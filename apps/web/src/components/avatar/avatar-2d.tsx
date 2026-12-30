@@ -119,7 +119,7 @@ interface Avatar2DProps {
   onRenderer: (renderer: AvatarRenderer | null) => void;
 }
 
-/** T027: nhân vật 2D vẽ bằng SVG inline, hỗ trợ thở, chớp mắt, gật đầu khi nghe, miệng theo âm lượng, mặt vui và mặt lo lắng. */
+/** T027: nhân vật 2D vẽ bằng SVG inline, hỗ trợ thở, chớp mắt, gật đầu khi nghe, miệng theo âm lượng, mặt vui, lo lắng, ngạc nhiên và tò mò. */
 export function Avatar2D({
   state,
   mood,
@@ -297,6 +297,8 @@ const MOUTH_PATH: Readonly<Record<AvatarMood, string>> = {
   neutral: 'M41 59.5q7 4 14 0',
   happy: 'M39 58.5q9 7 18 0',
   sad: 'M42 62q6-4 12 0',
+  surprised: 'M45 60.5a3 3.6 0 1 0 6 0a3 3.6 0 1 0 -6 0',
+  curious: 'M42 60.5q7 2.5 13-1',
 };
 
 function AvatarMouth({ mood }: { mood: AvatarMood }) {
@@ -323,6 +325,12 @@ function AvatarMouth({ mood }: { mood: AvatarMood }) {
   );
 }
 
+function browOffset(state: AvatarState, mood: AvatarMood): number {
+  if (mood === 'surprised') return -2;
+  if (mood === 'happy' || state === 'listening') return -1.5;
+  return state === 'thinking' ? 0.8 : 0;
+}
+
 function AvatarBrows({ state, mood }: { state: AvatarState; mood: AvatarMood }) {
   if (mood === 'sad') {
     return (
@@ -332,7 +340,8 @@ function AvatarBrows({ state, mood }: { state: AvatarState; mood: AvatarMood }) 
       </g>
     );
   }
-  const offset = mood === 'happy' || state === 'listening' ? -1.5 : state === 'thinking' ? 0.8 : 0;
+  const offset = browOffset(state, mood);
+  const oneRaised = state === 'thinking' || mood === 'curious';
   return (
     <g
       transform={`translate(0 ${offset})`}
@@ -342,7 +351,7 @@ function AvatarBrows({ state, mood }: { state: AvatarState; mood: AvatarMood }) 
       fill="none"
     >
       <path d="M33 36.5q4-2 8 0" />
-      <path d={state === 'thinking' ? 'M55 35.5q4-2.5 8-1' : 'M55 36.5q4-2 8 0'} />
+      <path d={oneRaised ? 'M55 34.5q4-3 8-1' : 'M55 36.5q4-2 8 0'} />
     </g>
   );
 }
@@ -364,10 +373,11 @@ function AvatarEyes({ blinking, mood }: { blinking: boolean; mood: AvatarMood })
       </g>
     );
   }
+  const pupil = mood === 'surprised' ? 4.2 : 3.2;
   return (
     <g>
-      <circle cx="37" cy="44" r="3.2" fill="#292524" />
-      <circle cx="59" cy="44" r="3.2" fill="#292524" />
+      <circle cx="37" cy="44" r={pupil} fill="#292524" />
+      <circle cx="59" cy="44" r={pupil} fill="#292524" />
       <circle cx="38" cy="42.8" r="1.1" fill="#FFFFFF" />
       <circle cx="60" cy="42.8" r="1.1" fill="#FFFFFF" />
     </g>

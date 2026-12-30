@@ -16,6 +16,11 @@ from pronunciation_svc.assessment.assessor import PronunciationAssessor
 from pronunciation_svc.assessment.factory import create_assessor
 from pronunciation_svc.assessment.limits import ConcurrencyLimitedAssessor
 from pronunciation_svc.errors import install_pronunciation_error_handlers
+from pronunciation_svc.grammar.suggester import (
+    GrammarModel,
+    GrammarSuggester,
+    load_grammar_model,
+)
 from pronunciation_svc.health import Probe, rabbitmq_check, rabbitmq_probe
 from pronunciation_svc.hints.engine import HintEngine
 from pronunciation_svc.hints.registry import default_rules
@@ -27,6 +32,7 @@ from pronunciation_svc.reference.port import ReferenceAudio
 from pronunciation_svc.reporting.port import AttemptReporter
 from pronunciation_svc.reporting.rabbit import RabbitAttemptReporter
 from pronunciation_svc.routes import assess as assess_routes
+from pronunciation_svc.routes import grammar as grammar_routes
 from pronunciation_svc.routes import practice as practice_routes
 from pronunciation_svc.services import Services
 from pronunciation_svc.settings import PronunciationSettings
@@ -37,6 +43,7 @@ from py_common import (
     get_logger,
     install_correlation,
     install_error_handlers,
+    run_at_full_speed,
 )
 from py_common.settings import load_settings
 
@@ -50,6 +57,7 @@ def _build_services(
     engine: PronunciationAssessor,
     reference: ReferenceAudio | None,
     reporter: AttemptReporter | None,
+    grammar: GrammarModel | None,
 ) -> Services:
     scorer = ConcurrencyLimitedAssessor(
         engine,
@@ -76,6 +84,7 @@ def _build_services(
         hints=HintEngine(default_rules(), {c.id: c.nameVi for c in content.categories}),
         reference=contours,
         reporter=reporter or RabbitAttemptReporter(str(settings.RABBITMQ_URL)),
+        grammar=GrammarSuggester(grammar),
     )
 
 
@@ -86,9 +95,10 @@ def create_app(
     assessor: PronunciationAssessor | None = None,
     reference: ReferenceAudio | None = None,
     reporter: AttemptReporter | None = None,
+    grammar: GrammarModel | None = None,
     probe: Probe | None = None,
 ) -> FastAPI:
-    """`assessor`, `reference` and `reporter` replace what the settings choose (tests)."""
+    """The parts given here replace what the settings choose (tests)."""
     settings = settings or load_settings(PronunciationSettings, SERVICE)
     warm_up = warm_up or WarmUp()
     configure_logging(SERVICE, settings.LOG_LEVEL)
@@ -97,17 +107,21 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        run_at_full_speed()
         # Load the engine once (Singleton) and warm it up; the service answers only when it is
         # ready, so no learner pays for the load. If it cannot be loaded the service stays
         # `starting` and /assess answers 503: there is never a made-up score (spec FR-024).
         try:
             engine = assessor or create_assessor(settings)
             await run_in_threadpool(engine.warm_up)
+            opinion = grammar or await run_in_threadpool(
+                load_grammar_model, settings.GRAMMAR_MODEL_DIR
+            )
         except Exception:  # noqa: BLE001 - reported in the logs, health stays `starting`
             log.error("the scoring engine could not be loaded", exc_info=True)
         else:
             app.state.services = _build_services(
-                settings, warm_up, content, engine, reference, reporter
+                settings, warm_up, content, engine, reference, reporter, opinion
             )
             warm_up.mark_ready()
         yield
@@ -120,6 +134,7 @@ def create_app(
     install_error_handlers(app)
     install_pronunciation_error_handlers(app)
     app.include_router(assess_routes.router)
+    app.include_router(grammar_routes.router)
     app.include_router(practice_routes.router)
     checks = [
         rabbitmq_check(probe or rabbitmq_probe(str(settings.RABBITMQ_URL))),

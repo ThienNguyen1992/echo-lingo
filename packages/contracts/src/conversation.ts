@@ -296,3 +296,15 @@ export const ReplyHint = z.object({
   example: z.string().trim().min(1).max(400),
 });
 export type ReplyHint = z.infer<typeof ReplyHint>;
+
+/**
+ * `POST /sessions/:id/messages/:messageId/word-meaning`: one English word the learner tapped in a
+ * partner message. The answer is a `ReportWord`, which `POST /sessions/:id/saved-words` takes back.
+ */
+export const WordMeaningRequest = z.object({
+  word: z
+    .string()
+    .max(60)
+    .regex(/^[A-Za-z]+(?:['’-][A-Za-z]+)*$/),
+});
+export type WordMeaningRequest = z.infer<typeof WordMeaningRequest>;

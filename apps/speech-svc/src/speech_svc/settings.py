@@ -19,6 +19,8 @@ class SpeechSettings(ServiceSettings):
     # Engines: `fake` needs no model and is used by tests and CI (research R10).
     STT_ENGINE: SttEngineName = "faster-whisper"
     STT_MODEL: str = "base.en"
+    # Hears again what does not sound like clear English; `off` = English only.
+    STT_MODEL_VI: str = "small"
     TTS_ENGINE: TtsEngineName = "kokoro"
     # Engine rate of the two profile speeds (`speechRate`: slow | normal).
     TTS_SLOW_SPEED: float = Field(default=0.8, ge=0.5, le=2.0)

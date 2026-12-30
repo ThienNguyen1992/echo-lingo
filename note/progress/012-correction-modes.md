@@ -257,3 +257,92 @@ Chạy `/speckit-converge` ngày 2026-12-25: 28 FR, 9 SC, 27 kịch bản nghi�
 | 10.4 | Thử tay | Gõ "Yesterday I go to the supermarket.", bấm Dừng ngay, chờ 4 giây rồi tải lại trang | Thẻ sửa lỗi nằm dưới tin nhắn |
 
 **Checkpoint:** đã chạy ngày 2026-12-25: conversation-svc 1.393 test, api-gateway 174, contracts 278, web unit 351, script 95, Playwright 230 pass ở lần chạy đủ; 5 test lỗi do máy quá tải (chạy lại riêng thì pass hết); eslint 0 lỗi, typecheck sạch. Chưa chạy: test cần PostgreSQL (không đổi truy vấn nào, CI sẽ chạy), Docker CI.
+
+## Thêm sau — sửa lỗi bằng model trên máy, giữ lỗi khi nói (2026-12-30) ✅
+
+Nhánh `final`. Số đo và cách đo: `docs/metrics.md`; lý do: `docs/adr/0014-correction-analysis.md`.
+
+- **Model trên máy sửa lỗi theo từng bước nhỏ** (`LocalReview`): viết lại câu, so khác biệt, kiểm lại, chọn lời giải thích viết sẵn.
+  Sửa đúng 68/71 câu sai (96 %, trước 83 %), báo nhầm 2/71 câu đúng. Bộ câu do nhóm viết, không phải của người học thật.
+- **Giữ lỗi ngữ pháp khi nói**: Whisper tự chữa "He stop" thành "stopped" nên trước đây không có thẻ. Giờ `conversation-svc` gọi
+  `POST /assess/endings` của `pronunciation-svc`, model âm thanh nghe xem đuôi -ed / -s có được nói không. Trên giọng máy: tìm ra 10/25 đuôi
+  bị thêm, bỏ nhầm 1/97 đuôi đúng; chờ thêm khoảng 0,1 giây cho mỗi giây nói.
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.1 | Bên chấm phát âm | `cd apps/pronunciation-svc; ../../.venv/Scripts/python.exe -m pytest -q` | 501 pass, 5 bỏ qua (cần model thật) |
+| T.2 | Nói sai | chế độ "Ưu tiên chính xác", nói "He stop at a cafe on the way home yesterday." | câu hiện "stop", có thẻ sửa thành "stopped" |
+| T.3 | Nói đúng | nói "He stopped at a cafe on the way home yesterday." | không có thẻ |
+
+**Chưa kiểm:** giọng người Việt thật, phòng ồn; động từ bất quy tắc ("drank") và chỗ nối âm ("liked to") còn bị sót.
+
+### Đo trên câu của người học thật (2026-12-30)
+
+`scripts/eval-real-learners.mjs`, 240 câu của bộ W&I+LOCNESS, `qwen2.5-echo`: 83/120 câu sai có thẻ đúng (69 %), 17/120 câu đúng bị sửa sai hoặc sửa
+thừa (14 %). **Chưa đạt SC-001** (80 % và 10 %) trên câu thật. Bảng và cách chấm: `docs/metrics.md`. Bộ câu có giấy phép riêng, không đưa vào repo.
+
+Sau đó đổi quy tắc: chỉ hiện thẻ khi bước viết lại câu cũng sửa chỗ đó, bỏ lỗi chỉ có trong danh sách của model. Đo trên 240 câu **chưa dùng để
+chỉnh**: sửa nhầm câu đúng giảm từ 15 % xuống 7 % (đạt mức 10 %); câu sai có thẻ đúng giảm từ 69 % xuống 63 % (**chưa đạt** 80 %).
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.4 | Quy tắc hiện thẻ | `cd apps/conversation-svc; npx jest test/mistake-analyser.spec.ts` | 31 test pass |
+| T.5 | Script đo | `node --test scripts/eval-real-learners.test.mjs` | 4 test pass |
+
+### Trợ giúp chính xác hơn với model trên máy (2026-12-30)
+
+Commit trên nhánh `final`. Số đo: `docs/metrics.md`; lý do: `docs/adr/0014-correction-analysis.md`. Đo bằng `qwen2.5-echo`, bài do AI đọc và chấm.
+
+| Phần | Trước | Sau |
+|---|---|---|
+| Thẻ sửa lỗi hiện ra là đúng (240 câu người học thật, chưa dùng để chỉnh) | 85 % | 96 % |
+| Câu đúng bị sửa nhầm | 8/120 | 1/120 |
+| Câu sai có thẻ đúng | 63 % | **54 % (giảm)** |
+| Ghi đúng lý do "viết sai chính tả" | 55 % | 93 % |
+| Câu "tự nhiên hơn" trên thẻ đúng | 82 % | 95 % |
+| Nghĩa của từ vừa bấm | 76 % | 91 % |
+| Nhớ điều người học vừa kể | 72 % | 98 % |
+| Gợi ý trả lời đúng câu vừa hỏi | 78 % | 95 % (114/120, có hỏi lại một lần) |
+
+Sau đó đổi sang GECToR 2024 và thêm dòng "Bạn xem lại chỗ này nhé". Đo trên 240 câu khác, chưa dùng để chỉnh:
+
+| Phần | GECToR 2020 | GECToR 2024 |
+|---|---|---|
+| Câu sai có thẻ đúng chỗ | 57/120 | **68/120** |
+| Câu sai có thẻ hoặc dòng nhắc đúng chỗ | 81/120 | **87/120** |
+| Câu đúng bị hiện thẻ | 1/120 | 3/120 |
+| Câu đúng bị hiện thẻ hoặc dòng nhắc | 19/120 | 24/120 |
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.6 | Toàn bộ `conversation-svc` | `npm test -w apps/conversation-svc` | toàn bộ pass |
+| T.7 | Bên chấm ngữ pháp | `.venv/Scripts/python.exe -m pytest -q apps/pronunciation-svc/tests` | 519 pass, 5 bỏ qua |
+| T.8 | Nhớ điều vừa kể | nói "My cat is called Mochi.", vài câu sau hỏi "What is my cat's name?" | trả lời Mochi |
+| T.9 | Lỗi chính tả | gõ "I like the rhthym of this song." | thẻ ghi "Từ này viết sai chính tả" |
+| T.11 | Sửa lỗi dựa vào câu hỏi trước | app hỏi "What did you do yesterday?", trả lời "I go to the market." | có thẻ sửa thành "went"; lý do nói về thời gian của câu hỏi |
+| T.10 | Dòng "Bạn xem lại chỗ này nhé" | `cd apps/web; npx playwright test e2e/corrections.spec.ts` | pass; chỉ hiện ở chế độ Accuracy First, không kèm câu sửa |
+
+**Cần có** 5 file của GECToR 2024 trong `~/.cache/gector-2024` (xem ADR 0014). Thiếu thì app vẫn chạy như trước, chỉ không có ý kiến thứ hai.
+**Chưa kiểm:** Gemini, người học thật, giọng nói thật; đã bỏ câu hỏi riêng về thì và mạo từ vì đo không thấy tốt hơn.
+
+### Đọc to nhanh hơn trên Windows (2026-12-30)
+
+Khi thử app thật, một lượt bị `TIMEOUT` sau 40 giây: Windows cho tiến trình nền chạy trên nhân yếu của CPU nên đọc một câu mất 5 đến 6 giây. `run_at_full_speed()`
+(`packages/py-common`) xin Windows bỏ giới hạn này cho hai dịch vụ Python: còn 0,7 giây một câu. Số đo: `docs/metrics.md`, mục "Reading aloud on Windows".
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.12 | Hàm chạy được trên Windows, không làm gì trên Linux | `.venv/Scripts/python.exe -m pytest -q packages/py-common/tests/test_full_speed.py` | 1 test pass |
+| T.13 | Thử tay | mở một buổi trò chuyện, nhờ AI hỏi "What did you do yesterday?", trả lời "I go to the market." | AI đọc sau khoảng 1 đến 4 giây, có thẻ "went" |
+
+### Gợi ý và nghĩa từ tự kiểm (2026-12-30)
+
+- Nút gợi ý: câu mẫu là mảnh câu hoặc chép lời bạn trò chuyện thì app hỏi AI lại một lần; câu hỏi của bạn trò chuyện được nhắc lại ở cuối. 114/120 gợi ý ổn (95 %),
+  chờ lâu hơn khoảng 1 giây.
+- Bấm vào từ: nghĩa lẫn tiếng Anh hoặc chữ Hán thì hỏi lại một lần. Chỉ bớt báo lỗi, tỉ lệ đúng gần như không đổi (khoảng 9/10), **chưa đạt** 95 %.
+- Từ vượt trình độ ở A1 (khoảng 8 %) không đổi: các cách đã thử đều làm câu trả lời tệ hơn (`docs/metrics.md`, mục "Keeping the learner's level").
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.14 | Hỏi lại một lần | `cd apps/conversation-svc; npx jest test/reply-hint test/word-meaning test/vietnamese` | pass |
+| T.15 | Thử tay | trong buổi trò chuyện bấm "Gợi ý" sau một câu hỏi của AI | câu mẫu trả lời đúng câu đó, trong khoảng 2 đến 6 giây |

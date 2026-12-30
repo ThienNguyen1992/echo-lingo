@@ -7,6 +7,7 @@ from py_common.correlation import (
     resolve_request_id,
 )
 from py_common.errors import error_response, install_error_handlers
+from py_common.full_speed import run_at_full_speed
 from py_common.health import (
     ComponentName,
     DependencyCheck,
@@ -37,5 +38,6 @@ __all__ = [
     "install_correlation",
     "install_error_handlers",
     "resolve_request_id",
+    "run_at_full_speed",
     "run_check",
 ]

@@ -4,6 +4,8 @@
 //   docker compose up -d --wait && node scripts/smoke-account-deletion.mjs
 import { randomUUID } from 'node:crypto';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 const PASSWORD = 'smoke-password-123';
@@ -35,6 +37,7 @@ async function api(method, path, token, body) {
 async function register(email) {
   const res = await api('POST', '/api/auth/register', undefined, { email, password: PASSWORD });
   check(res.status === 201 && typeof res.json?.accessToken === 'string', `register ${email}`);
+  deleteAtExit({ email, password: PASSWORD, token: res.json?.accessToken });
   return res.json?.accessToken;
 }
 
@@ -77,6 +80,7 @@ async function testDeletion(token, email) {
   const login = await api('POST', '/api/auth/login', undefined, { email, password: PASSWORD });
   check(login.status === 401, 'signing in with the deleted account fails (401)');
   const again = await api('POST', '/api/auth/register', undefined, { email, password: PASSWORD });
+  deleteAtExit({ email, password: PASSWORD, token: again.json?.accessToken });
   check(again.status === 201, 'the e-mail can be registered again (201)');
 }
 

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { GrammarChecker, HttpGrammarChecker } from './grammar-checker';
 import { MistakeAnalyser } from './mistake-analyser';
 import { AccuracyFirstPolicy } from './policies/accuracy-first.policy';
 import { BalancedPolicy } from './policies/balanced.policy';
@@ -14,6 +15,7 @@ const POLICIES = [FluencyFirstPolicy, BalancedPolicy, AccuracyFirstPolicy];
 /** Feature 012: finding the mistakes of a learner message and deciding which get a card. */
 @Module({
   providers: [
+    { provide: GrammarChecker, useClass: HttpGrammarChecker },
     MistakeAnalyser,
     ...POLICIES,
     {

@@ -26,9 +26,12 @@ export const conversationEnvSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   /** Required when LLM_PROVIDER=gemini or ollama (an Ollama tag such as `qwen2.5:7b`). */
   LLM_MODEL_CHAT: z.string().optional(),
-  /** Used when LLM_PROVIDER=ollama: the local Ollama server. */
+  /** An Ollama tag that answers when LLM_PROVIDER=gemini and Gemini cannot (quota, outage); empty = nobody does. */
+  LLM_FALLBACK_MODEL: z.string().optional(),
+  /** Used when LLM_PROVIDER=ollama or LLM_FALLBACK_MODEL is set: the local Ollama server. */
   OLLAMA_URL: env.url({ protocols: ['http', 'https'], default: 'http://localhost:11434' }),
-  LLM_MAX_OUTPUT_TOKENS: env.int({ min: 16, max: 8192, default: 256 }),
+  /** A story of 15 sentences at C1 is about 400 tokens. */
+  LLM_MAX_OUTPUT_TOKENS: env.int({ min: 16, max: 8192, default: 512 }),
   /** FR-004: recent turns sent to the model as context. */
   LLM_HISTORY_TURNS: env.int({ min: 1, max: 100, default: 30 }),
 

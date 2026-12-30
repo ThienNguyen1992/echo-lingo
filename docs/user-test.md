@@ -1,7 +1,7 @@
 # Bộ thử với 5 người dùng
 
 Dùng để biết app **có dễ dùng không** và người dùng **có hài lòng không**. Bộ này **không** cho biết app có giúp giỏi tiếng Anh hơn không
-([vì sao](evaluation.md#1-hai-câu-hỏi-khác-nhau)). Mỗi người khoảng 25 phút: 3 phút giới thiệu, 15 phút làm việc, 7 phút trả lời phiếu.
+([vì sao](evaluation.md#1-hai-câu-hỏi-khác-nhau)). Mỗi người khoảng 27 phút: 3 phút giới thiệu, 17 phút làm việc, 7 phút trả lời phiếu.
 
 ## Chuẩn bị
 
@@ -28,7 +28,7 @@ Dùng để biết app **có dễ dùng không** và người dùng **có hài l
 - [ ] P4 đồng ý
 - [ ] P5 đồng ý
 
-## Sáu việc cần làm
+## Bảy việc cần làm
 
 Đọc từng việc, rồi **im lặng quan sát**. Không chỉ nút. Nếu người thử hỏi, trả lời: "Bạn cứ làm như khi ở nhà một mình". Quá thời gian thì ghi là
 không xong và chuyển sang việc sau.
@@ -41,6 +41,7 @@ không xong và chuyển sang việc sau.
 | 4 | "Hãy nhờ AI cho xem một video về món ăn bạn thích." | Hiện thẻ video | 2 phút |
 | 5 | "Hãy kết thúc buổi nói, rồi cho mình biết app nói bạn sai ở đâu." | Người thử đọc được một lỗi, hoặc thấy app ghi là không có lỗi | 3 phút |
 | 6 | "Hãy luyện phát âm một câu và cho mình biết từ nào chưa tốt." | Chỉ đúng từ được đánh dấu | 2 phút |
+| 7 | "Bạn quên một từ tiếng Anh. Hãy hỏi AI từ đó bằng tiếng Việt, rồi nói tiếp." | Người thử nói được từ tiếng Anh đó | 2 phút |
 
 **Bảng ghi** (✓ tự làm xong, ✗ không xong; kèm số giây và chỗ bị vướng)
 
@@ -52,6 +53,7 @@ không xong và chuyển sang việc sau.
 | 4 | | | | | | |
 | 5 | | | | | | |
 | 6 | | | | | | |
+| 7 | | | | | | |
 
 ## Phiếu 1: dễ dùng (SUS)
 

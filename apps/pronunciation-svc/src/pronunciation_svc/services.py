@@ -6,6 +6,7 @@ from fastapi import Request
 
 from pronunciation_svc.assessment.limits import ConcurrencyLimitedAssessor
 from pronunciation_svc.errors import not_ready
+from pronunciation_svc.grammar.suggester import GrammarSuggester
 from pronunciation_svc.hints.engine import HintEngine
 from pronunciation_svc.practice.content import PracticeContent
 from pronunciation_svc.reference.port import ReferenceContours
@@ -28,6 +29,7 @@ class Services:
     # attempt is not reported.
     reference: ReferenceContours | None
     reporter: AttemptReporter | None
+    grammar: GrammarSuggester
 
 
 def get_services(request: Request) -> Services:

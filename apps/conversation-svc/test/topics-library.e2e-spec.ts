@@ -68,9 +68,15 @@ describe('library topics', () => {
       expect((await path()).done).toBe(0);
 
       const session = t.store.sessions.get(SessionDetail.parse(started.body).id);
-      Object.assign(session ?? {}, { status: 'ended', turnCount: 3 });
+      Object.assign(session ?? {}, {
+        status: 'ended',
+        turnCount: 3,
+        endedAt: new Date(),
+      });
       const after = await path();
-      expect(after).toMatchObject({ done: 1, total: before.total });
+      expect(after).toMatchObject({ done: 1, total: before.total, thisWeek: 1 });
+      Object.assign(session ?? {}, { endedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) });
+      expect(await path()).toMatchObject({ done: 1, thisWeek: 0 });
       expect(after.next.map(({ id }) => id)).not.toContain(first.id);
       t.store.sessions.delete(session?.id ?? '');
     });

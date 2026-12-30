@@ -30,7 +30,7 @@ Giá trả phí của mô hình này là 0,25 USD cho 1 triệu token vào và 1
 - Khoảng 4.000 token của mỗi câu trả lời là lời dặn cố định (vai, trình độ, an toàn, công cụ). Đây là phần lớn nhất. Các phần
   cố định được đặt lên đầu để Google có thể dùng lại từ bộ nhớ đệm; trong buổi đo, 4 trên 9 lần gọi được dùng lại một phần.
 - Khi có ảnh trên màn hình, mỗi câu trả lời thêm khoảng 2.300 token (đo với 2 ảnh).
-- Lịch sử gửi kèm dừng ở 30 lượt gần nhất (`LLM_HISTORY_TURNS`) và câu trả lời dài tối đa 256 token
+- Lịch sử gửi kèm dừng ở 30 lượt gần nhất (`LLM_HISTORY_TURNS`) và câu trả lời dài tối đa 512 token
   (`LLM_MAX_OUTPUT_TOKENS`), nên buổi dài không làm chi phí mỗi lượt tăng mãi.
 
 So với mô hình nói trực tiếp (Speech-to-Speech), xem [ADR-0023](adr/0023-speech-pipeline-and-transport.md).

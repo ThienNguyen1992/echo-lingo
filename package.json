@@ -26,6 +26,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspaces --if-present && npm run test:scripts",
     "test:scripts": "node --test scripts/*.test.mjs",
+    "test:int": "node scripts/test-int.mjs",
     "doctor": "node scripts/doctor.mjs",
     "smoke:compose": "node scripts/smoke-compose.mjs",
     "smoke:auth": "node scripts/smoke-auth.mjs",

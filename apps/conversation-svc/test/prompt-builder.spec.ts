@@ -16,9 +16,9 @@ const build = (level: (typeof CEFR_LEVELS)[number]) =>
   PromptBuilder.standard(bundle, { mode: new FreeTalkMode(), context: { level } });
 
 describe('PromptBuilder.standard for each CEFR level', () => {
-  it('uses bundle version 24 (saving a word for review)', () => {
-    expect(PROMPT_VERSION).toBe(24);
-    expect(bundle.versionFor('free')).toBe('free@24');
+  it('uses bundle version 29 (dictionary, facts of this talk, hints)', () => {
+    expect(PROMPT_VERSION).toBe(29);
+    expect(bundle.versionFor('free')).toBe('free@29');
   });
 
   it.each(CEFR_LEVELS)('%s', (level) => {
@@ -33,12 +33,12 @@ describe('PromptBuilder.standard for each CEFR level', () => {
       expect(text).not.toContain(`How to speak at ${other}`);
     }
 
-    // Correction, length, safety and English-only rules are always there.
+    // Correction, length, safety and language rules are always there.
     expect(text).toContain('## When the learner makes a mistake');
     expect(text).toMatch(/Never use the words "mistake", "wrong", "incorrect"/);
     expect(text).toContain('do not invent one');
     expect(text).toContain('Write at most 3 short sentences');
-    expect(text).toContain('Reply in English only.');
+    expect(text).toContain('### When the learner uses Vietnamese');
     expect(text).toContain('## Staying safe');
   });
 

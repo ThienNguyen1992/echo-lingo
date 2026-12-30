@@ -28,6 +28,8 @@ export interface PolicyDecision {
  */
 export interface CorrectionPolicy {
   readonly mode: CorrectionMode;
+  /** How many uncertain places of a message the learner is asked to look at again. */
+  readonly maxDoubts: number;
   decide(input: PolicyInput): PolicyDecision;
 }
 

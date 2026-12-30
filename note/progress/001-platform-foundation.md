@@ -475,3 +475,19 @@ WSL mở (máy ảo WSL tự tắt khi rảnh, container bị khởi động l�
 
 **Chưa đo / ghi nhận:** SC-001 lần đầu với model thật (đã dùng engine giả). Trang `/status` hiện "không kết nối được gateway" khi gateway trả 429
 (chưa sửa). Chưa commit: ảnh và file này cần đi cùng commit tiếp theo (hoặc amend phase 9 + force-push nếu bạn muốn).
+
+## Thêm sau — test có database riêng (2026-12-30) ✅
+
+Nhánh `final`.
+
+- `npm run test:int` tạo mới `user_db_test` và `conversation_db_test` trong PostgreSQL cổng 5434, áp migration rồi chạy test của
+  `user-svc` và `conversation-svc`. Trước đây test chạy trên database của app và để lại 236 tài khoản giả.
+- `jest.int.config.cjs` của hai dịch vụ từ chối database không có đuôi `_test` (trừ CI). Các lệnh cũ trong thư mục này trỏ
+  `USER_DB_TEST_URL` / `CONVERSATION_DB_TEST_URL` vào `.env` vì vậy không còn chạy được: dùng lệnh trên.
+- Script `measure-*`, `smoke-*`, `eval-*` tự xoá tài khoản thử khi kết thúc (`scripts/test-accounts.mjs`), kể cả khi lỗi hoặc bấm Ctrl+C.
+  Tối đa khoảng 10 tài khoản mỗi lần, vì gateway chỉ cho xoá 5 cái một phút.
+
+| # | Kiểm tra gì | Lệnh | Mong đợi |
+|---|---|---|---|
+| T.1 | Test trên PostgreSQL thật | `npm.cmd run test:int` | `user-svc` 26 pass, `conversation-svc` 104 pass; database của app không đổi |
+| T.2 | Script tự dọn | `node --test scripts/test-accounts.test.mjs` | 6 pass |

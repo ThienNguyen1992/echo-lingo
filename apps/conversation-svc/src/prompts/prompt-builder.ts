@@ -15,6 +15,7 @@ import type { MessageVideoRecord } from '../persistence/records';
 import type { VideoState } from '../videos/video-state';
 
 import type { PromptBundle } from './prompt-bundle';
+import { promptSections } from './prompt-sections';
 
 /**
  * Feature 009: the role and stage of a guided session. The role comes after the persona and never
@@ -248,10 +249,7 @@ const day = (date: Date): string => date.toISOString().slice(0, 10);
 
 /** `levels` = introduction (with `{{level}}`) + one `### <level>` section per CEFR level. */
 function levelSection(levels: string, level: CefrLevel): string {
-  const [intro = '', ...sections] = levels.split(/^### /m);
-  const own = sections.find((section) => section.startsWith(`${level}\n`));
-  if (!own) throw new Error(`Prompt part "levels" has no section for ${level}`);
-  const rules = own.slice(level.length).trim();
+  const { intro, section } = promptSections(levels);
   const heading = `### How to speak at ${level}`;
-  return [intro.replaceAll('{{level}}', level).trim(), heading, rules].join('\n\n');
+  return [intro.replaceAll('{{level}}', level), heading, section(level)].join('\n\n');
 }

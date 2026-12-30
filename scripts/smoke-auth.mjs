@@ -10,6 +10,8 @@
 // Reads DEMO_EMAIL / DEMO_PASSWORD from the environment (CI exports them from .env).
 import { randomUUID } from 'node:crypto';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 
@@ -43,6 +45,8 @@ const email = `smoke-${randomUUID()}@example.com`;
 const password = 'smoke-password-123';
 
 const reg = await post('/api/auth/register', { email, password });
+const account = { email, password, token: reg.json?.accessToken };
+deleteAtExit(account);
 check(reg.status === 201, 'register → 201', `got ${reg.status}`);
 check(typeof reg.json?.accessToken === 'string', 'register returns an access token');
 check(reg.json?.user?.profile?.onboardingCompleted === false, 'new learner is not onboarded yet');
@@ -146,6 +150,7 @@ const setPw = await fetch(new URL('/api/users/me/password', GATEWAY), {
   headers: { 'content-type': 'application/json', ...bearer },
   body: JSON.stringify({ newPassword, confirmPassword: newPassword }),
 });
+if (setPw.status === 204) account.password = newPassword;
 check(setPw.status === 204, 'POST /api/users/me/password → 204', `got ${setPw.status}`);
 const relogin = await post('/api/auth/login', { email, password: newPassword });
 check(relogin.status === 200, 'login with the new password → 200', `got ${relogin.status}`);

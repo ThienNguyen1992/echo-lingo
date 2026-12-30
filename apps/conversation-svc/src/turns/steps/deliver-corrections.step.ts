@@ -55,7 +55,9 @@ export class DeliverCorrectionsStep extends TurnStep {
     const policy = this.policies.find(mode);
     if (!analysis || !message || !mode || !policy) return;
     const outcome = await analysis;
-    if (!outcome.ok || outcome.mistakes.length === 0) return;
+    if (!outcome.ok) return;
+    const doubts = outcome.doubts.slice(0, policy.maxDoubts);
+    if (outcome.mistakes.length + doubts.length === 0) return;
 
     const { id: sessionId, userId } = context.session;
     const rules = outcome.mistakes.flatMap(({ rule }) => rule ?? []);
@@ -92,8 +94,9 @@ export class DeliverCorrectionsStep extends TurnStep {
         const similarMistake = similar.get(row.rule ?? '');
         return [toCorrection({ ...row, similarMistake }, message.content)];
       });
-    if (cards.length > 0) {
-      context.emit.corrections({ messageId: message.id, cards, hiddenCount: decision.hiddenCount });
+    if (cards.length + doubts.length > 0) {
+      const { hiddenCount } = decision;
+      context.emit.corrections({ messageId: message.id, cards, hiddenCount, doubts });
     }
   }
 }

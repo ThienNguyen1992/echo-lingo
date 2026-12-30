@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { AiActivityBoard } from '@/components/ai-activity-board';
 import { StatusBoard } from '@/components/status-board';
 
 export const metadata: Metadata = { title: 'Trạng thái hệ thống' };
@@ -14,6 +15,7 @@ export default function StatusPage() {
         </p>
       </header>
       <StatusBoard />
+      <AiActivityBoard />
     </section>
   );
 }

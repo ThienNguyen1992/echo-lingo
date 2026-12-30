@@ -46,6 +46,14 @@ describe('POST /sessions/:id/turns/audio', () => {
     return ErrorResponse.parse(await res.json()).code;
   }
 
+  it('stores what the learner said, not the ending recognition added', async () => {
+    t.pronunciation.said.set('We watched a film', 'We watch a film');
+    const res = await postAudioTurn(baseUrl, userId, await startSession(), 'say:We watched a film');
+    const events = parseSse(await res.text()).map((e) => TurnStreamEvent.parse(e));
+    expect(events[0]).toMatchObject({ data: { text: 'We watch a film' } });
+    expect(events[1]).toMatchObject({ data: { learnerMessage: { content: 'We watch a film' } } });
+  });
+
   it('streams transcript → accepted → delta… → done and stores the spoken message', async () => {
     const sessionId = await startSession();
     const res = await postAudioTurn(baseUrl, userId, sessionId, 'say:I like football');

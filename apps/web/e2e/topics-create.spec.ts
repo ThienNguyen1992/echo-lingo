@@ -27,9 +27,9 @@ test('type topic → pick level → draft → validate empty/long edit → Start
     .fill('returning a broken phone to the shop');
   await page.getByRole('button', { name: 'Tạo bản nháp' }).click();
 
-  expect(mocks.draftBodies).toEqual([
-    { request: 'returning a broken phone to the shop', level: 'B1' },
-  ]);
+  await expect
+    .poll(() => mocks.draftBodies)
+    .toEqual([{ request: 'returning a broken phone to the shop', level: 'B1' }]);
 
   // Draft editor appears; emptying title shows a Vietnamese field hint without calling POST /api/topics.
   const titleInput = page.getByLabel('Tên chủ đề');

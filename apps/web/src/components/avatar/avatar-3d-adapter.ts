@@ -89,7 +89,7 @@ async function loadVrmWithTimeout<T>(
 /**
  * T028 — Mẫu Adapter (https://refactoring.guru/design-patterns/adapter):
  * bọc Three.js và `@pixiv/three-vrm` bằng dynamic `import()` sau giao diện `AvatarRenderer`,
- * điều khiển biểu cảm `aa`, `blink`, `happy`, `sad` và dọn sạch WebGL/geometry/texture khi unmount.
+ * điều khiển biểu cảm `aa`, `blink`, `happy`, `sad`, `surprised` và dọn sạch WebGL/geometry/texture khi unmount.
  */
 export class Avatar3DAdapter implements AvatarRenderer {
   private readonly modelUrl: string;
@@ -297,6 +297,7 @@ export class Avatar3DAdapter implements AvatarRenderer {
     manager.setValue('aa', Math.min(1, this.mouth * MOUTH_GAIN));
     manager.setValue('happy', this.mood === 'happy' ? 0.85 : 0);
     manager.setValue('sad', this.mood === 'sad' ? 0.6 : 0);
+    manager.setValue('surprised', this.mood === 'surprised' ? 0.7 : 0);
     if (this.reducedMotion) {
       manager.setValue('blink', 0);
       return;

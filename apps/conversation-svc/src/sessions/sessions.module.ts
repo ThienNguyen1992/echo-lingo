@@ -15,6 +15,8 @@ import { SessionReportsService } from './session-reports.service';
 import { SessionStarter } from './session-starter.service';
 import { SessionsController } from './sessions.controller';
 import { SessionsService } from './sessions.service';
+import { WordMeaningController } from './word-meaning.controller';
+import { WordMeaningService } from './word-meaning.service';
 
 @Module({
   imports: [TopicsModule, ImagesModule, McModule],
@@ -23,6 +25,7 @@ import { SessionsService } from './sessions.service';
     MistakesController,
     MessageSpeechController,
     MessageAudioController,
+    WordMeaningController,
   ],
   providers: [
     SessionsService,
@@ -32,6 +35,7 @@ import { SessionsService } from './sessions.service';
     SessionReportsService,
     MistakesService,
     MessagePlaybackService,
+    WordMeaningService,
   ],
   exports: [SessionsService, SessionStarter],
 })

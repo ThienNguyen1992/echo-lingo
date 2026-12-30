@@ -717,8 +717,22 @@ fact is corrected later), then 6 questions, the last about something never said.
 
 | Model | Right | Wrong |
 | --- | ---: | --- |
-| `gemini-3.5-flash-lite` | 12 of 12 | |
+| `gemini-3.5-flash-lite` | 11 of 11 | six of them with an earlier wording of the instructions |
 | `qwen2.5-echo` (Ollama) | 10 of 12 | the umbrella was lost "on the school trip" (it was the bus); invented an age instead of saying it was never told |
+
+### Facts the learner told in the same talk
+
+Measured on 2026-12-30 with `qwen2.5-echo` through the real `GenerateReplyStep`: ten talks, six questions of the learner about themselves in each
+("What is my cat's name?"). Under such a question the model now gets a list of all the learner said in this talk. The wording of that note
+was written on the first six talks.
+
+| | Before | With the note |
+| --- | ---: | ---: |
+| Six talks used to write the note | 24 of 36 | 35 of 36 |
+| Four other talks | 19 of 24 | **24 of 24** |
+| Together | 43 of 60 (72 %) | **59 of 60 (98 %)** |
+
+The answers before were counted by a script that let at least one invented answer pass, so 43 is not too low.
 
 ## Many learners at once
 
@@ -747,3 +761,387 @@ adds about 1 s. No recording could be kept in this run (the stack had no file st
 Measured on 2026-12-27. In the browser (temporary Playwright test, 10 times) the page told the sound to stop less than 1 ms after the
 button was pressed; the time the loudspeaker needs is not in this number. On the server (`MODE=stop scripts/measure-load.mjs`, Gemini, 10 times) the
 reply was closed 110 to 133 ms after the stop, median 118 ms, and no sound was sent after it. One of the ten had already ended by itself.
+
+## Speaking Vietnamese
+
+Measured on 2026-12-29 on the demo machine (CPU only), 25 recordings: English, Vietnamese and mixed ones cut from a recorded lecture
+in a room, English from the project's own voice, and noise. The model for Vietnamese is `small`.
+
+| Recording | Result | Time to the text |
+| --- | --- | --- |
+| Clear English | same text as before, the second model is not used | 0.5 to 1.1 s |
+| Vietnamese (10) | all 10 become Vietnamese text, some words are misheard | about 2.1 to 2.3 s |
+| English then Vietnamese (2) | both parts are written | about 2.5 s |
+| Noise | nothing, as before | |
+
+Under a long constant load the computer slows down and Vietnamese takes 5 to 7 s. One Vietnamese word inside a clear English sentence can still
+be written as an English word. No learner has tried it yet.
+
+The answers were read by hand, a small sample. Asked for the English word or a Vietnamese explanation:
+
+| Model | Right | Notes |
+| --- | ---: | --- |
+| `gemini-3.5-flash-lite` | 11 of 11 | six of them with an earlier wording of the instructions |
+| `qwen2.5-echo` (Ollama) | 7 of 10 | says another word back, or explains with wrong Vietnamese; Chinese characters appeared in earlier runs |
+
+## Checking the partner's explanations
+
+`scripts/eval-explanations.mjs`, measured on 2026-12-29: 32 replies that explain a word or a rule, 17 of them wrong (6 were really written by
+`qwen2.5-echo`, the others are made up). A call that failed twice gives no verdict and is not counted.
+
+| Model of the check | Wrong ones corrected | Right ones "corrected" | No verdict | Time, median |
+| --- | ---: | ---: | ---: | ---: |
+| `gemini-3.1-flash-lite` | 16 of 16 | 0 of 12 | 4 | 1.0 s |
+| `qwen2.5-echo` (Ollama) | 15 of 17 | 0 of 15 | 0 | 2.2 s |
+
+- "Corrected" means that a line was added. With Gemini the lines were right when read by hand. With `qwen2.5-echo` a few were clumsy, and in the running app
+  one repeated the same mistake ("from the elevator"): a model that checks itself is a weak check.
+- The free Gemini key refuses many calls when they come fast (1 to 1.5 s apart). Then there is no check and the reply stays as it was.
+- The set is small, and its prompt was changed once after reading the misses of `qwen2.5-echo`.
+
+## The meaning of a tapped word
+
+`POST /sessions/:id/messages/:messageId/word-meaning`, measured on 2026-12-29 with prompt version 27: 12 words, each in a partner message of
+its own, among them phrasal verbs ("look forward to"), an idiom ("on the house") and a word with two meanings ("bank" of a river). The answers
+were read by the assistant, one try each: a small sample.
+
+| Model | Right | Wrong or unusable | Median time |
+| --- | ---: | --- | ---: |
+| `gemini-3.5-flash-lite` | 11 of 12 | one garbled Vietnamese text ("on the house") | 1.0 s |
+| `qwen2.5-echo` (Ollama) | 6 of 12 | five wrong, such as "nghèo nhà" for "homesick"; one too late (first call, the model was loading) | 1.2 s |
+
+Use Gemini when a learner relies on these meanings. The card says that the meaning comes from an AI and can be wrong.
+
+### With an English–Vietnamese dictionary
+
+Measured on 2026-12-30 with `qwen2.5-echo`, prompt version 29: the entry of the dictionary goes to the model, which picks the meaning that fits the
+sentence. Two sets of 40 words that were not used while the prompt was written, read by the assistant.
+
+| | Before | With the dictionary |
+| --- | ---: | ---: |
+| Right meaning of a tapped word | 61 of 80 (76 %) | **73 of 80 (91 %)** |
+| Median time | 0.8 s | 1.3 s |
+
+Two more sets of 40 words, the same day: 68 of 78 right before and 69 of 78 (88 %) after the app also asks once more when the meaning has an English or
+Chinese word in it ("completely mới"); two words were not counted, because the test asked for a form that is not in the message. The second try turned
+one error message into a right answer and seldom repairs a meaning. Translating the whole message first was tried and dropped: 35 of 40, as without it.
+So about nine in ten meanings are right, and the card keeps saying that it can be wrong.
+
+The same dictionary goes under a question in Vietnamese about an English word. Of 27 such questions with an entry, 26 replies now give a Vietnamese
+meaning and about 25 are right; before, none of 30 replies gave one. "How do you say … in English" was right in about 38 of 40, without a change.
+
+## The hint button
+
+Measured on 2026-12-30 with `qwen2.5-echo` through the real `ReplyHintService`: 40 moments of ten talks, levels A1 to C1. The prompt was rewritten on 40
+other moments of the same talks, then both versions got these 40. Read by the assistant, one run each.
+
+| | Before | Prompt version 29 |
+| --- | ---: | ---: |
+| The example answers the last message, as the learner | 31 of 40 (78 %) | **36 of 40 (90 %)** |
+| At least three words to use | 13 of 40 | 40 of 40 |
+
+- The model now writes first what the partner asked. Before, it often answered an older question or spoke for the partner.
+- Still wrong: "forward to playing with my friends", an answer about the wrong thing, and two that repeat the partner.
+- Three words are forced by the schema, so some lists are filled with small words ("It", "was", "fun").
+- Whether the words fit the level was not measured.
+
+### A second try for a poor example
+
+Same day and model. The code now asks once more when the example is a piece of a sentence or mostly the partner's own words, and repeats the partner's
+question at the end of the input. 120 moments of the ten talks, read by the assistant, one run each.
+
+| Example that answers the last message, as the learner | Before | Now |
+| --- | ---: | ---: |
+| The 40 moments of the table above | 36 of 40 | 38 of 40 |
+| 40 others, not used before | 31 of 40 | 37 of 40 |
+| The 40 on which version 29 was written | not read again | 39 of 40 |
+
+- Now 114 of 120 (95 %). The question line was chosen after reading the second set, and all three come from the same ten talks: expect a little less.
+- About one hint in four needs the second try. Median 2.6 s, slowest 5.9 s, three at a time; before, the median was 1.7 s.
+- Still wrong: an answer in the partner's voice ("I'm sure you'll do well"), and a copied answer that the second try copies again.
+
+## A local model that checks its corrections
+
+Measured on 2026-12-29 with `qwen2.5-echo` (Ollama) through the real `MistakeAnalyser`, prompt version 28, one run each. "Accepted" is one of
+the keyed answers; the first row is the same 100 sentences as in "Feature 012 — correction accuracy".
+
+| Set | Mistakes with an accepted correction | Mistakes with any card | Right sentences "corrected" | Too late (4 s) | Time, median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100 keyed sentences, before | 31 of 50 | not counted | 15 of 50 | 0 | not measured |
+| 100 keyed sentences, now | 42 of 50 | 44 of 50 | 1 of 50 | 0 | 2.2 s |
+| 42 new sentences | 17 of 21 | 19 of 21 | 1 of 21 | 2 | 2.2 s |
+| 42 new sentences while the same model also writes replies | 13 of 21 | 15 of 21 | 1 of 21 | 6 | 2.3 s |
+
+- The way of asking was chosen on the 100 keyed sentences, so the 42 new ones are the fairer test. Both sets were written for this project; they are
+  not sentences of real learners.
+- The last row is harder than a real talk: the model was never idle. `CORRECTION_ANALYSIS_TIMEOUT_MS=8000` should lose fewer cards; that was not measured.
+- Grammar notes for Vietnamese learners in the instruction (a first step to RAG) gave only 2 more hits of 50 and are not used.
+
+## A local model that also rewrites the message
+
+Measured on 2026-12-29 with `qwen2.5-echo` through the real `MistakeAnalyser` after `LocalReview` was added: the same two sets, one run each.
+
+| Set | Mistakes with an accepted correction | Mistakes with any card | Right sentences "corrected" |
+| --- | ---: | ---: | ---: |
+| 100 keyed sentences, list and check (the section above) | 42 of 50 | 44 of 50 | 1 of 50 |
+| 100 keyed sentences, now | 47 of 50 | 48 of 50 | 1 of 50 |
+| 42 new sentences, list and check | 17 of 21 | 19 of 21 | 1 of 21 |
+| 42 new sentences, now | 21 of 21 | 21 of 21 | 1 of 21 |
+
+- Together 68 of 71 mistakes (96 %), before 59 of 71 (83 %), with 2 of 71 right sentences "corrected". Real learners will be harder:
+  both sets were written for this project, and the steps were chosen with them.
+- The limit was 10 s for each stage, because a 3D game used the graphics card at the same time. With it the median was about 7 s and the 4 s
+  limit lost 39 of 100 sentences. The time on an idle machine was not measured. In a second run of the new sentences one was too late even at 10 s.
+- The two false alarms: "I want to travel" → "to read", and "Hanoi" → "Vietnam".
+- Reasons: `qwen2.5-echo` often explained a right correction with a false rule, sometimes partly in Chinese. It now only chooses one of the written
+  notes of `grammar-notes.ts`. Of the 48 cards of the keyed set 4 had a note about another rule; the conditions of those notes were made stricter
+  after that. Checked on 13 sentences only: 1 note was still about another rule, and its condition was made stricter too.
+
+## Replies that are not always praise and a question
+
+Measured on 2026-12-29 through the real `GenerateReplyStep` with prompt version 28: scripted talks of 6 learner messages (a trip, work, sad news),
+read by the assistant. A small sample.
+
+| Model | Talks | Longest story | Sad news | Asked for a picture |
+| --- | ---: | --- | --- | --- |
+| `qwen2.5-echo` | 3 | 7 sentences at A2, 11 at B1 | comfort in 2 or 3 sentences | tool called |
+| `gemini-3.5-flash-lite` | 6 | 6 sentences at A1, 10 at A2, 10 at B1 | comfort in 1 to 3 sentences | tool called in 1 of 2; the other reply said "Here is a photo" without one |
+| `gemini-3.1-flash-lite` | 1 | 12 at B1 | not tried | not tried |
+
+- Before, `qwen2.5-echo` answered every message with 3 or 4 sentences, nearly always praise and a question. The same rules at the end of the long
+  instruction changed nothing for it; under the learner's message they work.
+- In one early run 3 of 12 replies of `gemini-3.5-flash-lite` stopped in the middle of a sentence. It did not happen in its next 24 replies, and the
+  cause was not found.
+- The partner's stories are made up, and nothing checks the facts in them.
+- C1 with `qwen2.5-echo` stayed close to B1 in a try before this version (10.2 against 9.4 words a sentence).
+
+## The kind of reply follows the learner
+
+Measured on 2026-12-29 with `qwen2.5-echo` through the real `GenerateReplyStep`: 10 scripted moments (A1 to B1), each at 2 places of the turn order,
+answered by the version before and by the one with `talk-moves.ts`. One reply each, read by the assistant.
+
+| The learner | Before | Now |
+| --- | --- | --- |
+| is stuck ("I don't know.", two very short answers), 8 replies | 6 to 136 words; 4 were a story of the partner or a repeated question | 22 to 43 words; all ask something easy, 6 as a choice of two |
+| asks something, 6 replies | 1 told a story and did not answer | all answer |
+| begins to tell a lot, 6 replies | 3 changed to a story of the partner, 3 only commented (one was "That sounds nice.") | all stay with the learner's story, 5 ask about it |
+
+- A story in place of an answer still came once in the first try, so a direct question now gets the `answer` reply and never a story.
+- The state is read with word lists and message length, not by a model: no waiting time, but other words for the same feeling are missed.
+- `qwen2.5-echo` often ends an answer with "What about you?" although the note says not to.
+- Not measured with Gemini, and not with real learners.
+
+Talking to the running app showed two more faults, fixed on the same day and measured with the same model:
+
+- **A message in Vietnamese** got an answer without any English in 22 of 42 replies (7 messages, A2 and B1, 3 times each, late in an English talk): the
+  rules at the top of the prompt were forgotten. A note right under the message (`vietnamese` in `turn-note.v28.md`) made it 0 of 42; 2 still ended
+  with a Vietnamese sentence. For "How do you say … in English?" the answer around the word is now in English too.
+- **A question one turn after sad news** ("Can you tell me a story about your trip?") got comfort again and no answer in 4 of 6 replies; now all 6 answer.
+
+## Spoken grammar mistakes
+
+Speech recognition repairs grammar: "last week my friend **call** me" came back as "called", so the correction never saw the mistake. Measured on
+2026-12-29 with 220 sentences read by Kokoro (100 with a mistake, 120 right ones), recognised by `base.en`:
+
+- Of the 100 wrong sentences, 65 came back word for word and 14 fully repaired. Most of what was repaired is a missing -ed or -s.
+- Giving Whisper a prompt with learner mistakes made it worse (10 of 62 wrong sentences kept, invented words at the end); the bigger `small` kept
+  49 of 62 against 46 and took twice as long.
+
+Now `POST /assess/endings` asks the sound model that already scores pronunciation (`wav2vec2-lv-60-espeak-cv-ft`, it knows sounds and no grammar)
+which fits better, the word with its ending or without it, and the ending that was not said is taken off before the text is shown and analysed:
+
+| Endings recognition added | Found | Said endings checked | Taken off by mistake |
+| ---: | ---: | ---: | ---: |
+| 25 | 10 | 97 | 1 ("asked me") |
+
+- A word is not judged when the next one starts with the same kind of sound ("liked to", "asked them"): a clear speaker drops the ending there too,
+  and judging them took 4 right endings off.
+- The learner waits about 0.1 s longer for each second of speech, only when the text has such a word. Turns over 10 s are not checked. When
+  pronunciation-svc is down or slow, the recognised text is used as it is.
+- Still missed: verbs with their own past form ("drink" heard as "drank"), small words, and endings the sound model hears although they were not said.
+- In the running app "He stop at a cafe … yesterday" and "My mother love old songs" now get their card; "He stopped at a cafe" gets none.
+- Synthetic voices only. Real learners, accents and noisy rooms are not measured.
+
+## Keeping the learner's level
+
+`scripts/eval-talks.mjs`, measured on 2026-12-29 with `qwen2.5-echo`: the model also plays three Vietnamese learners, each talks for 8 turns per
+level with the real `GenerateReplyStep`. "Above the level" is the share of words that the CEFR-J Wordlist 1.5 puts at a higher level, counted once
+per reply; names are left out. The list ends at B2, so it says nothing about C1.
+
+| Level | Above the level, before | Now | Words a sentence, before | Now | Asked for |
+| --- | ---: | ---: | ---: | ---: | --- |
+| A1 | 6.3 % | 7.7 % | 6.2 | 5.8 | 4 to 8 |
+| A2 | 4.2 % | 5.1 % | 9.0 | 8.0 | 6 to 11 |
+| B1 | 1.3 % | 1.0 % | 11.5 | 13.3 | 9 to 15 |
+| C1 | - | - | 12.7 | 14.6 | 16 to 26 |
+
+One run each, and the played learners answer differently each time: a change of 1 or 2 points says little.
+
+- What is in use: from B1 up, after a reply with too short sentences, the next note asks for richer ones. It helps at B1 and C1; C1 is still below what
+  the prompt asks for. Nothing tried made the words of A1 and A2 easier without harm.
+- Tried and dropped, on the same learner messages with another ending of the note:
+  - telling the model after a reply which of its words were too hard: A1 7.6 → 9.1 %, A2 4.6 → 5.0 %;
+  - whole example sentences: A2 down to 1.2 %, but `qwen2.5-echo` then told the story of the example again and again;
+  - pairs of words ("wet", not "soaked"): A1 7.7 → 6.3 %, A2 5.5 → 3.5 %, but the model then used the words of the pairs everywhere ("exams can be
+    very wet"): "wet" 10 times and "very good" 12 times in 24 replies at A2, none before.
+- Most words above A1 are A2 words ("sometimes", "bit"); about 3 % are two levels or more above.
+- Read by hand, one of about 290 replies had broken words in the middle ("Pho Quocecided to try"). The text filters lose no letters in 11,560 random
+  runs, so the model wrote it. The partner also contradicts itself about its own life now and then,
+  and recommends cafés that nobody checked.
+- 4 of 432 replies slipped into Chinese in the middle, one of them almost whole. Since then `OllamaProvider` ends a reply where it turns Chinese
+  ("I really love making…") and asks once more when it starts that way. Told to add a Chinese sentence, the model got it through 4 times of 4 before
+  and never after. Sending only whole sentences would cut cleaner, but the voice then started about 0.9 s later in every reply.
+- Not measured with Gemini.
+
+## Ollama takes over from Gemini
+
+Measured on 2026-12-29 with `LLM_PROVIDER=gemini` and `LLM_FALLBACK_MODEL=qwen2.5-echo`, through the real classes, one run each.
+
+| Case | Result |
+| --- | --- |
+| Gemini cannot answer (a model name that does not exist) | 6 of 6 replies came from Ollama; first text after 0.4 to 1.1 s |
+| 42 new sentences sent fast, so Google refused some (error 429) | 23 calls refused, Ollama asked in all of them; 18 of 21 mistakes with an accepted correction, 0 of 21 right sentences "corrected", 3 too late (4 s) |
+| Gemini works | 6 of 6 replies from Gemini, first text after 0.8 to 3.1 s |
+
+The local model was already loaded. After a pause it must load first, which was not measured here.
+
+## Corrections on sentences of real learners
+
+Measured on 2026-12-30 with `qwen2.5-echo` through the real `MistakeAnalyser` (`scripts/eval-real-learners.mjs`), one run. The sentences come from
+the W&I part of the BEA-2019 shared task: texts that learners wrote, corrected by an annotator. 40 sentences with a mistake and 40 without one for
+each band, spread evenly over its development file, 5 to 25 words long. Spelling, capitals and punctuation were repaired first, as nobody hears them.
+
+| Band (level given to the model) | Wrong sentences with the annotator's correction | Wrong sentences with a right card | Right cards on wrong sentences | Right sentences with a card | … with a needless or wrong card |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A (A2) | 22 of 40 | 32 of 40 | 40 of 47 | 7 of 40 | 4 of 40 |
+| B (B1) | 8 of 40 | 25 of 40 | 28 of 36 | 9 of 40 | 9 of 40 |
+| C (C1) | 20 of 40 | 26 of 40 | 31 of 34 | 5 of 40 | 4 of 40 |
+| Together | 50 of 120 (42 %) | **83 of 120 (69 %)** | 99 of 117 (85 %) | 21 of 120 (18 %) | **17 of 120 (14 %)** |
+
+- The first and the fourth column are counted by the script. The other three were read by hand: one annotator is not the only right answer, and
+  sometimes missed a mistake ("before to understand"). A card counts as right when it repairs something that is really wrong and the result is
+  right; when both versions are good it is needless. An AI assistant did this reading and nobody checked it.
+- The target of SC-001 (80 % corrected, at most 10 % false alarms) is **not reached** here. On the sentences written for this project the same steps
+  gave 96 % and 3 %, so those sets were too easy.
+- A wrong sentence counts as soon as one of its mistakes has a right card, so more single mistakes are missed than the table shows.
+- Three kinds of wrong cards: a word that was fine is swapped ("marshal" → "market"), the learner's style is changed ("everybody … his" →
+  "their"), and a card shows only a piece of the sentence (3 of 140 cards).
+- The limit was 60 s instead of 10 s, and no sentence failed. The median of 4.7 to 5.9 s says little about the app: three bands ran at the same time.
+- Not measured: Gemini, because the sentences must not go to a free service that may keep them, and spoken sentences.
+
+### Only the rewritten message may propose a card
+
+Measured on 2026-12-30. The model's answers for the 240 sentences above were kept once: its list, its rewrite, four more rewrites with some
+chance in them (temperature 0.7), and the check in both orders. Then rules were compared on them. The simplest good one: a card needs the rewritten
+message; what only the list changed is not shown. After that 240 **other** sentences (`SHIFT=0.5`) were collected in the same way, with two extra
+rewrites. Cards were read by hand as above, without a mark that says which rule showed them.
+
+| Rule | Known sentences: right card | … right sentence harmed | … cards that are right | **New** sentences: right card | … right sentence harmed | … cards that are right |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| List and rewrite may both propose (before) | 81 of 120 | 17 of 120 | 103 of 136 | 83 of 120 (69 %) | 18 of 120 (15 %) | 110 of 146 (75 %) |
+| **Only the rewrite may propose (now)** | 68 of 120 | 4 of 120 | 84 of 93 | **76 of 120 (63 %)** | **8 of 120 (7 %)** | **95 of 113 (84 %)** |
+| … or two of the list and two extra rewrites | 71 of 120 | 4 of 120 | 87 of 96 | 76 of 120 | 8 of 120 | 96 of 115 |
+
+- SC-001 on real sentences: the false alarms are now inside the limit (at most 10 %), the corrections are further from it (at least 80 %). A wrong
+  correction teaches something false and a missed one does not, so this side was chosen.
+- The changed code itself, run once on the 240 new sentences (`SHIFT=0.5 node scripts/eval-real-learners.mjs`): 76 of 120 with a right card, 7 of 120
+  right sentences harmed, 94 of 109 cards right, no failed sentence. Alone on the machine the median was 2.7 s a sentence (20 sentences only).
+- Extra rewrites (the last row) cost two more calls and gave nothing on the new sentences, so they are not used.
+- Tried on the known sentences and not used: the check in both orders, a limit on its probability, and two other instructions for the check. None
+  was better than the rule above.
+- Cards that show only a piece of the sentence came from the list alone, so they are gone: none in the 480 sentences.
+- The self-written sets with the new rule: 66 of 71 mistakes with an accepted correction (68 with the old rule in the same run) and 0 of 71 right
+  sentences "corrected".
+
+### A second model must agree (GECToR)
+
+Measured on 2026-12-30. The rule (`docs/adr/0014-correction-analysis.md`) was chosen on the first 240 sentences; the other 240 were then used once,
+through the real code of the app. Cards were read by the assistant as above.
+
+| 240 sentences not used to choose the rule | Wrong sentences with a right card | Right sentences harmed | Cards that are right |
+| --- | ---: | ---: | ---: |
+| `qwen2.5-echo` alone (before) | 76 of 120 (63 %) | 8 of 120 (7 %) | 96 of 113 (85 %) |
+| **Both models (now)** | **65 of 120 (54 %)** | **1 of 120 (1 %)** | **78 of 81 (96 %)** |
+
+- More mistakes are missed now, on purpose: a wrong correction teaches something false.
+- Joining every right change of every source tried would reach 99 and 92 of 120 on the two sets, with many wrong ones. 80 % corrected with
+  95 % right cards is out of reach for these models.
+- By kind of mistake, on both sets, single mistakes with a right card: subject and verb 10 of 12, plural 15 of 28, verb form 14 of 24, pronoun 7 of 13,
+  article 40 of 89, preposition 25 of 60, tense 13 of 45, word choice 15 of 79.
+- Asking the language model separately about tense gave more wrong cards, about articles one more article of 89, so neither is used.
+- The self-written set: 62 of 71 mistakes corrected (66 before), 0 of 71 right sentences "corrected".
+- GECToR was trained on data of the same shared task, so these numbers may be too good for it.
+- Time: 4.0 to 5.7 s in the median with three runs at once. GECToR alone needs about 0.3 s.
+
+### The larger GECToR of 2024, and doubts
+
+Measured on 2026-12-30 with the same code, only the GECToR files and their two limits differ. The limits were chosen on the 480 sentences above; these
+240 are others (`SHIFT=0.25`; one of them is also among the 480). A place counts when the annotators changed something there.
+
+| 120 wrong and 120 right sentences | GECToR 2020 | **GECToR 2024 (now)** |
+| --- | ---: | ---: |
+| Wrong sentences with a card at a right place | 57 (48 %) | **68 (57 %)** |
+| Wrong sentences with a card or a doubt at a right place | 81 (68 %) | **87 (73 %)** |
+| Right sentences with a card | 1 (1 %) | 3 (3 %) |
+| Right sentences with a card or a doubt | 19 (16 %) | 24 (20 %) |
+| Doubts at a right place | 33 of 64 | 29 of 58 |
+
+- Read by the assistant: 88 of the 95 cards of the new version are right (93 %), and 70 of 120 wrong sentences have a right card (58 %). Of the three cards
+  on right sentences one is wrong, one is right against the annotators and one was not needed.
+- A doubt is right only half of the time. That is why it shows no correction and says that the app is not sure.
+- More is found, and right sentences are touched a little more often. SC-001 (80 % corrected) is still not met.
+- Twelve examples in the rewrite instruction: 56 cards and 81 cards or doubts with GECToR 2020, so no gain, and they are not used.
+- GECToR 2024 may have seen texts of the same shared task in its training, so these numbers may be too good for it.
+- Time of GECToR alone: 0.07 s for a right sentence, 0.25 s for a wrong one, 0.5 s for four sentences. The whole review took 9 to 13 s in the median,
+  with three runs at once and other programs busy on the machine, so this says nothing about the app alone.
+
+### Mistakes that only the question before shows
+
+"I go to the beach." is right alone and wrong after "What did you do last weekend?". Measured on 2026-12-30 with 80 pairs of question and answer written
+for this test, through the code of the app (`node scripts/eval-answers.mjs`).
+
+| | Message alone (before) | **With the question (now)** |
+| --- | ---: | ---: |
+| Wrong answers corrected | 9 of 40 | **31 of 40** |
+| Right answers with a card | 2 of 40 | 4 of 40 |
+| Median time | 2.1 s | 2.4 s |
+
+- The rule was chosen on 40 of the pairs. On the 40 others it corrects 16 of 20 and touches 2 of 20.
+- On 240 right sentences of real learners, with a question written by the model, the new step alone would have touched one. 80 of them were seen only after
+  the other checks were chosen, but the limit to the same verb was made after reading the errors of the first 160.
+- The pairs are short and clear, so expect less from real talks. Most of the wrong ones are a present verb after a question about the past.
+
+### The other lines of a card
+
+`qwen2.5-echo`, 2026-12-30, read by the assistant.
+
+| | Before | Now |
+| --- | ---: | ---: |
+| Right reason for a spelling mistake (42 sentences, 41 and 40 cards) | 22 of 40 (55 %) | 38 of 41 (93 %) |
+| The "more natural" sentence is right (71 wrong sentences, 65 cards) | 53 of 65 (82 %) | 62 of 65 (95 %) |
+
+- Spelling is seen by code: a word that is not in the dictionary. It knows 250 of 269 one-word spelling mistakes of the learners' texts, and
+  doubts 76 of 4,488 right words.
+- The natural sentence is often just the correction: 41 of 65 cards. The rule was made after reading the same 65 cards, so expect a little less.
+- Weak points are counted by code from the kind of each card, and that code has its own tests. In the 65 cards of the first run the kind fitted in 63; 7 were
+  "other" ("enjoy to watch"), which the weak points leave out.
+
+Data: Yannakoudakis, Andersen, Geranpayeh, Briscoe and Nicholls (2018), "Developing an automated writing placement system for ESL learners",
+_Applied Measurement in Education_ 31:3, 251–267. The licence is for non-commercial research and education, so the sentences are not in this repository.
+
+## Reading aloud on Windows
+
+Kokoro on the CPU (i5-14400F), 2026-12-30, sentences of about 40 letters, `POST /tts` of the running app.
+
+| | Before | Now |
+| --- | ---: | ---: |
+| One sentence | 5.1–6.5 s | 0.7 s |
+| Three sentences at once | 6.0 s, then two time out (10 s) | 0.8, 1.5 and 2.1 s |
+| One grammar reading by GECToR | 0.7–0.9 s | 0.4–0.5 s |
+
+- Windows gives a program without a window the slow cores of a processor that has two kinds. Held on the fast cores by hand the same sentence took 0.7–0.9 s, on
+  the slow ones 7.1 s; a higher priority changed nothing. `run_at_full_speed()` in `py-common` asks Windows not to do this, and does nothing on Linux.
+- In a real talk before the change, one turn with a long reply ended in `TIMEOUT` after 40 s. After it, ten turns with `qwen2.5-echo` ended in 2.4 to 12.2 s;
+  in the four turns looked at, the first sound came after 1.0 to 3.6 s.
+- Cards came after 4 to 7 s in six of the seven turns that had one, and after 10.9 s for a sentence with three mistakes, because the reply uses the same graphics card. The
+  reply does not wait for them.

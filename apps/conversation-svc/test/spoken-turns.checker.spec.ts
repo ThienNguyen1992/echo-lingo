@@ -122,6 +122,16 @@ describe('SpokenTurnsChecker', () => {
     ]);
   });
 
+  it('never scores a turn with Vietnamese in it', async () => {
+    const { checker, scorer, session } = await setup([
+      'I forgot. Từ bí mật là gì?',
+      'We think so.',
+    ]);
+    scorer.answers.set('I forgot. Từ bí mật là gì?', scored(10, [['I', 'wrong', 5]]));
+    scorer.answers.set('We think so.', scored(90, [['We']]));
+    await expect(checker.check(session)).resolves.toEqual([90]);
+  });
+
   it('scores only the latest kept recordings, and keeps few words', async () => {
     const sentences = Array.from(
       { length: MAX_SCORED_TURNS + 2 },
@@ -166,8 +176,10 @@ describe('HttpPronunciationClient', () => {
     };
     const client = new HttpPronunciationClient(http, { PRONUNCIATION_SVC_URL: 'http://pron:8002' });
     const recording = { data: Buffer.from('voice'), mime: 'audio/webm' };
-    const result = client.assess('user-1', recording, 'I sink so.', new AbortController().signal);
-    return { requests, result };
+    const { signal } = new AbortController();
+    const result = client.assess('user-1', recording, 'I sink so.', signal);
+    const said = () => client.asSaid('user-1', recording, 'I watched it.', signal);
+    return { requests, result, said };
   };
 
   it('sends the recording and the sentence as the learner', async () => {
@@ -184,6 +196,15 @@ describe('HttpPronunciationClient', () => {
       () => Promise.reject(new TypeError('fetch failed')),
       () => Promise.resolve(Response.json({ hello: 'you' })),
     ];
-    for (const answer of answers) await expect(ask(answer).result).resolves.toBeNull();
+    for (const answer of answers) {
+      await expect(ask(answer).result).resolves.toBeNull();
+      await expect(ask(answer).said()).resolves.toBe('I watched it.');
+    }
+  });
+
+  it('answers with the text as it was said', async () => {
+    const { requests, said } = ask(() => Promise.resolve(Response.json({ text: 'I watch it.' })));
+    await expect(said()).resolves.toBe('I watch it.');
+    expect(String(requests[1]?.url)).toBe('http://pron:8002/assess/endings');
   });
 });

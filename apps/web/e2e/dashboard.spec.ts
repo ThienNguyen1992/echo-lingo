@@ -88,6 +88,12 @@ const PATH: LearningPath = {
   level: 'B2',
   done: 1,
   total: 5,
+  levels: [
+    { level: 'B1', done: 6, total: 6 },
+    { level: 'B2', done: 1, total: 5 },
+    { level: 'C1', done: 0, total: 3 },
+  ],
+  thisWeek: 2,
   next: [
     {
       id: '5a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d',
@@ -196,7 +202,10 @@ test('proposes the next topics for the learner goals', async ({ page, context })
   const card = page.getByTestId('dashboard-next-step');
   await expect(card).toContainText('Mục tiêu: Du lịch');
   await expect(card).toContainText('Thử lên B2');
-  await expect(card.getByRole('progressbar', { name: 'đã luyện 1/5 chủ đề' })).toBeVisible();
+  const levels = card.getByRole('list', { name: 'Lộ trình theo trình độ' }).getByRole('listitem');
+  await expect(levels).toHaveText([/B1.*Đã xong/, /B2.*Đang luyện.*1\/5/, /C1.*Sắp tới.*0\/3/]);
+  await expect(card).toContainText('7 ngày qua: 2/3 chủ đề');
+  await expect(card).toContainText('xong B2 khoảng');
   await expect(card.getByRole('link', { name: 'When your flight is cancelled' })).toHaveAttribute(
     'href',
     `/topics/${PATH.next[0]?.id}`,

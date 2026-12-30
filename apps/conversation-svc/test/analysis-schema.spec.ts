@@ -6,6 +6,7 @@ import {
   AnalysisEnvelope,
   acceptableMistakes,
   normaliseText,
+  wholeCorrection,
 } from '../src/corrections/analysis-schema';
 
 // T011 (feature 012): what is accepted from the model's answer (research R3).
@@ -96,6 +97,16 @@ describe('acceptableMistakes', () => {
     ).toEqual([]);
   });
 
+  it('drops a correction of Vietnamese, keeps the English word for a Vietnamese one', () => {
+    const message = 'I want to "tiết kiệm" money. Hôm qua mình đi biển với bạn.';
+    const vietnamese = item({
+      wrong: 'mình đi biển với bạn',
+      corrected: 'Hôm qua mình đi biển cùng bạn.',
+    });
+    const english = item({ wrong: 'tiết kiệm', corrected: 'I want to save money.' });
+    expect(acceptableMistakes(message, [vietnamese, english])).toMatchObject([english]);
+  });
+
   it('drops a repeated item', () => {
     expect(acceptableMistakes(MESSAGE, [item(), item({ natural: 'Another way.' })])).toHaveLength(
       1,
@@ -114,5 +125,37 @@ describe('acceptableMistakes', () => {
       'four',
       'five',
     ]);
+  });
+});
+
+describe('wholeCorrection', () => {
+  const whole = (message: string, wrong: string, corrected: string) =>
+    wholeCorrection(message, { wrong, corrected });
+
+  it('puts a corrected part back into the message', () => {
+    expect(whole('She is the most tall girl in my class.', 'the most tall', 'the tallest')).toBe(
+      'She is the tallest girl in my class.',
+    );
+    expect(whole('Despite of the rain, we went out.', 'despite of', 'Despite')).toBe(
+      'Despite the rain, we went out.',
+    );
+    expect(
+      whole('She is married with a doctor.', 'is married with a doctor', 'is married to a doctor'),
+    ).toBe('She is married to a doctor.');
+    expect(whole('I paid it. I like it a lot.', 'I paid it.', 'I paid $& it.')).toBe(
+      'I paid $& it. I like it a lot.',
+    );
+  });
+
+  it('leaves a whole sentence, an unclear place and a longer rewrite as they are', () => {
+    const fixed = 'Yesterday I went to the market.';
+    expect(whole('Yesterday I go to the market.', 'go', fixed)).toBe(fixed);
+    expect(whole('I was tired. Yesterday I go to the market with her.', 'go', fixed)).toBe(fixed);
+    expect(whole('I am agree with you.', 'am agree', 'I agree with you.')).toBe(
+      'I agree with you.',
+    );
+    expect(whole('Are you like it?', 'Are you like', 'Do you like it?')).toBe('Do you like it?');
+    expect(whole('I go home and I go to bed very late.', 'go', 'went')).toBe('went');
+    expect(whole('We are going to the park with an old friend.', 'a', 'the')).toBe('the');
   });
 });

@@ -17,6 +17,7 @@ export const BALANCED_MAX_CARDS = 1;
 @Injectable()
 export class BalancedPolicy implements CorrectionPolicy {
   readonly mode = 'balanced' as const;
+  readonly maxDoubts = 0;
 
   decide({ mistakes, earlier }: PolicyInput): PolicyDecision {
     const important = mistakes

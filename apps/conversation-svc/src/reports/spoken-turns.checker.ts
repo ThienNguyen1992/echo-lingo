@@ -5,6 +5,7 @@ import {
 } from '@echo-lingo/contracts';
 import { Injectable, Logger } from '@nestjs/common';
 
+import { hasVietnameseLetters } from '../common/vietnamese';
 import { MessageRepository } from '../persistence/message.repository';
 import { MistakeRepository } from '../persistence/mistake.repository';
 import type { NewMistake } from '../persistence/mistake.repository';
@@ -75,7 +76,9 @@ function canBeScored(m: MessageRecord): m is MessageRecord & { audioKey: string 
     m.state !== 'failed' &&
     m.audioKey !== null &&
     (m.audioDurationMs ?? 0) <= MAX_RECORDING_MS &&
-    m.content.trim().length <= CUSTOM_SENTENCE_MAX_LENGTH
+    m.content.trim().length <= CUSTOM_SENTENCE_MAX_LENGTH &&
+    // The scorer knows English sounds only.
+    !hasVietnameseLetters(m.content)
   );
 }
 

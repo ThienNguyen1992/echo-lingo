@@ -41,6 +41,15 @@ infrastructure in Docker Engine inside WSL** (Docker Desktop is postponed to the
 **Update 2026-12-23 (ADR-0022)**: `npm run infra:up` also starts a PostgreSQL with pgvector on port **5434**. Only
 `conversation_db` lives there (`CONVERSATION_DB_URL`); `user_db` stays in the PostgreSQL of the host.
 
+**Update 2026-12-30**: the integration tests have their own databases. They used to run on the databases of the app and
+left 236 accounts behind in `user_db`. `npm run test:int` makes `user_db_test` and `conversation_db_test` new on every
+run, in the PostgreSQL on port 5434, applies the migrations with the role of each service (so an empty database is tested
+too) and runs both suites. The Jest configuration refuses any database whose name does not end in `_test`, except in CI, where
+the whole stack is thrown away. The `measure-*`, `smoke-*` and `eval-*` scripts must talk to the running app, so they use its
+databases; the learners they sign up are deleted when the script ends, also after a failure or Ctrl+C
+(`scripts/test-accounts.mjs`, through the same "Delete my account" call as a learner). The gateway allows 5 deletions a
+minute, so a script with more than about 10 learners leaves the rest behind and says how many.
+
 One-time WSL setup: `sudo usermod -aG docker $USER` in Ubuntu, then `wsl --shutdown`.
 
 ## Alternatives considered (Phương án khác)

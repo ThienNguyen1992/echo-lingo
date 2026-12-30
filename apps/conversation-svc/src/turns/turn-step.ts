@@ -13,7 +13,7 @@ import type {
   VideosEvent,
 } from '@echo-lingo/contracts';
 
-import type { AnalysedMistake } from '../corrections/analysis-schema';
+import type { Analysis } from '../corrections/analysis-schema';
 import type { ImageState } from '../images/image-state';
 import type { ImageStepState } from '../images/image-step';
 import type { LearnerProfile } from '../learners/learner-profile.client';
@@ -59,8 +59,8 @@ export interface TurnAudio {
   mime: string;
 }
 
-/** What the analysis of one learner message came to: its mistakes, or nothing usable. */
-export type AnalysisOutcome = { ok: true; mistakes: AnalysedMistake[] } | { ok: false };
+/** What the analysis of one learner message came to: its mistakes and doubts, or nothing usable. */
+export type AnalysisOutcome = ({ ok: true } & Analysis) | { ok: false };
 
 /** A video shown in this turn: the id of its card (the page has it before the message is stored). */
 export interface TurnVideo {

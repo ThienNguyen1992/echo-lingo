@@ -7,7 +7,8 @@ Codespaces không chạy 24/7. Bật trước khi demo, demo xong thì xoá.
 1. Vào [github.com/settings/codespaces](https://github.com/settings/codespaces), mục **Secrets**, thêm `GEMINI_API_KEY`
    (và `YOUTUBE_API_KEY`, `UNSPLASH_ACCESS_KEY` nếu cần), chọn repo này ở **Repository access**.
 2. Trên trang repo: **Code → Codespaces → New with options**, chọn đúng nhánh và máy **4 nhân**.
-3. Chờ dựng xong. Lần đầu phải build và tải model chấm phát âm khoảng 2,4 GB nên lâu.
+3. Chờ dựng xong. Lần đầu phải build và tải model chấm phát âm khoảng 2,4 GB nên lâu. Model nghe tiếng Việt (`small`) tải thêm khoảng
+   490 MB; đặt `STT_MODEL_VI=off` nếu chỉ cần tiếng Anh.
 4. Mở tab **Ports**, dòng `8080` → **Open in Browser**. Đây là link online của dự án:
    `https://<tên-codespace>-8080.app.github.dev`.
 5. Đăng nhập bằng tài khoản demo (`DEMO_EMAIL`, `DEMO_PASSWORD` trong file `.env` của Codespace) và nói thử vài buổi.

@@ -38,6 +38,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assess/endings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The text heard in a recording, without the -ed and -s endings that were not said
+         * @description Speech recognition repairs grammar; this gives the correction what was really said.
+         */
+        post: operations["assess_endings_assess_endings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assess/grammar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A message repaired by a small grammar model, once freely and once carefully
+         * @description Nothing is kept or logged: the message lives for this request only.
+         */
+        post: operations["assess_grammar_assess_grammar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice/categories": {
         parameters: {
             query?: never;
@@ -127,6 +167,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AsSaidResult
+         * @description The heard text as the learner said it: endings that were not said are taken off.
+         */
+        AsSaidResult: {
+            /** Text */
+            text: string;
+        };
         /** AssessmentResult */
         AssessmentResult: {
             /** Sentenceid */
@@ -179,6 +227,19 @@ export interface components {
              * @description The sentence to say, 1 to 200 characters
              */
             text?: string | null;
+        };
+        /** Body_assess_endings_assess_endings_post */
+        Body_assess_endings_assess_endings_post: {
+            /**
+             * Audio
+             * @description opus in webm/ogg, wav, mp4/aac or mp3
+             */
+            audio: string;
+            /**
+             * Text
+             * @description What speech recognition heard
+             */
+            text: string;
         };
         /** CategoriesOut */
         CategoriesOut: {
@@ -237,6 +298,21 @@ export interface components {
             latencyMs?: number | null;
             /** Error */
             error?: string | null;
+        };
+        /** GrammarRequest */
+        GrammarRequest: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * GrammarResult
+         * @description The text repaired twice; both null when this installation has no grammar model.
+         */
+        GrammarResult: {
+            /** Possible */
+            possible?: string | null;
+            /** Certain */
+            certain?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -607,6 +683,114 @@ export interface operations {
             };
             /** @description UPSTREAM_TIMEOUT: scoring took longer than the limit */
             504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assess_endings_assess_endings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_assess_endings_assess_endings_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsSaidResult"];
+                };
+            };
+            /** @description AUDIO_INVALID (recording) or TEXT_INVALID (the sentence to say) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED: the gateway sent no verified user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AUDIO_TOO_LARGE: the file is over 10 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description ASSESS_BUSY (header Retry-After) or UPSTREAM_UNAVAILABLE (the scoring engine is still loading) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UPSTREAM_TIMEOUT: scoring took longer than the limit */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assess_grammar_assess_grammar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrammarRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrammarResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description UPSTREAM_UNAVAILABLE: the models are still loading */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

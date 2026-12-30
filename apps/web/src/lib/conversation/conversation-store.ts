@@ -8,7 +8,7 @@ import type {
   VideoCard,
 } from '@echo-lingo/contracts';
 
-import { applyCorrections, mergeCards, withHidden } from '../corrections/cards.ts';
+import { applyCorrections, mergeCards, withDoubts, withHidden } from '../corrections/cards.ts';
 import { clockSkewMs } from '../mc/countdown.ts';
 
 /**
@@ -50,6 +50,8 @@ export interface ConversationState {
   usedWords: string[];
   /** Feature 012: how many more mistakes of a learner message were saved without a card. */
   hiddenCards: Readonly<Record<string, number>>;
+  /** Accuracy First: words of a learner message that may be wrong; gone after a reload. */
+  doubts: Readonly<Record<string, readonly string[]>>;
   /** Feature 006: the video cards of the reply being written (they belong to the stored reply once it ends). */
   liveVideos: VideoCard[];
   /** Feature 007: the picture cards of the reply being written (they belong to the stored reply once it ends). */
@@ -171,6 +173,7 @@ export const INITIAL_CONVERSATION: ConversationState = {
   voiceNote: 'idle',
   usedWords: [],
   hiddenCards: {},
+  doubts: {},
   liveVideos: [],
   liveImages: [],
   plan: null,
@@ -329,6 +332,7 @@ const HANDLERS: Handlers = {
     ...state,
     messages: applyCorrections(state.messages, event),
     hiddenCards: withHidden(state.hiddenCards, event),
+    doubts: withDoubts(state.doubts, event),
   }),
   disconnected: (state) => ({
     ...state,

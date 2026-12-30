@@ -32,7 +32,7 @@ def anyio_backend() -> str:
 
 @pytest.fixture
 def settings() -> PronunciationSettings:
-    return PronunciationSettings(RABBITMQ_URL=AMQP, ASSESSOR_ENGINE="fake")
+    return PronunciationSettings(RABBITMQ_URL=AMQP, ASSESSOR_ENGINE="fake", GRAMMAR_MODEL_DIR="")
 
 
 @pytest.fixture
@@ -97,13 +97,14 @@ def reference_audio() -> FakeReferenceAudio:
 def make_client(settings, reporter, reference_audio):
     """`make_client(assessor=None, reference=None, **setting_changes)` on the shipped content."""
 
-    def build(assessor=None, reference=None, **changes) -> TestClient:
+    def build(assessor=None, reference=None, grammar=None, **changes) -> TestClient:
         chosen = settings.model_copy(update=changes) if changes else settings
         app = create_app(
             chosen,
             assessor=assessor or FakeAssessor(),
             reference=reference or reference_audio,
             reporter=reporter,
+            grammar=grammar,
             probe=_rabbit_ok,
         )
         return TestClient(app)

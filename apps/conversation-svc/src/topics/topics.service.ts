@@ -35,6 +35,8 @@ import { toCard, toTopic } from './topic-view';
 import { TopicRepository } from './topic.repository';
 import type { TopicContent } from './topic.repository';
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** JSON text with object keys sorted, so equal content compares equal whatever the key order. */
 function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) =>
@@ -121,13 +123,14 @@ export class TopicsService {
 
   /** What to practise next for the learner's goals (home page). */
   async path(userId: string): Promise<LearningPath> {
-    const [learner, library, practised] = await Promise.all([
+    const [learner, library, practised, lately] = await Promise.all([
       this.learners.profile(userId),
       // shortcut: reads the whole library (71 topics), page it when it has more than a few hundred.
       this.topics.listLibrary({}, { skip: 0, take: 1000 }),
       this.sessions.practisedTopicIds(userId),
+      this.sessions.practisedTopicIds(userId, new Date(Date.now() - WEEK_MS)),
     ]);
-    return buildLearningPath(learner, library.items, new Set(practised));
+    return buildLearningPath(learner, library.items, new Set(practised), new Set(lately).size);
   }
 
   /** The learner's own topics, newest first, 24 per page (FR-021, FR-022). */

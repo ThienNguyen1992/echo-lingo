@@ -9,6 +9,7 @@ import type {
   VideosEvent,
 } from '@echo-lingo/contracts';
 
+import { isMostlyVietnamese } from '../common/vietnamese';
 import { OrderedSynthesis } from '../speech/ordered-synthesis';
 import { SentenceChunker } from '../speech/sentence-chunker';
 import type { SynthesizedSpeech } from '../speech/speech-client';
@@ -130,7 +131,8 @@ export class SpeakingEmitter implements TurnEmitter {
   }
 
   private speak(text: string): void {
-    if (this.options.signal.aborted) return;
+    // The voices know English sounds only: a Vietnamese sentence is read on the screen.
+    if (this.options.signal.aborted || isMostlyVietnamese(text)) return;
     const index = this.texts.length;
     this.texts.push(text);
     this.inner.sentence(index, text);

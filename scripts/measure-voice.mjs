@@ -26,6 +26,8 @@ import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { io } from 'socket.io-client';
 
+import { deleteAtExit } from './test-accounts.mjs';
+
 const WEB = process.env.WEB_URL ?? 'http://localhost:3000';
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://localhost:4000';
 const TURNS = Number(process.env.TURNS ?? 10);
@@ -134,6 +136,7 @@ async function signUp(label) {
   const password = 'measure-password-123';
   const reg = await api('POST', '/api/auth/register', undefined, { email, password });
   const token = reg.json?.accessToken;
+  deleteAtExit({ email, password, token });
   // Onboarding done, so the web app goes straight to the learner's screens.
   await api('PATCH', '/api/users/me', token, { cefrLevel: 'B1', goals: ['everyday_conversation'] });
   return { email, password, token };

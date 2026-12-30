@@ -11,4 +11,7 @@ def create_stt_engine(settings: SpeechSettings) -> SttEngine:
     # Imported here so the fake (tests, CI) never loads the model libraries.
     from speech_svc.stt.faster_whisper_engine import FasterWhisperEngine
 
-    return FasterWhisperEngine(settings.STT_MODEL, settings.MODEL_CACHE_DIR)
+    vietnamese = None if settings.STT_MODEL_VI == "off" else settings.STT_MODEL_VI
+    return FasterWhisperEngine(
+        settings.STT_MODEL, settings.MODEL_CACHE_DIR, vietnamese_model=vietnamese
+    )

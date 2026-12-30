@@ -57,18 +57,23 @@ def _contour(samples: np.ndarray) -> tuple[float | None, ...]:
 
 
 class FakeAssessor:
-    """`script` replaces the answer; otherwise words listed in `wrong_words` are mispronounced."""
+    """`script` replaces the answer; otherwise words listed in `wrong_words` are mispronounced.
+
+    `said` is what `as_said` answers; without it every ending counts as said.
+    """
 
     def __init__(
         self,
         script: Script | None = None,
         *,
         wrong_words: Iterable[str] = (),
+        said: str | None = None,
         delay_sec: float = 0.0,
         warm_up_error: Exception | None = None,
     ) -> None:
         self._script = script
         self._wrong = frozenset(w.lower() for w in wrong_words)
+        self._said = said
         self._delay = delay_sec
         self._warm_up_error = warm_up_error
         self.warmed_up = False
@@ -78,6 +83,9 @@ class FakeAssessor:
         if self._warm_up_error is not None:
             raise self._warm_up_error
         self.warmed_up = True
+
+    def as_said(self, samples: np.ndarray, text: str) -> str:
+        return text if self._said is None else self._said
 
     def assess(self, samples: np.ndarray, sentence: PracticeSentence) -> RawAssessment:
         self.calls += 1

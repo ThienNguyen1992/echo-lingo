@@ -1,4 +1,4 @@
-import { MAX_CARDS_ACCURACY_FIRST } from '@echo-lingo/contracts';
+import { MAX_CARDS_ACCURACY_FIRST, MAX_DOUBTS_ACCURACY_FIRST } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import type { CorrectionPolicy, PolicyDecision, PolicyInput } from './correction-policy';
@@ -14,6 +14,7 @@ import type { CorrectionPolicy, PolicyDecision, PolicyInput } from './correction
 @Injectable()
 export class AccuracyFirstPolicy implements CorrectionPolicy {
   readonly mode = 'accuracy_first' as const;
+  readonly maxDoubts = MAX_DOUBTS_ACCURACY_FIRST;
 
   decide({ mistakes }: PolicyInput): PolicyDecision {
     const shown = mistakes

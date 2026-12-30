@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
+import type { McStage } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
+import { isMostlyVietnamese } from '../../common/vietnamese';
+import { dictionaryNote } from '../../explanations/dictionary-note';
+import { explainsSomething } from '../../explanations/explanation-checker';
 import { ImageFinder } from '../../images/image-finder';
 import { NO_IMAGE_STATE } from '../../images/image-state';
 import type { ImageState } from '../../images/image-state';
@@ -9,18 +13,31 @@ import { PictureLoader } from '../../images/picture-loader';
 import type { LoadedPictures, PictureToLoad } from '../../images/picture-loader';
 import { HOST_TURN_MARK } from '../../llm/fake-tools';
 import { LlmProvider } from '../../llm/llm-provider';
-import type { LlmRequest, LlmToolCall } from '../../llm/llm-provider';
+import type { LlmEvent, LlmRequest, LlmToolCall } from '../../llm/llm-provider';
 import { ConversationModeRegistry } from '../../modes/mode.registry';
 import { PromptBuilder } from '../../prompts/prompt-builder';
 import { PromptBundle } from '../../prompts/prompt-bundle';
+import { asksAboutSelf, toldNote } from '../../prompts/told-note';
+import { turnNote } from '../../prompts/turn-note';
+import { toStockImageCard, toVideoCard } from '../../sessions/session-view';
 import type { ShownPicture } from '../../tools/conversation-tool';
 import { ConversationToolRegistry } from '../../tools/tool-registry';
 import { NO_VIDEO_STATE } from '../../videos/video-state';
+import { learnerState } from '../moves/learner-state';
+import { CHAT, chooseMove, TOLD, VIETNAMESE } from '../moves/talk-moves';
+import type { TalkMove } from '../moves/talk-moves';
 import { TurnStep } from '../turn-step';
 import type { TurnContext, TurnImage } from '../turn-step';
 
+import { withoutLastQuestion } from './without-last-question';
+
 /** After a complete reply, a second answer of fewer words is a stray token of the model ("opos!"). */
 const MIN_WORDS_AFTER_TOOL = 3;
+/** A note makes a small model talk about the picture instead of calling the tool that shows it. */
+const WANTS_MEDIA =
+  /\b(pictures?|photos?|images?|videos?|clips?|show me)\b|(xem|tấm|bức|hình) (ảnh|hình)/i;
+/** The greeting, the feedback and the goodbye of a guided talk have a fixed shape. */
+const STAGES_WITH_MOVES: readonly McStage[] = ['warmup', 'main'];
 
 /**
  * Asks the partner for its reply with the session's frozen level and the mode's instructions,
@@ -36,6 +53,10 @@ const MIN_WORDS_AFTER_TOOL = 3;
  * learner (research R5): the current ones ride on every request, the ones just found ride on the
  * second request, so its line matches what the page shows. A picture whose bytes cannot be had is
  * still shown; the model is told it cannot see it and must not describe it.
+ *
+ * A note under the learner's message says how to speak at their level and, in a free talk, what this one
+ * reply does (`talk-moves.ts`, by how the learner is doing), so that the partner does not answer everything
+ * with praise and a question.
  */
 @Injectable()
 export class GenerateReplyStep extends TurnStep {
@@ -54,8 +75,13 @@ export class GenerateReplyStep extends TurnStep {
 
   async handle(context: TurnContext, next: () => Promise<void>): Promise<void> {
     try {
-      const request = await this.request(context);
-      const call = await this.relay(request, context);
+      const move = this.move(context);
+      const request = await this.request(context, move);
+      const events = this.llm.streamChat(request, context.signal);
+      const call = await this.relay(
+        move?.noQuestion ? withoutLastQuestion(events) : events,
+        context,
+      );
       if (call) await this.toolRound(request, call, context);
     } catch (error) {
       if (context.signal.aborted) return next();
@@ -65,7 +91,22 @@ export class GenerateReplyStep extends TurnStep {
     await next();
   }
 
-  private async request(context: TurnContext): Promise<LlmRequest> {
+  /**
+   * What this reply does; null for a reply without a note: the learner is silent, asks about a
+   * word or wants to see something, and those replies have rules of their own.
+   */
+  private move(context: TurnContext): TalkMove | null {
+    const { hostTurn, input, history, session } = context;
+    if (hostTurn || WANTS_MEDIA.test(input)) return null;
+    if (isMostlyVietnamese(input)) return VIETNAMESE;
+    if (explainsSomething(input, '')) return null;
+    if (asksAboutSelf(input)) return TOLD;
+    if (isBusy(context) || !this.modes.get(session.mode).variesReplies) return CHAT;
+    const before = history.findLast((turn) => turn.role === 'learner')?.text;
+    return chooseMove(learnerState(session.cefrLevel, input, before), context.turnCount);
+  }
+
+  private async request(context: TurnContext, move: TalkMove | null): Promise<LlmRequest> {
     const { session } = context;
     const videoState = context.videoState ?? NO_VIDEO_STATE;
     const imageState = context.imageState ?? NO_IMAGE_STATE;
@@ -85,13 +126,23 @@ export class GenerateReplyStep extends TurnStep {
       images: { state: imageState, cannotSee: !looked.complete },
       stage: context.stage,
     });
+    const note = move && this.note(context, move);
     return {
       purpose: 'reply',
       systemInstruction,
       history: [...context.history, { role: 'learner', text: learnerLine(context) }],
+      ...(note ? { turnNote: note } : {}),
       tools: this.tools.declarations(),
       ...(looked.pictures.length > 0 ? { pictures: looked.pictures } : {}),
     };
+  }
+
+  /** What is said under the learner's message about this one reply. */
+  private note({ input, history, session }: TurnContext, move: TalkMove): string {
+    if (move === TOLD) return toldNote(this.bundle, history);
+    const entry = move === VIETNAMESE ? dictionaryNote(this.bundle, input) : undefined;
+    const lastReply = history.findLast((turn) => turn.role === 'partner')?.text;
+    return entry ?? turnNote(this.bundle, session.cefrLevel, move.name, lastReply);
   }
 
   /**
@@ -99,11 +150,14 @@ export class GenerateReplyStep extends TurnStep {
    * after a complete reply is held back until it has `MIN_WORDS_AFTER_TOOL` words, and dropped when it
    * never gets there.
    */
-  private async relay(request: LlmRequest, context: TurnContext): Promise<LlmToolCall | undefined> {
+  private async relay(
+    events: AsyncIterable<LlmEvent>,
+    context: TurnContext,
+  ): Promise<LlmToolCall | undefined> {
     let called: LlmToolCall | undefined;
     let held = '';
     let passing = !context.replyText.trim();
-    for await (const event of this.llm.streamChat(request, context.signal)) {
+    for await (const event of events) {
       if (context.signal.aborted) continue;
       if (event.type === 'tool_call') called ??= event.call;
       if (event.type !== 'text') continue;
@@ -138,10 +192,8 @@ export class GenerateReplyStep extends TurnStep {
     if (answered || context.signal.aborted) return;
     // The model sees the result (and the new pictures) and writes its line; a second call in that
     // answer is not run.
-    await this.relay(
-      secondRequest(request, call, withSight(outcome.result, shown), shown),
-      context,
-    );
+    const second = secondRequest(request, call, withSight(outcome.result, shown), shown);
+    await this.relay(this.llm.streamChat(second, context.signal), context);
   }
 
   private runTool(
@@ -172,21 +224,9 @@ export class GenerateReplyStep extends TurnStep {
     }));
     context.images = shown;
     context.emit.images({
-      cards: shown.map(({ id, subject, photo }) => ({
-        id,
-        kind: 'stock' as const,
-        provider: photo.provider,
-        url: photo.url,
-        thumbUrl: photo.thumbUrl,
-        width: photo.width,
-        height: photo.height,
-        alt: photo.alt,
-        photographer: photo.photographer,
-        photographerUrl: photo.photographerUrl,
-        pageUrl: photo.pageUrl,
-        subject,
-        kept: true as const,
-      })),
+      cards: shown.flatMap(
+        ({ id, subject, photo }) => toStockImageCard({ ...photo, id, subject }) ?? [],
+      ),
     });
     for (const { photo } of shown) {
       if (photo.reportUrl) void this.finder.report(photo.reportUrl).catch(() => undefined);
@@ -205,18 +245,17 @@ export class GenerateReplyStep extends TurnStep {
   ): void {
     context.videos = found.map((video) => ({ id: randomUUID(), video }));
     context.emit.videos({
-      cards: context.videos.map(({ id, video }) => ({
-        id,
-        videoId: video.videoId,
-        title: video.title,
-        channel: video.channel,
-        durationSec: video.durationSec,
-        thumbnailUrl: video.thumbnailUrl,
-        hasCaptions: video.hasCaptions,
-        followedUp: false,
-      })),
+      cards: context.videos.map(({ id, video }) =>
+        toVideoCard({ ...video, id, followedUpAt: null }),
+      ),
     });
   }
+}
+
+/** The talk is about something else now: a fixed stage, a picture just shown, an offered video. */
+function isBusy({ stage, imageState, videoState }: TurnContext): boolean {
+  if (stage && !STAGES_WITH_MOVES.includes(stage.stage)) return true;
+  return Boolean(imageState?.shownRecently || imageState?.upload || videoState?.pendingOffer);
 }
 
 /**
@@ -252,6 +291,7 @@ function secondRequest(
   const next: LlmRequest = { ...request, toolResult: { call, result } };
   if (shown) next.pictures = shown.pictures;
   if (!next.pictures?.length) delete next.pictures;
+  delete next.turnNote; // the line about a result is short
   return next;
 }
 

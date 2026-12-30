@@ -1,4 +1,5 @@
 export * from './account.js';
+export * from './ai-activity.js';
 export * from './auth.js';
 export * from './common.js';
 export * from './conversation.js';

@@ -9,7 +9,7 @@ import type {
 } from '@google/genai';
 import { Logger } from '@nestjs/common';
 
-import { LlmError, LlmProvider } from './llm-provider';
+import { LlmError, LlmProvider, turnsWithNote } from './llm-provider';
 import type {
   ChatTurn,
   LlmEvent,
@@ -123,7 +123,7 @@ export class GeminiProvider extends LlmProvider {
     const turns: ChatTurn[] =
       request.purpose === 'opener'
         ? [{ role: 'learner', text: request.instruction ?? 'Start the conversation.' }]
-        : request.history;
+        : turnsWithNote(request);
     const contents = toContents(turns);
     if (request.toolResult) contents.push(...toolRound(request.toolResult));
     if (request.pictures?.length) addPictures(contents, request.pictures);

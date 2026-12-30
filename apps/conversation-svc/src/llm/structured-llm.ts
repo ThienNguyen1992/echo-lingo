@@ -13,7 +13,12 @@ export interface StructuredRequest {
    * `report_analysis`: write the post-session feedback summary, corrections and vocabulary (feature 010);
    * `report_practice`: write the listening and speak-again exercises and judge topic goals (feature 010);
    * `memory_facts`: find lasting facts about the learner in what they said (feature 016);
-   * `reply_hint`: help a learner who does not know how to answer.
+   * `reply_hint`: help a learner who does not know how to answer;
+   * `explanation_check`: read again a reply that explains a word;
+   * `word_meaning`: say what a word the learner tapped means in its sentence;
+   * `correction_rewrite`: write a learner message again without its mistakes;
+   * `correction_check`: say whether a corrected sentence is really better than the learner's;
+   * `answer_rewrite`, `answer_check`, `answer_stays`: the same for what only the question before shows.
    */
   purpose:
     | 'topic_draft'
@@ -22,7 +27,15 @@ export interface StructuredRequest {
     | 'report_analysis'
     | 'report_practice'
     | 'memory_facts'
-    | 'reply_hint';
+    | 'reply_hint'
+    | 'explanation_check'
+    | 'word_meaning'
+    | 'correction_rewrite'
+    | 'correction_check'
+    | 'correction_note'
+    | 'answer_rewrite'
+    | 'answer_check'
+    | 'answer_stays';
   /** The rules for the model, built from a prompt file. */
   systemInstruction: string;
   /** The data to work on (the learner's text is quoted inside it, never used as instructions). */
@@ -31,6 +44,8 @@ export interface StructuredRequest {
   jsonSchema: Record<string, unknown>;
   /** Time for all attempts together when nobody is waiting on screen; unset = the usual limit. */
   budgetMs?: number;
+  /** Called when a small local model gave the answer, so the caller can trust it less. */
+  onLocalAnswer?: () => void;
 }
 
 /**

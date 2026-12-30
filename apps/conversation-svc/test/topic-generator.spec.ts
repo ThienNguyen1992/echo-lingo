@@ -1,15 +1,12 @@
 import { TargetWords, TOPIC_REFUSALS } from '@echo-lingo/contracts';
 
+import { hasVietnameseLetters } from '../src/common/vietnamese';
 import { FakeStructuredLlm, FAKE_STRUCTURED_TRIGGERS } from '../src/llm/fake-structured.llm';
 import { LlmError } from '../src/llm/llm-provider';
 import type { StructuredLlm } from '../src/llm/structured-llm';
 import { TimedStructuredLlm } from '../src/llm/timed-structured.llm';
 import { PromptBundle } from '../src/prompts/prompt-bundle';
-import {
-  ensureReviewWords,
-  hasVietnameseLetters,
-  TopicGenerator,
-} from '../src/topics/topic-generator';
+import { ensureReviewWords, TopicGenerator } from '../src/topics/topic-generator';
 import type { WeaknessTopicInput } from '../src/topics/topic-generator';
 
 // T047 (feature 005, US3): TopicGenerator.generate and .review over StructuredLlm.

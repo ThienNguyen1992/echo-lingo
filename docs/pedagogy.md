@@ -39,7 +39,10 @@ nhóm so sánh. CI là khoảng tin cậy 95 %; khoảng chứa số 0 nghĩa l�
 
 ## 1. Nói chuyện tự do bằng giọng nói
 
-Người học nói tiếng Anh với bạn AI về chuyện hằng ngày. AI đáp ngắn, hỏi lại và theo ý người học.
+Người học nói tiếng Anh với bạn AI về chuyện hằng ngày. AI chọn kiểu trả lời theo người học:
+bí thì hỏi câu dễ có hai lựa chọn, hỏi thì trả lời, đang kể say sưa thì hỏi thêm về chuyện đó, có chuyện buồn thì an ủi.
+Còn lại AI đổi kiểu theo lượt: kể một câu chuyện (5–6 câu ở A1, 10–15 câu từ B1), nêu ý kiến, đáp ngắn, hoặc đặt câu hỏi
+"nếu như".
 
 | Câu hỏi        | Trả lời |
 | -------------- | ------- |
@@ -50,7 +53,8 @@ Người học nói tiếng Anh với bạn AI về chuyện hằng ngày. AI đ
 | 5. Kiểm chứng  | Cho người học nói 2 phút trước và sau 4 tuần. Hai người chấm không biết bài nào trước, bài nào sau. So thêm số từ và số lượt nói mỗi buổi. |
 
 **Ảnh hưởng tới thiết kế:** Free Talk không đứng một mình. App có chế độ chủ đề có mục tiêu, và Free Talk có gợi lại từ
-đang ôn.
+đang ôn. Nhiều nhất khoảng một trên bốn câu trả lời là chuyện dài, trừ khi người học xin nghe kể, để người học vẫn nói nhiều. Tỉ lệ này là lựa chọn của
+nhóm, chưa có nghiên cứu nào ở đây đo.
 
 ## 2. Chủ đề có mục tiêu và thảo luận ảnh
 
@@ -161,9 +165,9 @@ nghe giọng chậm lúc mới bắt đầu.
 | -------------- | ------- |
 | 1. Nguyên lý   | CEFR: mô tả người học _làm được gì_ ở mỗi trình độ, để chọn nội dung vừa sức. |
 | 2. Nghiên cứu  | CEFR Companion Volume của Hội đồng châu Âu [12]. Đây là khung tham chiếu, **không phải** thí nghiệm chứng minh hiệu quả. |
-| 3. Áp dụng     | **Một phần.** Tên trình độ theo CEFR, nhưng các con số cụ thể trong prompt (ví dụ A1 nói câu 5–8 từ) là lựa chọn của nhóm, không lấy từ CEFR. Trình độ do người học tự chọn, chưa có bài kiểm tra đầu vào. |
+| 3. Áp dụng     | **Một phần.** Tên trình độ theo CEFR, nhưng các con số cụ thể trong prompt (ví dụ A1 nói câu 5–8 từ) là lựa chọn của nhóm, không lấy từ CEFR. Trình độ do người học tự chọn, chưa có bài kiểm tra đầu vào. Danh sách từ CEFR-J [16] được dùng để đo từ quá khó trong lời AI. |
 | 4. Hạn chế     | Bibauw [1] thấy tác dụng rõ ở A1 (d = 0,68) và A2 (d = 0,70), chưa rõ ở B1 (d = 0,36) và B2 (d = −0,33). Sự khác nhau giữa các trình độ chưa có ý nghĩa thống kê, và [2] cũng không thấy trình độ làm thay đổi kết quả. Việc phát giọng chậm cho A1 và A2 **chưa tìm được** nghiên cứu phù hợp. |
-| 5. Kiểm chứng  | Người dạy tiếng Anh chấm xem lời AI có đúng trình độ không, không cho biết trước trình độ. Đếm số lần người học bấm gợi ý hoặc nói không hiểu. |
+| 5. Kiểm chứng  | Người dạy tiếng Anh chấm xem lời AI có đúng trình độ không, không cho biết trước trình độ. Đếm số lần người học bấm gợi ý hoặc nói không hiểu. Đã đo bằng máy với người học giả lập: qwen2.5 ở A1 còn 7,7 % từ trên trình độ, ở A2 còn 5,1 % ([metrics.md](metrics.md#keeping-the-learners-level)). |
 
 ## 10. Báo cáo và luyện điểm yếu
 
@@ -225,6 +229,7 @@ có hiệu quả. Chính các nghiên cứu ở trên cũng bị phê bình vì 
 | [13] | Open Spaced Repetition. _SRS benchmark_ (tài liệu kỹ thuật, không phải bài báo bình duyệt). <https://github.com/open-spaced-repetition/srs-benchmark> | Trang giới thiệu |
 | [14] | Reynolds, B. L., Cui, Y., Kao, C.-W., & Thomas, N. (2022). Vocabulary acquisition through viewing captioned and subtitled video: A scoping review and meta-analysis. _Systems, 10_(5), 133. <https://doi.org/10.3390/systems10050133> | Một phần toàn văn |
 | [15] | Castro-Alonso, J. C., Wong, R. M., Adesope, O. O., & Paas, F. (2021). Effectiveness of multimedia pedagogical agents predicted by diverse theories: A meta-analysis. _Educational Psychology Review, 33_(3), 989–1015. <https://doi.org/10.1007/s10648-020-09587-1> | Tóm tắt |
+| [16] | Tono, Y. _The CEFR-J Wordlist Version 1.5_. Tokyo University of Foreign Studies. Bản dùng: <https://github.com/openlanguageprofiles/olp-en-cefrj> (danh sách từ, không phải nghiên cứu về hiệu quả) | Toàn bộ danh sách từ |
 
 **Về con số của Bibauw [1]:** đề bài ghi d = 0,59. Bản PDF ghi d = 0,58 ở tóm tắt, phần kết quả và phần bàn luận, trang tạp
 chí cũng ghi 0,58. Con số 0,59 xuất hiện ở tóm tắt trên kho lưu trữ của trường UCLouvain. Tài liệu này dùng 0,58.

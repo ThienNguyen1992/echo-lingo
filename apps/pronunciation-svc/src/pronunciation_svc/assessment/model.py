@@ -91,6 +91,12 @@ class AssessmentResult(BaseModel):
         return self
 
 
+class AsSaidResult(BaseModel):
+    """The heard text as the learner said it: endings that were not said are taken off."""
+
+    text: str
+
+
 class CustomAssessmentResult(AssessmentResult):
     """A scoring of the learner's own sentence (Say it again): it also says whether the words
     heard are the sentence asked for, so a score is only shown for the right sentence."""

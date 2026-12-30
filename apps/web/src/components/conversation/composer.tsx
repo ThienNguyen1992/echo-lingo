@@ -59,7 +59,7 @@ export function Composer({
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Viết bằng tiếng Anh… (Enter để gửi, Shift+Enter để xuống dòng)"
+          placeholder="Viết bằng tiếng Anh, bí từ thì hỏi tiếng Việt… (Enter để gửi, Shift+Enter để xuống dòng)"
           aria-invalid={tooLong}
           aria-describedby="composer-hint"
           className="min-h-[3rem] min-w-0 grow basis-64 resize-none rounded-lg border bg-card px-3 py-2 text-sm"

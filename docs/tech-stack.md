@@ -35,7 +35,7 @@ Có 59 endpoint nội bộ. Trình duyệt chỉ gọi qua `api-gateway`.
 | `conversation-svc` | NestJS, Prisma, PostgreSQL | 28 | 47% | Hội thoại, chủ đề, sửa lỗi, báo cáo, điểm yếu |
 | `user-svc` | NestJS, Prisma, PostgreSQL | 16 | 27% | Tài khoản, đăng nhập, tiến độ, ôn từ |
 | `media-svc` | NestJS, Redis | 6 | 10% | Tìm video và ảnh |
-| `pronunciation-svc` | FastAPI, PyTorch | 5 | 8% | Chấm phát âm |
+| `pronunciation-svc` | FastAPI, PyTorch | 6 | 8% | Chấm phát âm |
 | `speech-svc` | FastAPI | 3 | 5% | Nghe (STT) và đọc (TTS) |
 | `api-gateway` | NestJS, Redis | 1 | 2% | Chuyển tiếp request, kiểm tra JWT, giới hạn tần suất |
 
@@ -72,13 +72,17 @@ Phần gọi thẳng Gemini chỉ khoảng 340 dòng trong 2 file. Đổi sang m
 
 Có thể thay Gemini bằng Ollama (model chạy tại máy) hoặc một AI giả dùng cho test, chỉ bằng cách đổi `LLM_PROVIDER`.
 
+Khi dùng Gemini, đặt thêm `LLM_FALLBACK_MODEL` (tên một model Ollama đã tải) thì lúc Gemini hết lượt miễn phí hoặc bị lỗi,
+Ollama trả lời thay ngay trong lượt đó. Câu bị Gemini từ chối vì an toàn thì không chuyển sang Ollama.
+
 ### 2. Ba model giọng nói tự chạy
 
 | Model | Việc |
 | --- | --- |
-| faster-whisper (`base.en`) | Đổi giọng nói thành chữ |
+| faster-whisper (`base.en`, thêm `small`) | Đổi giọng nói thành chữ. `small` nghe lại khi người học nói tiếng Việt |
 | Kokoro-82M | Đọc câu trả lời, 4 giọng Mỹ và Anh |
 | OpenPronounce (PyTorch) | Chấm phát âm đến từng âm |
+| GECToR 2024 (RoBERTa large, PyTorch) | Ý kiến thứ hai khi model trên máy sửa ngữ pháp |
 
 Cả ba chạy bằng CPU. Âm thanh không gửi ra dịch vụ ngoài. OpenPronounce nặng khoảng 2,4 GB và dùng giấy phép **AGPL-3.0**, nên cần xem lại giấy phép nếu muốn đóng mã nguồn.
 
