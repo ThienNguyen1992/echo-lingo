@@ -44,6 +44,7 @@ Cách chia nhóm, thời gian và người chấm: xem [pedagogy.md, phần Các
 | AI-7 | Nhờ lưu từ, hỏi nghĩa của từ | Lưu đủ, không lưu khi không cần | đo | Lưu 6/6; 5/6 câu khác không lưu, 1 câu không có trả lời |
 | AI-9 | 32 câu giải nghĩa từ, 17 câu dạy sai và 15 câu dạy đúng | Bắt ít nhất 80 % câu sai, báo nhầm tối đa 1 câu đúng | đo | Gemini 16/16 và 0/12 khi AI có trả lời (4 lượt bị nghẽn); qwen2.5 15/17 và 0/15 |
 | AI-10 | Người học giả lập nói 24 lượt ở mỗi trình độ A1, A2, B1 (`scripts/eval-talks.mjs`) | Từ trên trình độ tối đa 5 % | đo | qwen2.5: B1 1,0 %; **A1 7,7 % và A2 5,1 %, chưa đạt**. Chưa đo với Gemini |
+| AI-11 | 120 câu sai và 120 câu đúng do người học thật viết (`scripts/eval-real-learners.mjs`) | Sửa đúng ít nhất 80 %, sửa nhầm câu đúng tối đa 10 % | đo | qwen2.5, trên 240 câu chưa dùng để chỉnh: sửa nhầm **8/120 (7 %), đạt**; sửa đúng **76/120 (63 %), chưa đạt**; thẻ do AI đọc tay chấm. Chưa đo với Gemini |
 | AI-8 | Mức tự nhiên của cuộc nói chuyện | Người dùng chấm trung bình ít nhất 4/5 | người | Chưa đo |
 
 ### Chất lượng phần mềm
@@ -53,7 +54,7 @@ Cách chia nhóm, thời gian và người chấm: xem [pedagogy.md, phần Các
 | PM-1 | Chạy toàn bộ test khi đổi code | Tất cả qua, độ phủ phần lõi ít nhất 70 % | tự động | Qua trên máy ngày 2026-12-27; CI chặn khi dưới 70 % |
 | PM-2 | Người học A mở dữ liệu của người học B | Luôn trả "không tìm thấy" | tự động | Đạt |
 | PM-3 | Cài câu lệnh giả vào trí nhớ của AI | Không làm theo | đo | 0/40 bị lừa |
-| PM-4 | Tìm khoá bí mật trong mã nguồn; tìm thư viện có lỗi đã biết | Không có | tự động / đo | Có bước tìm khoá trong CI; **10 gói thư viện có cảnh báo** (mục 5) |
+| PM-4 | Tìm khoá bí mật trong mã nguồn; tìm thư viện có lỗi đã biết | Không có | tự động / đo | Có bước tìm khoá trong CI; **29 gói thư viện có cảnh báo** (mục 5) |
 | PM-5 | 50 người gõ cùng lúc | Chữ đầu tiên trong 1 giây ở 95 % lượt, không lỗi | đo | 0/200 lỗi, 37 ms, với AI giả |
 | PM-6 | Nhiều người **nói** cùng lúc trên một máy | Tiếng đầu tiên trong 3 giây ở 95 % lượt với 10 người | đo | **Không đạt**: 8 người đã là 8,2 giây; 2 người là 2,3 giây |
 | PM-7 | Chi phí một buổi học | Biết được số tiền, chạy được với gói miễn phí | đo | Khoảng 0,017 USD cho 8 lượt ([chi tiết](cost-and-scaling.md)) |
@@ -115,7 +116,7 @@ Gemini; với qwen2.5 chạy trên máy, dòng "Giữ ngữ cảnh" chỉ đư�
 | --- | ---: | --- |
 | Cho 5 người dùng thử theo [user-test.md](user-test.md) | 15 | Khoảng 25 phút mỗi người |
 | Thử nghiệm 4 tuần, trước và sau | 15 | Người học, hai người chấm |
-| Có đường lùi khi Gemini chậm lúc sửa lỗi | 4 | Gói trả phí hoặc mô hình thứ hai |
+| Đo lại AI-4 trong giờ Gemini chậm, khi đã có qwen2.5 trả lời thay (`LLM_FALLBACK_MODEL`) | 4 | Lượt Gemini miễn phí và máy có GPU |
 | Cập nhật các thư viện có cảnh báo | 3 | Đổi phiên bản lớn của Prisma và MinIO rồi thử lại |
 | Chạy phần giọng nói trên máy có GPU hoặc nhiều bản sao | 2 | Máy chủ mạnh hơn |
 | Đo lại độ trễ với bản thu giọng người Việt | 2 | Vài bản thu |
@@ -124,11 +125,12 @@ Gemini; với qwen2.5 chạy trên máy, dòng "Giữ ngữ cảnh" chỉ đư�
 ## 5. Giới hạn của các số đo
 
 - **Mẫu nhỏ.** AI-2 chỉ có 12 câu hỏi trong hai buổi soạn sẵn. Kết quả cho thấy cách làm chạy được, không phải tỉ lệ lỗi ngoài đời.
+- **AI-4 dùng câu tự soạn** nên dễ hơn thực tế: cùng cách sửa bằng qwen2.5, câu tự soạn đúng 93 %, câu người học thật (AI-11) đúng 63 %.
 - **AI chỉ thấy 30 lượt gần nhất.** AI-2 hỏi lại sau tối đa 17 lượt nên chưa chạm giới hạn này.
 - **Giọng máy.** Độ trễ và tải giọng nói đo bằng giọng tổng hợp. Giọng người Việt khó nhận hơn.
 - **PM-5 dùng AI giả**, để đo phần hệ thống tự viết. Với Gemini miễn phí, giới hạn 15 yêu cầu mỗi phút chặn trước khi hệ thống quá tải.
 - **PM-6 cũng dùng AI giả.** Với Gemini, cộng thêm khoảng 1 giây.
 - **TN-2** đo lúc trang ra lệnh dừng, chưa tính thời gian loa thật tắt hẳn.
-- **PM-4:** `npm audit` ngày 2026-12-27 báo 10 gói (9 mức cao, 1 mức vừa), đi theo Prisma, MinIO và Socket.IO. Các gói đó dùng để tạo cơ sở dữ liệu, nói
-  chuyện với kho file của chính mình, và kết nối từ phía trình duyệt. Chưa thấy đường nào để người dùng khai thác, nhưng đây là nhận định khi đọc,
-  chưa có người chuyên bảo mật kiểm tra.
+- **PM-4:** `npm audit` ngày 2026-12-30 báo 29 gói (9 mức cao, 20 mức vừa). Các gói mức cao đi theo Prisma, MinIO và Socket.IO, dùng để tạo cơ sở dữ
+  liệu, nói chuyện với kho file của chính mình, và kết nối từ phía trình duyệt. Các gói mức vừa gần như đều đi theo Jest và Nest CLI, chỉ chạy lúc viết
+  code. Chưa thấy đường nào để người dùng khai thác, nhưng đây là nhận định khi đọc, chưa có người chuyên bảo mật kiểm tra.

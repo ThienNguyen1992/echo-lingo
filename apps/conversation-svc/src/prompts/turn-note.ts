@@ -1,5 +1,7 @@
 import type { CefrLevel } from '@echo-lingo/contracts';
 
+import { countWords } from '../reports/fluency-metrics';
+
 import type { PromptBundle } from './prompt-bundle';
 import { promptSections } from './prompt-sections';
 
@@ -13,8 +15,9 @@ function isTooSimple(level: CefrLevel, reply: string): boolean {
   const sentences = reply
     .split(/(?<=[.!?…]["”)]?)\s+/)
     .filter((sentence) => /\p{L}/u.test(sentence));
-  const words = reply.match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu)?.length ?? 0;
-  return sentences.length > 0 && words / sentences.length < (MIN_SENTENCE_WORDS[level] ?? 0);
+  return (
+    sentences.length > 0 && countWords(reply) / sentences.length < (MIN_SENTENCE_WORDS[level] ?? 0)
+  );
 }
 
 /**

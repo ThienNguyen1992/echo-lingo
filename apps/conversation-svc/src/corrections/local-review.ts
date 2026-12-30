@@ -30,10 +30,10 @@ const choiceOf = (notes: string[]) =>
 
 /**
  * A small local model is weak at finding, sorting and explaining mistakes in one answer: it misses some,
- * "corrects" right sentences and gives false reasons (docs/metrics.md). So its list is only a hint, and small
- * steps do the work: write the message again without mistakes, let code find the changed places, ask of each
- * place whether it was wrong, and choose the reason from notes written by a person. A step that fails means
- * fewer cards or a shorter reason, never a wrong one.
+ * "corrects" right sentences and gives false reasons (docs/metrics.md). So its list only lends its more
+ * natural wording, and small steps do the work: write the message again without mistakes, let code find the
+ * changed places, ask of each place whether it was wrong, and choose the reason from notes written by a
+ * person. A step that fails means fewer cards or a shorter reason, never a wrong one.
  */
 export class LocalReview {
   private readonly logger = new Logger(LocalReview.name);
@@ -59,14 +59,10 @@ export class LocalReview {
       Rewrite,
       limit,
     );
-    // The rewritten message is right more often than the list, so it comes first and wins below.
-    const edits = [rewritten?.corrected ?? message, ...listed.map((item) => item.corrected)]
-      .flatMap((sentence) => sentenceEdits(message, sentence))
-      .filter((edit, index, all) => all.findIndex((other) => same(other, edit)) === index);
+    // Never from the list alone: it "corrects" right words, and the check below often agrees with it.
+    const edits = sentenceEdits(message, rewritten?.corrected ?? message);
     const checked = await Promise.all(edits.map((edit) => this.isMistake(edit, limit)));
-    const mistakes = edits
-      .filter((_, index) => checked[index])
-      .filter((edit, index, all) => !all.slice(0, index).some((other) => overlap(other, edit)));
+    const mistakes = edits.filter((_, index) => checked[index]);
     const cards = await Promise.all(
       mistakes.map(async (edit) => {
         const natural = listed.find((item) => same(item, edit))?.natural ?? edit.corrected;
@@ -133,6 +129,3 @@ export class LocalReview {
 
 const same = (one: { corrected: string }, other: { corrected: string }) =>
   normaliseText(one.corrected) === normaliseText(other.corrected);
-
-const overlap = (one: SentenceEdit, other: SentenceEdit) =>
-  one.from < other.to && other.from < one.to;

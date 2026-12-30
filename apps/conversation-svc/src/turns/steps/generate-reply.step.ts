@@ -17,6 +17,7 @@ import { ConversationModeRegistry } from '../../modes/mode.registry';
 import { PromptBuilder } from '../../prompts/prompt-builder';
 import { PromptBundle } from '../../prompts/prompt-bundle';
 import { turnNote } from '../../prompts/turn-note';
+import { toStockImageCard, toVideoCard } from '../../sessions/session-view';
 import type { ShownPicture } from '../../tools/conversation-tool';
 import { ConversationToolRegistry } from '../../tools/tool-registry';
 import { NO_VIDEO_STATE } from '../../videos/video-state';
@@ -212,21 +213,9 @@ export class GenerateReplyStep extends TurnStep {
     }));
     context.images = shown;
     context.emit.images({
-      cards: shown.map(({ id, subject, photo }) => ({
-        id,
-        kind: 'stock' as const,
-        provider: photo.provider,
-        url: photo.url,
-        thumbUrl: photo.thumbUrl,
-        width: photo.width,
-        height: photo.height,
-        alt: photo.alt,
-        photographer: photo.photographer,
-        photographerUrl: photo.photographerUrl,
-        pageUrl: photo.pageUrl,
-        subject,
-        kept: true as const,
-      })),
+      cards: shown.flatMap(
+        ({ id, subject, photo }) => toStockImageCard({ ...photo, id, subject }) ?? [],
+      ),
     });
     for (const { photo } of shown) {
       if (photo.reportUrl) void this.finder.report(photo.reportUrl).catch(() => undefined);
@@ -245,16 +234,9 @@ export class GenerateReplyStep extends TurnStep {
   ): void {
     context.videos = found.map((video) => ({ id: randomUUID(), video }));
     context.emit.videos({
-      cards: context.videos.map(({ id, video }) => ({
-        id,
-        videoId: video.videoId,
-        title: video.title,
-        channel: video.channel,
-        durationSec: video.durationSec,
-        thumbnailUrl: video.thumbnailUrl,
-        hasCaptions: video.hasCaptions,
-        followedUp: false,
-      })),
+      cards: context.videos.map(({ id, video }) =>
+        toVideoCard({ ...video, id, followedUpAt: null }),
+      ),
     });
   }
 }

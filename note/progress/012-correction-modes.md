@@ -275,3 +275,16 @@ Nhánh `final`. Số đo và cách đo: `docs/metrics.md`; lý do: `docs/adr/001
 | T.3 | Nói đúng | nói "He stopped at a cafe on the way home yesterday." | không có thẻ |
 
 **Chưa kiểm:** giọng người Việt thật, phòng ồn; động từ bất quy tắc ("drank") và chỗ nối âm ("liked to") còn bị sót.
+
+### Đo trên câu của người học thật (2026-12-30)
+
+`scripts/eval-real-learners.mjs`, 240 câu của bộ W&I+LOCNESS, `qwen2.5-echo`: 83/120 câu sai có thẻ đúng (69 %), 17/120 câu đúng bị sửa sai hoặc sửa
+thừa (14 %). **Chưa đạt SC-001** (80 % và 10 %) trên câu thật. Bảng và cách chấm: `docs/metrics.md`. Bộ câu có giấy phép riêng, không đưa vào repo.
+
+Sau đó đổi quy tắc: chỉ hiện thẻ khi bước viết lại câu cũng sửa chỗ đó, bỏ lỗi chỉ có trong danh sách của model. Đo trên 240 câu **chưa dùng để
+chỉnh**: sửa nhầm câu đúng giảm từ 15 % xuống 7 % (đạt mức 10 %); câu sai có thẻ đúng giảm từ 69 % xuống 63 % (**chưa đạt** 80 %).
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.4 | Quy tắc hiện thẻ | `cd apps/conversation-svc; npx jest test/mistake-analyser.spec.ts` | 31 test pass |
+| T.5 | Script đo | `node --test scripts/eval-real-learners.test.mjs` | 4 test pass |

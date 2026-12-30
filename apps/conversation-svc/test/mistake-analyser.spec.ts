@@ -267,18 +267,20 @@ describe('the review of a local model', () => {
     throw new LlmError('unavailable', message);
   };
 
-  it('keeps a listed correction only when it is right and the learner’s sentence is wrong', async () => {
-    const llm = answering({ list: [listed] });
+  const rewrite = () => ({ corrected: fixed });
+
+  it('keeps a correction only when it is right and the learner’s sentence is wrong', async () => {
+    const llm = answering({ rewrite });
     await expect(analyse(llm)).resolves.toHaveLength(1);
     expect(asked(llm, 'correction_check')).toEqual([`A: "${fixed}"\nB: "${message}"`]);
     for (const correct of ['only_B', 'both', 'neither']) {
       const verdict = () => ({ difference: 'd', correct });
-      await expect(analyse(answering({ list: [listed], verdict }))).resolves.toEqual([]);
+      await expect(analyse(answering({ rewrite, verdict }))).resolves.toEqual([]);
     }
   });
 
-  it('adds a mistake that only the rewritten message shows, with the reason of a written note', async () => {
-    const llm = answering({ rewrite: () => ({ corrected: fixed }) });
+  it('gives the reason of a written note', async () => {
+    const llm = answering({ rewrite });
     await expect(analyse(llm)).resolves.toEqual([
       {
         wrong: "don't",
@@ -293,8 +295,8 @@ describe('the review of a local model', () => {
     ]);
   });
 
-  it('asks once about what both found, and never shows the reason the model wrote', async () => {
-    const llm = answering({ list: [listed], rewrite: () => ({ corrected: fixed }) });
+  it('takes the natural wording of the list, and never the reason the model wrote', async () => {
+    const llm = answering({ list: [listed], rewrite });
     const [card, ...others] = await analyse(llm);
     expect(others).toEqual([]);
     expect(card?.natural).toBe(listed.natural);
@@ -302,26 +304,23 @@ describe('the review of a local model', () => {
     expect(asked(llm, 'correction_check')).toHaveLength(1);
   });
 
-  it('trusts the rewritten message where both changed the same words, and keeps the other cards', async () => {
+  it('shows only what the rewritten message changed too, not what is only in the list', async () => {
     const said = "She don't like black coffee and she have two cats.";
     const list = [
       { ...listed, corrected: said.replace("don't", "didn't") },
       { ...listed, wrong: 'have', corrected: said.replace('have', 'has') },
     ];
-    const rewrite = () => ({ corrected: said.replace("don't", "doesn't") });
-    const found = await analyse(answering({ list, rewrite }), said);
-    expect(found.map((mistake) => mistake.corrected)).toEqual([
-      said.replace("don't", "doesn't"),
-      said.replace('have', 'has'),
-    ]);
+    const rewritten = said.replace("don't", "doesn't");
+    const llm = answering({ list, rewrite: () => ({ corrected: rewritten }) });
+    expect((await analyse(llm, said)).map((mistake) => mistake.corrected)).toEqual([rewritten]);
+    expect(asked(llm, 'correction_check')).toHaveLength(1);
   });
 
-  it('loses only the part that failed, and never logs the message', async () => {
-    const list = [listed];
-    await expect(analyse(answering({ list, rewrite: fails }))).resolves.toHaveLength(1);
-    await expect(analyse(answering({ list, verdict: fails }))).resolves.toEqual([]);
+  it('shows no card without a rewrite or a check, a shorter one without a reason, and never logs the message', async () => {
+    await expect(analyse(answering({ list: [listed], rewrite: fails }))).resolves.toEqual([]);
+    await expect(analyse(answering({ rewrite, verdict: fails }))).resolves.toEqual([]);
     for (const note of [fails, () => ({ note: 'no such note' })]) {
-      const [card] = await analyse(answering({ list, note }));
+      const [card] = await analyse(answering({ rewrite, note }));
       expect(card?.explanationVi).toBe(`Dùng “doesn't” thay cho “don't”.`);
     }
     expect(logged.join('\n')).not.toContain('coffee');

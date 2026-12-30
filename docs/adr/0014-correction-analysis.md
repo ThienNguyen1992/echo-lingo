@@ -128,6 +128,14 @@ fault of the threshold: a mistake of one word is a small difference, so repeatin
   not wait for them, `done` and the cards do.
 - Gemini still answers in one call.
 
+### Update 2026-12-30: only the rewritten message proposes a card
+
+- On sentences of real learners (`docs/metrics.md`) the list of the local model was the main source of wrong cards, and the check often agreed with
+  them. Now a card needs the rewritten message; the list only lends its more natural wording.
+- On 240 new sentences right sentences "corrected" fell from 15 % to 7 %, and wrong sentences with a right card fell from 69 % to 63 %. A wrong
+  correction is worse for a learner than a missed one, so the loss is accepted.
+- Voting between more rewrites was tried again on these harder sentences: two more calls for no gain, so it is still not used.
+
 ## Consequences (Hệ quả)
 
 - **Easier**: a new mode is one policy class and one registry line; tests and CI run on the fake analysis, with

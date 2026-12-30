@@ -436,3 +436,5 @@ Nhánh `final`. Số đo và cách đo: `docs/metrics.md`.
 | T.3 | Theo dõi AI | mở `http://localhost:3000/status` sau vài lượt nói | thấy số lần gọi và thời gian |
 
 **Chưa kiểm:** người học thật; phần lớn chỉ đo với `qwen2.5-echo`.
+
+**Dọn code (2026-12-30):** `conversation-view.tsx` tách thêm `message-list.tsx` và `chat-footer.tsx`; thẻ ảnh/video và hàm đếm từ chỉ còn một chỗ.

@@ -55,8 +55,12 @@ function earlierOf({ similarMistake: earlier }: MistakeRecord): Pick<Correction,
   };
 }
 
-/** A saved video card as the page gets it (no description). */
-export function toVideoCard(record: MessageVideoRecord): VideoCard {
+type NotOnCard = 'messageId' | 'position' | 'createdAt';
+
+/** A video card as the page gets it (no description), saved or just found. */
+export function toVideoCard(
+  record: Omit<MessageVideoRecord, NotOnCard | 'description'>,
+): VideoCard {
   return {
     id: record.id,
     videoId: record.videoId,
@@ -70,12 +74,21 @@ export function toVideoCard(record: MessageVideoRecord): VideoCard {
 }
 
 /**
- * A saved picture as the page gets it: never the use-report address (data-model.md). An upload keeps
- * nothing about the photo, so its card is only the mark that it was there (FR-026, FR-029). A row
- * whose columns the database would not allow is left out rather than shown half.
+ * A saved picture as the page gets it. An upload keeps nothing about the photo, so its card is only the
+ * mark that it was there (FR-026, FR-029).
  */
 export function toImageCard(record: MessageImageRecord): ImageCard | null {
   if (record.kind === 'upload') return { id: record.id, kind: 'upload', kept: false };
+  return toStockImageCard(record);
+}
+
+/**
+ * A stock photo as the page gets it, saved or just found: never the use-report address (data-model.md).
+ * One whose columns the database would not allow is left out rather than shown half.
+ */
+export function toStockImageCard(
+  record: Omit<MessageImageRecord, NotOnCard | 'kind' | 'providerImageId' | 'reportUrl'>,
+): StockImageCard | null {
   const stock = StockImageCard.safeParse({
     id: record.id,
     kind: 'stock',

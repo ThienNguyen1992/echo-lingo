@@ -1,5 +1,7 @@
 import type { CefrLevel } from '@echo-lingo/contracts';
 
+import { countWords } from '../../reports/fluency-metrics';
+
 /** How the learner is doing in this turn, read from what they said now and one turn before. */
 export interface LearnerState {
   /** Nothing was said before this turn. */
@@ -32,8 +34,6 @@ const STUCK_MAX_WORDS = 8;
 const BRIEF_MAX_WORDS = 3;
 /** About twice an ordinary message of the level (our choice, not from the CEFR). */
 const EAGER_WORDS: Record<CefrLevel, number> = { A1: 12, A2: 18, B1: 25, B2: 35, C1: 45, C2: 45 };
-
-const countWords = (text: string) => text.match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu)?.length ?? 0;
 
 const isBrief = (text: string) => countWords(text) <= BRIEF_MAX_WORDS;
 const hasNoWords = (text: string) => STUCK.test(text) && countWords(text) <= STUCK_MAX_WORDS;

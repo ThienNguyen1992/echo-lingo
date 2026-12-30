@@ -942,3 +942,54 @@ Measured on 2026-12-29 with `LLM_PROVIDER=gemini` and `LLM_FALLBACK_MODEL=qwen2.
 | Gemini works | 6 of 6 replies from Gemini, first text after 0.8 to 3.1 s |
 
 The local model was already loaded. After a pause it must load first, which was not measured here.
+
+## Corrections on sentences of real learners
+
+Measured on 2026-12-30 with `qwen2.5-echo` through the real `MistakeAnalyser` (`scripts/eval-real-learners.mjs`), one run. The sentences come from
+the W&I part of the BEA-2019 shared task: texts that learners wrote, corrected by an annotator. 40 sentences with a mistake and 40 without one for
+each band, spread evenly over its development file, 5 to 25 words long. Spelling, capitals and punctuation were repaired first, as nobody hears them.
+
+| Band (level given to the model) | Wrong sentences with the annotator's correction | Wrong sentences with a right card | Right cards on wrong sentences | Right sentences with a card | … with a needless or wrong card |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A (A2) | 22 of 40 | 32 of 40 | 40 of 47 | 7 of 40 | 4 of 40 |
+| B (B1) | 8 of 40 | 25 of 40 | 28 of 36 | 9 of 40 | 9 of 40 |
+| C (C1) | 20 of 40 | 26 of 40 | 31 of 34 | 5 of 40 | 4 of 40 |
+| Together | 50 of 120 (42 %) | **83 of 120 (69 %)** | 99 of 117 (85 %) | 21 of 120 (18 %) | **17 of 120 (14 %)** |
+
+- The first and the fourth column are counted by the script. The other three were read by hand: one annotator is not the only right answer, and
+  sometimes missed a mistake ("before to understand"). A card counts as right when it repairs something that is really wrong and the result is
+  right; when both versions are good it is needless. An AI assistant did this reading and nobody checked it.
+- The target of SC-001 (80 % corrected, at most 10 % false alarms) is **not reached** here. On the sentences written for this project the same steps
+  gave 96 % and 3 %, so those sets were too easy.
+- A wrong sentence counts as soon as one of its mistakes has a right card, so more single mistakes are missed than the table shows.
+- Three kinds of wrong cards: a word that was fine is swapped ("marshal" → "market"), the learner's style is changed ("everybody … his" →
+  "their"), and a card shows only a piece of the sentence (3 of 140 cards).
+- The limit was 60 s instead of 10 s, and no sentence failed. The median of 4.7 to 5.9 s says little about the app: three bands ran at the same time.
+- Not measured: Gemini, because the sentences must not go to a free service that may keep them, and spoken sentences.
+
+### Only the rewritten message may propose a card
+
+Measured on 2026-12-30. The model's answers for the 240 sentences above were kept once: its list, its rewrite, four more rewrites with some
+chance in them (temperature 0.7), and the check in both orders. Then rules were compared on them. The simplest good one: a card needs the rewritten
+message; what only the list changed is not shown. After that 240 **other** sentences (`SHIFT=0.5`) were collected in the same way, with two extra
+rewrites. Cards were read by hand as above, without a mark that says which rule showed them.
+
+| Rule | Known sentences: right card | … right sentence harmed | … cards that are right | **New** sentences: right card | … right sentence harmed | … cards that are right |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| List and rewrite may both propose (before) | 81 of 120 | 17 of 120 | 103 of 136 | 83 of 120 (69 %) | 18 of 120 (15 %) | 110 of 146 (75 %) |
+| **Only the rewrite may propose (now)** | 68 of 120 | 4 of 120 | 84 of 93 | **76 of 120 (63 %)** | **8 of 120 (7 %)** | **95 of 113 (84 %)** |
+| … or two of the list and two extra rewrites | 71 of 120 | 4 of 120 | 87 of 96 | 76 of 120 | 8 of 120 | 96 of 115 |
+
+- SC-001 on real sentences: the false alarms are now inside the limit (at most 10 %), the corrections are further from it (at least 80 %). A wrong
+  correction teaches something false and a missed one does not, so this side was chosen.
+- The changed code itself, run once on the 240 new sentences (`SHIFT=0.5 node scripts/eval-real-learners.mjs`): 76 of 120 with a right card, 7 of 120
+  right sentences harmed, 94 of 109 cards right, no failed sentence. Alone on the machine the median was 2.7 s a sentence (20 sentences only).
+- Extra rewrites (the last row) cost two more calls and gave nothing on the new sentences, so they are not used.
+- Tried on the known sentences and not used: the check in both orders, a limit on its probability, and two other instructions for the check. None
+  was better than the rule above.
+- Cards that show only a piece of the sentence came from the list alone, so they are gone: none in the 480 sentences.
+- The self-written sets with the new rule: 66 of 71 mistakes with an accepted correction (68 with the old rule in the same run) and 0 of 71 right
+  sentences "corrected".
+
+Data: Yannakoudakis, Andersen, Geranpayeh, Briscoe and Nicholls (2018), "Developing an automated writing placement system for ESL learners",
+_Applied Measurement in Education_ 31:3, 251–267. The licence is for non-commercial research and education, so the sentences are not in this repository.
