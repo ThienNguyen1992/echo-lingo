@@ -720,6 +720,20 @@ fact is corrected later), then 6 questions, the last about something never said.
 | `gemini-3.5-flash-lite` | 11 of 11 | six of them with an earlier wording of the instructions |
 | `qwen2.5-echo` (Ollama) | 10 of 12 | the umbrella was lost "on the school trip" (it was the bus); invented an age instead of saying it was never told |
 
+### Facts the learner told in the same talk
+
+Measured on 2026-12-30 with `qwen2.5-echo` through the real `GenerateReplyStep`: ten talks, six questions of the learner about themselves in each
+("What is my cat's name?"). Under such a question the model now gets a list of all the learner said in this talk. The wording of that note
+was written on the first six talks.
+
+| | Before | With the note |
+| --- | ---: | ---: |
+| Six talks used to write the note | 24 of 36 | 35 of 36 |
+| Four other talks | 19 of 24 | **24 of 24** |
+| Together | 43 of 60 (72 %) | **59 of 60 (98 %)** |
+
+The answers before were counted by a script that let at least one invented answer pass, so 43 is not too low.
+
 ## Many learners at once
 
 Measured on 2026-12-27 with `scripts/measure-load.mjs`, services and load on the same computer (CPU only), the scripted partner instead of a real model.
@@ -797,6 +811,34 @@ were read by the assistant, one try each: a small sample.
 | `qwen2.5-echo` (Ollama) | 6 of 12 | five wrong, such as "nghèo nhà" for "homesick"; one too late (first call, the model was loading) | 1.2 s |
 
 Use Gemini when a learner relies on these meanings. The card says that the meaning comes from an AI and can be wrong.
+
+### With an English–Vietnamese dictionary
+
+Measured on 2026-12-30 with `qwen2.5-echo`, prompt version 29: the entry of the dictionary goes to the model, which picks the meaning that fits the
+sentence. Two sets of 40 words that were not used while the prompt was written, read by the assistant.
+
+| | Before | With the dictionary |
+| --- | ---: | ---: |
+| Right meaning of a tapped word | 61 of 80 (76 %) | **73 of 80 (91 %)** |
+| Median time | 0.8 s | 1.3 s |
+
+The same dictionary goes under a question in Vietnamese about an English word. Of 27 such questions with an entry, 26 replies now give a Vietnamese
+meaning and about 25 are right; before, none of 30 replies gave one. "How do you say … in English" was right in about 38 of 40, without a change.
+
+## The hint button
+
+Measured on 2026-12-30 with `qwen2.5-echo` through the real `ReplyHintService`: 40 moments of ten talks, levels A1 to C1. The prompt was rewritten on 40
+other moments of the same talks, then both versions got these 40. Read by the assistant, one run each.
+
+| | Before | Prompt version 29 |
+| --- | ---: | ---: |
+| The example answers the last message, as the learner | 31 of 40 (78 %) | **36 of 40 (90 %)** |
+| At least three words to use | 13 of 40 | 40 of 40 |
+
+- The model now writes first what the partner asked. Before, it often answered an older question or spoke for the partner.
+- Still wrong: "forward to playing with my friends", an answer about the wrong thing, and two that repeat the partner.
+- Three words are forced by the schema, so some lists are filled with small words ("It", "was", "fun").
+- Whether the words fit the level was not measured.
 
 ## A local model that checks its corrections
 
@@ -991,5 +1033,95 @@ rewrites. Cards were read by hand as above, without a mark that says which rule 
 - The self-written sets with the new rule: 66 of 71 mistakes with an accepted correction (68 with the old rule in the same run) and 0 of 71 right
   sentences "corrected".
 
+### A second model must agree (GECToR)
+
+Measured on 2026-12-30. The rule (`docs/adr/0014-correction-analysis.md`) was chosen on the first 240 sentences; the other 240 were then used once,
+through the real code of the app. Cards were read by the assistant as above.
+
+| 240 sentences not used to choose the rule | Wrong sentences with a right card | Right sentences harmed | Cards that are right |
+| --- | ---: | ---: | ---: |
+| `qwen2.5-echo` alone (before) | 76 of 120 (63 %) | 8 of 120 (7 %) | 96 of 113 (85 %) |
+| **Both models (now)** | **65 of 120 (54 %)** | **1 of 120 (1 %)** | **78 of 81 (96 %)** |
+
+- More mistakes are missed now, on purpose: a wrong correction teaches something false.
+- Joining every right change of every source tried would reach 99 and 92 of 120 on the two sets, with many wrong ones. 80 % corrected with
+  95 % right cards is out of reach for these models.
+- By kind of mistake, on both sets, single mistakes with a right card: subject and verb 10 of 12, plural 15 of 28, verb form 14 of 24, pronoun 7 of 13,
+  article 40 of 89, preposition 25 of 60, tense 13 of 45, word choice 15 of 79.
+- Asking the language model separately about tense gave more wrong cards, about articles one more article of 89, so neither is used.
+- The self-written set: 62 of 71 mistakes corrected (66 before), 0 of 71 right sentences "corrected".
+- GECToR was trained on data of the same shared task, so these numbers may be too good for it.
+- Time: 4.0 to 5.7 s in the median with three runs at once. GECToR alone needs about 0.3 s.
+
+### The larger GECToR of 2024, and doubts
+
+Measured on 2026-12-30 with the same code, only the GECToR files and their two limits differ. The limits were chosen on the 480 sentences above; these
+240 are others (`SHIFT=0.25`; one of them is also among the 480). A place counts when the annotators changed something there.
+
+| 120 wrong and 120 right sentences | GECToR 2020 | **GECToR 2024 (now)** |
+| --- | ---: | ---: |
+| Wrong sentences with a card at a right place | 57 (48 %) | **68 (57 %)** |
+| Wrong sentences with a card or a doubt at a right place | 81 (68 %) | **87 (73 %)** |
+| Right sentences with a card | 1 (1 %) | 3 (3 %) |
+| Right sentences with a card or a doubt | 19 (16 %) | 24 (20 %) |
+| Doubts at a right place | 33 of 64 | 29 of 58 |
+
+- Read by the assistant: 88 of the 95 cards of the new version are right (93 %), and 70 of 120 wrong sentences have a right card (58 %). Of the three cards
+  on right sentences one is wrong, one is right against the annotators and one was not needed.
+- A doubt is right only half of the time. That is why it shows no correction and says that the app is not sure.
+- More is found, and right sentences are touched a little more often. SC-001 (80 % corrected) is still not met.
+- Twelve examples in the rewrite instruction: 56 cards and 81 cards or doubts with GECToR 2020, so no gain, and they are not used.
+- GECToR 2024 may have seen texts of the same shared task in its training, so these numbers may be too good for it.
+- Time of GECToR alone: 0.07 s for a right sentence, 0.25 s for a wrong one, 0.5 s for four sentences. The whole review took 9 to 13 s in the median,
+  with three runs at once and other programs busy on the machine, so this says nothing about the app alone.
+
+### Mistakes that only the question before shows
+
+"I go to the beach." is right alone and wrong after "What did you do last weekend?". Measured on 2026-12-30 with 80 pairs of question and answer written
+for this test, through the code of the app (`node scripts/eval-answers.mjs`).
+
+| | Message alone (before) | **With the question (now)** |
+| --- | ---: | ---: |
+| Wrong answers corrected | 9 of 40 | **31 of 40** |
+| Right answers with a card | 2 of 40 | 4 of 40 |
+| Median time | 2.1 s | 2.4 s |
+
+- The rule was chosen on 40 of the pairs. On the 40 others it corrects 16 of 20 and touches 2 of 20.
+- On 240 right sentences of real learners, with a question written by the model, the new step alone would have touched one. 80 of them were seen only after
+  the other checks were chosen, but the limit to the same verb was made after reading the errors of the first 160.
+- The pairs are short and clear, so expect less from real talks. Most of the wrong ones are a present verb after a question about the past.
+
+### The other lines of a card
+
+`qwen2.5-echo`, 2026-12-30, read by the assistant.
+
+| | Before | Now |
+| --- | ---: | ---: |
+| Right reason for a spelling mistake (42 sentences, 41 and 40 cards) | 22 of 40 (55 %) | 38 of 41 (93 %) |
+| The "more natural" sentence is right (71 wrong sentences, 65 cards) | 53 of 65 (82 %) | 62 of 65 (95 %) |
+
+- Spelling is seen by code: a word that is not in the dictionary. It knows 250 of 269 one-word spelling mistakes of the learners' texts, and
+  doubts 76 of 4,488 right words.
+- The natural sentence is often just the correction: 41 of 65 cards. The rule was made after reading the same 65 cards, so expect a little less.
+- Weak points are counted by code from the kind of each card, and that code has its own tests. In the 65 cards of the first run the kind fitted in 63; 7 were
+  "other" ("enjoy to watch"), which the weak points leave out.
+
 Data: Yannakoudakis, Andersen, Geranpayeh, Briscoe and Nicholls (2018), "Developing an automated writing placement system for ESL learners",
 _Applied Measurement in Education_ 31:3, 251–267. The licence is for non-commercial research and education, so the sentences are not in this repository.
+
+## Reading aloud on Windows
+
+Kokoro on the CPU (i5-14400F), 2026-12-30, sentences of about 40 letters, `POST /tts` of the running app.
+
+| | Before | Now |
+| --- | ---: | ---: |
+| One sentence | 5.1–6.5 s | 0.7 s |
+| Three sentences at once | 6.0 s, then two time out (10 s) | 0.8, 1.5 and 2.1 s |
+| One grammar reading by GECToR | 0.7–0.9 s | 0.4–0.5 s |
+
+- Windows gives a program without a window the slow cores of a processor that has two kinds. Held on the fast cores by hand the same sentence took 0.7–0.9 s, on
+  the slow ones 7.1 s; a higher priority changed nothing. `run_at_full_speed()` in `py-common` asks Windows not to do this, and does nothing on Linux.
+- In a real talk before the change, one turn with a long reply ended in `TIMEOUT` after 40 s. After it, ten turns with `qwen2.5-echo` ended in 2.4 to 12.2 s;
+  in the four turns looked at, the first sound came after 1.0 to 3.6 s.
+- Cards came after 4 to 7 s in six of the seven turns that had one, and after 10.9 s for a sentence with three mistakes, because the reply uses the same graphics card. The
+  reply does not wait for them.

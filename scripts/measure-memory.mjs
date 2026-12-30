@@ -123,7 +123,8 @@ async function measureWords() {
   const chat = GeminiProvider.create(env.GEMINI_API_KEY, { model: MODEL, maxOutputTokens: 256 });
   const extractor = new FactExtractor(structured, bundle, { TOPIC_GENERATION_TIMEOUT_MS: 30_000 });
   // The app allows 4 s; here only the answer counts, the time is measured on the stack.
-  const analyser = new MistakeAnalyser(structured, bundle, {
+  const noOpinion = { check: async () => null }; // only a local model's answer is checked again
+  const analyser = new MistakeAnalyser(structured, bundle, noOpinion, {
     CORRECTION_ANALYSIS_TIMEOUT_MS: 30_000,
   });
   const mode = new FreeTalkMode();
@@ -160,7 +161,7 @@ async function measureWords() {
   };
 
   const analyse = async (said, rules) => {
-    const mistakes = await ask(() => analyser.analyse(said, 'B1', rules));
+    const mistakes = await ask(async () => (await analyser.analyse(said, 'B1', rules)).mistakes);
     return {
       mistakes: mistakes.map(({ wrong, category, explanationVi, rule }) => ({
         wrong,

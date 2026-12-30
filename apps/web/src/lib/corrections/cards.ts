@@ -68,6 +68,14 @@ export function withHidden(
   return event.hiddenCount > 0 ? { ...rest, [event.messageId]: event.hiddenCount } : rest;
 }
 
+/** `doubts` with the uncertain places of `event`'s message, if it has any. */
+export function withDoubts(
+  doubts: Readonly<Record<string, readonly string[]>>,
+  event: CorrectionsEvent,
+): Readonly<Record<string, readonly string[]>> {
+  return event.doubts.length > 0 ? { ...doubts, [event.messageId]: event.doubts } : doubts;
+}
+
 /** The line under the cards when mistakes were saved without one (FR-014); null when none. */
 export function hiddenLine(count: number): string | null {
   return count > 0 ? `Còn ${count} lỗi đã lưu` : null;

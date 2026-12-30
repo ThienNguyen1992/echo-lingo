@@ -102,6 +102,7 @@ socket below, where the limit of turns per minute counts.
 | `POST /api/pronunciation/assess` | `pronunciation-svc` | Scores a recording of a practice sentence |
 | `POST /api/pronunciation/assess/custom` | `pronunciation-svc` | Scores a recording of the learner's own sentence |
 | `POST /api/pronunciation/assess/endings` | `pronunciation-svc` | The heard text without the -ed and -s endings that were not said |
+| `POST /api/pronunciation/assess/grammar` | `pronunciation-svc` | A text as the grammar model would write it: every change it finds possible, and only the ones it is sure of |
 
 FastAPI writes the full OpenAPI description of these two services; it is kept in
 [`packages/contracts/generated`](../packages/contracts/generated). Speech-to-text (`/stt`) and text vectors

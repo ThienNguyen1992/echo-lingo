@@ -75,3 +75,14 @@ export function judge(item, corrected, changed, normalise) {
   const theirs = item.single.flatMap((answer) => changed(item.sentence, answer));
   return mine.some((a) => theirs.some((b) => a.from < b.to && b.from < a.to)) ? 'place' : 'other';
 }
+
+/** True when the words of a doubt are, or stand next to, words the annotator changed. */
+export function doubtFits(item, words, changed, normalise) {
+  const [all, some] = [item.sentence, words].map((text) => text.split(/\s+/).map(normalise));
+  const theirs = item.single.flatMap((answer) => changed(item.sentence, answer));
+  return all.some(
+    (_, at) =>
+      some.every((word, i) => all[at + i] === word) &&
+      theirs.some(({ from, to }) => at < to && from < at + some.length),
+  );
+}

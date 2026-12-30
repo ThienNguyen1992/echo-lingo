@@ -1,6 +1,9 @@
+import type { HttpClient, HttpRequest } from '@echo-lingo/nest-common';
 import { Logger } from '@nestjs/common';
 
-import { GRAMMAR_NOTES } from '../src/corrections/grammar-notes';
+import { GrammarChecker, HttpGrammarChecker } from '../src/corrections/grammar-checker';
+import type { GrammarOpinion } from '../src/corrections/grammar-checker';
+import { ANSWER_TIME_NOTE, GRAMMAR_NOTES } from '../src/corrections/grammar-notes';
 import { MistakeAnalyser } from '../src/corrections/mistake-analyser';
 import { fakeAnalysis } from '../src/llm/fake-analysis';
 import { LlmError } from '../src/llm/llm-provider';
@@ -25,8 +28,27 @@ class ScriptedLlm extends StructuredLlm {
 
 const bundle = PromptBundle.load();
 const answerLikeFake = (request: StructuredRequest) => Promise.resolve(fakeAnalysis(request.input));
-const analyserWith = (llm: StructuredLlm, timeoutMs = 4000) =>
-  new MistakeAnalyser(llm, bundle, { CORRECTION_ANALYSIS_TIMEOUT_MS: timeoutMs });
+class ScriptedGrammar extends GrammarChecker {
+  constructor(private readonly opinion: GrammarOpinion | null) {
+    super();
+  }
+  check() {
+    return Promise.resolve(this.opinion);
+  }
+}
+const analyserOf = (llm: StructuredLlm, opinion: GrammarOpinion | null, timeoutMs = 4000) =>
+  new MistakeAnalyser(llm, bundle, new ScriptedGrammar(opinion), {
+    CORRECTION_ANALYSIS_TIMEOUT_MS: timeoutMs,
+  });
+/** The analyser when only the mistakes count. */
+const analyserWith = (
+  llm: StructuredLlm,
+  timeoutMs = 4000,
+  opinion: GrammarOpinion | null = null,
+) => ({
+  analyse: async (...input: Parameters<MistakeAnalyser['analyse']>) =>
+    (await analyserOf(llm, opinion, timeoutMs).analyse(...input)).mistakes,
+});
 
 let logged: string[];
 beforeEach(() => {
@@ -295,6 +317,17 @@ describe('the review of a local model', () => {
     ]);
   });
 
+  it('calls a word that does not exist a spelling mistake, without asking the model', async () => {
+    const llm = answering({ rewrite: () => ({ corrected: 'I like the rhythm.' }) });
+    const [card] = await analyse(llm, 'I like the rhthym.');
+    expect(card).toMatchObject({
+      explanationVi: 'Dùng “rhythm” thay cho “rhthym”. Từ này viết sai chính tả.',
+      kind: 'grammar',
+      rule: 'spelling',
+    });
+    expect(asked(llm, 'correction_note')).toEqual([]);
+  });
+
   it('takes the natural wording of the list, and never the reason the model wrote', async () => {
     const llm = answering({ list: [listed], rewrite });
     const [card, ...others] = await analyse(llm);
@@ -302,6 +335,16 @@ describe('the review of a local model', () => {
     expect(card?.natural).toBe(listed.natural);
     expect(card?.explanationVi).not.toContain(listed.explanationVi);
     expect(asked(llm, 'correction_check')).toHaveLength(1);
+  });
+
+  it('shows the plain correction when the natural wording is a piece or has a mistake', async () => {
+    const naturalOf = async (natural: string, opinion: GrammarOpinion | null) => {
+      const llm = answering({ list: [{ ...listed, natural }], rewrite });
+      return (await analyserWith(llm, 4000, opinion).analyse(message, 'A2'))[0]?.natural;
+    };
+    expect(await naturalOf("doesn't like", null)).toBe(fixed);
+    const seen = { possible: fixed, certain: fixed };
+    expect(await naturalOf('She hate coffee.', seen)).toBe(fixed);
   });
 
   it('shows only what the rewritten message changed too, not what is only in the list', async () => {
@@ -326,9 +369,128 @@ describe('the review of a local model', () => {
     expect(logged.join('\n')).not.toContain('coffee');
   });
 
+  describe('with the opinion of the grammar model', () => {
+    const said = "Yesterday she don't like the coffee and I buy two ticket.";
+    const change = (...pairs: [string, string][]) =>
+      pairs.reduce((text, [from, to]) => text.replace(from, to), said);
+    const doesnt: [string, string] = ["don't", "didn't"];
+    const tickets: [string, string] = ['ticket', 'tickets'];
+    const corrections = async (corrected: string, opinion: GrammarOpinion) => {
+      const llm = answering({ rewrite: () => ({ corrected }) });
+      return (await analyserWith(llm, 4000, opinion).analyse(said, 'A2')).map(
+        (mistake) => mistake.corrected,
+      );
+    };
+
+    it('shows the places both models change, in the words of the language model', async () => {
+      const other = change(["don't like", "doesn't likes"]);
+      expect(
+        await corrections(change(doesnt, tickets), { possible: other, certain: said }),
+      ).toEqual([change(doesnt)]);
+      expect(await corrections(change(doesnt), { possible: said, certain: said })).toEqual([]);
+    });
+
+    it('adds what only the grammar model is sure about, one card for one place', async () => {
+      const opinion = change(["don't", "doesn't"], tickets);
+      expect(await corrections(change(doesnt), { possible: opinion, certain: opinion })).toEqual([
+        change(doesnt),
+        change(tickets),
+      ]);
+    });
+
+    it('turns what only one of them finds into a doubt, and has none without the opinion', async () => {
+      const doubts = async (opinion: GrammarOpinion | null) => {
+        const llm = answering({ rewrite: () => ({ corrected: change(doesnt, tickets) }) });
+        return (await analyserOf(llm, opinion).analyse(said, 'A2')).doubts;
+      };
+      const coffee = change(tickets, ['the coffee', 'coffee']);
+      expect(await doubts({ possible: coffee, certain: said })).toEqual([
+        "she don't like",
+        'like the coffee and',
+      ]);
+      expect(await doubts({ possible: change(doesnt, tickets), certain: said })).toEqual([]);
+      expect(await doubts(null)).toEqual([]);
+    });
+  });
+
+  describe('after a question of the partner', () => {
+    const question = 'What did you do?';
+    const said = 'I go home and my sister cooks.';
+    const went = said.replace('go', 'went');
+    const analyseAnswer = async (corrected: string, correct = 'only_A', answer = 'must_change') => {
+      const llm = new ScriptedLlm((request) => {
+        if (request.purpose === 'correction_rewrite') return Promise.resolve({ corrected: said });
+        if (request.purpose === 'answer_rewrite') return Promise.resolve({ corrected });
+        if (request.purpose === 'answer_check')
+          return Promise.resolve({ difference: 'd', correct });
+        if (request.purpose === 'answer_stays') return Promise.resolve({ about: 'a', answer });
+        request.onLocalAnswer?.();
+        return Promise.resolve({ mistakes: [] });
+      });
+      const opinion = { possible: said, certain: said };
+      const { mistakes } = await analyserOf(llm, opinion).analyse(said, 'A2', [], question);
+      return { mistakes, llm };
+    };
+
+    it('corrects the time that only the question shows, with its own reason', async () => {
+      const { mistakes, llm } = await analyseAnswer(went);
+      expect(mistakes).toMatchObject([
+        { wrong: 'go', corrected: went, category: 'tense', rule: ANSWER_TIME_NOTE.rule },
+      ]);
+      expect(asked(llm, 'answer_rewrite')).toEqual([`Question: "${question}"\nAnswer: "${said}"`]);
+      expect(asked(llm, 'correction_note')).toEqual([]);
+    });
+
+    it('shows no card when a check says no, or when other words were put in', async () => {
+      expect((await analyseAnswer(went, 'both')).mistakes).toEqual([]);
+      expect((await analyseAnswer(went, 'only_A', 'can_stay')).mistakes).toEqual([]);
+      expect((await analyseAnswer(said.replace('go', 'did'))).mistakes).toEqual([]);
+    });
+
+    it('is not looked for without a question', async () => {
+      const llm = answering({});
+      await analyse(llm, said);
+      expect(asked(llm, 'answer_rewrite')).toEqual([]);
+    });
+  });
+
   it('is not asked of Gemini, whose free requests are few', async () => {
     const llm = answering({ list: [listed], local: false, verdict: fails });
     await expect(analyse(llm)).resolves.toHaveLength(1);
     expect(llm.requests).toHaveLength(1);
+  });
+});
+
+describe('HttpGrammarChecker', () => {
+  const message = "She don't like coffee.";
+  const ask = async (send: () => Promise<Response>) => {
+    const requests: HttpRequest[] = [];
+    const http: HttpClient = {
+      send: (request) => {
+        requests.push(request);
+        return send();
+      },
+    };
+    const checker = new HttpGrammarChecker(http, { PRONUNCIATION_SVC_URL: 'http://pron:8002' });
+    return { requests, opinion: await checker.check(message, AbortSignal.timeout(1000)) };
+  };
+
+  it('asks pronunciation-svc', async () => {
+    const answer = { possible: "She doesn't like coffee.", certain: message };
+    const { requests, opinion } = await ask(() => Promise.resolve(Response.json(answer)));
+    expect(opinion).toEqual(answer);
+    expect(String(requests[0]?.url)).toBe('http://pron:8002/assess/grammar');
+    expect(requests[0]?.body).toBe(JSON.stringify({ text: message }));
+  });
+
+  it('has no opinion without the model or an answer, and never logs the message', async () => {
+    const answers = [
+      () => Promise.resolve(Response.json({ possible: null, certain: null })),
+      () => Promise.resolve(Response.json({ hello: 'you' })),
+      () => Promise.resolve(new Response(null, { status: 503 })),
+      () => Promise.reject(new TypeError(message)),
+    ];
+    for (const answer of answers) expect((await ask(answer)).opinion).toBeNull();
+    expect(logged.join('\n')).not.toContain('coffee');
   });
 });

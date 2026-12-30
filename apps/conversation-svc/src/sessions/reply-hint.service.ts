@@ -16,7 +16,12 @@ import { SessionsService } from './sessions.service';
 const HINT_BUDGET_MS = 8_000;
 /** Enough to see what was just asked; older turns do not change the next answer. */
 const HINT_HISTORY = 6;
-const HINT_JSON_SCHEMA = z.toJSONSchema(ReplyHint) as Record<string, unknown>;
+/** One or two words are no help; asked for "3 to 5", a small model often gave two. */
+const MIN_WORDS = 3;
+/** A small model that first says what was asked answers that, and not an older question; `last` is not sent on. */
+const HINT_JSON_SCHEMA = z.toJSONSchema(
+  z.object({ last: z.string(), ...ReplyHint.shape, words: ReplyHint.shape.words.min(MIN_WORDS) }),
+) as Record<string, unknown>;
 
 /** Words, a sentence starter and an example answer for the partner's last message. Nothing is stored. */
 @Injectable()
@@ -51,7 +56,9 @@ export class ReplyHintService {
         },
         AbortSignal.timeout(HINT_BUDGET_MS),
       );
-      return ReplyHint.parse(answer);
+      const hint = ReplyHint.parse(answer);
+      // The learner sees that the sentence goes on, also when the model forgot the dots.
+      return { ...hint, phrase: hint.phrase.replace(/[\s.…]*$/, '…') };
     } catch (error) {
       // An answer of the wrong shape counts as unavailable too.
       const code = llmErrorCode(error);

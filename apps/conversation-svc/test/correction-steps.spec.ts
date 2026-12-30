@@ -4,7 +4,9 @@ import { Logger } from '@nestjs/common';
 import type { AnalysedMistake } from '../src/corrections/analysis-schema';
 import { AnalysisFailed } from '../src/corrections/mistake-analyser';
 import type { MistakeAnalyser } from '../src/corrections/mistake-analyser';
+import { AccuracyFirstPolicy } from '../src/corrections/policies/accuracy-first.policy';
 import { BalancedPolicy } from '../src/corrections/policies/balanced.policy';
+import type { CorrectionPolicy } from '../src/corrections/policies/correction-policy';
 import { PolicyRegistry } from '../src/corrections/policies/policy-registry';
 import type { MessageRecord, MistakeRecord, SessionRecord } from '../src/persistence/records';
 import { SpeakingEmitter } from '../src/turns/speaking-emitter';
@@ -65,11 +67,16 @@ function emitter(events: string[]): TurnEmitter & { cards: CorrectionsEvent[] } 
   };
 }
 
-function setup(analyse: MistakeAnalyser['analyse']) {
+function setup(
+  find: () => Promise<AnalysedMistake[]>,
+  doubts: string[] = [],
+  policy: CorrectionPolicy = new BalancedPolicy(),
+) {
   const store = new InMemoryStore();
   const mistakes = new InMemoryMistakeRepository(store);
-  const policies = new PolicyRegistry([new BalancedPolicy()]);
-  const analyser = { analyse: jest.fn(analyse) } as unknown as MistakeAnalyser;
+  const policies = new PolicyRegistry([policy]);
+  const analyse = jest.fn(async () => ({ mistakes: await find(), doubts }));
+  const analyser = { analyse } as unknown as MistakeAnalyser;
   const start = new StartAnalysisStep(analyser, policies, mistakes);
   const deliver = new DeliverCorrectionsStep(policies, mistakes);
   const wait = new AwaitCorrectionsStep();
@@ -84,7 +91,7 @@ function setup(analyse: MistakeAnalyser['analyse']) {
       emit,
     }),
     learnerMessage: { id: LEARNER_ID, seq: 2, content: SAID } as MessageRecord,
-    correctionMode: 'balanced',
+    correctionMode: policy.mode,
   };
   return { store, mistakes, analyser, start, deliver, wait, controller, events, emit, context };
 }
@@ -107,9 +114,9 @@ describe('StartAnalysisStep', () => {
     });
     expect(order).toEqual(['next']); // the chain went on while the analysis is still pending
     await new Promise(setImmediate);
-    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', []);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', [], undefined);
     finish([TENSE]);
-    await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE] });
+    await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE], doubts: [] });
   });
 
   it('turns a failed analysis into a result, never a rejection, and logs no text', async () => {
@@ -120,13 +127,19 @@ describe('StartAnalysisStep', () => {
     expect(logged.join('\n')).not.toContain('supermarket');
   });
 
-  it('gives the analysis the rules of earlier sessions (feature 016)', async () => {
+  it('gives the analysis the rules of earlier sessions (feature 016) and the question before', async () => {
     const t = setup(() => Promise.resolve([]));
     const read = jest.spyOn(t.mistakes, 'earlierRules').mockResolvedValue(['a before a noun']);
+    t.context.history = [{ role: 'partner', text: 'Nice! What did you do?' }];
     await t.start.handle(t.context, () => Promise.resolve());
     await t.context.analysis;
     expect(read).toHaveBeenCalledWith('u1', SESSION_ID);
-    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', ['a before a noun']);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(
+      SAID,
+      'B1',
+      ['a before a noun'],
+      'What did you do?',
+    );
   });
 
   it.each([
@@ -137,9 +150,9 @@ describe('StartAnalysisStep', () => {
     jest.spyOn(t.mistakes, 'earlierRules').mockImplementation(rules);
     const started = Date.now();
     await t.start.handle(t.context, () => Promise.resolve());
-    await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE] });
+    await expect(t.context.analysis).resolves.toEqual({ ok: true, mistakes: [TENSE], doubts: [] });
     expect(Date.now() - started).toBeLessThan(300);
-    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', []);
+    expect(t.analyser.analyse).toHaveBeenCalledWith(SAID, 'B1', [], undefined);
     expect(logged.join('\n')).not.toContain('supermarket');
   });
 
@@ -182,6 +195,18 @@ describe('DeliverCorrectionsStep and AwaitCorrectionsStep', () => {
       [0, 'tense', true, 'balanced'],
       [1, 'article', false, 'balanced'],
     ]);
+  });
+
+  it('sends at most two doubts in Accuracy First, also without a card, and saves none', async () => {
+    const t = setup(() => Promise.resolve([]), ['a', 'b', 'c'], new AccuracyFirstPolicy());
+    await run(t);
+    expect(t.emit.cards).toEqual([
+      { messageId: LEARNER_ID, cards: [], hiddenCount: 0, doubts: ['a', 'b'] },
+    ]);
+    expect(t.store.mistakes).toHaveLength(0);
+    const balanced = setup(() => Promise.resolve([]), ['a']);
+    await run(balanced);
+    expect(balanced.events).toEqual(['next']);
   });
 
   it('sends nothing for a message without mistakes', async () => {
@@ -374,6 +399,7 @@ describe('reply and cards in one stream (feature 012, SC-003)', () => {
         },
       ],
       hiddenCount: 0,
+      doubts: [],
     });
     speaker.done({ id: LEARNER_ID } as never, 1);
     await speaker.finish();

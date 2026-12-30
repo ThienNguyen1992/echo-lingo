@@ -346,6 +346,20 @@ test('Accuracy First: two mistakes give two cards in the order of the sentence',
   await expect(page.getByTestId('hidden-cards')).toHaveCount(0);
 });
 
+test('Accuracy First: a place that is not certain is a nudge, not a card', async ({
+  page,
+  context,
+}) => {
+  await signedInLearner(page, context, [], 'accuracy_first');
+  await page.goto(`/talk/${OPEN_SESSION.id}`);
+  await send(page, 'I go to the park for doing sport.');
+
+  await expect(page.getByRole('complementary', { name: 'Chỗ nên xem lại' })).toContainText(
+    'for doing sport',
+  );
+  await expect(page.getByTestId('correction-card')).toHaveCount(0);
+});
+
 test('Accuracy First: four mistakes show three cards and say one more was saved', async ({
   page,
   context,

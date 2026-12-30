@@ -408,6 +408,50 @@
         "title": "DependencyCheck",
         "type": "object"
       },
+      "GrammarRequest": {
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "GrammarRequest",
+        "type": "object"
+      },
+      "GrammarResult": {
+        "description": "The text repaired twice; both null when this installation has no grammar model.",
+        "properties": {
+          "certain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certain"
+          },
+          "possible": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possible"
+          }
+        },
+        "title": "GrammarResult",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1284,6 +1328,48 @@
           }
         },
         "summary": "The text heard in a recording, without the -ed and -s endings that were not said"
+      }
+    },
+    "/assess/grammar": {
+      "post": {
+        "description": "Nothing is kept or logged: the message lives for this request only.",
+        "operationId": "assess_grammar_assess_grammar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrammarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrammarResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "UPSTREAM_UNAVAILABLE: the models are still loading"
+          }
+        },
+        "summary": "A message repaired by a small grammar model, once freely and once carefully"
       }
     },
     "/health": {

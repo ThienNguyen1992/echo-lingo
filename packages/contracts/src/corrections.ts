@@ -53,6 +53,7 @@ export const MISTAKE_LIMITS = {
 /** Mistakes kept for one message, and cards shown for it per mode (spec FR-013, FR-014). */
 export const MAX_MISTAKES_PER_MESSAGE = 5;
 export const MAX_CARDS_ACCURACY_FIRST = 3;
+export const MAX_DOUBTS_ACCURACY_FIRST = 2;
 
 const text = ({ min, max }: { min: number; max: number }) => z.string().trim().min(min).max(max);
 
@@ -102,11 +103,19 @@ export const MistakeList = z.object({
 });
 export type MistakeList = z.infer<typeof MistakeList>;
 
-/** Turn stream event `corrections`: the cards of this turn, as soon as they are known and before `done`. */
+/**
+ * Turn stream event `corrections`: the cards and doubts of this turn, at least one of them, as soon as they are
+ * known and before `done`.
+ */
 export const CorrectionsEvent = z.object({
   messageId: Uuid,
-  cards: z.array(Correction).min(1).max(MAX_CARDS_ACCURACY_FIRST),
+  cards: z.array(Correction).max(MAX_CARDS_ACCURACY_FIRST),
   /** Mistakes saved without a card because of the per-message limit. */
   hiddenCount: z.int().min(0),
+  /**
+   * Words of the message to look at again: only one of two models finds them strange, so no correction is
+   * given. Not saved, a reload does not bring them back.
+   */
+  doubts: z.array(text(MISTAKE_LIMITS.wrong)).max(MAX_DOUBTS_ACCURACY_FIRST).default([]),
 });
 export type CorrectionsEvent = z.infer<typeof CorrectionsEvent>;

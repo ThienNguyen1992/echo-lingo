@@ -51,6 +51,11 @@ describe('the note of a reply', () => {
     const id = await start({ mode: 'free' });
     const note = (await say(id, 'Hôm qua mình đi biển với bạn.')).turnNote;
     expect(note).toContain('Reply in English');
+    expect((await say(id, 'reluctant nghĩa là gì?')).turnNote).toContain('reluctant');
+    expect((await say(id, 'My cat is called Mochi.')).turnNote).not.toContain('Mochi');
+    expect((await say(id, "What is my cat's name?")).turnNote).toContain(
+      '- "My cat is called Mochi."',
+    );
     expect((await say(id, 'Cho mình xem ảnh Huế đi.')).turnNote).toBeUndefined();
     expect((await say(id, 'What does reluctant mean?')).turnNote).toBeUndefined();
     expect((await say(id, 'Show me a picture of Hue.')).turnNote).toBeUndefined();

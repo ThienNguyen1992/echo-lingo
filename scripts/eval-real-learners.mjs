@@ -11,13 +11,14 @@ import 'reflect-metadata';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { judge, pick } from './eval-real-learners-lib.mjs';
+import { doubtFits, judge, pick } from './eval-real-learners-lib.mjs';
 
 process.loadEnvFile('.env');
 const DIST = '../apps/conversation-svc/dist';
 const load = createRequire(import.meta.url);
 const { Logger } = load('@nestjs/common');
 const { createStructuredLlm } = load(`${DIST}/llm/llm.module.js`);
+const { HttpGrammarChecker } = load(`${DIST}/corrections/grammar-checker.js`);
 const { MistakeAnalyser } = load(`${DIST}/corrections/mistake-analyser.js`);
 const { normaliseText } = load(`${DIST}/corrections/analysis-schema.js`);
 const { sentenceEdits } = load(`${DIST}/corrections/sentence-edits.js`);
@@ -36,7 +37,16 @@ const config = {
   TOPIC_GENERATION_TIMEOUT_MS: TIMEOUT_MS,
   CORRECTION_ANALYSIS_TIMEOUT_MS: TIMEOUT_MS,
 };
-const analyser = new MistakeAnalyser(createStructuredLlm(config), PromptBundle.load(), config);
+// The second opinion needs a running pronunciation-svc with the GECToR files; GRAMMAR=off measures without it.
+const http = { send: ({ url, ...init }) => fetch(url, init) };
+const grammar =
+  process.env.GRAMMAR === 'off'
+    ? { check: async () => null }
+    : new HttpGrammarChecker(http, config);
+const probe = await grammar.check('She go home.', AbortSignal.timeout(TIMEOUT_MS));
+console.log(probe ? 'with the grammar model' : 'without the grammar model');
+const llm = createStructuredLlm(config);
+const analyser = new MistakeAnalyser(llm, PromptBundle.load(), grammar, config);
 const COUNT = Number(process.env.COUNT ?? 40);
 const SHIFT = Number(process.env.SHIFT ?? 0);
 const LEVELS = { A: 'A2', B: 'B1', C: 'C1' };
@@ -46,6 +56,8 @@ for (const band of (process.env.BANDS ?? 'A,B,C').split(',')) {
   const file = readFileSync(`${process.env.WI}/${band}.dev.gold.bea19.m2`, 'utf8');
   const blocks = file.trim().split(/\n\n+/);
   const total = { band, wrong: 0, anyCard: 0, place: 0, same: 0, right: 0, falseAlarm: 0 };
+  // A doubt gives no correction: only its place can be right.
+  const doubt = { doubts: 0, rightPlace: 0, placeOrDoubt: 0, falseAlarmOrDoubt: 0 };
   const cards = { same: 0, place: 0, other: 0 };
   const times = [];
   let failed = 0;
@@ -56,13 +68,18 @@ for (const band of (process.env.BANDS ?? 'A,B,C').split(',')) {
   for (const item of items) {
     const started = Date.now();
     let found;
+    let doubts;
     try {
-      found = await analyser.analyse(item.sentence, LEVELS[band]);
+      ({ mistakes: found, doubts } = await analyser.analyse(item.sentence, LEVELS[band]));
     } catch {
       failed += 1;
       continue;
     }
     times.push(Date.now() - started);
+    const isRight = (words) => doubtFits(item, words, sentenceEdits, normaliseText);
+    const doubtsRight = doubts.filter(isRight).length;
+    doubt.doubts += doubts.length;
+    doubt.rightPlace += doubtsRight;
     const verdicts = found.map(({ corrected }) =>
       judge(item, corrected, sentenceEdits, normaliseText),
     );
@@ -72,18 +89,21 @@ for (const band of (process.env.BANDS ?? 'A,B,C').split(',')) {
       total.anyCard += found.length > 0;
       total.place += verdicts.some((verdict) => verdict !== 'other');
       total.same += verdicts.includes('same');
+      doubt.placeOrDoubt += doubtsRight > 0 || verdicts.some((verdict) => verdict !== 'other');
     } else {
       total.right += 1;
       total.falseAlarm += found.length > 0;
+      doubt.falseAlarmOrDoubt += found.length + doubts.length > 0;
     }
     rows.push({
       band,
       sentence: item.sentence,
       annotator: item.single,
+      doubts,
       cards: found.map(({ wrong, corrected }, i) => ({ verdict: verdicts[i], wrong, corrected })),
     });
   }
   const medianMs = times.sort((a, b) => a - b)[Math.floor(times.length / 2)];
-  console.log(JSON.stringify({ ...total, cardsOnWrong: cards, failed, medianMs }));
+  console.log(JSON.stringify({ ...total, ...doubt, cardsOnWrong: cards, failed, medianMs }));
   if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(rows, null, 1));
 }

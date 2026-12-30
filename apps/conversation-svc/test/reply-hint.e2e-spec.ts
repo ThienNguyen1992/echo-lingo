@@ -4,6 +4,7 @@ import { ReplyHint, SessionDetail, USER_ID_HEADER } from '@echo-lingo/contracts'
 import request from 'supertest';
 
 import { FAKE_REPLY_HINT } from '../src/llm/fake-structured.llm';
+import { StructuredLlm } from '../src/llm/structured-llm';
 
 import { baseUrlOf, postTurn } from './support/sse';
 import { createTestApp } from './support/test-app';
@@ -47,6 +48,20 @@ describe('reply hint', () => {
   it('gives words, a sentence starter and an example answer', async () => {
     const res = await hint(await startSession()).expect(200);
     expect(ReplyHint.parse(res.body)).toEqual(FAKE_REPLY_HINT);
+  });
+
+  it('asks for three words, and ends the sentence starter with dots', async () => {
+    const id = await startSession();
+    const model = jest.spyOn(t.app.get(StructuredLlm), 'generateObject');
+    for (const phrase of ['On weekends I', 'On weekends I ...', 'On weekends I…']) {
+      model.mockResolvedValueOnce({ last: 'the weekend', ...FAKE_REPLY_HINT, phrase });
+      const res = await hint(id).expect(200);
+      expect(res.body).toEqual({ ...FAKE_REPLY_HINT, phrase: 'On weekends I…' });
+    }
+    expect(model.mock.calls[0]?.[0].jsonSchema).toMatchObject({
+      required: expect.arrayContaining(['last']),
+      properties: { words: { minItems: 3 } },
+    });
   });
 
   it('is only for the owner, and only while the conversation is open', async () => {

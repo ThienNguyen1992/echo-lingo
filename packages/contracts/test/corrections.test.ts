@@ -121,12 +121,14 @@ describe('CorrectionsEvent', () => {
     expect(event.hiddenCount).toBe(0);
   });
 
-  it('carries 1 to 3 cards and a hidden count', () => {
+  it('carries up to 3 cards, up to 2 doubts and a hidden count', () => {
     const card = (i: number) => ({ ...CARD, id: `0b9f3c1e-8f5a-4c1e-9a65-1d1f9f2b7c1${i}` });
     const ok = { messageId: MESSAGE_ID, cards: [card(1), card(2), card(3)], hiddenCount: 2 };
     expect(MAX_CARDS_ACCURACY_FIRST).toBe(3);
     expect(CorrectionsEvent.safeParse(ok).success).toBe(true);
-    expect(CorrectionsEvent.safeParse({ ...ok, cards: [] }).success).toBe(false);
+    expect(CorrectionsEvent.parse(ok).doubts).toEqual([]);
+    expect(CorrectionsEvent.safeParse({ ...ok, cards: [], doubts: ['a', 'b'] }).success).toBe(true);
+    expect(CorrectionsEvent.safeParse({ ...ok, doubts: ['a', 'b', 'c'] }).success).toBe(false);
     expect(CorrectionsEvent.safeParse({ ...ok, cards: [...ok.cards, card(4)] }).success).toBe(
       false,
     );
@@ -135,7 +137,7 @@ describe('CorrectionsEvent', () => {
 });
 
 describe('corrections on the conversation contracts (T030)', () => {
-  const EVENT = { messageId: MESSAGE_ID, cards: [CARD], hiddenCount: 0 };
+  const EVENT = { messageId: MESSAGE_ID, cards: [CARD], hiddenCount: 0, doubts: [] };
   const MESSAGE = {
     id: MESSAGE_ID,
     seq: 2,
@@ -157,7 +159,7 @@ describe('corrections on the conversation contracts (T030)', () => {
     expect(TURN_STREAM_EVENTS.CORRECTIONS).toBe('corrections');
     expect(TurnStreamEvent.parse({ event: 'corrections', data: EVENT }).event).toBe('corrections');
     expect(
-      TurnStreamEvent.safeParse({ event: 'corrections', data: { ...EVENT, cards: [] } }).success,
+      TurnStreamEvent.safeParse({ event: 'corrections', data: { ...EVENT, cards: [{}] } }).success,
     ).toBe(false);
   });
 

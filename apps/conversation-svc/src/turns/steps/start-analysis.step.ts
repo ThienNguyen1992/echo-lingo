@@ -1,6 +1,7 @@
 import { UPLOAD_PLACEHOLDER } from '@echo-lingo/contracts';
 import { Injectable, Logger } from '@nestjs/common';
 
+import { questionBefore } from '../../corrections/answer-edit';
 import { AnalysisFailed, MistakeAnalyser } from '../../corrections/mistake-analyser';
 import { PolicyRegistry } from '../../corrections/policies/policy-registry';
 import { withoutDelay } from '../../corrections/without-delay';
@@ -39,13 +40,18 @@ export class StartAnalysisStep extends TurnStep {
     // A photo with no caption has no words of the learner to check (feature 007).
     const noWords = context.photoId !== undefined && context.input === UPLOAD_PLACEHOLDER;
     if (!noWords && context.learnerMessage && this.policies.find(context.correctionMode)) {
-      const { learnerMessage, session } = context;
+      const { learnerMessage, session, history } = context;
       const rules = this.mistakes.earlierRules(session.userId, session.id);
       context.analysis = withoutDelay(rules, [], this.logger)
         .then((earlier) =>
-          this.analyser.analyse(learnerMessage.content, session.cefrLevel, earlier),
+          this.analyser.analyse(
+            learnerMessage.content,
+            session.cefrLevel,
+            earlier,
+            questionBefore(history),
+          ),
         )
-        .then((mistakes) => ({ ok: true as const, mistakes }))
+        .then((analysis) => ({ ok: true as const, ...analysis }))
         .catch((error: unknown) => {
           const kind = error instanceof AnalysisFailed ? error.kind : 'unexpected';
           this.logger.warn(`no correction this turn: analysis ${kind}`);

@@ -69,8 +69,15 @@ import type { ConversationMode } from '@echo-lingo/contracts';
  *   what kind of reply suits the learner now, see `talk-moves.ts`) and `length.v28.md` (that note
  *   may ask for more than 3 sentences), because every reply was praise and a question, and too simple for C1; + `correction-rewrite.v28.md`,
  *   `correction-check.v28.md` and `correction-note.v28.md` (how a local model's corrections are reviewed); the other parts are unchanged.
+ * - 29: `word-meaning.v29.md` (a simple English meaning first, then the fitting entry of a dictionary), because a
+ *   local model translated words wrongly; + `dictionary-note.v29.md` (under a question in Vietnamese about an
+ *   English word: begin with its Vietnamese meaning) and `told-note.v29.md` (under a question of the learner about
+ *   themselves: all they said in this talk); `hint.v29.md` (first say what the partner asked, always speak as the
+ *   learner), because one hint in five answered an older question or spoke for the partner; +
+ *   `answer-rewrite.v29.md`, `answer-check.v29.md` and `answer-stays.v29.md` (mistakes that only the question before
+ *   shows: "What did you do?" – "I go home."); the other parts are unchanged.
  */
-export const PROMPT_VERSION = 28;
+export const PROMPT_VERSION = 29;
 
 const PART_FILE = /^(.+)\.v(\d+)\.md$/;
 

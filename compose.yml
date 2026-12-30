@@ -357,6 +357,7 @@ services:
       NODE_ENV: ${NODE_ENV:-development}
       SPEECH_SVC_URL: http://speech-svc:8001
       ASSESSOR_ENGINE: ${ASSESSOR_ENGINE:-openpronounce}
+      GRAMMAR_MODEL_DIR: /models/gector-2024
       ASSESS_CONCURRENCY: ${ASSESS_CONCURRENCY:-1}
       ASSESS_QUEUE_MAX: ${ASSESS_QUEUE_MAX:-2}
       ASSESS_TIMEOUT_SEC: ${ASSESS_TIMEOUT_SEC:-20}

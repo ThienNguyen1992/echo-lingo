@@ -376,8 +376,7 @@ function bindServerEvents(
     SERVER_EVENTS.REPLY_CORRECTIONS,
     (p: ServerPayload<typeof SERVER_EVENTS.REPLY_CORRECTIONS>) => {
       if (p.sessionId !== sessionId) return;
-      const { messageId, cards, hiddenCount } = p;
-      store.dispatch({ type: 'corrections', event: { messageId, cards, hiddenCount } });
+      store.dispatch({ type: 'corrections', event: p });
     },
   );
   client.on(SERVER_EVENTS.REPLY_IMAGES, (p: ServerPayload<typeof SERVER_EVENTS.REPLY_IMAGES>) => {

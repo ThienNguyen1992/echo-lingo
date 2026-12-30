@@ -36,6 +36,9 @@ class PronunciationSettings(ServiceSettings):
     RATING_YELLOW: float = Field(default=0.35, ge=0, le=1)
     RATING_RED: float = Field(default=0.60, ge=0, le=1)
 
+    # Folder with the GECToR files (second opinion on corrections); without it there is none.
+    GRAMMAR_MODEL_DIR: str = "~/.cache/gector-2024"
+
     # Model reading (speech-svc /tts), used for the reference pitch.
     REFERENCE_VOICE: ReferenceVoiceName = "af_heart"
     SPEECH_SVC_URL: AnyHttpUrl = AnyHttpUrl("http://localhost:8001")

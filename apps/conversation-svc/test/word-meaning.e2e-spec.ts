@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { eventSchema, ROUTING_KEYS, SessionDetail, USER_ID_HEADER } from '@echo-lingo/contracts';
 import request from 'supertest';
 
+import { dictionaryEntries } from '../src/dictionary/en-vi-dictionary';
 import { FAKE_WORD_MEANING, FakeStructuredLlm } from '../src/llm/fake-structured.llm';
 import { itemKey } from '../src/reports/review-items';
 
@@ -45,7 +46,9 @@ describe('word meaning', () => {
     const asked = jest.spyOn(FakeStructuredLlm.prototype, 'generateObject');
     const res = await lookUp({ word }).expect(200);
     expect(res.body).toEqual(FAKE_WORD_MEANING);
-    expect(asked.mock.calls[0]?.[0].input).toContain(`Word: "${word}"\nMessage: "`);
+    const { input = '' } = asked.mock.calls[0]?.[0] ?? {};
+    expect(input).toContain(`Word: "${word}"\nMessage: "`);
+    expect(input).toContain(`\nDictionary (data):\n1. ${dictionaryEntries(word)[0]}`);
   });
 
   it('is only for a word of a partner message of the owner', async () => {

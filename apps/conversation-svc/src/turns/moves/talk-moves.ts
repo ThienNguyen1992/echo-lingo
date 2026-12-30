@@ -16,6 +16,9 @@ export const CHAT: TalkMove = { name: 'chat', suits: () => true };
 /** For a message in Vietnamese: a small model answers in the language it was spoken to. */
 export const VIETNAMESE: TalkMove = { name: 'vietnamese', suits: () => false };
 
+/** For a question about what the learner said before; its note is `told-note`. */
+export const TOLD: TalkMove = { name: 'told', suits: () => false };
+
 /** The learner's state asks for these at once; the first that suits is used. */
 const NEEDED: readonly TalkMove[] = [
   { name: 'comfort', suits: ({ sad }) => sad },

@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { quoted } from '../common/quote-data';
 import { OTHER_SCRIPT } from '../common/vietnamese';
+import { dictionaryEntries } from '../dictionary/en-vi-dictionary';
 import { LLM_ERROR_MESSAGES, llmErrorCode } from '../llm/llm-error-code';
 import { StructuredLlm } from '../llm/structured-llm';
 import { MessageRepository } from '../persistence/message.repository';
@@ -23,7 +24,18 @@ import { SessionsService } from './sessions.service';
 
 /** Under the gateway's 10 s proxy timeout, so the learner gets our error rather than a 504. */
 const LOOKUP_BUDGET_MS = 8_000;
-const MEANING_JSON_SCHEMA = z.toJSONSchema(ReportWord) as Record<string, unknown>;
+/**
+ * A small model knows a word better in English than in Vietnamese, so it explains it in English first and then
+ * finds that meaning in the dictionary (docs/metrics.md). Both fields only help it and are not sent on.
+ */
+const answerWith = (entries: number) =>
+  z.object({
+    phrase: ReportWord.shape.phrase,
+    meaningEn: z.string(),
+    example: ReportWord.shape.example,
+    entry: z.literal(Array.from({ length: entries + 1 }, (_, index) => index)),
+    meaningVi: ReportWord.shape.meaningVi,
+  });
 
 /** What a word the learner tapped in a partner message means there, and keeping it for review. */
 @Injectable()
@@ -53,6 +65,7 @@ export class WordMeaningService {
     if (message?.author !== 'partner' || !message.content.includes(word)) {
       throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Word not found');
     }
+    const entries = dictionaryEntries(word);
     try {
       const answer = await this.llm.generateObject(
         {
@@ -62,8 +75,10 @@ export class WordMeaningService {
             `Level: ${session.cefrLevel}`,
             `Word: ${quoted(word)}`,
             `Message: ${quoted(message.content)}`,
+            'Dictionary (data):',
+            ...entries.map((entry, index) => `${index + 1}. ${entry}`),
           ].join('\n'),
-          jsonSchema: MEANING_JSON_SCHEMA,
+          jsonSchema: z.toJSONSchema(answerWith(entries.length)) as Record<string, unknown>,
         },
         AbortSignal.timeout(LOOKUP_BUDGET_MS),
       );

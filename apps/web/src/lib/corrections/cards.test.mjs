@@ -14,6 +14,7 @@ import {
   hiddenLine,
   highlightWrong,
   mergeCards,
+  withDoubts,
   withHidden,
 } from './cards.ts';
 
@@ -41,7 +42,7 @@ const message = (seq, author, content, extra = {}) => ({
   videoOffer: null,
   ...extra,
 });
-const event = { messageId: 'm-2', cards: [CARD], hiddenCount: 0 };
+const event = { messageId: 'm-2', cards: [CARD], hiddenCount: 0, doubts: [] };
 const run = (actions, state = INITIAL_CONVERSATION) => actions.reduce(reduceConversation, state);
 
 describe('applyCorrections', () => {
@@ -194,14 +195,30 @@ describe('hidden mistakes (Accuracy First, FR-014)', () => {
   });
 
   it('keeps the count per message; zero removes it; the same event twice changes nothing', () => {
-    const one = withHidden({}, { messageId: 'm-2', cards: [CARD], hiddenCount: 1 });
+    const one = withHidden({}, { messageId: 'm-2', cards: [CARD], hiddenCount: 1, doubts: [] });
     assert.deepEqual(one, { 'm-2': 1 });
-    assert.deepEqual(withHidden(one, { messageId: 'm-2', cards: [CARD], hiddenCount: 1 }), one);
-    assert.deepEqual(withHidden(one, { messageId: 'm-9', cards: [CARD], hiddenCount: 2 }), {
-      'm-2': 1,
-      'm-9': 2,
-    });
-    assert.deepEqual(withHidden(one, { messageId: 'm-2', cards: [CARD], hiddenCount: 0 }), {});
+    assert.deepEqual(
+      withHidden(one, { messageId: 'm-2', cards: [CARD], hiddenCount: 1, doubts: [] }),
+      one,
+    );
+    assert.deepEqual(
+      withHidden(one, { messageId: 'm-9', cards: [CARD], hiddenCount: 2, doubts: [] }),
+      {
+        'm-2': 1,
+        'm-9': 2,
+      },
+    );
+    assert.deepEqual(
+      withHidden(one, { messageId: 'm-2', cards: [CARD], hiddenCount: 0, doubts: [] }),
+      {},
+    );
+  });
+
+  it('keeps the doubts of each message, and not an empty list', () => {
+    const event = { messageId: 'm-2', cards: [], hiddenCount: 0, doubts: ['the coffee'] };
+    const one = withDoubts({}, event);
+    assert.deepEqual(one, { 'm-2': ['the coffee'] });
+    assert.equal(withDoubts(one, { ...event, messageId: 'm-9', doubts: [] }), one);
   });
 
   it('the store keeps the count with the cards', () => {
@@ -210,7 +227,10 @@ describe('hidden mistakes (Accuracy First, FR-014)', () => {
         type: 'loaded',
         messages: [message(1, 'partner', 'Hi!'), message(2, 'learner', CARD.said)],
       },
-      { type: 'corrections', event: { messageId: 'm-2', cards: [CARD], hiddenCount: 2 } },
+      {
+        type: 'corrections',
+        event: { messageId: 'm-2', cards: [CARD], hiddenCount: 2, doubts: [] },
+      },
     ]);
     assert.deepEqual(state.hiddenCards, { 'm-2': 2 });
     assert.equal(state.messages[1].corrections.length, 1);

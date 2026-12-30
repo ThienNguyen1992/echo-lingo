@@ -343,6 +343,7 @@ function scriptedCorrections(sessionId, learner) {
       sessionId,
       messageId: learner.id,
       hiddenCount: 1,
+      doubts: [],
       cards: [
         card(1, 'I go', 'Yesterday I went to school.', 'I went to school yesterday.', 'tense'),
         card(2, 'i see', 'I saw his friend.', 'I saw his friend there.', 'tense'),
@@ -355,10 +356,21 @@ function scriptedCorrections(sessionId, learner) {
       sessionId,
       messageId: learner.id,
       hiddenCount: 0,
+      doubts: [],
       cards: [
         card(1, 'I go', 'Yesterday I went to the shop.', 'I went to the shop.', 'tense'),
         card(2, 'a apple', 'an apple', 'I bought an apple.', 'article'),
       ],
+    };
+  }
+  if (learner.content.includes('for doing sport')) {
+    // Accuracy First: no mistake is certain, one place is worth a second look.
+    return {
+      sessionId,
+      messageId: learner.id,
+      hiddenCount: 0,
+      cards: [],
+      doubts: ['for doing sport'],
     };
   }
   if (learner.content.includes('Yesterday I go')) {
@@ -366,6 +378,7 @@ function scriptedCorrections(sessionId, learner) {
       sessionId,
       messageId: learner.id,
       hiddenCount: 0,
+      doubts: [],
       cards: [
         card(
           1,

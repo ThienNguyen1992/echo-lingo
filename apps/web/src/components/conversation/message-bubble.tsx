@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { ListenAgain } from '@/components/conversation/listen-again';
 import { TappableText, WordMeaningCard } from '@/components/conversation/word-meaning';
 import { CorrectionCard } from '@/components/corrections/correction-card';
+import { DoubtNote } from '@/components/corrections/doubt-note';
 import { SpokenCheckCard } from '@/components/corrections/spoken-check-card';
 import { AnotherImageButton } from '@/components/images/another-image-button';
 import { ImageCards } from '@/components/images/image-cards';
@@ -57,6 +58,8 @@ interface MessageBubbleProps {
   sessionId?: string;
   /** How many more mistakes of this message were saved without a card (FR-014). */
   hiddenCount?: number;
+  /** Accuracy First: words of this message that may be wrong. */
+  doubts?: readonly string[];
   /** Feature 006: the video cards under a partner message. */
   videos?: readonly VideoCard[];
   /** Feature 007: the picture cards under a partner message. */
@@ -123,6 +126,7 @@ export function MessageBubble(props: MessageBubbleProps) {
         cards={props.corrections}
         sessionId={props.sessionId}
         hiddenCount={props.hiddenCount}
+        doubts={props.doubts}
         unclearWords={props.unclearWords}
       />
     </li>
@@ -360,12 +364,14 @@ function LearnerCards({
   cards = [],
   sessionId,
   hiddenCount = 0,
+  doubts = [],
   unclearWords,
 }: {
   learner: boolean;
   cards?: readonly Correction[];
   sessionId?: string;
   hiddenCount?: number;
+  doubts?: readonly string[];
   unclearWords?: readonly UnclearWord[];
 }) {
   if (!learner) return null;
@@ -380,6 +386,7 @@ function LearnerCards({
           {line}
         </p>
       )}
+      <DoubtNote doubts={doubts} />
       {unclearWords && <SpokenCheckCard words={unclearWords} />}
     </>
   );

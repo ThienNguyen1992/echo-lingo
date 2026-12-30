@@ -288,3 +288,49 @@ chỉnh**: sửa nhầm câu đúng giảm từ 15 % xuống 7 % (đạt mức 1
 |---|---|---|---|
 | T.4 | Quy tắc hiện thẻ | `cd apps/conversation-svc; npx jest test/mistake-analyser.spec.ts` | 31 test pass |
 | T.5 | Script đo | `node --test scripts/eval-real-learners.test.mjs` | 4 test pass |
+
+### Trợ giúp chính xác hơn với model trên máy (2026-12-30)
+
+Commit trên nhánh `final`. Số đo: `docs/metrics.md`; lý do: `docs/adr/0014-correction-analysis.md`. Đo bằng `qwen2.5-echo`, bài do AI đọc và chấm.
+
+| Phần | Trước | Sau |
+|---|---|---|
+| Thẻ sửa lỗi hiện ra là đúng (240 câu người học thật, chưa dùng để chỉnh) | 85 % | 96 % |
+| Câu đúng bị sửa nhầm | 8/120 | 1/120 |
+| Câu sai có thẻ đúng | 63 % | **54 % (giảm)** |
+| Ghi đúng lý do "viết sai chính tả" | 55 % | 93 % |
+| Câu "tự nhiên hơn" trên thẻ đúng | 82 % | 95 % |
+| Nghĩa của từ vừa bấm | 76 % | 91 % |
+| Nhớ điều người học vừa kể | 72 % | 98 % |
+| Gợi ý trả lời đúng câu vừa hỏi | 78 % | 90 % |
+
+Sau đó đổi sang GECToR 2024 và thêm dòng "Bạn xem lại chỗ này nhé". Đo trên 240 câu khác, chưa dùng để chỉnh:
+
+| Phần | GECToR 2020 | GECToR 2024 |
+|---|---|---|
+| Câu sai có thẻ đúng chỗ | 57/120 | **68/120** |
+| Câu sai có thẻ hoặc dòng nhắc đúng chỗ | 81/120 | **87/120** |
+| Câu đúng bị hiện thẻ | 1/120 | 3/120 |
+| Câu đúng bị hiện thẻ hoặc dòng nhắc | 19/120 | 24/120 |
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.6 | Toàn bộ `conversation-svc` | `npm test -w apps/conversation-svc` | toàn bộ pass |
+| T.7 | Bên chấm ngữ pháp | `.venv/Scripts/python.exe -m pytest -q apps/pronunciation-svc/tests` | 519 pass, 5 bỏ qua |
+| T.8 | Nhớ điều vừa kể | nói "My cat is called Mochi.", vài câu sau hỏi "What is my cat's name?" | trả lời Mochi |
+| T.9 | Lỗi chính tả | gõ "I like the rhthym of this song." | thẻ ghi "Từ này viết sai chính tả" |
+| T.11 | Sửa lỗi dựa vào câu hỏi trước | app hỏi "What did you do yesterday?", trả lời "I go to the market." | có thẻ sửa thành "went"; lý do nói về thời gian của câu hỏi |
+| T.10 | Dòng "Bạn xem lại chỗ này nhé" | `cd apps/web; npx playwright test e2e/corrections.spec.ts` | pass; chỉ hiện ở chế độ Accuracy First, không kèm câu sửa |
+
+**Cần có** 5 file của GECToR 2024 trong `~/.cache/gector-2024` (xem ADR 0014). Thiếu thì app vẫn chạy như trước, chỉ không có ý kiến thứ hai.
+**Chưa kiểm:** Gemini, người học thật, giọng nói thật; đã bỏ câu hỏi riêng về thì và mạo từ vì đo không thấy tốt hơn.
+
+### Đọc to nhanh hơn trên Windows (2026-12-30)
+
+Khi thử app thật, một lượt bị `TIMEOUT` sau 40 giây: Windows cho tiến trình nền chạy trên nhân yếu của CPU nên đọc một câu mất 5 đến 6 giây. `run_at_full_speed()`
+(`packages/py-common`) xin Windows bỏ giới hạn này cho hai dịch vụ Python: còn 0,7 giây một câu. Số đo: `docs/metrics.md`, mục "Reading aloud on Windows".
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.12 | Hàm chạy được trên Windows, không làm gì trên Linux | `.venv/Scripts/python.exe -m pytest -q packages/py-common/tests/test_full_speed.py` | 1 test pass |
+| T.13 | Thử tay | mở một buổi trò chuyện, nhờ AI hỏi "What did you do yesterday?", trả lời "I go to the market." | AI đọc sau khoảng 1 đến 4 giây, có thẻ "went" |

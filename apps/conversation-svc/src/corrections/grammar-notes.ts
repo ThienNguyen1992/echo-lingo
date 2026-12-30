@@ -333,6 +333,28 @@ export const OTHER_NOTE: GrammarNote = {
   vi: '',
 };
 
+/** Found by code: the model gave a grammar rule for half of the spelling mistakes (docs/metrics.md). */
+export const SPELLING_NOTE: GrammarNote = {
+  category: 'other',
+  rule: 'spelling',
+  example: '',
+  vi: 'Từ này viết sai chính tả.',
+};
+
+/** Mistakes only the question before shows ("What did you do?" – "I go home."): found by code, so named by code. */
+export const ANSWER_TIME_NOTE: GrammarNote = {
+  category: 'tense',
+  rule: 'answer in the time of the question',
+  example: '',
+  vi: 'Câu hỏi nói về thời gian nào thì động từ trong câu trả lời chia theo thời gian đó.',
+};
+export const ANSWER_PERSON_NOTE: GrammarNote = {
+  category: 'pronoun',
+  rule: 'he, she, it or they as in the question',
+  example: '',
+  vi: 'Đại từ phải đúng với người hoặc vật được hỏi: he cho nam, she cho nữ, it cho vật, they cho số nhiều.',
+};
+
 /** The notes that can be about this change. The model chooses among them only: it likes to pick a rule at random. */
 export function possibleNotes({ wrong, right }: SentenceEdit): string[] {
   const change = `${wrong.words} > ${right.words} | ${right.sentence}`

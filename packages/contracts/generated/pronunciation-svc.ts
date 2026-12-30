@@ -58,6 +58,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assess/grammar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A message repaired by a small grammar model, once freely and once carefully
+         * @description Nothing is kept or logged: the message lives for this request only.
+         */
+        post: operations["assess_grammar_assess_grammar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice/categories": {
         parameters: {
             query?: never;
@@ -278,6 +298,21 @@ export interface components {
             latencyMs?: number | null;
             /** Error */
             error?: string | null;
+        };
+        /** GrammarRequest */
+        GrammarRequest: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * GrammarResult
+         * @description The text repaired twice; both null when this installation has no grammar model.
+         */
+        GrammarResult: {
+            /** Possible */
+            possible?: string | null;
+            /** Certain */
+            certain?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -716,6 +751,46 @@ export interface operations {
             };
             /** @description UPSTREAM_TIMEOUT: scoring took longer than the limit */
             504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assess_grammar_assess_grammar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrammarRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrammarResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description UPSTREAM_UNAVAILABLE: the models are still loading */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

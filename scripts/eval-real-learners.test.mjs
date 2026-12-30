@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { judge, pick, readBlock } from './eval-real-learners-lib.mjs';
+import { doubtFits, judge, pick, readBlock } from './eval-real-learners-lib.mjs';
 
 // Written for this test, not taken from the corpus.
 const BLOCK = `S She do n't likes teh milk and go home yesterday .
@@ -49,4 +49,12 @@ test('the same sentences are picked on every run, spread over the file', () => {
   assert.deepEqual(picked, ['0', '2', '4', '6', '8']);
   const others = pick(blocks, 5, () => true, 0.5).map(({ sentence }) => sentence.match(/\d/)[0]);
   assert.deepEqual(others, ['1', '3', '5', '7', '9']);
+});
+
+test('a doubt is right only at a place the annotator changed', () => {
+  const item = readBlock(BLOCK);
+  const fits = (words) => doubtFits(item, words, changed, normalise);
+  assert.equal(fits('go home'), true);
+  assert.equal(fits('the milk'), false);
+  assert.equal(fits('not there'), false);
 });

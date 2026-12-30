@@ -83,6 +83,7 @@ export function MessageList({
             onVideoWatched={onVideoWatched}
             sessionId={sessionId}
             hiddenCount={state.hiddenCards[message.id] ?? 0}
+            doubts={state.doubts[message.id]}
             ownVoice={
               message.hasRecording ? (
                 <OwnVoicePlayer sessionId={sessionId} messageId={message.id} />

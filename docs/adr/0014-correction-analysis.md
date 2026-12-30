@@ -136,6 +136,57 @@ fault of the threshold: a mistake of one word is a small difference, so repeatin
   correction is worse for a learner than a missed one, so the loss is accepted.
 - Voting between more rewrites was tried again on these harder sentences: two more calls for no gain, so it is still not used.
 
+### Update 2026-12-30: a second model must agree
+
+- The rewrite and the check of a local model are the same model, so it often agrees with its own mistake. `LocalReview` now also asks **GECToR**
+  (Omelianchuk and others, 2020), a small model that only marks words to change and does nothing else. It runs in `pronunciation-svc`
+  (`POST /assess/grammar`), which has PyTorch already.
+- Rule: a place the language model changed gets a card only when GECToR finds a change there *possible* (0.35 on its bias towards "leave
+  it"); a change GECToR is *certain* of (0.5) is added. All of them still pass the check. The two numbers were chosen on known sentences.
+- On 120 wrong and 120 right sentences that were not used to choose the rule: 96 % of the cards are right (before 85 %), 1 right sentence harmed
+  (before 8), and 65 wrong sentences with a right card (before 76). Fewer cards, but cards that can be trusted.
+- The second model is an opinion, not a need. Without the files, after 4 s or after an error, the rule of the update above applies. Port
+  `GrammarChecker`, adapter `HttpGrammarChecker`. Gemini's answers do not use it.
+- A word that is not in the dictionary (`apps/conversation-svc/dictionary/`) is called a spelling mistake by code; the model is not asked for the reason.
+- The natural sentence on the card is replaced by the plain correction when it is only a piece of a sentence or GECToR would change it.
+- Tried and not used: asking the language model separately about tense and about articles. One gave more wrong cards, the other one more
+  article of 89.
+
+### Update 2026-12-30: the larger GECToR of 2024, and places worth a second look
+
+- The first GECToR (RoBERTa base, 2020) is replaced by the one of 2024 (RoBERTa large, Omelianchuk and others, "Pillars of Grammatical Error
+  Correction"). The rule stays; *possible* is now 0.2 and *certain* 0.5, chosen on known sentences again. The numbers are in `docs/metrics.md`.
+- Price: 1.4 GB on disk instead of 0.5, about 3 GB of memory for `pronunciation-svc`, 0.1 to 0.5 s a message on a CPU. A message in which
+  nothing is possible is read once, not twice.
+- A place that one of the two models would change, but that gets no card, is a **doubt**. In Accuracy First at most two are shown under the message
+  ("Bạn xem lại chỗ này nhé"), with the place only: no correction, and a line that says the app is not sure. They are not saved and do not count as
+  weak points. The other modes do not show them, because they interrupt less on purpose.
+- Tried and not used: twelve examples of mistakes in the rewrite instruction. Better on known sentences, no better on new ones.
+
+### Update 2026-12-30: the question before is read too
+
+- "I go to the market." is right alone and wrong after "What did you do yesterday?". Every step above saw the message alone, so these mistakes
+  were missed. With a local model `LocalReview` now also takes the last question of the partner's message just before.
+- One narrow request (`answer-rewrite`): does the time of the verbs, and he, she, it or they, fit the question? The general request with the question
+  in front of it was tried first: it rewrote the question itself or put its words into right answers.
+- GECToR cannot agree here, because it reads one sentence. So a card needs three other things: code finds the same verb in another form or another
+  person (`answer-edit.ts`), the comparison says the learner's answer is wrong, and a second question says it cannot stay. The last one is there
+  because "No, he lives in another city." is right after "Did he go with you?".
+- The reason on the card is written by a person and chosen by code. Without a question nothing more is asked.
+- Gemini does not get the question: this was not measured with it.
+
+**The model files are not in this repository** (1.4 GB). Put these five in `~/.cache/gector-2024` (or the folder in `GRAMMAR_MODEL_DIR`):
+
+| File | From |
+| --- | --- |
+| `gector-2024-roberta-large.th` | the link in the README of <https://github.com/grammarly/pillars-of-gec> |
+| `labels.txt` | `data/output_vocabulary/` of <https://github.com/grammarly/gector> |
+| `verb-form-vocab.txt` | `data/` of <https://github.com/grammarly/gector> |
+| `vocab.json`, `merges.txt` | `roberta-base` on Hugging Face |
+
+Licence: the code of GECToR is Apache 2.0, but its authors do not state a licence for the weights, and a retrained copy by others is for
+non-commercial use only. Use them for study; ask before anything commercial.
+
 ## Consequences (Hệ quả)
 
 - **Easier**: a new mode is one policy class and one registry line; tests and CI run on the fake analysis, with

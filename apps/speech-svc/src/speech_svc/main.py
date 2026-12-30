@@ -18,6 +18,7 @@ from py_common import (
     create_health_router,
     install_correlation,
     install_error_handlers,
+    run_at_full_speed,
 )
 from py_common.settings import load_settings
 from speech_svc import __version__
@@ -67,6 +68,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        run_at_full_speed()
         # Load the models once (Singleton) into settings.MODEL_CACHE_DIR and warm them up; the
         # service answers only when they are ready, so no request pays for the load.
         stt_engine = stt or create_stt_engine(settings)

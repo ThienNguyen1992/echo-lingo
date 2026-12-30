@@ -34,6 +34,13 @@ export const AnalysedMistake = z.object({
 });
 export type AnalysedMistake = z.infer<typeof AnalysedMistake>;
 
+/** What is known about one learner message. */
+export interface Analysis {
+  mistakes: AnalysedMistake[];
+  /** Words that only one of two models finds strange: worth a second look, too uncertain to correct. */
+  doubts: string[];
+}
+
 export const AnalysisAnswer = z.object({ mistakes: z.array(AnalysedMistake) });
 
 /** The JSON Schema sent with the request (the model sees the shape, the code checks it again). */

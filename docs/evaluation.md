@@ -44,7 +44,11 @@ Cách chia nhóm, thời gian và người chấm: xem [pedagogy.md, phần Các
 | AI-7 | Nhờ lưu từ, hỏi nghĩa của từ | Lưu đủ, không lưu khi không cần | đo | Lưu 6/6; 5/6 câu khác không lưu, 1 câu không có trả lời |
 | AI-9 | 32 câu giải nghĩa từ, 17 câu dạy sai và 15 câu dạy đúng | Bắt ít nhất 80 % câu sai, báo nhầm tối đa 1 câu đúng | đo | Gemini 16/16 và 0/12 khi AI có trả lời (4 lượt bị nghẽn); qwen2.5 15/17 và 0/15 |
 | AI-10 | Người học giả lập nói 24 lượt ở mỗi trình độ A1, A2, B1 (`scripts/eval-talks.mjs`) | Từ trên trình độ tối đa 5 % | đo | qwen2.5: B1 1,0 %; **A1 7,7 % và A2 5,1 %, chưa đạt**. Chưa đo với Gemini |
-| AI-11 | 120 câu sai và 120 câu đúng do người học thật viết (`scripts/eval-real-learners.mjs`) | Sửa đúng ít nhất 80 %, sửa nhầm câu đúng tối đa 10 % | đo | qwen2.5, trên 240 câu chưa dùng để chỉnh: sửa nhầm **8/120 (7 %), đạt**; sửa đúng **76/120 (63 %), chưa đạt**; thẻ do AI đọc tay chấm. Chưa đo với Gemini |
+| AI-11 | 120 câu sai và 120 câu đúng do người học thật viết (`scripts/eval-real-learners.mjs`) | Sửa đúng ít nhất 80 %, sửa nhầm câu đúng tối đa 10 % | đo | qwen2.5 và GECToR 2024, trên 240 câu chưa dùng để chỉnh: hiện thẻ ở câu đúng **3/120 (3 %), đạt**; sửa đúng **70/120 (58 %), chưa đạt**; tính cả dòng "xem lại chỗ này" thì bắt được 87/120 (73 %), đổi lại 24/120 câu đúng (20 %) bị nhắc hoặc sửa; 88/95 thẻ là đúng (93 %). Thẻ do AI đọc và chấm. Chưa đo với Gemini |
+| AI-12 | Bấm vào từ để xem nghĩa (80 từ) | Đúng ít nhất 95 % | đo | qwen2.5 có từ điển: **73/80 (91 %), chưa đạt**; trước là 61/80 |
+| AI-13 | Hỏi lại điều mình vừa kể trong cùng buổi (60 câu) | Đúng ít nhất 95 % | đo | qwen2.5: **59/60 (98 %), đạt**; trước là 43/60 |
+| AI-14 | Bấm nút gợi ý (40 lần) | Câu mẫu trả lời đúng câu vừa hỏi, ít nhất 95 % | đo | qwen2.5: **36/40 (90 %), chưa đạt**; trước là 31/40 |
+| AI-15 | 80 cặp hỏi và đáp tự soạn, lỗi chỉ thấy khi biết câu hỏi (`scripts/eval-answers.mjs`) | Không đặt mức trước | đo | qwen2.5: sửa đúng **31/40** (trước 9/40), hiện thẻ ở câu đúng 4/40 (trước 2/40), chậm thêm 0,2 giây |
 | AI-8 | Mức tự nhiên của cuộc nói chuyện | Người dùng chấm trung bình ít nhất 4/5 | người | Chưa đo |
 
 ### Chất lượng phần mềm
@@ -125,7 +129,7 @@ Gemini; với qwen2.5 chạy trên máy, dòng "Giữ ngữ cảnh" chỉ đư�
 ## 5. Giới hạn của các số đo
 
 - **Mẫu nhỏ.** AI-2 chỉ có 12 câu hỏi trong hai buổi soạn sẵn. Kết quả cho thấy cách làm chạy được, không phải tỉ lệ lỗi ngoài đời.
-- **AI-4 dùng câu tự soạn** nên dễ hơn thực tế: cùng cách sửa bằng qwen2.5, câu tự soạn đúng 93 %, câu người học thật (AI-11) đúng 63 %.
+- **AI-4 dùng câu tự soạn** nên dễ hơn thực tế: cùng cách sửa bằng qwen2.5, câu tự soạn đúng 93 %, câu người học thật (AI-11) đúng 63 % (từ 2026-12-30 có model thứ hai, ít sửa nhầm hơn: câu người học thật 54 % với GECToR 2020, 58 % với bản 2024 trên bộ câu khác; câu tự soạn 87 % với bản 2020, chưa đo lại với bản 2024).
 - **AI chỉ thấy 30 lượt gần nhất.** AI-2 hỏi lại sau tối đa 17 lượt nên chưa chạm giới hạn này.
 - **Giọng máy.** Độ trễ và tải giọng nói đo bằng giọng tổng hợp. Giọng người Việt khó nhận hơn.
 - **PM-5 dùng AI giả**, để đo phần hệ thống tự viết. Với Gemini miễn phí, giới hạn 15 yêu cầu mỗi phút chặn trước khi hệ thống quá tải.

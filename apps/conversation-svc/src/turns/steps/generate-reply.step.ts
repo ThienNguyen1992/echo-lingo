@@ -4,6 +4,7 @@ import type { McStage } from '@echo-lingo/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { isMostlyVietnamese } from '../../common/vietnamese';
+import { dictionaryNote } from '../../explanations/dictionary-note';
 import { explainsSomething } from '../../explanations/explanation-checker';
 import { ImageFinder } from '../../images/image-finder';
 import { NO_IMAGE_STATE } from '../../images/image-state';
@@ -16,13 +17,14 @@ import type { LlmEvent, LlmRequest, LlmToolCall } from '../../llm/llm-provider';
 import { ConversationModeRegistry } from '../../modes/mode.registry';
 import { PromptBuilder } from '../../prompts/prompt-builder';
 import { PromptBundle } from '../../prompts/prompt-bundle';
+import { asksAboutSelf, toldNote } from '../../prompts/told-note';
 import { turnNote } from '../../prompts/turn-note';
 import { toStockImageCard, toVideoCard } from '../../sessions/session-view';
 import type { ShownPicture } from '../../tools/conversation-tool';
 import { ConversationToolRegistry } from '../../tools/tool-registry';
 import { NO_VIDEO_STATE } from '../../videos/video-state';
 import { learnerState } from '../moves/learner-state';
-import { CHAT, chooseMove, VIETNAMESE } from '../moves/talk-moves';
+import { CHAT, chooseMove, TOLD, VIETNAMESE } from '../moves/talk-moves';
 import type { TalkMove } from '../moves/talk-moves';
 import { TurnStep } from '../turn-step';
 import type { TurnContext, TurnImage } from '../turn-step';
@@ -98,6 +100,7 @@ export class GenerateReplyStep extends TurnStep {
     if (hostTurn || WANTS_MEDIA.test(input)) return null;
     if (isMostlyVietnamese(input)) return VIETNAMESE;
     if (explainsSomething(input, '')) return null;
+    if (asksAboutSelf(input)) return TOLD;
     if (isBusy(context) || !this.modes.get(session.mode).variesReplies) return CHAT;
     const before = history.findLast((turn) => turn.role === 'learner')?.text;
     return chooseMove(learnerState(session.cefrLevel, input, before), context.turnCount);
@@ -105,7 +108,6 @@ export class GenerateReplyStep extends TurnStep {
 
   private async request(context: TurnContext, move: TalkMove | null): Promise<LlmRequest> {
     const { session } = context;
-    const lastReply = context.history.findLast((turn) => turn.role === 'partner')?.text;
     const videoState = context.videoState ?? NO_VIDEO_STATE;
     const imageState = context.imageState ?? NO_IMAGE_STATE;
     const looked = await this.pictures.load(session.id, toLoad(imageState), context.signal);
@@ -124,14 +126,23 @@ export class GenerateReplyStep extends TurnStep {
       images: { state: imageState, cannotSee: !looked.complete },
       stage: context.stage,
     });
+    const note = move && this.note(context, move);
     return {
       purpose: 'reply',
       systemInstruction,
       history: [...context.history, { role: 'learner', text: learnerLine(context) }],
-      ...(move ? { turnNote: turnNote(this.bundle, session.cefrLevel, move.name, lastReply) } : {}),
+      ...(note ? { turnNote: note } : {}),
       tools: this.tools.declarations(),
       ...(looked.pictures.length > 0 ? { pictures: looked.pictures } : {}),
     };
+  }
+
+  /** What is said under the learner's message about this one reply. */
+  private note({ input, history, session }: TurnContext, move: TalkMove): string {
+    if (move === TOLD) return toldNote(this.bundle, history);
+    const entry = move === VIETNAMESE ? dictionaryNote(this.bundle, input) : undefined;
+    const lastReply = history.findLast((turn) => turn.role === 'partner')?.text;
+    return entry ?? turnNote(this.bundle, session.cefrLevel, move.name, lastReply);
   }
 
   /**
