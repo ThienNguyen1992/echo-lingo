@@ -17,3 +17,14 @@ export function isMostlyVietnamese(sentence: string): boolean {
   const words = sentence.match(/\p{L}+/gu) ?? [];
   return words.length > 0 && words.filter(hasVietnameseLetters).length * 2 >= words.length;
 }
+
+/** How a Vietnamese syllable without diacritics is built: "trong", "nghi", "xe", but not "completely" or "make". */
+const PLAIN_SYLLABLE =
+  /^(?:ngh?|nh|ch|gh?|gi|kh|ph|qu|th|tr|[bcdhklmnpqrstvx])?[aeiouy]{1,3}(?:ch|nh|ng|[cmnpt])?$/i;
+
+/** True when a Vietnamese text has a word that no Vietnamese syllable looks like ("completely mới"). */
+export function hasForeignWord(text: string): boolean {
+  return (text.match(/\p{L}+/gu) ?? []).some(
+    (word) => /^[a-z]+$/i.test(word) && !PLAIN_SYLLABLE.test(word),
+  );
+}

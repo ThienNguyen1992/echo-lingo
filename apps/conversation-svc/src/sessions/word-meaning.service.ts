@@ -11,7 +11,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 
 import { quoted } from '../common/quote-data';
-import { OTHER_SCRIPT } from '../common/vietnamese';
+import { hasForeignWord, OTHER_SCRIPT } from '../common/vietnamese';
 import { dictionaryEntries } from '../dictionary/en-vi-dictionary';
 import { LLM_ERROR_MESSAGES, llmErrorCode } from '../llm/llm-error-code';
 import { StructuredLlm } from '../llm/structured-llm';
@@ -36,6 +36,8 @@ const answerWith = (entries: number) =>
     entry: z.literal(Array.from({ length: entries + 1 }, (_, index) => index)),
     meaningVi: ReportWord.shape.meaningVi,
   });
+
+const Meaning = ReportWord.refine(({ meaningVi }) => !OTHER_SCRIPT.test(meaningVi));
 
 /** What a word the learner tapped in a partner message means there, and keeping it for review. */
 @Injectable()
@@ -65,30 +67,48 @@ export class WordMeaningService {
     if (message?.author !== 'partner' || !message.content.includes(word)) {
       throw new ApiException(404, ERROR_CODES.NOT_FOUND, 'Word not found');
     }
-    const entries = dictionaryEntries(word);
     try {
-      const answer = await this.llm.generateObject(
-        {
-          purpose: 'word_meaning',
-          systemInstruction: this.bundle.part('word-meaning'),
-          input: [
-            `Level: ${session.cefrLevel}`,
-            `Word: ${quoted(word)}`,
-            `Message: ${quoted(message.content)}`,
-            'Dictionary (data):',
-            ...entries.map((entry, index) => `${index + 1}. ${entry}`),
-          ].join('\n'),
-          jsonSchema: z.toJSONSchema(answerWith(entries.length)) as Record<string, unknown>,
-        },
-        AbortSignal.timeout(LOOKUP_BUDGET_MS),
+      return await this.lookUp(
+        [
+          `Level: ${session.cefrLevel}`,
+          `Word: ${quoted(word)}`,
+          `Message: ${quoted(message.content)}`,
+        ],
+        dictionaryEntries(word),
       );
-      return ReportWord.refine(({ meaningVi }) => !OTHER_SCRIPT.test(meaningVi)).parse(answer);
     } catch (error) {
       // An answer of the wrong shape counts as unavailable too.
       const code = llmErrorCode(error);
       this.logger.warn(`word meaning failed for session ${session.id}: ${code}`);
       throw new ApiException(503, code, LLM_ERROR_MESSAGES[code]);
     }
+  }
+
+  private async lookUp(asked: string[], entries: string[]): Promise<ReportWord> {
+    const signal = AbortSignal.timeout(LOOKUP_BUDGET_MS);
+    const ask = async (...note: string[]) =>
+      Meaning.safeParse(
+        await this.llm.generateObject(
+          {
+            purpose: 'word_meaning',
+            systemInstruction: this.bundle.part('word-meaning'),
+            input: [
+              ...asked,
+              'Dictionary (data):',
+              ...entries.map((entry, index) => `${index + 1}. ${entry}`),
+              ...note,
+            ].join('\n'),
+            jsonSchema: z.toJSONSchema(answerWith(entries.length)) as Record<string, unknown>,
+          },
+          signal,
+        ),
+      );
+    const first = await ask();
+    if (first.success && !hasForeignWord(first.data.meaningVi)) return first.data;
+    // A small model slips into English or Chinese; told so, it often stays in Vietnamese the second time.
+    const second = await ask('Write `meaningVi` in Vietnamese words only.').catch(() => first);
+    const better = second.success && !hasForeignWord(second.data.meaningVi);
+    return better || !first.success ? Meaning.parse(second.data) : first.data;
   }
 
   /** Puts the word in the learner's own review list, through the outbox like the report's words. */

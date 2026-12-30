@@ -822,6 +822,11 @@ sentence. Two sets of 40 words that were not used while the prompt was written, 
 | Right meaning of a tapped word | 61 of 80 (76 %) | **73 of 80 (91 %)** |
 | Median time | 0.8 s | 1.3 s |
 
+Two more sets of 40 words, the same day: 68 of 78 right before and 69 of 78 (88 %) after the app also asks once more when the meaning has an English or
+Chinese word in it ("completely mới"); two words were not counted, because the test asked for a form that is not in the message. The second try turned
+one error message into a right answer and seldom repairs a meaning. Translating the whole message first was tried and dropped: 35 of 40, as without it.
+So about nine in ten meanings are right, and the card keeps saying that it can be wrong.
+
 The same dictionary goes under a question in Vietnamese about an English word. Of 27 such questions with an entry, 26 replies now give a Vietnamese
 meaning and about 25 are right; before, none of 30 replies gave one. "How do you say … in English" was right in about 38 of 40, without a change.
 
@@ -839,6 +844,21 @@ other moments of the same talks, then both versions got these 40. Read by the as
 - Still wrong: "forward to playing with my friends", an answer about the wrong thing, and two that repeat the partner.
 - Three words are forced by the schema, so some lists are filled with small words ("It", "was", "fun").
 - Whether the words fit the level was not measured.
+
+### A second try for a poor example
+
+Same day and model. The code now asks once more when the example is a piece of a sentence or mostly the partner's own words, and repeats the partner's
+question at the end of the input. 120 moments of the ten talks, read by the assistant, one run each.
+
+| Example that answers the last message, as the learner | Before | Now |
+| --- | ---: | ---: |
+| The 40 moments of the table above | 36 of 40 | 38 of 40 |
+| 40 others, not used before | 31 of 40 | 37 of 40 |
+| The 40 on which version 29 was written | not read again | 39 of 40 |
+
+- Now 114 of 120 (95 %). The question line was chosen after reading the second set, and all three come from the same ten talks: expect a little less.
+- About one hint in four needs the second try. Median 2.6 s, slowest 5.9 s, three at a time; before, the median was 1.7 s.
+- Still wrong: an answer in the partner's voice ("I'm sure you'll do well"), and a copied answer that the second try copies again.
 
 ## A local model that checks its corrections
 

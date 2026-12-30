@@ -302,7 +302,7 @@ Commit trên nhánh `final`. Số đo: `docs/metrics.md`; lý do: `docs/adr/0014
 | Câu "tự nhiên hơn" trên thẻ đúng | 82 % | 95 % |
 | Nghĩa của từ vừa bấm | 76 % | 91 % |
 | Nhớ điều người học vừa kể | 72 % | 98 % |
-| Gợi ý trả lời đúng câu vừa hỏi | 78 % | 90 % |
+| Gợi ý trả lời đúng câu vừa hỏi | 78 % | 95 % (114/120, có hỏi lại một lần) |
 
 Sau đó đổi sang GECToR 2024 và thêm dòng "Bạn xem lại chỗ này nhé". Đo trên 240 câu khác, chưa dùng để chỉnh:
 
@@ -334,3 +334,15 @@ Khi thử app thật, một lượt bị `TIMEOUT` sau 40 giây: Windows cho ti�
 |---|---|---|---|
 | T.12 | Hàm chạy được trên Windows, không làm gì trên Linux | `.venv/Scripts/python.exe -m pytest -q packages/py-common/tests/test_full_speed.py` | 1 test pass |
 | T.13 | Thử tay | mở một buổi trò chuyện, nhờ AI hỏi "What did you do yesterday?", trả lời "I go to the market." | AI đọc sau khoảng 1 đến 4 giây, có thẻ "went" |
+
+### Gợi ý và nghĩa từ tự kiểm (2026-12-30)
+
+- Nút gợi ý: câu mẫu là mảnh câu hoặc chép lời bạn trò chuyện thì app hỏi AI lại một lần; câu hỏi của bạn trò chuyện được nhắc lại ở cuối. 114/120 gợi ý ổn (95 %),
+  chờ lâu hơn khoảng 1 giây.
+- Bấm vào từ: nghĩa lẫn tiếng Anh hoặc chữ Hán thì hỏi lại một lần. Chỉ bớt báo lỗi, tỉ lệ đúng gần như không đổi (khoảng 9/10), **chưa đạt** 95 %.
+- Từ vượt trình độ ở A1 (khoảng 8 %) không đổi: các cách đã thử đều làm câu trả lời tệ hơn (`docs/metrics.md`, mục "Keeping the learner's level").
+
+| # | Kiểm tra gì | Lệnh / thao tác | Mong đợi |
+|---|---|---|---|
+| T.14 | Hỏi lại một lần | `cd apps/conversation-svc; npx jest test/reply-hint test/word-meaning test/vietnamese` | pass |
+| T.15 | Thử tay | trong buổi trò chuyện bấm "Gợi ý" sau một câu hỏi của AI | câu mẫu trả lời đúng câu đó, trong khoảng 2 đến 6 giây |

@@ -1,4 +1,4 @@
-import { isMostlyVietnamese } from '../src/common/vietnamese';
+import { hasForeignWord, isMostlyVietnamese } from '../src/common/vietnamese';
 
 describe('isMostlyVietnamese', () => {
   it.each([
@@ -16,5 +16,18 @@ describe('isMostlyVietnamese', () => {
     '…',
   ])('not: %s', (sentence) => {
     expect(isMostlyVietnamese(sentence)).toBe(false);
+  });
+});
+
+describe('hasForeignWord', () => {
+  it.each(['trong khi, nhanh', 'nghi ngơi; quen (với)', 'xe hơi', 'ăn hết 2 bát'])(
+    'no: %s',
+    (text) => {
+      expect(hasForeignWord(text)).toBe(false);
+    },
+  );
+
+  it.each(['completely mới', 'bored with; chán', 'happy with sadness'])('yes: %s', (text) => {
+    expect(hasForeignWord(text)).toBe(true);
   });
 });

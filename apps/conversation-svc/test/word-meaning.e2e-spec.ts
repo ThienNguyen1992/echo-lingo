@@ -62,10 +62,20 @@ describe('word meaning', () => {
   it.each([
     ['another shape', { phrase: 'go' }],
     ['a Chinese meaning', { ...FAKE_WORD_MEANING, meaningVi: '期待' }],
-  ])('answers 503 when the model gives %s', async (_name, answer) => {
-    jest.spyOn(FakeStructuredLlm.prototype, 'generateObject').mockResolvedValueOnce(answer);
+  ])('answers 503 when the model gives %s twice', async (_name, answer) => {
+    jest.spyOn(FakeStructuredLlm.prototype, 'generateObject').mockResolvedValue(answer);
     const res = await lookUp({ word }).expect(503);
     expect(res.body.code).toBe('LLM_UNAVAILABLE');
+  });
+
+  it('asks once more for a meaning in Vietnamese, and keeps the first one when that fails', async () => {
+    const mixed = { ...FAKE_WORD_MEANING, meaningVi: 'completely mới' };
+    const model = jest.spyOn(FakeStructuredLlm.prototype, 'generateObject');
+    model.mockResolvedValueOnce(mixed);
+    expect((await lookUp({ word }).expect(200)).body).toEqual(FAKE_WORD_MEANING);
+    expect(model.mock.calls[1]?.[0].input).toContain('Vietnamese words only');
+    model.mockResolvedValueOnce(mixed).mockResolvedValueOnce({ phrase: 'go' });
+    expect((await lookUp({ word }).expect(200)).body).toEqual(mixed);
   });
 
   it('saves the word as one review card of the owner', async () => {
